@@ -46,6 +46,12 @@ export interface Cliente {
    * se le asignó una no tiene el campo, y entonces la página se queda con el morado de :root.
    */
   paletaWeb?: PaletaWeb;
+  /**
+   * El estilo que ella eligió en Ajustes, guardado en su cuenta por la función `guardarEstilo`.
+   * Opcional: quien nunca eligió uno no tiene el campo. `string` y no `IdEstilo` porque puede
+   * traer un estilo que ya se quitó; lo filtra `decidirEstiloDeLaCuenta`.
+   */
+  estiloWeb?: string;
 }
 
 export interface Asistencia {
@@ -152,13 +158,21 @@ function escuchar(
   };
 }
 
-export function observarCliente(clienteId: string, alCambiar: (c: Cliente | null) => void) {
+/**
+ * `delServidor` dice si el documento viene del servidor o del caché de IndexedDB (ver
+ * `firebase.ts`). Casi nadie lo necesita; el estilo sí: un caché viejo sin `estiloWeb` no
+ * prueba que la cuenta no tenga estilo.
+ */
+export function observarCliente(
+  clienteId: string,
+  alCambiar: (c: Cliente | null, delServidor: boolean) => void
+) {
   return escuchar("cliente", (alLlegar, alFallar) =>
     onSnapshot(
       doc(db, "clientes", clienteId),
       (snap) => {
         alLlegar();
-        alCambiar(snap.exists() ? (snap.data() as Cliente) : null);
+        alCambiar(snap.exists() ? (snap.data() as Cliente) : null, !snap.metadata.fromCache);
       },
       alFallar
     )

@@ -34,7 +34,7 @@ export interface DatosCliente {
   tiradaMesAnterior: Tirada | null;
   /** Lo último que devolvió `obtenerRanking`; lo carga `main.ts` al entrar a la ventana. */
   ranking: EstadoRanking;
-  /** El estilo elegido en Ajustes. No viene de Firestore: lo guarda el navegador. */
+  /** El estilo elegido en Ajustes: el de su cuenta, o el que este navegador recuerda mientras llega. */
   estilo: IdEstilo;
 }
 

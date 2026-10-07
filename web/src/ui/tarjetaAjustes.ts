@@ -25,7 +25,7 @@ export function tarjetaAjustes(estilo: IdEstilo): string {
         <span class="selector-flecha" aria-hidden="true">▾</span>
       </div>
       <p class="ajuste-nota" id="estilo-descripcion">${elegido.descripcion}</p>
-      <p class="ajuste-nota ajuste-tenue">Se guarda en este teléfono.</p>
+      <p class="ajuste-nota ajuste-tenue">Se guarda en tu cuenta: lo verás igual en cualquier teléfono.</p>
     </div>`;
 }
 

@@ -19,12 +19,14 @@ import type {
 } from "./datos";
 import { hoyEnMazatlan } from "./fecha";
 import { mesAnterior, type Tirada } from "./tirada";
-import { obtenerRanking } from "./acciones";
+import { guardarEstilo as guardarEstiloEnLaCuenta, obtenerRanking } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
 import { almacenDeEstilo, ponerEstilo } from "./ui/cambioDeEstilo";
-import { estiloGuardado, type IdEstilo } from "./estilo";
+import {
+  decidirEstiloDeLaCuenta, estiloGuardado, guardarEstilo, type IdEstilo,
+} from "./estilo";
 import { credencialLista, huellaDeLaSesion, iniciarSesion, storage } from "./firebase";
 import { almacenesDelNavegador, saludDeLosAlmacenes } from "./sesion";
 import type { MotivoSinAcceso, ResultadoSesion } from "./sesion";
@@ -54,6 +56,17 @@ const app = document.querySelector<HTMLElement>("#app")!;
  */
 let estilo: IdEstilo = estiloGuardado(almacenDeEstilo());
 ponerEstilo(estilo);
+
+/**
+ * Lo guarda en su cuenta para que la siga a cualquier teléfono. Si falla (sin señal), el
+ * estilo se queda igual en este teléfono, que ya lo tiene en `localStorage`; no vale la pena
+ * interrumpirla con un error por algo que vuelve a intentar la próxima vez que lo cambie.
+ */
+function subirEstilo(id: IdEstilo): void {
+  guardarEstiloEnLaCuenta({ estilo: id }).catch((error) => {
+    console.warn("No se pudo guardar el estilo en la cuenta", error);
+  });
+}
 
 /**
  * De qué bundle salió esta pantalla.
@@ -388,6 +401,7 @@ async function arrancar(): Promise<void> {
     if (activa.id === "ajustes") {
       conectarAjustes(estilo, (nuevo) => {
         estilo = nuevo;
+        subirEstilo(nuevo);
         pintar();
       });
       return;
@@ -450,12 +464,29 @@ async function arrancar(): Promise<void> {
     }
   });
 
-  observarCliente(clienteId, (c) => {
+  /** Lo último que dijo su documento del estilo; ver `decidirEstiloDeLaCuenta`. */
+  let estiloDeLaCuenta: string | undefined;
+  let yaContestoElServidor = false;
+  observarCliente(clienteId, (c, delServidor) => {
     cliente = c;
     clienteLlego = true;
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no
     // parpadea de morado al color de la clienta.
     aplicarPaleta(c?.paletaWeb, document.documentElement);
+    if (c) {
+      const { aplicar, subir } = decidirEstiloDeLaCuenta(
+        c.estiloWeb, estiloDeLaCuenta, delServidor && !yaContestoElServidor, estilo
+      );
+      estiloDeLaCuenta = c.estiloWeb;
+      if (delServidor) yaContestoElServidor = true;
+      // Sin transición: no lo eligió ella en este momento, solo se está poniendo al día.
+      if (aplicar && aplicar !== estilo) {
+        estilo = aplicar;
+        ponerEstilo(aplicar);
+      }
+      if (aplicar) guardarEstilo(aplicar, almacenDeEstilo());
+      if (subir) subirEstilo(subir);
+    }
     pintar();
   });
   observarAsistencias(clienteId, (a) => { asistencias = a; pintar(); });

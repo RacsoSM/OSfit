@@ -1,10 +1,13 @@
 /**
  * El estilo visual de la página, que elige la clienta desde Ajustes.
  *
- * A diferencia de la paleta, esto NO viaja a Firestore: es puro front, una preferencia de este
- * navegador. La página no escribe en Firestore (ver `acciones.ts`), y un estilo no justifica
- * una Cloud Function nueva ni un campo que el entrenador tendría que entender. El costo,
- * aceptado: en otro teléfono la clienta vuelve a ver el clásico hasta que lo cambie ahí.
+ * Se guarda en la cuenta de la clienta, no en el teléfono: el campo `estiloWeb` de su
+ * documento, que escribe la función `guardarEstilo` (la página no escribe en Firestore por su
+ * cuenta, ver `acciones.ts`). Así lo ve igual en cualquier teléfono.
+ *
+ * `localStorage` se queda como copia rápida: el script de `index.html` la lee antes de que
+ * llegue el bundle, para que la página no se pinte en clásico y salte al estilo bueno cuando
+ * contesta Firestore. Cuando contesta, manda la cuenta (ver `decidirEstiloDeLaCuenta`).
  *
  * El estilo vive como atributo `data-estilo` en `<html>` y el CSS de cada uno cuelga de ese
  * atributo. El clásico NO pone atributo: así su CSS es exactamente el de siempre, sin una sola
@@ -112,6 +115,33 @@ export function guardarEstilo(id: IdEstilo, almacen: AlmacenEstilo | null): void
   } catch {
     // Modo privado de Safari o cuota llena: no hay nada útil que hacer.
   }
+}
+
+/**
+ * Qué hacer con el estilo que trae el documento de la clienta cada vez que llega.
+ *
+ * - `aplicar`: la cuenta trae un estilo distinto del último que se vio de ella → ponerlo.
+ *   Se compara contra lo último que dijo la CUENTA y no contra lo que está en pantalla: si
+ *   ella acaba de elegir otro y el documento llega por otra razón (el entrenador le cambió la
+ *   rutina) antes de que la función termine de guardar, traería el estilo viejo y la
+ *   devolvería de golpe a lo que acaba de dejar.
+ * - `subir`: en la primera respuesta DEL SERVIDOR (`esPrimera`) la cuenta no tiene estilo pero
+ *   este teléfono sí, de cuando el estilo vivía solo en el navegador → se sube una vez, para
+ *   que los demás teléfonos lo hereden en vez de empezar en clásico. Del servidor y no del
+ *   caché: un caché viejo sin el campo pisaría el estilo que ya se eligió en otro teléfono.
+ *
+ * Un estilo que ya no existe cuenta como ausente.
+ */
+export function decidirEstiloDeLaCuenta(
+  remoto: unknown,
+  anterior: unknown,
+  esPrimera: boolean,
+  local: IdEstilo
+): { aplicar: IdEstilo | null; subir: IdEstilo | null } {
+  if (esEstilo(remoto)) {
+    return { aplicar: remoto !== anterior ? remoto : null, subir: null };
+  }
+  return { aplicar: null, subir: esPrimera && local !== ESTILO_POR_DEFECTO ? local : null };
 }
 
 /** Lo que `aplicarEstilo` toca de `<html>`. */

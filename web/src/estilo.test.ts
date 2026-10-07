@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
-  CLAVE_ESTILO, ESTILOS, ESTILO_POR_DEFECTO, FUENTES, ONOMATOPEYAS, aplicarEstilo, estiloGuardado,
+  CLAVE_ESTILO, ESTILOS, ESTILO_POR_DEFECTO, FUENTES, ONOMATOPEYAS, aplicarEstilo,
+  decidirEstiloDeLaCuenta, estiloGuardado,
   guardarEstilo, onomatopeya, retrasosDeCortina, type AlmacenEstilo,
 } from "./estilo";
 
 import indexHtml from "../index.html?raw";
+import funcionGuardarEstilo from "../../functions/src/guardarEstilo.ts?raw";
 
 
 function almacen(inicial: Record<string, string> = {}): AlmacenEstilo & { datos: Record<string, string> } {
@@ -114,6 +116,49 @@ describe("guardarEstilo", () => {
 
   it("un almacén que tira no rompe nada", () => {
     expect(() => guardarEstilo("pixel", roto)).not.toThrow();
+  });
+});
+
+// Son dos proyectos npm y no se pueden importar entre sí, así que se lee el fuente de la
+// función: un estilo que se agrega acá y no allá se ve, pero no se guarda en la cuenta.
+describe("la función guardarEstilo conoce los mismos estilos", () => {
+  it("su catálogo es el mismo, en el mismo orden", () => {
+    const lista = ESTILOS.map((e) => `"${e.id}"`).join(", ");
+    expect(funcionGuardarEstilo).toContain(`ESTILOS_VALIDOS = [${lista}]`);
+  });
+});
+
+describe("decidirEstiloDeLaCuenta", () => {
+  it("el estilo de la cuenta le gana al del teléfono", () => {
+    expect(decidirEstiloDeLaCuenta("neon", undefined, true, "pixel")).toEqual({ aplicar: "neon", subir: null });
+  });
+
+  // Ella eligió sakura y, antes de que la función guarde, el documento llega por otra razón
+  // con el neón de antes: no se le puede regresar el estilo que acaba de dejar.
+  it("si la cuenta repite lo mismo que ya dijo, no toca nada", () => {
+    expect(decidirEstiloDeLaCuenta("neon", "neon", false, "sakura")).toEqual({ aplicar: null, subir: null });
+  });
+
+  it("un cambio hecho en otro teléfono sí llega", () => {
+    expect(decidirEstiloDeLaCuenta("comic", "neon", false, "neon").aplicar).toBe("comic");
+  });
+
+  it("la primera vez que contesta el servidor sin estilo, sube el de este teléfono", () => {
+    expect(decidirEstiloDeLaCuenta(undefined, undefined, true, "pixel")).toEqual({ aplicar: null, subir: "pixel" });
+  });
+
+  it("sin estilo en la cuenta, el clásico no se sube: es lo mismo que no tener", () => {
+    expect(decidirEstiloDeLaCuenta(undefined, undefined, true, "clasico").subir).toBeNull();
+  });
+
+  // Un caché viejo sin el campo, o un documento que llega después, no prueban que la cuenta
+  // esté vacía: subir ahí pisaría lo elegido en otro teléfono.
+  it("fuera de la primera respuesta del servidor nunca sube", () => {
+    expect(decidirEstiloDeLaCuenta(undefined, undefined, false, "pixel").subir).toBeNull();
+  });
+
+  it("un estilo que ya no existe cuenta como ausente", () => {
+    expect(decidirEstiloDeLaCuenta("vaporwave", undefined, true, "pixel")).toEqual({ aplicar: null, subir: "pixel" });
   });
 });
 
