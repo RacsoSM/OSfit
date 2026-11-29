@@ -8,13 +8,14 @@
  */
 import { escapar } from "./tarjetaDia";
 import { caja, p, poligono, type Vista } from "./iso";
-import { vistaPradera, type Lugar, type Zona } from "./pradera";
+import { cajaDeLaPradera, vistaPradera, type Lugar, type Zona } from "./pradera";
+import { avanzarCamara, camara, camaraEnMovimiento, centrarCamara, conectarCamara, fijarLimites, ultimoFueArrastre, type Camara } from "./camaraPradera";
 import { escenaRealista } from "./praderaEstilos";
 import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
+import { actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
@@ -54,9 +55,10 @@ export function ventanaEspacio(nombre: string, sexoDelPerfil?: Sexo | null): str
       <canvas id="espacio-canvas" aria-label="${escapar(TITULOS[lugar](nombreDe))}"></canvas>
       <p class="espacio-aviso">Vista de pruebas · solo tú la ves</p>
       <button type="button" class="espacio-volver" data-espacio-volver ${lugar === "pradera" ? "hidden" : ""}>← Pradera</button>
+      <button type="button" class="espacio-centrar" data-espacio-centrar aria-label="Regresar la vista" ${lugar === "pradera" ? "" : "hidden"}>🏠</button>
       <div class="espacio-pie">
         <p class="espacio-nombre" id="espacio-nombre">${escapar(TITULOS[lugar](nombreDe))}</p>
-        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca un edificio para entrar, o lo demás para quitarlo.</p>
+        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Arrastra para moverte, pellizca para acercar y toca para entrar.</p>
       </div>
       ${htmlTienda()}
     </section>`;
@@ -81,6 +83,8 @@ function ir(a: "pradera" | Lugar): void {
   if (nombre) nombre.textContent = TITULOS[a](nombreDe);
   const pista = document.querySelector<HTMLElement>("#espacio-pista");
   if (pista) pista.hidden = a !== "pradera";
+  const centrar = document.querySelector<HTMLElement>("[data-espacio-centrar]");
+  if (centrar) centrar.hidden = a !== "pradera";
   actualizarHud(a === "pradera");
   dibujarEspacio();
 }
@@ -92,20 +96,28 @@ export function conectarEspacio(): void {
   conectado = true;
   vigilarMarcoJuego(acomodarEspacio);
   conectarTienda();
+  // La cámara de la pradera: arrastrar, pellizcar y doble toque (no mientras se arrastra un objeto).
+  conectarCamara(() => lugar === "pradera", arrastrandoObjeto);
   document.addEventListener("click", (ev) => {
     const el = ev.target as HTMLElement;
     if (el.closest("[data-espacio-volver]")) { ir("pradera"); return; }
+    if (el.closest("[data-espacio-centrar]")) { centrarCamara(); return; }
     const canvas = el.closest<HTMLCanvasElement>("#espacio-canvas");
     if (!canvas) return;
+    // Si el dedo arrastró la vista, no fue un toque.
+    if (lugar === "pradera" && ultimoFueArrastre()) return;
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
     // Las mascotas se tocan en cualquier lugar (para acariciarlas).
     let mascota: string | null = null, dist = Infinity;
     for (const m of dondeMascotas) { const d = Math.hypot(x - m.x, y - m.y); if (d < m.r && d < dist) { dist = d; mascota = m.id; } }
     if (mascota) { elegirMascota(mascota); return; }
-    // (En "Acomodar", tocar la pradera elige y mueve cosas; no entra a los edificios.)
-    if (lugar !== "pradera" || enAcomodo()) return;
-    const tocada = zonas.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
+    if (lugar !== "pradera") return;
+    // (Con algo elegido o en "Acomodar", no se entra a los edificios.)
+    if (enAcomodo()) { tocarPradera(ev.clientX, ev.clientY); return; }
+    // Las zonas de los edificios se calcularon con la cámara de cuando se pintó el fondo.
+    const xb = (x - trans.tx) / trans.a, yb = (y - trans.ty) / trans.a;
+    const tocada = zonas.find((z) => xb >= z.x && xb <= z.x + z.w && yb >= z.y && yb <= z.y + z.h);
     if (tocada) { ir(tocada.lugar); return; }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
     tocarPradera(ev.clientX, ev.clientY);
@@ -177,7 +189,16 @@ export function tapa(r: Pick<Recorte, "orden" | "base">, i: number, j: number): 
  * suelo, un recorte por cada cosa parada en ella (ordenados por profundidad) y la viñeta; en
  * cada cuadro el personaje se mete entre los recortes según dónde va. Los cuartos van completos.
  */
-let fondo: { clave: string; lienzo: HTMLCanvasElement; pixel: boolean; recortes: Recorte[]; encima: HTMLCanvasElement | null } | null = null;
+let fondo: { clave: string; lienzo: HTMLCanvasElement; pixel: boolean; recortes: Recorte[]; encima: HTMLCanvasElement | null; cam: Camara; margen: number } | null = null;
+/**
+ * La pradera se pinta con un margen alrededor de la pantalla (la mitad de cada lado), con la
+ * cámara de ese momento; al mover la cámara se corre y se escala ese fondo, y al soltar (o si se
+ * sale del margen) se vuelve a pintar nítido. `trans`: cómo se dibuja ahora (fondo → pantalla).
+ */
+const MARGEN = 0.5;
+let trans = { a: 1, tx: 0, ty: 0 };
+let camHorneo = "";
+let ultimoHorneo = 0;
 let habitante: Habitante | null = null;
 /** Las mascotas que andan contigo en el lugar donde estás (y de qué lista salieron). */
 let mascotas: Mascota[] = [];
@@ -200,11 +221,14 @@ export function dibujarEspacio(estilo: EstiloEspacio = estiloGuardado(), ejemplo
   if (W === 0 || H === 0) return;
   const pixel = lugar !== "pradera" && estilo === "c";
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const clave = `${lugar}|${W}|${H}|${dpr}|${estilo}|${ejemplos}|${lugar === "pradera" ? claveDeco() : ""}`;
+  if (lugar === "pradera") { const c = canvas.getContext("2d"); if (c) fijarLimites(W, H, cajaDeLaPradera(c, W, H)); }
+  const clave = `${lugar}|${W}|${H}|${dpr}|${estilo}|${ejemplos}|${lugar === "pradera" ? claveDeco() + camHorneo : ""}`;
   if (!fondo || fondo.clave !== clave) {
-    fondo = lugar === "pradera" ? { clave, pixel: false, ...pintarPraderaEnCapas(W, H, dpr) }
-      : pixel ? { clave, lienzo: pintarFondo(W, H, dpr, estilo, ejemplos, pixel), pixel, recortes: [], encima: null }
-      : { clave, pixel: false, encima: null, ...pintarCuartoEnCapas(W, H, dpr, estilo, ejemplos, lugar) };
+    const sinCamara = { cam: { z: 1, dx: 0, dy: 0 }, margen: 0 };
+    fondo = lugar === "pradera" ? { clave, pixel: false, cam: { ...camara }, margen: MARGEN, ...pintarPraderaEnCapas(W, H, dpr) }
+      : pixel ? { clave, lienzo: pintarFondo(W, H, dpr, estilo, ejemplos, pixel), pixel, recortes: [], encima: null, ...sinCamara }
+      : { clave, pixel: false, encima: null, ...sinCamara, ...pintarCuartoEnCapas(W, H, dpr, estilo, ejemplos, lugar) };
+    ultimoHorneo = performance.now();
   }
   if (!habitante || habitante.lugar !== lugar) habitante = nuevoHabitante(lugar, performance.now() / 1000);
   // Que el navegador no suavice los cuadritos al agrandar el canvas.
@@ -245,10 +269,10 @@ function lienzoDe(w: number, h: number, dpr: number): [HTMLCanvasElement, Canvas
 
 /** La pradera por capas: el suelo, un recorte por cosa y la viñeta. Calcula las zonas tocables. */
 function pintarPraderaEnCapas(W: number, H: number, dpr: number): { lienzo: HTMLCanvasElement; recortes: Recorte[]; encima: HTMLCanvasElement } {
-  const [lienzo, c] = lienzoDe(W, H, dpr);
+  const [lienzo, c] = lienzoDe(W * (1 + 2 * MARGEN), H * (1 + 2 * MARGEN), dpr);
   const [encima, ce] = lienzoDe(W, H, dpr);
   if (!c || !ce) return { lienzo, recortes: [], encima };
-  c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  c.setTransform(dpr, 0, 0, dpr, W * MARGEN * dpr, H * MARGEN * dpr);
   const escena = escenaRealista(c, W, H, decoParaPintar());
   escena.suelo();
   zonas = [];
@@ -294,6 +318,13 @@ function vistaDelLugar(c: CanvasRenderingContext2D, W: number, H: number): Vista
   return lugar === "pradera" ? vistaPradera(c, W, H) : vistaPara(c, W, H);
 }
 
+/** Cómo pasar del fondo pintado (con la cámara de entonces) a la pantalla (con la cámara de ahora). */
+function transformacion(f: { cam: Camara; margen: number }, W: number, H: number): { a: number; tx: number; ty: number } {
+  if (f.margen === 0) return { a: 1, tx: 0, ty: 0 };
+  const a = camara.z / f.cam.z;
+  return { a, tx: (W / 2) * (1 - a) - f.cam.dx * a + camara.dx, ty: (H / 2) * (1 - a) - f.cam.dy * a + camara.dy };
+}
+
 function cuadro(ahoraMs: number): void {
   const canvas = document.querySelector<HTMLCanvasElement>("#espacio-canvas");
   if (!canvas || !fondo || !canvas.isConnected) { ciclo = 0; return; }
@@ -302,13 +333,32 @@ function cuadro(ahoraMs: number): void {
   ultimo = ahoraMs;
   const W = canvas.clientWidth, H = canvas.clientHeight;
   if (W === 0 || H === 0) return;
-  if (canvas.width !== fondo.lienzo.width || canvas.height !== fondo.lienzo.height) { canvas.width = fondo.lienzo.width; canvas.height = fondo.lienzo.height; }
+  // (El fondo de la pradera es más grande que la pantalla: el canvas va del tamaño de la pantalla.)
+  const anchoPx = Math.round(fondo.lienzo.width / (1 + 2 * fondo.margen)), altoPx = Math.round(fondo.lienzo.height / (1 + 2 * fondo.margen));
+  if (canvas.width !== anchoPx || canvas.height !== altoPx) { canvas.width = anchoPx; canvas.height = altoPx; }
   const c = canvas.getContext("2d");
   if (!c) return;
   const dpr = canvas.width / W;
+  // La cámara: si ya se movió mucho (o se soltó), se vuelve a pintar el fondo.
+  if (lugar === "pradera") {
+    avanzarCamara(dt);
+    const t0 = transformacion(fondo, W, H), m = fondo.margen;
+    const fuera = -t0.tx / t0.a < -m * W + 1 || (W - t0.tx) / t0.a > W * (1 + m) - 1 || -t0.ty / t0.a < -m * H + 1 || (H - t0.ty) / t0.a > H * (1 + m) - 1;
+    const distinto = Math.abs(t0.a - 1) > 0.002 || Math.abs(t0.tx) > 0.5 || Math.abs(t0.ty) > 0.5;
+    const quieta = !camaraEnMovimiento();
+    if ((quieta && distinto) || (fuera && ahoraMs - ultimoHorneo > 220)) {
+      camHorneo = `|${camara.z.toFixed(4)},${camara.dx.toFixed(1)},${camara.dy.toFixed(1)}`;
+      dibujarEspacio();
+    }
+  }
+  trans = transformacion(fondo, W, H);
+  const T = () => c.setTransform(dpr * trans.a, 0, 0, dpr * trans.a, dpr * trans.tx, dpr * trans.ty);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingEnabled = !fondo.pixel;
-  c.drawImage(fondo.lienzo, 0, 0);
+  if (fondo.margen > 0) { c.fillStyle = "#4f9a3c"; c.fillRect(0, 0, canvas.width, canvas.height); }
+  T();
+  const mW = W * fondo.margen, mH = H * fondo.margen;
+  c.drawImage(fondo.lienzo, -mW, -mH, W + 2 * mW, H + 2 * mH);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   c.imageSmoothingEnabled = true;
   const v = vistaDelLugar(c, W, H);
@@ -345,7 +395,7 @@ function cuadro(ahoraMs: number): void {
     actores.forEach((a, n) => { if (tapa(r, a.i, a.j)) k = n; });
     (k < 0 ? antes : tras[k]!).push(r);
   }
-  const recorte = (r: Recorte) => c.drawImage(r.lienzo, r.x, r.y, r.w, r.h);
+  const recorte = (r: Recorte) => { T(); c.drawImage(r.lienzo, r.x, r.y, r.w, r.h); c.setTransform(dpr, 0, 0, dpr, 0, 0); };
   for (const r of antes) recorte(r);
   actores.forEach((a, n) => { a.pinta(); for (const r of tras[n]!) recorte(r); });
   if (fondo.encima) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo.encima, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0); }

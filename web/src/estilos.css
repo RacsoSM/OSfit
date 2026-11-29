@@ -3073,6 +3073,10 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .espacio-volver { position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; padding: 8px 13px; border: 0; border-radius: 999px; cursor: pointer;
   font: 800 13px system-ui, sans-serif; color: #fff; background: rgba(20, 16, 30, 0.78); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.35); }
 .espacio-volver[hidden] { display: none; }
+/* Regresar la vista de la pradera (la cámara, `ui/camaraPradera.ts`). */
+.espacio-centrar { position: absolute; right: 12px; top: calc(66px + env(safe-area-inset-top)); width: 42px; height: 42px; border: 2px solid #ffd45c; border-radius: 50%;
+  background: rgba(20, 16, 30, 0.82); font-size: 19px; line-height: 1; cursor: pointer; }
+.espacio-centrar[hidden] { display: none; }
 .espacio-pie { position: absolute; left: 0; right: 0; bottom: 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; pointer-events: none; }
 .espacio-nombre { margin: 0; padding: 6px 14px; border-radius: 999px; font-size: 16px; font-weight: 800; color: #fff; background: rgba(20, 16, 30, 0.72); }
 .espacio-pista { margin: 0; font-size: 12px; font-weight: 700; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.6); }

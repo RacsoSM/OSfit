@@ -265,29 +265,32 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const luz = luzDe(deco?.ambiente ?? null);
   const suelo = () => {
     const c = v.c;
-    c.fillStyle = degradado(c, [0, 0], [0, H], pasto ? [...pasto.base] : ["#76b84f", "#4f9a3c"]); c.fillRect(0, 0, W, H);
+    // (Con la cámara, el fondo se pinta con margen alrededor de la pantalla: se llena de más.)
+    c.fillStyle = degradado(c, [0, 0], [0, H], pasto ? [...pasto.base] : ["#76b84f", "#4f9a3c"]); c.fillRect(-W, -H, W * 3, H * 3);
     // El pasto de estadio: franjas de podadora.
     if (pasto?.id === "pastoEstadio") {
       c.fillStyle = "rgba(255, 255, 255, 0.07)";
       for (let k = -20; k < 40; k += 2) { const a = p(v, k, -20), b = p(v, k + 1, -20), d = p(v, k + 1, 40), e = p(v, k, 40); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); }
     }
     // Manchas grandes de luz y sombra, como nubes pasando.
-    for (let k = 0; k < 14; k++) {
-      const x = ruido(k * 4.3) * W, y = ruido(k * 6.1) * H, r = W * (0.15 + ruido(k * 2.2) * 0.2);
+    // (En cuadros del piso, para que se muevan con la cámara.)
+    for (let k = 0; k < 50; k++) {
+      const [x, y] = p(v, -12 + ruido(k * 4.3) * 36, -12 + ruido(k * 6.1) * 36), r = v.tw * (1.3 + ruido(k * 2.2) * 1.7);
       const g = c.createRadialGradient(x, y, 0, x, y, r);
       g.addColorStop(0, k % 2 ? (pasto?.claro ?? "rgba(180, 230, 120, 0.22)") : (pasto?.oscuro ?? "rgba(30, 80, 25, 0.18)")); g.addColorStop(1, "rgba(0, 0, 0, 0)");
       c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
     }
     const pat = pasto?.id === "pastoNieve" ? null : patronPasto(c);
-    if (pat) { c.fillStyle = pat; c.fillRect(0, 0, W, H); }
+    if (pat) { c.fillStyle = pat; c.fillRect(-W, -H, W * 3, H * 3); }
     // Florecitas silvestres en grupitos.
-    for (let k = 0; k < 30; k++) {
-      const x = ruido(k * 7.7) * W, y = ruido(k * 3.3) * H;
+    const fz = v.tw / 47;
+    for (let k = 0; k < 110; k++) {
+      const [x, y] = p(v, -12 + ruido(k * 7.7) * 36, -12 + ruido(k * 3.3) * 36);
       for (let q = 0; q < 5; q++) {
         const flores = pasto ? pasto.flores : ["#ffffff", "#ffe27a", "#f6a8d8"];
         if (flores.length === 0) continue;
         c.fillStyle = flores[k % flores.length]!;
-        c.beginPath(); c.arc(x + (ruido(k + q * 2) - 0.5) * 14, y + (ruido(k * 2 + q) - 0.5) * 8, 1.3, 0, Math.PI * 2); c.fill();
+        c.beginPath(); c.arc(x + (ruido(k + q * 2) - 0.5) * 14 * fz, y + (ruido(k * 2 + q) - 0.5) * 8 * fz, 1.3 * Math.max(0.7, fz), 0, Math.PI * 2); c.fill();
       }
     }
     caminoDePiedra(v);

@@ -143,6 +143,8 @@ export function claveDeco(): string {
 }
 
 export function enAcomodo(): boolean { return acomodando || limpiando; }
+/** Si el dedo está arrastrando un objeto en "Acomodar" (entonces la cámara no se mueve). */
+export function arrastrandoObjeto(): boolean { return acomodando && arrastrando; }
 
 /** Las mascotas que andan contigo (las dibuja espacio.ts donde estés). */
 export function mascotasActivas(): readonly string[] { return deco.mascotas; }
@@ -553,8 +555,8 @@ export function conectarTienda(): void {
   });
   const enCanvas = (ev: PointerEvent) => !!(ev.target as HTMLElement).closest?.("#espacio-canvas");
   document.addEventListener("pointerdown", (ev) => {
-    if (limpiando && enCanvas(ev)) { if (enPraderaAhora) elegirParaLimpiar(ev); return; }
-    if (!acomodando || !enCanvas(ev)) return;
+    // (Con algo elegido, se elige otra cosa con el toque: `tocarPradera`; arrastrar mueve la cámara.)
+    if (!acomodando || !enCanvas(ev) || !ev.isPrimary) return;
     const d = vistaDelCanvas();
     if (!d) return;
     const x = ev.clientX - d.r.left, y = ev.clientY - d.r.top;
@@ -664,20 +666,16 @@ function loQueSeToco(clientX: number, clientY: number): Objetivo | null {
   return mejor;
 }
 
-/** En "Limpiar": elegir lo que se tocó (o nada, si se tocó pasto libre). */
-function elegirParaLimpiar(ev: PointerEvent): void {
-  objetivo = loQueSeToco(ev.clientX, ev.clientY);
-  actualizarHud(); redibujar();
-}
-
 /**
  * Tocar la pradera sin estar en ninguna opción (entrenador, 2026-11-29: "que los árboles y
  * pedazos de pradera sean seleccionables para poderlos limpiar o quitar con monedas"): si se
  * tocó un árbol o maleza, queda elegido y aparece "Quitar · 🪙". Devuelve si eligió algo.
  */
 export function tocarPradera(clientX: number, clientY: number): boolean {
-  if (!estado || hoja || acomodando || limpiando) return false;
+  if (!estado || hoja || acomodando) return false;
   const o = loQueSeToco(clientX, clientY);
+  // Con algo ya elegido: se elige lo nuevo (o nada, si se tocó pasto libre).
+  if (limpiando) { objetivo = o; actualizarHud(); redibujar(); return true; }
   if (!o) return false;
   limpiando = true; objetivo = o; menuAbierto = false;
   actualizarHud(); redibujar();

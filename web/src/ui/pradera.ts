@@ -1,3 +1,4 @@
+import { camara, type Camara } from "./camaraPradera";
 /**
  * La pantalla principal de Mi espacio (entrenador, 2026-11-25): una pradera con un camino que
  * lleva a la casa y al gimnasio de cada quien; tocar uno entra a él. Más adelante, lo que se
@@ -21,12 +22,26 @@ export interface Zona { lugar: Lugar; x: number; y: number; w: number; h: number
  * pantalla y los cuadros de un tamaño que deja ver la casa y el gimnasio completos. La casa
  * llega a ~3 cuadros a la izquierda del centro y el gimnasio a ~3.7 a la derecha.
  */
-export function vistaPradera(c: CanvasRenderingContext2D, W: number, H: number): Vista {
+export function vistaPradera(c: CanvasRenderingContext2D, W: number, H: number, cam: Camara = camara): Vista {
+  const v = vistaBase(c, W, H);
+  // La cámara (camaraPradera.ts): zoom alrededor del centro de la pantalla y corrimiento.
+  return { ...v, tw: v.tw * cam.z, th: v.th * cam.z, ox: W / 2 + (v.ox - W / 2) * cam.z + cam.dx, oy: H / 2 + (v.oy - H / 2) * cam.z + cam.dy };
+}
+
+/** La vista de siempre (sin cámara): la casa y el gimnasio al centro. */
+function vistaBase(c: CanvasRenderingContext2D, W: number, H: number): Vista {
   const tw = Math.min(W / 8.3, H / 6.2);
   const v: Vista = { c, tw, th: tw / 2, alto: 0, ox: W / 2 - tw * 0.35, oy: 0 };
   const [, ycentro] = p(v, 5.2, 5.2);
   v.oy = H * 0.5 - ycentro;
   return v;
+}
+
+/** Hasta dónde se puede ver con la cámara (en px de la vista de siempre): la pradera y un poco más. */
+export function cajaDeLaPradera(c: CanvasRenderingContext2D, W: number, H: number): { x0: number; x1: number; y0: number; y1: number } {
+  const v = vistaBase(c, W, H);
+  const [x0] = p(v, -10, 19), [x1] = p(v, 19, -10), [, y0] = p(v, -10, -10), [, y1] = p(v, 19, 19);
+  return { x0, x1, y0: y0 - v.tw * 2, y1 };
 }
 
 /** El camino: de abajo de la pantalla al cruce, y de ahí a la puerta de la casa y del gimnasio. */
