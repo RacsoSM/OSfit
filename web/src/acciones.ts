@@ -164,6 +164,7 @@ export interface EstadoEspacio {
   colocados: { item: string; i: number; j: number }[];
   suelo: string | null;
   ambiente: string | null;
+  mascotas: string[];
   precios: Record<string, number>;
   quitados: number[];
   limpios: number[];
@@ -174,4 +175,4 @@ export interface EstadoEspacio {
 export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
 export const comprarEspacio = llamable<{ item: string }, EstadoEspacio>("comprarEspacio");
 export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio>("limpiarEspacio");
-export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente">>("guardarEspacio");
+export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas">>("guardarEspacio");

@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { CATALOGO, LIMITES, acomodoValido } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
-  it("el catálogo tiene objetos, pastos y luces, todos con precio", () => {
+  it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
     const tipos = new Set(Object.values(CATALOGO).map((o) => o.tipo));
-    expect([...tipos].sort()).toEqual(["ambiente", "objeto", "suelo"]);
+    expect([...tipos].sort()).toEqual(["ambiente", "mascota", "objeto", "suelo"]);
     for (const o of Object.values(CATALOGO)) expect(o.precio).toBeGreaterThan(0);
   });
 
@@ -19,5 +19,9 @@ describe("Tienda de Mi espacio", () => {
     expect(acomodoValido({ colocados: [{ item: "noche", i: 1, j: 1 }] }, inv)).toBe("objeto_desconocido");
     expect(acomodoValido({ colocados: [], suelo: "pastoOtono" }, inv)).toBe("no_lo_tienes");
     expect(acomodoValido({ colocados: [], suelo: null, ambiente: "" }, inv)).toEqual({ colocados: [], suelo: null, ambiente: null });
+    // Mascotas: solo las que tienes; si no vienen, no se tocan.
+    expect(acomodoValido({ colocados: [], mascotas: ["gato"] }, inv)).toBe("no_lo_tienes");
+    expect(acomodoValido({ colocados: [], mascotas: ["pino"] }, inv)).toBe("objeto_desconocido");
+    expect(acomodoValido({ colocados: [], mascotas: ["gato", "gato"] }, { ...inv, gato: 1 })).toEqual({ colocados: [], suelo: null, ambiente: null, mascotas: ["gato"] });
   });
 });

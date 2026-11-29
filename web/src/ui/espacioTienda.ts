@@ -5,6 +5,7 @@ import { ARBOLES, CASA, GIMNASIO, TRAMOS, vistaPradera } from "./pradera";
 import { MALEZA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
+import { MASCOTAS, TAMANO, esMascota, pintarMascota } from "./mascotas";
 
 /**
  * La tienda, el inventario y el acomodo de la pradera de Mi espacio (entrenador, 2026-11-29:
@@ -17,7 +18,9 @@ import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria }
  *   regresa al inventario). No se puede soltar sobre la casa, el gimnasio, el camino, la maleza
  *   ni los árboles de siempre.
  * - Limpiar (entrenador, 2026-11-29): tocar un árbol de los de siempre (🪙 1) o un matorral de
- *   maleza (🪙 2) y confirmar para quitarlo. Lo cobra el servidor.
+ *   maleza (🪙 2) y confirmar para quitarlo. Lo cobra el servidor. Tocar algo tuyo da "Mover" o
+ *   "Al inventario". Al comprar, se pregunta si se aplica ya.
+ * - Mascotas: se compran una vez y "Que me acompañe" las pone a andar contigo (`mascotas.ts`).
  *
  * `espacio.ts` dibuja la pradera con `decoParaPintar()` y, en cada cuadro, `pintarAcomodo()`.
  */
@@ -26,12 +29,17 @@ let estado: EstadoEspacio | null = null;
 let cargando = false;
 let error = "";
 /** El acomodo que se ve (y se edita en "Acomodar"); se guarda con "Guardar". */
-interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null }
-let deco: Acomodo = { colocados: [], suelo: null, ambiente: null };
+interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null; mascotas: string[] }
+let deco: Acomodo = { colocados: [], suelo: null, ambiente: null, mascotas: [] };
+const acomodoDe = (e: Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente"> & { mascotas?: string[] }): Acomodo =>
+  ({ colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente, mascotas: [...(e.mascotas ?? [])] });
 let acomodando = false;
-/** "Limpiar": lo que se tocó para quitar (un árbol de siempre o un matorral). */
+/** Lo que se tocó en la pradera: un árbol de siempre o un matorral (para quitarlos) o algo tuyo (para moverlo o guardarlo). */
 let limpiando = false;
-let objetivo: { tipo: "arbol" | "maleza"; n: number } | null = null;
+type Objetivo = { tipo: "arbol" | "maleza" | "objeto"; n: number };
+let objetivo: Objetivo | null = null;
+/** Lo que se acaba de comprar: se pregunta si se aplica ya. */
+let recienComprado: string | null = null;
 /** El objeto elegido en "Acomodar" (su lugar en `deco.colocados`) y si se está arrastrando. */
 let elegido: number | null = null;
 let arrastrando = false;
@@ -63,9 +71,10 @@ const ICONOS: Record<string, string> = {
 
 // Solo en desarrollo (Vite lo quita del build): cargar un estado de prueba sin el servidor.
 if (import.meta.env?.DEV) (globalThis as { __espacioTienda?: unknown }).__espacioTienda = {
-  cargar(e: EstadoEspacio) { estado = e; deco = { colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente }; actualizarHud(); redibujar(); },
+  cargar(e: EstadoEspacio) { estado = e; deco = acomodoDe(e); actualizarHud(); redibujar(); },
   abrir(h: typeof hoja, cat?: Categoria) { hoja = h; if (cat) categoria = cat; actualizarHud(); },
   acomodar(k: number | null) { acomodando = true; elegido = k; actualizarHud(); redibujar(); },
+  comprado(id: string) { recienComprado = id; actualizarHud(); },
 };
 
 // ── Lo que usa espacio.ts ────────────────────────────────────────────────────
@@ -84,6 +93,9 @@ export function claveDeco(): string {
 
 export function enAcomodo(): boolean { return acomodando || limpiando; }
 
+/** Las mascotas que andan contigo (las dibuja espacio.ts donde estés). */
+export function mascotasActivas(): readonly string[] { return deco.mascotas; }
+
 /** Pide lo de Mi espacio al servidor (una vez) y vuelve a pintar. */
 export function cargarTienda(volverAPintar: () => void): void {
   redibujar = volverAPintar;
@@ -91,7 +103,7 @@ export function cargarTienda(volverAPintar: () => void): void {
   cargando = true;
   void miEspacio({}).then((r) => {
     estado = r.data;
-    deco = { colocados: [...r.data.colocados], suelo: r.data.suelo, ambiente: r.data.ambiente };
+    deco = acomodoDe(r.data);
     error = "";
   }).catch(() => { error = "No se pudo cargar tu espacio. Revisa tu conexión."; })
     .finally(() => { cargando = false; actualizarHud(); redibujar(); });
@@ -108,9 +120,11 @@ export function htmlTienda(): string {
       </div>
     </div>
     <div class="espacio-acomodo" id="espacio-limpiar" hidden>
-      <p id="espacio-limpiar-texto">Toca un árbol o maleza para quitarlo.</p>
+      <p id="espacio-limpiar-texto">Toca un árbol, maleza o algo tuyo.</p>
       <div>
         <button type="button" class="principal" data-tienda="confirmar-limpiar" id="espacio-confirmar-limpiar" hidden></button>
+        <button type="button" class="principal" data-tienda="mover-objeto" id="espacio-mover-objeto" hidden>Mover</button>
+        <button type="button" data-tienda="inventario-objeto" id="espacio-inventario-objeto" hidden>Al inventario</button>
         <button type="button" data-tienda="listo-limpiar">Cerrar</button>
       </div>
     </div>
@@ -123,6 +137,7 @@ export function htmlTienda(): string {
       </div>
     </div>
     <section class="espacio-hoja" id="espacio-hoja" hidden></section>
+    <div class="espacio-dialogo" id="espacio-dialogo" hidden></div>
     <p class="espacio-toast" id="espacio-toast" hidden></p>`;
 }
 
@@ -138,13 +153,34 @@ export function actualizarHud(enPradera = true): void {
   }
   const limpiar = document.querySelector<HTMLElement>("#espacio-limpiar");
   if (limpiar) limpiar.hidden = !limpiando;
+  const esObjeto = objetivo?.tipo === "objeto";
   const confirmar = document.querySelector<HTMLElement>("#espacio-confirmar-limpiar");
   if (confirmar) {
-    confirmar.hidden = !objetivo;
-    if (objetivo && estado) confirmar.textContent = objetivo.tipo === "arbol" ? `Quitar este árbol · 🪙 ${estado.precioArbol}` : `Limpiar esta maleza · 🪙 ${estado.precioMaleza}`;
+    confirmar.hidden = !objetivo || esObjeto;
+    if (objetivo && !esObjeto && estado) confirmar.textContent = objetivo.tipo === "arbol" ? `Quitar este árbol · 🪙 ${estado.precioArbol}` : `Limpiar esta maleza · 🪙 ${estado.precioMaleza}`;
   }
+  for (const id of ["#espacio-mover-objeto", "#espacio-inventario-objeto"]) { const b = document.querySelector<HTMLElement>(id); if (b) b.hidden = !esObjeto; }
   const textoLimpiar = document.querySelector<HTMLElement>("#espacio-limpiar-texto");
-  if (textoLimpiar) textoLimpiar.textContent = objetivo ? (objetivo.tipo === "arbol" ? "¿Quitas este árbol?" : "¿Limpias esta maleza?") : "Toca un árbol o maleza para quitarlo.";
+  if (textoLimpiar) {
+    textoLimpiar.textContent = !objetivo ? "Toca un árbol, maleza o algo tuyo."
+      : objetivo.tipo === "objeto" ? `${fichaDe(deco.colocados[objetivo.n]?.item ?? "")?.nombre ?? ""}: ¿lo mueves o lo guardas?`
+      : objetivo.tipo === "arbol" ? "¿Quitas este árbol?" : "¿Limpias esta maleza?";
+  }
+  const dialogo = document.querySelector<HTMLElement>("#espacio-dialogo");
+  if (dialogo) {
+    const antes = dialogo.dataset.de ?? "";
+    dialogo.hidden = !recienComprado;
+    if (antes !== (recienComprado ?? "")) {
+      dialogo.dataset.de = recienComprado ?? "";
+      dialogo.innerHTML = recienComprado ? `<div class="espacio-dialogo-caja">
+          <canvas data-vista="${recienComprado}" width="192" height="150"></canvas>
+          <p class="espacio-dialogo-titulo">¡Comprado! ${escapar(fichaDe(recienComprado)?.nombre ?? "")}</p>
+          <p class="espacio-dialogo-texto">¿Lo quieres aplicar ahora?</p>
+          <div><button type="button" class="espacio-boton secundario" data-tienda="no-aplicar">Ahora no</button><button type="button" class="espacio-boton" data-tienda="aplicar">Aplicar</button></div>
+        </div>` : "";
+      for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
+    }
+  }
   const monedas = document.querySelector<HTMLElement>(".espacio-monedas");
   if (monedas) monedas.hidden = !enPradera;
   const acomodo = document.querySelector<HTMLElement>("#espacio-acomodo");
@@ -188,17 +224,21 @@ function pintarHoja(): void {
 function idsDe(cat: Categoria): string[] {
   if (cat === "pasto") return PASTOS.map((o) => o.id);
   if (cat === "luz") return LUCES.map((o) => o.id);
+  if (cat === "mascotas") return MASCOTAS.map((o) => o.id);
   return OBJETOS.filter((o) => o.categoria === cat).map((o) => o.id);
 }
 
 function tarjeta(id: string): string {
   const f = fichaDe(id)!;
-  const unico = f.categoria === "pasto" || f.categoria === "luz";
+  const unico = f.categoria === "pasto" || f.categoria === "luz" || f.categoria === "mascotas";
   const tengo = cuantos(id);
   let pie: string;
   if (hoja === "tienda") {
     pie = unico && tengo > 0 ? `<span class="espacio-ya">Ya es tuyo</span>`
       : `<button type="button" class="espacio-boton" data-comprar="${id}">Comprar · 🪙 ${estado!.precios[id]}</button>`;
+  } else if (f.categoria === "mascotas") {
+    const contigo = deco.mascotas.includes(id);
+    pie = `<button type="button" class="espacio-boton${contigo ? " secundario" : ""}" data-usar="${id}">${contigo ? "Guardar en inventario" : "Que me acompañe"}</button>`;
   } else if (unico) {
     const enUso = (f.categoria === "pasto" ? deco.suelo : deco.ambiente) === id;
     pie = `<button type="button" class="espacio-boton${enUso ? " secundario" : ""}" data-usar="${id}">${enUso ? "Quitar" : "Usar"}</button>`;
@@ -223,6 +263,11 @@ function vistaPrevia(cv: HTMLCanvasElement, id: string): void {
   if (luz) {
     c.fillStyle = luz.velo; c.fillRect(0, 0, W, H);
     if (luz.estrellas) { c.fillStyle = "#fff"; for (let k = 0; k < 14; k++) c.fillRect((k * 41) % W, (k * 23) % (H * 0.6), 2, 2); }
+  }
+  if (esMascota(id)) {
+    // Sentada, al centro de la tarjeta (el perico, más grande para que se vea).
+    pintarMascota(c, W / 2, H - 22, (id === "perico" ? 105 : 58) / TAMANO[id] * (id === "tigre" ? 1.15 : 1), { id, accion: "sentada", mira: 1, desde: 0 }, 0);
+    return;
   }
   const o = objetoDe(id);
   if (o) {
@@ -276,10 +321,11 @@ function vistaDelCanvas(): { v: Vista; r: DOMRect } | null {
 /** En cada cuadro, en "Acomodar": un aro bajo lo elegido (rojo si no se puede dejar ahí) y lo que se arrastra. */
 export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
   if (limpiando && objetivo) {
-    const [i, j] = objetivo.tipo === "arbol" ? ARBOLES[objetivo.n]! : MALEZA[objetivo.n]!;
+    const o = objetivo.tipo === "objeto" ? deco.colocados[objetivo.n] : null;
+    const [i, j] = o ? [o.i, o.j] : objetivo.tipo === "arbol" ? ARBOLES[objetivo.n]! : MALEZA[objetivo.n]!;
     const [x, y] = p(v, i, j);
-    const r = objetivo.tipo === "arbol" ? 0.9 : RADIO_MALEZA + 0.2;
-    c.strokeStyle = "#ffd45c"; c.lineWidth = 3;
+    const r = o ? (objetoDe(o.item)?.radio ?? 0.5) + 0.25 : objetivo.tipo === "arbol" ? 0.9 : RADIO_MALEZA + 0.2;
+    c.strokeStyle = o ? "#7ef3ff" : "#ffd45c"; c.lineWidth = 3;
     c.beginPath(); c.ellipse(x, y, v.tw * r * 0.6, v.th * r * 0.6, 0, 0, Math.PI * 2); c.stroke();
   }
   if (!acomodando) return;
@@ -299,8 +345,8 @@ function empezarAcomodo(): void { acomodando = true; elegido = null; hoja = null
 
 async function guardar(): Promise<void> {
   try {
-    const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente });
-    deco = { colocados: [...r.data.colocados], suelo: r.data.suelo, ambiente: r.data.ambiente };
+    const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente, mascotas: deco.mascotas });
+    deco = acomodoDe(r.data);
     if (estado) estado = { ...estado, ...r.data };
     avisar("¡Listo! Tu espacio quedó guardado.");
   } catch { avisar("No se pudo guardar. Intenta de nuevo."); return; }
@@ -326,22 +372,8 @@ export function conectarTienda(): void {
     if (!b || !b.closest("#espacio-pantalla")) return;
     if (b.dataset.categoria) { categoria = b.dataset.categoria as Categoria; pintarHoja(); return; }
     if (b.dataset.comprar) { void comprar(b.dataset.comprar); return; }
-    if (b.dataset.colocar) {
-      const item = b.dataset.colocar;
-      deco = { ...deco, colocados: [...deco.colocados, { item, ...lugarLibre(item) }] };
-      empezarAcomodo();
-      elegido = deco.colocados.length - 1;
-      actualizarHud();
-      return;
-    }
-    if (b.dataset.usar) {
-      const id = b.dataset.usar, f = fichaDe(id);
-      if (f?.categoria === "pasto") deco = { ...deco, suelo: deco.suelo === id ? null : id };
-      else deco = { ...deco, ambiente: deco.ambiente === id ? null : id };
-      redibujar();
-      void guardar();
-      return;
-    }
+    if (b.dataset.colocar) { colocar(b.dataset.colocar); return; }
+    if (b.dataset.usar) { usar(b.dataset.usar, false); return; }
     const que = b.dataset.tienda;
     if (que === "menu") { menuAbierto = !menuAbierto; actualizarHud(); return; }
     // Al elegir algo, el menú se cierra.
@@ -352,9 +384,29 @@ export function conectarTienda(): void {
     if (que === "limpiar") { limpiando = true; objetivo = null; hoja = null; actualizarHud(); return; }
     if (que === "listo-limpiar") { limpiando = false; objetivo = null; actualizarHud(); return; }
     if (que === "confirmar-limpiar" && objetivo) { void limpiar(objetivo); return; }
+    if (que === "aplicar" && recienComprado) {
+      const id = recienComprado; recienComprado = null;
+      if (objetoDe(id)) colocar(id); else { hoja = null; usar(id, true); }
+      return;
+    }
+    if (que === "no-aplicar") { recienComprado = null; actualizarHud(); return; }
+    if (que === "mover-objeto" && objetivo?.tipo === "objeto") {
+      const n = objetivo.n;
+      limpiando = false; objetivo = null;
+      empezarAcomodo(); elegido = n; actualizarHud();
+      return;
+    }
+    if (que === "inventario-objeto" && objetivo?.tipo === "objeto") {
+      const n = objetivo.n;
+      deco = { ...deco, colocados: deco.colocados.filter((_, k) => k !== n) };
+      limpiando = false; objetivo = null;
+      actualizarHud(); redibujar();
+      void guardar();
+      return;
+    }
     if (que === "guardar") { void guardar(); return; }
     if (que === "cancelar") {
-      if (estado) deco = { colocados: [...estado.colocados], suelo: estado.suelo, ambiente: estado.ambiente };
+      if (estado) deco = acomodoDe(estado);
       acomodando = false; elegido = null; arrastrando = false;
       actualizarHud(); redibujar();
       return;
@@ -415,28 +467,49 @@ async function comprar(item: string): Promise<void> {
   try {
     const r = await comprarEspacio({ item });
     estado = r.data;
-    avisar(`¡Comprado! ${fichaDe(item)?.nombre ?? ""} está en tu inventario.`);
+    recienComprado = item;
   } catch (e) {
     const msg = String((e as { message?: string })?.message ?? "");
     avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo comprar. Intenta de nuevo.");
   }
-  pintarHoja();
+  actualizarHud();
+}
+
+/** Pone en la pradera algo del inventario y entra a "Acomodar" con eso elegido. */
+function colocar(item: string): void {
+  deco = { ...deco, colocados: [...deco.colocados, { item, ...lugarLibre(item) }] };
+  empezarAcomodo();
+  elegido = deco.colocados.length - 1;
+  actualizarHud();
+}
+
+/** Usa (o deja de usar) un pasto, una luz o una mascota, y lo guarda. `siempre`: no lo quita si ya estaba. */
+function usar(id: string, siempre: boolean): void {
+  const f = fichaDe(id);
+  if (f?.categoria === "mascotas") {
+    const ya = deco.mascotas.includes(id);
+    deco = { ...deco, mascotas: ya ? (siempre ? deco.mascotas : deco.mascotas.filter((m) => m !== id)) : [...deco.mascotas, id] };
+  } else if (f?.categoria === "pasto") deco = { ...deco, suelo: deco.suelo === id && !siempre ? null : id };
+  else deco = { ...deco, ambiente: deco.ambiente === id && !siempre ? null : id };
+  actualizarHud(); redibujar();
+  void guardar();
 }
 
 /** Lo más cercano a un punto de la pantalla: un árbol de siempre o un matorral que siga ahí. */
-function loQueSeToco(clientX: number, clientY: number): { tipo: "arbol" | "maleza"; n: number } | null {
+function loQueSeToco(clientX: number, clientY: number): Objetivo | null {
   const d = vistaDelCanvas();
   if (!d) return null;
   const x = clientX - d.r.left, y = clientY - d.r.top;
-  let mejor: { tipo: "arbol" | "maleza"; n: number } | null = null, dist = Infinity;
-  const probar = (tipo: "arbol" | "maleza", n: number, i: number, j: number, alto: number) => {
+  let mejor: Objetivo | null = null, dist = Infinity;
+  const probar = (tipo: Objetivo["tipo"], n: number, i: number, j: number, alto: number) => {
     const [bx, by] = p(d.v, i, j);
-    // Cerca de su base o de su copa (los árboles son altos).
-    const dd = Math.min(Math.hypot(x - bx, y - by), Math.hypot(x - bx, y - (by - alto)));
+    // Cerca de su base, de su mitad o de su punta (los árboles son altos). Lo tuyo gana un poco.
+    const dd = Math.min(Math.hypot(x - bx, y - by), Math.hypot(x - bx, y - (by - alto / 2)), Math.hypot(x - bx, y - (by - alto))) * (tipo === "objeto" ? 0.8 : 1);
     if (dd < dist && dd < d.v.tw * 1.1) { dist = dd; mejor = { tipo, n }; }
   };
   ARBOLES.forEach(([i, j], n) => { if (!estado?.quitados.includes(n)) probar("arbol", n, i, j, d.v.th * 2.2); });
   MALEZA.forEach(([i, j], n) => { if (!estado?.limpios.includes(n)) probar("maleza", n, i, j, d.v.tw * 0.6); });
+  deco.colocados.forEach((o, n) => probar("objeto", n, o.i, o.j, (objetoDe(o.item)?.alto ?? 1) * d.v.th));
   return mejor;
 }
 
@@ -460,9 +533,10 @@ export function tocarPradera(clientX: number, clientY: number): boolean {
   return true;
 }
 
-async function limpiar(o: { tipo: "arbol" | "maleza"; n: number }): Promise<void> {
+async function limpiar(o: Objetivo): Promise<void> {
+  if (o.tipo === "objeto") return;
   try {
-    const r = await limpiarEspacio(o);
+    const r = await limpiarEspacio({ tipo: o.tipo, n: o.n });
     estado = r.data;
     objetivo = null;
     avisar(o.tipo === "arbol" ? "¡Árbol quitado!" : "¡Maleza limpia!");

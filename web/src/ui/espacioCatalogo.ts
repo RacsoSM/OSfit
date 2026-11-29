@@ -1,4 +1,5 @@
 import { p, type Vista } from "./iso";
+import { MASCOTAS } from "./mascotas";
 
 /**
  * El catálogo de la tienda de Mi espacio (entrenador, 2026-11-29): nombre, categoría y dibujo de
@@ -10,7 +11,7 @@ import { p, type Vista } from "./iso";
  * y la luz del día (uno de cada uno a la vez).
  */
 
-export type Categoria = "arboles" | "agua" | "flores" | "afuera" | "pasto" | "luz";
+export type Categoria = "arboles" | "agua" | "flores" | "afuera" | "pasto" | "luz" | "mascotas";
 export const CATEGORIAS: readonly { id: Categoria; nombre: string; icono: string }[] = [
   { id: "arboles", nombre: "Árboles", icono: "🌳" },
   { id: "agua", nombre: "Fuentes", icono: "⛲" },
@@ -18,6 +19,7 @@ export const CATEGORIAS: readonly { id: Categoria; nombre: string; icono: string
   { id: "afuera", nombre: "Para afuera", icono: "🪑" },
   { id: "pasto", nombre: "Pasto", icono: "🌱" },
   { id: "luz", nombre: "Luz del día", icono: "🌅" },
+  { id: "mascotas", nombre: "Mascotas", icono: "🐾" },
 ];
 
 export interface ObjetoPradera {
@@ -223,8 +225,10 @@ export function fichaDe(id: string): { nombre: string; categoria: Categoria } | 
   if (s) return { nombre: s.nombre, categoria: "pasto" };
   const l = LUCES.find((x) => x.id === id);
   if (l) return { nombre: l.nombre, categoria: "luz" };
+  const m = MASCOTAS.find((x) => x.id === id);
+  if (m) return { nombre: m.nombre, categoria: "mascotas" };
   return undefined;
 }
 
 /** Los ids de todo el catálogo de la web (para revisar que coincidan con el servidor). */
-export const IDS_WEB: readonly string[] = [...OBJETOS.map((o) => o.id), ...PASTOS.map((o) => o.id), ...LUCES.map((o) => o.id)];
+export const IDS_WEB: readonly string[] = [...OBJETOS.map((o) => o.id), ...PASTOS.map((o) => o.id), ...LUCES.map((o) => o.id), ...MASCOTAS.map((o) => o.id)];

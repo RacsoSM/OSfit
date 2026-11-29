@@ -14,7 +14,8 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, pintarAcomodo, tocarPradera } from "./espacioTienda";
+import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, mascotasActivas, pintarAcomodo, tocarPradera } from "./espacioTienda";
+import { alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
 export type EstiloEspacio = "a" | "b" | "c";
@@ -55,7 +56,7 @@ export function ventanaEspacio(nombre: string, sexoDelPerfil?: Sexo | null): str
       <button type="button" class="espacio-volver" data-espacio-volver ${lugar === "pradera" ? "hidden" : ""}>← Pradera</button>
       <div class="espacio-pie">
         <p class="espacio-nombre" id="espacio-nombre">${escapar(TITULOS[lugar](nombreDe))}</p>
-        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca un edificio para entrar, o un árbol o maleza para quitarlo.</p>
+        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca un edificio para entrar, o lo demás para quitarlo.</p>
       </div>
       ${htmlTienda()}
     </section>`;
@@ -172,6 +173,9 @@ export function tapa(r: Pick<Recorte, "orden" | "base">, i: number, j: number): 
  */
 let fondo: { clave: string; lienzo: HTMLCanvasElement; pixel: boolean; recortes: Recorte[]; encima: HTMLCanvasElement | null } | null = null;
 let habitante: Habitante | null = null;
+/** Las mascotas que andan contigo en el lugar donde estás (y de qué lista salieron). */
+let mascotas: Mascota[] = [];
+let claveMascotas = "";
 let sexo: Sexo = "M";
 let ciclo = 0;
 let ultimo = 0;
@@ -303,15 +307,28 @@ function cuadro(ahoraMs: number): void {
   const t = ahoraMs / 1000;
   const h = habitante;
   if (h) avanzarHabitante(h, t, dt, (i, j) => p(v, i, j)[0]);
-  const recorte = (r: Recorte) => c.drawImage(r.lienzo, r.x, r.y, r.w, r.h);
-  const delante = (r: Recorte) => !!h && tapa(r, h.i, h.j);
-  // Lo que está detrás del personaje, el personaje, y lo que está delante (que lo tapa).
-  for (const r of fondo.recortes) if (!delante(r)) recorte(r);
-  if (h) {
-    const [x, y] = p(v, h.i, h.j);
-    pintarHabitante(c, x, y, v.tw * (lugar === "pradera" ? 0.2 : 0.3), sexo, h, t);
+  // Las mascotas: las de la lista, en el lugar donde estás.
+  const ids = mascotasActivas();
+  const claveM = `${lugar}|${ids.join(",")}`;
+  if (claveM !== claveMascotas) { claveMascotas = claveM; mascotas = nuevasMascotas(ids, lugar, t); }
+  for (const m of mascotas) avanzarMascota(m, t, dt, (i, j) => p(v, i, j)[0]);
+  const u = v.tw * (lugar === "pradera" ? 0.2 : 0.3);
+  // Quiénes se mueven (el habitante y las mascotas), de atrás hacia adelante.
+  const actores: { i: number; j: number; pinta: () => void }[] = [];
+  if (h) actores.push({ i: h.i, j: h.j, pinta: () => { const [x, y] = p(v, h.i, h.j); pintarHabitante(c, x, y, u, sexo, h, t); } });
+  for (const m of mascotas) actores.push({ i: m.i, j: m.j, pinta: () => { const [x, y] = p(v, m.i, m.j); pintarMascota(c, x, y, u * (lugar === "pradera" ? 1.7 : 1.15), m, t, alturaDeVuelo(m)); } });
+  actores.sort((a, b) => a.i + a.j - (b.i + b.j));
+  // Cada recorte va justo después del último actor al que tapa (o antes de todos si no tapa a ninguno).
+  const tras: Recorte[][] = actores.map(() => []);
+  const antes: Recorte[] = [];
+  for (const r of fondo.recortes) {
+    let k = -1;
+    actores.forEach((a, n) => { if (tapa(r, a.i, a.j)) k = n; });
+    (k < 0 ? antes : tras[k]!).push(r);
   }
-  for (const r of fondo.recortes) if (delante(r)) recorte(r);
+  const recorte = (r: Recorte) => c.drawImage(r.lienzo, r.x, r.y, r.w, r.h);
+  for (const r of antes) recorte(r);
+  actores.forEach((a, n) => { a.pinta(); for (const r of tras[n]!) recorte(r); });
   if (fondo.encima) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo.encima, 0, 0); }
   if (lugar === "pradera") { c.setTransform(dpr, 0, 0, dpr, 0, 0); pintarAcomodo(c, v); }
 }

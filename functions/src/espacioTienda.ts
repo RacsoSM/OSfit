@@ -14,7 +14,7 @@ import { REGION, clienteDeLaSesion, db } from "./comun";
  * prueba (al azar); `monedas/{id}.infinitas` deja comprar sin gastar (la cuenta de Said).
  */
 
-export type TipoObjeto = "objeto" | "suelo" | "ambiente";
+export type TipoObjeto = "objeto" | "suelo" | "ambiente" | "mascota";
 
 /** El catálogo: precio y tipo de cada cosa. Los nombres y dibujos están en la web. */
 export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjeto }>> = {
@@ -36,6 +36,9 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
   // La luz del día (una a la vez)
   amanecer: { precio: 25, tipo: "ambiente" }, atardecer: { precio: 25, tipo: "ambiente" }, noche: { precio: 30, tipo: "ambiente" },
   aurora: { precio: 75, tipo: "ambiente" },
+  // Mascotas (entrenador, 2026-11-29): una de cada una; andan contigo donde estés.
+  gato: { precio: 50, tipo: "mascota" }, perro: { precio: 50, tipo: "mascota" }, perico: { precio: 40, tipo: "mascota" },
+  tigre: { precio: 150, tipo: "mascota" },
 };
 
 /**
@@ -61,6 +64,8 @@ export interface EstadoEspacio {
   colocados: Colocado[];
   suelo: string | null;
   ambiente: string | null;
+  /** Las mascotas que andan contigo (de las que tienes). */
+  mascotas: string[];
   precios: Record<string, number>;
   /** Los árboles de siempre que ya quitó y los matorrales de maleza que ya limpió (por número). */
   quitados: number[];
@@ -84,6 +89,7 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     saldo: typeof monedas?.saldo === "number" ? monedas.saldo : 0,
     infinitas: monedas?.infinitas === true,
     inventario, colocados, suelo: texto(espacio?.suelo), ambiente: texto(espacio?.ambiente), precios: precios(),
+    mascotas: Array.isArray(espacio?.mascotas) ? [...new Set((espacio!.mascotas as unknown[]).filter((x): x is string => typeof x === "string" && CATALOGO[x]?.tipo === "mascota" && (inventario[x] ?? 0) > 0))] : [],
     quitados: numeros(espacio?.quitados, NUM_ARBOLES), limpios: numeros(espacio?.limpios, NUM_MALEZA),
     precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
   };
@@ -94,9 +100,9 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
  * no se coloquen más de las que se tienen; que el pasto y la luz sean suyos. Devuelve el acomodo
  * limpio o el motivo del rechazo.
  */
-export function acomodoValido(x: unknown, inventario: Readonly<Record<string, number>>): { colocados: Colocado[]; suelo: string | null; ambiente: string | null } | string {
+export function acomodoValido(x: unknown, inventario: Readonly<Record<string, number>>): { colocados: Colocado[]; suelo: string | null; ambiente: string | null; mascotas?: string[] } | string {
   if (!x || typeof x !== "object") return "acomodo_invalido";
-  const { colocados, suelo, ambiente } = x as Record<string, unknown>;
+  const { colocados, suelo, ambiente, mascotas } = x as Record<string, unknown>;
   if (!Array.isArray(colocados) || colocados.length > LIMITES.colocados) return "demasiados";
   const usados: Record<string, number> = {};
   const limpios: Colocado[] = [];
@@ -115,7 +121,11 @@ export function acomodoValido(x: unknown, inventario: Readonly<Record<string, nu
   };
   const s = propio(suelo, "suelo"), a = propio(ambiente, "ambiente");
   if (s === false || a === false) return "no_lo_tienes";
-  return { colocados: limpios, suelo: s, ambiente: a };
+  // Las mascotas que andan contigo: opcional (si no viene, se quedan como estaban).
+  if (mascotas === undefined) return { colocados: limpios, suelo: s, ambiente: a };
+  if (!Array.isArray(mascotas) || mascotas.some((m) => typeof m !== "string" || CATALOGO[m]?.tipo !== "mascota")) return "objeto_desconocido";
+  if (mascotas.some((m) => (inventario[m as string] ?? 0) <= 0)) return "no_lo_tienes";
+  return { colocados: limpios, suelo: s, ambiente: a, mascotas: [...new Set(mascotas as string[])] };
 }
 
 async function sesionConEspacio(request: Parameters<typeof clienteDeLaSesion>[0]): Promise<string> {
@@ -142,7 +152,7 @@ export const comprarEspacio = onCall({ region: REGION }, async (request) => {
   return db().runTransaction(async (tx) => {
     const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
     const antes = estadoDe(m.data(), e.data());
-    // El pasto y la luz se compran una sola vez.
+    // El pasto, la luz y las mascotas se compran una sola vez.
     if (CATALOGO[item]!.tipo !== "objeto" && (antes.inventario[item] ?? 0) > 0) throw new HttpsError("already-exists", "ya_lo_tienes");
     if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
@@ -165,7 +175,7 @@ export const guardarEspacio = onCall({ region: REGION }, async (request) => {
     const ok = acomodoValido(request.data, antes.inventario);
     if (typeof ok === "string") throw new HttpsError("invalid-argument", ok);
     tx.set(refE, { ...ok, actualizado: FieldValue.serverTimestamp() }, { merge: true });
-    return { ...ok };
+    return { mascotas: antes.mascotas, ...ok };
   });
 });
 
