@@ -1,3 +1,4 @@
+import { MALEZA, cajaDeMaleza, pintarMaleza } from "./espacioMaleza";
 import { luzDe, objetoDe, pastoDe, type ObjetoPradera } from "./espacioCatalogo";
 /**
  * Los gráficos de la pradera de Mi espacio (entrenador, 2026-11-25: "un poco más realista"; eligió
@@ -251,7 +252,11 @@ function cajaDe(v: Vista, puntos: [number, number, number][], margenX: number, m
  * de un árbol, que el árbol la tape").
  */
 /** Lo que cada quien puso en su pradera (de la tienda): objetos colocados, pasto y luz del día. */
-export interface DecoPradera { colocados: readonly { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null }
+export interface DecoPradera {
+  colocados: readonly { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null;
+  /** Los árboles de siempre que ya quitó y la maleza que ya limpió (por número). */
+  quitados?: readonly number[]; limpios?: readonly number[];
+}
 
 export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number, deco?: DecoPradera): { v: Vista; suelo: () => void; cosas: Cosa[]; encima: () => void } {
   const v = vistaPradera(c, W, H);
@@ -293,14 +298,17 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     for (const i of [i0 - 0.3, i1 + h + 1.9]) for (const j of [j0 - 0.3, j1 + 0.5]) for (const z of [0, h + extraAlto]) pts.push([i, j, z]);
     return cajaDe(v, pts, u * 2.4, u * 0.6);
   };
+  const arbolEn = (i: number, j: number): Cosa => {
+    const [bx, by] = p(v, i, j);
+    const r = u * 1.15, alto = (v.zEsc ?? v.th) * 1.6;
+    return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.1, w: r * 3.6, h: alto + r * 2.9 }, pinta: () => arbolReal(v, i, j) };
+  };
   const cosas: Cosa[] = [
     { orden: 2.5 + 6.3, caja: edificio(GIMNASIO, 3.2), pinta: () => gimnasioReal(v) },
     { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v) },
-    ...ARBOLES.map(([i, j]): Cosa => {
-      const [bx, by] = p(v, i, j);
-      const r = u * 1.15, alto = (v.zEsc ?? v.th) * 1.6;
-      return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.1, w: r * 3.6, h: alto + r * 2.9 }, pinta: () => arbolReal(v, i, j) };
-    }),
+    ...ARBOLES.flatMap(([i, j], n): Cosa[] => (deco?.quitados?.includes(n) ? [] : [arbolEn(i, j)])),
+    // La maleza del principio: hasta que se limpia (entrenador, 2026-11-29).
+    ...MALEZA.flatMap((_, n): Cosa[] => (deco?.limpios?.includes(n) ? [] : [{ orden: MALEZA[n]![0] + MALEZA[n]![1], caja: cajaDeMaleza(v, n), pinta: () => pintarMaleza(v, n) }])),
     // Lo comprado en la tienda y colocado en la pradera.
     ...(deco?.colocados ?? []).flatMap(({ item, i, j }): Cosa[] => {
       const o = objetoDe(item);

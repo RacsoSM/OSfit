@@ -3083,8 +3083,8 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
   background: rgba(20, 16, 30, 0.82); color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
 .espacio-monedas b { color: #ffd45c; }
 .espacio-monedas[hidden], .espacio-barra[hidden], .espacio-acomodo[hidden], .espacio-hoja[hidden], .espacio-toast[hidden] { display: none; }
-.espacio-barra { position: absolute; left: 50%; transform: translateX(-50%); bottom: 74px; display: flex; gap: 8px; }
-.espacio-barra button { padding: 10px 14px; border: 0; border-radius: 14px; background: rgba(20, 16, 30, 0.85); color: #fff; font: 800 14px system-ui, sans-serif;
+.espacio-barra { position: absolute; left: 10px; right: 10px; bottom: 74px; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.espacio-barra button { padding: 9px 4px; border: 0; border-radius: 14px; background: rgba(20, 16, 30, 0.85); color: #fff; font: 800 13px system-ui, sans-serif; white-space: nowrap;
   box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3); cursor: pointer; }
 .espacio-acomodo { position: absolute; left: 10px; right: 10px; bottom: 74px; padding: 10px 12px; border-radius: 16px; background: rgba(20, 16, 30, 0.9); color: #fff; }
 .espacio-acomodo p { margin: 0 0 8px; font: 700 13px system-ui, sans-serif; text-align: center; }

@@ -1,7 +1,8 @@
-import { comprarEspacio, guardarEspacio, miEspacio, type EstadoEspacio } from "../acciones";
+import { comprarEspacio, guardarEspacio, limpiarEspacio, miEspacio, type EstadoEspacio } from "../acciones";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
-import { CASA, GIMNASIO, TRAMOS, vistaPradera } from "./pradera";
+import { ARBOLES, CASA, GIMNASIO, TRAMOS, vistaPradera } from "./pradera";
+import { MALEZA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
 
@@ -13,7 +14,10 @@ import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria }
  * - Tienda: por categorías, con vista previa, precio y "Comprar" (lo valida el servidor).
  * - Inventario: lo comprado; los objetos se colocan en la pradera y el pasto y la luz se usan.
  * - Acomodar: tocar un objeto de la pradera, arrastrarlo, y "Guardar" (o "Quitar", que lo
- *   regresa al inventario). No se puede soltar sobre la casa, el gimnasio ni el camino.
+ *   regresa al inventario). No se puede soltar sobre la casa, el gimnasio, el camino, la maleza
+ *   ni los árboles de siempre.
+ * - Limpiar (entrenador, 2026-11-29): tocar un árbol de los de siempre (🪙 1) o un matorral de
+ *   maleza (🪙 2) y confirmar para quitarlo. Lo cobra el servidor.
  *
  * `espacio.ts` dibuja la pradera con `decoParaPintar()` y, en cada cuadro, `pintarAcomodo()`.
  */
@@ -25,6 +29,9 @@ let error = "";
 interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null }
 let deco: Acomodo = { colocados: [], suelo: null, ambiente: null };
 let acomodando = false;
+/** "Limpiar": lo que se tocó para quitar (un árbol de siempre o un matorral). */
+let limpiando = false;
+let objetivo: { tipo: "arbol" | "maleza"; n: number } | null = null;
 /** El objeto elegido en "Acomodar" (su lugar en `deco.colocados`) y si se está arrastrando. */
 let elegido: number | null = null;
 let arrastrando = false;
@@ -49,8 +56,9 @@ if (import.meta.env?.DEV) (globalThis as { __espacioTienda?: unknown }).__espaci
 
 /** El acomodo para pintar la pradera (sin el objeto que se arrastra: ese va en cada cuadro). */
 export function decoParaPintar(): DecoPradera {
-  if (acomodando && arrastrando && elegido !== null) return { ...deco, colocados: deco.colocados.filter((_, k) => k !== elegido) };
-  return deco;
+  const quitado = { quitados: estado?.quitados ?? [], limpios: estado?.limpios ?? [] };
+  if (acomodando && arrastrando && elegido !== null) return { ...deco, ...quitado, colocados: deco.colocados.filter((_, k) => k !== elegido) };
+  return { ...deco, ...quitado };
 }
 
 /** Cambia cuando cambia lo que se ve (para volver a pintar el fondo). */
@@ -58,7 +66,7 @@ export function claveDeco(): string {
   return JSON.stringify(decoParaPintar());
 }
 
-export function enAcomodo(): boolean { return acomodando; }
+export function enAcomodo(): boolean { return acomodando || limpiando; }
 
 /** Pide lo de Mi espacio al servidor (una vez) y vuelve a pintar. */
 export function cargarTienda(volverAPintar: () => void): void {
@@ -81,6 +89,14 @@ export function htmlTienda(): string {
       <button type="button" data-tienda="tienda">🛒 Tienda</button>
       <button type="button" data-tienda="inventario">🎒 Inventario</button>
       <button type="button" data-tienda="acomodar">✋ Acomodar</button>
+      <button type="button" data-tienda="limpiar">🧹 Limpiar</button>
+    </div>
+    <div class="espacio-acomodo" id="espacio-limpiar" hidden>
+      <p id="espacio-limpiar-texto">Toca un árbol o maleza para quitarlo.</p>
+      <div>
+        <button type="button" class="principal" data-tienda="confirmar-limpiar" id="espacio-confirmar-limpiar" hidden></button>
+        <button type="button" data-tienda="listo-limpiar">Listo</button>
+      </div>
     </div>
     <div class="espacio-acomodo" id="espacio-acomodo" hidden>
       <p id="espacio-acomodo-texto">Toca algo de tu pradera y arrástralo.</p>
@@ -99,7 +115,16 @@ export function actualizarHud(enPradera = true): void {
   const saldo = document.querySelector<HTMLElement>("#espacio-saldo");
   if (saldo) saldo.textContent = estado ? (estado.infinitas ? "∞" : String(estado.saldo)) : "…";
   const barra = document.querySelector<HTMLElement>("#espacio-barra");
-  if (barra) barra.hidden = !enPradera || acomodando || !!hoja;
+  if (barra) barra.hidden = !enPradera || acomodando || limpiando || !!hoja;
+  const limpiar = document.querySelector<HTMLElement>("#espacio-limpiar");
+  if (limpiar) limpiar.hidden = !limpiando;
+  const confirmar = document.querySelector<HTMLElement>("#espacio-confirmar-limpiar");
+  if (confirmar) {
+    confirmar.hidden = !objetivo;
+    if (objetivo && estado) confirmar.textContent = objetivo.tipo === "arbol" ? `Quitar este árbol · 🪙 ${estado.precioArbol}` : `Limpiar esta maleza · 🪙 ${estado.precioMaleza}`;
+  }
+  const textoLimpiar = document.querySelector<HTMLElement>("#espacio-limpiar-texto");
+  if (textoLimpiar) textoLimpiar.textContent = objetivo ? (objetivo.tipo === "arbol" ? "¿Quitas este árbol?" : "¿Limpias esta maleza?") : "Toca un árbol o maleza para quitarlo.";
   const monedas = document.querySelector<HTMLElement>(".espacio-monedas");
   if (monedas) monedas.hidden = !enPradera;
   const acomodo = document.querySelector<HTMLElement>("#espacio-acomodo");
@@ -190,9 +215,12 @@ function vistaPrevia(cv: HTMLCanvasElement, id: string): void {
 // ── Acomodar ────────────────────────────────────────────────────────────────
 
 /** ¿Se puede dejar ahí? Dentro de la pradera, lejos de la casa, del gimnasio y del camino. */
-export function lugarValido(item: string, i: number, j: number): boolean {
+export function lugarValido(item: string, i: number, j: number, bloqueos: { quitados: readonly number[]; limpios: readonly number[] } = { quitados: estado?.quitados ?? [], limpios: estado?.limpios ?? [] }): boolean {
   const r = objetoDe(item)?.radio ?? 0.5;
   if (i < LIMITE.min || i > LIMITE.max || j < LIMITE.min || j > LIMITE.max) return false;
+  // Ni sobre la maleza que no se ha limpiado ni encima de los árboles de siempre.
+  if (MALEZA.some(([mi, mj], n) => !bloqueos.limpios.includes(n) && Math.hypot(i - mi, j - mj) < RADIO_MALEZA + r * 0.6)) return false;
+  if (ARBOLES.some(([ai, aj], n) => !bloqueos.quitados.includes(n) && Math.hypot(i - ai, j - aj) < 0.6 + r * 0.6)) return false;
   for (const [i0, i1, j0, j1] of [CASA, GIMNASIO]) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
   for (const [ai, aj, bi, bj] of TRAMOS) {
     const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy;
@@ -226,6 +254,13 @@ function vistaDelCanvas(): { v: Vista; r: DOMRect } | null {
 
 /** En cada cuadro, en "Acomodar": un aro bajo lo elegido (rojo si no se puede dejar ahí) y lo que se arrastra. */
 export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
+  if (limpiando && objetivo) {
+    const [i, j] = objetivo.tipo === "arbol" ? ARBOLES[objetivo.n]! : MALEZA[objetivo.n]!;
+    const [x, y] = p(v, i, j);
+    const r = objetivo.tipo === "arbol" ? 0.9 : RADIO_MALEZA + 0.2;
+    c.strokeStyle = "#ffd45c"; c.lineWidth = 3;
+    c.beginPath(); c.ellipse(x, y, v.tw * r * 0.6, v.th * r * 0.6, 0, 0, Math.PI * 2); c.stroke();
+  }
   if (!acomodando) return;
   // Un aro tenue bajo cada cosa colocada, para que se vea qué se puede mover.
   for (const [k, o] of deco.colocados.entries()) {
@@ -290,6 +325,9 @@ export function conectarTienda(): void {
     if (que === "tienda" || que === "inventario" || que === "monedas") { hoja = que; actualizarHud(); return; }
     if (que === "cerrar") { hoja = null; actualizarHud(); return; }
     if (que === "acomodar") { empezarAcomodo(); return; }
+    if (que === "limpiar") { limpiando = true; objetivo = null; hoja = null; actualizarHud(); return; }
+    if (que === "listo-limpiar") { limpiando = false; objetivo = null; actualizarHud(); return; }
+    if (que === "confirmar-limpiar" && objetivo) { void limpiar(objetivo); return; }
     if (que === "guardar") { void guardar(); return; }
     if (que === "cancelar") {
       if (estado) deco = { colocados: [...estado.colocados], suelo: estado.suelo, ambiente: estado.ambiente };
@@ -305,6 +343,7 @@ export function conectarTienda(): void {
   });
   const enCanvas = (ev: PointerEvent) => !!(ev.target as HTMLElement).closest?.("#espacio-canvas");
   document.addEventListener("pointerdown", (ev) => {
+    if (limpiando && enCanvas(ev)) { elegirParaLimpiar(ev); return; }
     if (!acomodando || !enCanvas(ev)) return;
     const d = vistaDelCanvas();
     if (!d) return;
@@ -358,4 +397,35 @@ async function comprar(item: string): Promise<void> {
     avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo comprar. Intenta de nuevo.");
   }
   pintarHoja();
+}
+
+/** En "Limpiar": lo más cercano al dedo, un árbol de siempre o un matorral que siga ahí. */
+function elegirParaLimpiar(ev: PointerEvent): void {
+  const d = vistaDelCanvas();
+  if (!d) return;
+  const x = ev.clientX - d.r.left, y = ev.clientY - d.r.top;
+  let mejor: { tipo: "arbol" | "maleza"; n: number } | null = null, dist = Infinity;
+  const probar = (tipo: "arbol" | "maleza", n: number, i: number, j: number, alto: number) => {
+    const [bx, by] = p(d.v, i, j);
+    // Cerca de su base o de su copa (los árboles son altos).
+    const dd = Math.min(Math.hypot(x - bx, y - by), Math.hypot(x - bx, y - (by - alto)));
+    if (dd < dist && dd < d.v.tw * 1.1) { dist = dd; mejor = { tipo, n }; }
+  };
+  ARBOLES.forEach(([i, j], n) => { if (!estado?.quitados.includes(n)) probar("arbol", n, i, j, d.v.th * 2.2); });
+  MALEZA.forEach(([i, j], n) => { if (!estado?.limpios.includes(n)) probar("maleza", n, i, j, d.v.tw * 0.6); });
+  objetivo = mejor;
+  actualizarHud(); redibujar();
+}
+
+async function limpiar(o: { tipo: "arbol" | "maleza"; n: number }): Promise<void> {
+  try {
+    const r = await limpiarEspacio(o);
+    estado = r.data;
+    objetivo = null;
+    avisar(o.tipo === "arbol" ? "¡Árbol quitado!" : "¡Maleza limpia!");
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? "");
+    avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo. Intenta de nuevo.");
+  }
+  actualizarHud(); redibujar();
 }

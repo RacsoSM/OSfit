@@ -38,6 +38,18 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
   aurora: { precio: 75, tipo: "ambiente" },
 };
 
+/**
+ * Lo que ya trae la pradera y cuesta quitar (entrenador, 2026-11-29: "que quitar cada árbol
+ * cueste una moneda [...] vegetación tipo pastos altos e incómodos [...] para limpiarlos
+ * necesites monedas"): los árboles de siempre (`ARBOLES` en web/src/ui/pradera.ts) y los
+ * matorrales de maleza del principio (`MALEZA` en web/src/ui/espacioMaleza.ts). Aquí solo
+ * cuántos hay y lo que cuesta; dónde están, en la web.
+ */
+export const NUM_ARBOLES = 38;
+export const NUM_MALEZA = 24;
+export const PRECIO_QUITAR_ARBOL = 1;
+export const PRECIO_LIMPIAR_MALEZA = 2;
+
 /** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
 export const LIMITES = { min: -9, max: 18, colocados: 150 } as const;
 
@@ -50,6 +62,11 @@ export interface EstadoEspacio {
   suelo: string | null;
   ambiente: string | null;
   precios: Record<string, number>;
+  /** Los árboles de siempre que ya quitó y los matorrales de maleza que ya limpió (por número). */
+  quitados: number[];
+  limpios: number[];
+  precioArbol: number;
+  precioMaleza: number;
 }
 
 function precios(): Record<string, number> {
@@ -62,10 +79,13 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
   for (const [id, n] of Object.entries(inv)) if (CATALOGO[id] && typeof n === "number" && n > 0) inventario[id] = Math.floor(n);
   const colocados = Array.isArray(espacio?.colocados) ? (espacio!.colocados as Colocado[]).filter((c) => CATALOGO[c?.item]) : [];
   const texto = (x: unknown) => (typeof x === "string" && CATALOGO[x] ? x : null);
+  const numeros = (x: unknown, max: number) => (Array.isArray(x) ? [...new Set(x.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < max))] : []);
   return {
     saldo: typeof monedas?.saldo === "number" ? monedas.saldo : 0,
     infinitas: monedas?.infinitas === true,
     inventario, colocados, suelo: texto(espacio?.suelo), ambiente: texto(espacio?.ambiente), precios: precios(),
+    quitados: numeros(espacio?.quitados, NUM_ARBOLES), limpios: numeros(espacio?.limpios, NUM_MALEZA),
+    precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
   };
 }
 
@@ -146,5 +166,30 @@ export const guardarEspacio = onCall({ region: REGION }, async (request) => {
     if (typeof ok === "string") throw new HttpsError("invalid-argument", ok);
     tx.set(refE, { ...ok, actualizado: FieldValue.serverTimestamp() }, { merge: true });
     return { ...ok };
+  });
+});
+
+/**
+ * Quita un árbol de los de siempre o limpia un matorral de maleza: cuesta monedas (salvo las
+ * infinitas) y queda guardado para siempre. Si ya estaba quitado, no se cobra otra vez.
+ */
+export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { tipo, n } = (request.data ?? {}) as { tipo?: unknown; n?: unknown };
+  const esArbol = tipo === "arbol";
+  if ((tipo !== "arbol" && tipo !== "maleza") || !Number.isInteger(n) || (n as number) < 0 || (n as number) >= (esArbol ? NUM_ARBOLES : NUM_MALEZA)) {
+    throw new HttpsError("invalid-argument", "que_limpiar");
+  }
+  const precio = esArbol ? PRECIO_QUITAR_ARBOL : PRECIO_LIMPIAR_MALEZA;
+  const campo = esArbol ? "quitados" : "limpios";
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const antes = estadoDe(m.data(), e.data());
+    if (antes[campo].includes(n as number)) return antes;
+    if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
+    if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
+    tx.set(refE, { [campo]: FieldValue.arrayUnion(n), actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, [campo]: [...antes[campo], n as number] };
   });
 });

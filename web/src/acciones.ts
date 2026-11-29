@@ -165,8 +165,13 @@ export interface EstadoEspacio {
   suelo: string | null;
   ambiente: string | null;
   precios: Record<string, number>;
+  quitados: number[];
+  limpios: number[];
+  precioArbol: number;
+  precioMaleza: number;
 }
 /** Mi espacio: leer, comprar y guardar el acomodo (`functions/src/espacioTienda.ts`). */
 export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
 export const comprarEspacio = llamable<{ item: string }, EstadoEspacio>("comprarEspacio");
+export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio>("limpiarEspacio");
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente">>("guardarEspacio");
