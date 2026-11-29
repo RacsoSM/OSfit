@@ -45,6 +45,22 @@ let redibujar: () => void = () => {};
 
 const LIMITE = { min: -9, max: 18 };
 
+/**
+ * El menú de la pradera (entrenador, 2026-11-29: "un solo botón y que al tocarlo se expandan las
+ * demás opciones", en la columna izquierda, dorado, como botón de juego): un cuadro dorado
+ * arriba a la izquierda que despliega Tienda, Inventario, Acomodar y Limpiar.
+ */
+let menuAbierto = false;
+const OPCIONES: readonly [string, string][] = [["tienda", "Tienda"], ["inventario", "Inventario"], ["acomodar", "Acomodar"], ["limpiar", "Limpiar"]];
+const ICONOS: Record<string, string> = {
+  menu: `<svg class="ico-menu" viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="8" width="20" height="20" rx="5"/><rect x="36" y="8" width="20" height="20" rx="5"/><rect x="8" y="36" width="20" height="20" rx="5"/><rect x="36" y="36" width="20" height="20" rx="5"/></svg>`,
+  cerrar: `<svg class="ico-cerrar" viewBox="0 0 64 64" aria-hidden="true"><path d="M14 20 L20 14 L32 26 L44 14 L50 20 L38 32 L50 44 L44 50 L32 38 L20 50 L14 44 L26 32 Z"/></svg>`,
+  tienda: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`,
+  inventario: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M24 10 a8 8 0 0 1 16 0 v4 h-4 v-4 a4 4 0 0 0 -8 0 v4 h-4 Z"/><path d="M16 22 a10 10 0 0 1 10 -10 h12 a10 10 0 0 1 10 10 v30 a4 4 0 0 1 -4 4 H20 a4 4 0 0 1 -4 -4 Z M22 34 v12 h20 V34 Z"/></svg>`,
+  acomodar: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 4 L42 15 H35 V29 H49 V22 L60 32 L49 42 V35 H35 V49 H42 L32 60 L22 49 H29 V35 H15 V42 L4 32 L15 22 V29 H29 V15 H22 Z"/></svg>`,
+  limpiar: `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M44 4 l5 5 L33 25 l-5 -5 Z"/><path d="M26 22 l16 16 l-4 4 c-6 6 -14 14 -26 18 c-2 0 -3 -1 -3 -3 c4 -12 12 -20 18 -26 Z"/></svg>`,
+};
+
 // Solo en desarrollo (Vite lo quita del build): cargar un estado de prueba sin el servidor.
 if (import.meta.env?.DEV) (globalThis as { __espacioTienda?: unknown }).__espacioTienda = {
   cargar(e: EstadoEspacio) { estado = e; deco = { colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente }; actualizarHud(); redibujar(); },
@@ -85,11 +101,11 @@ export function cargarTienda(volverAPintar: () => void): void {
 export function htmlTienda(): string {
   return `
     <button type="button" class="espacio-monedas" data-tienda="monedas" aria-label="Mis monedas">🪙 <b id="espacio-saldo">…</b></button>
-    <div class="espacio-barra" id="espacio-barra">
-      <button type="button" data-tienda="tienda">🛒 Tienda</button>
-      <button type="button" data-tienda="inventario">🎒 Inventario</button>
-      <button type="button" data-tienda="acomodar">✋ Acomodar</button>
-      <button type="button" data-tienda="limpiar">🧹 Limpiar</button>
+    <div class="espacio-menu" id="espacio-barra">
+      <button type="button" class="espacio-cuadro" data-tienda="menu" aria-label="Opciones" aria-expanded="false">${ICONOS.menu}${ICONOS.cerrar}</button>
+      <div class="espacio-menu-opciones">
+        ${OPCIONES.map(([id, nombre]) => `<button type="button" class="espacio-opcion" data-tienda="${id}"><span class="espacio-cuadro chico">${ICONOS[id]}</span><span class="espacio-etq">${nombre}</span></button>`).join("")}
+      </div>
     </div>
     <div class="espacio-acomodo" id="espacio-limpiar" hidden>
       <p id="espacio-limpiar-texto">Toca un árbol o maleza para quitarlo.</p>
@@ -115,7 +131,11 @@ export function actualizarHud(enPradera = true): void {
   const saldo = document.querySelector<HTMLElement>("#espacio-saldo");
   if (saldo) saldo.textContent = estado ? (estado.infinitas ? "∞" : String(estado.saldo)) : "…";
   const barra = document.querySelector<HTMLElement>("#espacio-barra");
-  if (barra) barra.hidden = !enPradera || acomodando || limpiando || !!hoja;
+  if (barra) {
+    barra.hidden = !enPradera || acomodando || limpiando || !!hoja;
+    barra.classList.toggle("abierto", menuAbierto);
+    barra.querySelector("[data-tienda=menu]")?.setAttribute("aria-expanded", String(menuAbierto));
+  }
   const limpiar = document.querySelector<HTMLElement>("#espacio-limpiar");
   if (limpiar) limpiar.hidden = !limpiando;
   const confirmar = document.querySelector<HTMLElement>("#espacio-confirmar-limpiar");
@@ -322,6 +342,9 @@ export function conectarTienda(): void {
       return;
     }
     const que = b.dataset.tienda;
+    if (que === "menu") { menuAbierto = !menuAbierto; actualizarHud(); return; }
+    // Al elegir algo, el menú se cierra.
+    menuAbierto = false;
     if (que === "tienda" || que === "inventario" || que === "monedas") { hoja = que; actualizarHud(); return; }
     if (que === "cerrar") { hoja = null; actualizarHud(); return; }
     if (que === "acomodar") { empezarAcomodo(); return; }
