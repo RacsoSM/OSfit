@@ -20,4 +20,5 @@ export { despertarFunciones } from "./despertador";
 export { avisarResumenMes, cerrarMes } from "./cerrarMes";
 export { enviarSugerencia } from "./sugerencias";
 export { guardarPartidaBoxJump, guardarPartidaDiscos, guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaDiscos, tablaKettlebell, tablaPesaRun } from "./juegoDiscos";
+export { comprarEspacio, guardarEspacio, miEspacio } from "./espacioTienda";
 export { guardarEsfuerzo } from "./esfuerzo";

@@ -14,6 +14,7 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
+import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, pintarAcomodo } from "./espacioTienda";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
 export type EstiloEspacio = "a" | "b" | "c";
@@ -56,6 +57,7 @@ export function ventanaEspacio(nombre: string, sexoDelPerfil?: Sexo | null): str
         <p class="espacio-nombre" id="espacio-nombre">${escapar(TITULOS[lugar](nombreDe))}</p>
         <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca tu casa o tu gimnasio para entrar.</p>
       </div>
+      ${htmlTienda()}
     </section>`;
 }
 
@@ -65,6 +67,8 @@ export function acomodarEspacio(): void {
   if (!pantalla) return;
   ajustarMarcoJuego(pantalla);
   dibujarEspacio();
+  cargarTienda(() => dibujarEspacio());
+  actualizarHud(lugar === "pradera");
 }
 
 function ir(a: "pradera" | Lugar): void {
@@ -75,6 +79,7 @@ function ir(a: "pradera" | Lugar): void {
   if (nombre) nombre.textContent = TITULOS[a](nombreDe);
   const pista = document.querySelector<HTMLElement>("#espacio-pista");
   if (pista) pista.hidden = a !== "pradera";
+  actualizarHud(a === "pradera");
   dibujarEspacio();
 }
 
@@ -84,11 +89,13 @@ export function conectarEspacio(): void {
   if (conectado) return;
   conectado = true;
   vigilarMarcoJuego(acomodarEspacio);
+  conectarTienda();
   document.addEventListener("click", (ev) => {
     const el = ev.target as HTMLElement;
     if (el.closest("[data-espacio-volver]")) { ir("pradera"); return; }
     const canvas = el.closest<HTMLCanvasElement>("#espacio-canvas");
-    if (!canvas || lugar !== "pradera") return;
+    // (En "Acomodar", tocar la pradera elige y mueve cosas; no entra a los edificios.)
+    if (!canvas || lugar !== "pradera" || enAcomodo()) return;
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
     const tocada = zonas.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
@@ -179,7 +186,7 @@ export function dibujarEspacio(estilo: EstiloEspacio = estiloGuardado(), ejemplo
   if (W === 0 || H === 0) return;
   const pixel = lugar !== "pradera" && estilo === "c";
   const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const clave = `${lugar}|${W}|${H}|${dpr}|${estilo}|${ejemplos}`;
+  const clave = `${lugar}|${W}|${H}|${dpr}|${estilo}|${ejemplos}|${lugar === "pradera" ? claveDeco() : ""}`;
   if (!fondo || fondo.clave !== clave) {
     fondo = lugar === "pradera" ? { clave, pixel: false, ...pintarPraderaEnCapas(W, H, dpr) }
       : pixel ? { clave, lienzo: pintarFondo(W, H, dpr, estilo, ejemplos, pixel), pixel, recortes: [], encima: null }
@@ -228,7 +235,7 @@ function pintarPraderaEnCapas(W: number, H: number, dpr: number): { lienzo: HTML
   const [encima, ce] = lienzoDe(W, H, dpr);
   if (!c || !ce) return { lienzo, recortes: [], encima };
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
-  const escena = escenaRealista(c, W, H);
+  const escena = escenaRealista(c, W, H, decoParaPintar());
   escena.suelo();
   zonas = [];
   const recortes: Recorte[] = [];
@@ -304,6 +311,7 @@ function cuadro(ahoraMs: number): void {
   }
   for (const r of fondo.recortes) if (delante(r)) recorte(r);
   if (fondo.encima) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo.encima, 0, 0); }
+  if (lugar === "pradera") { c.setTransform(dpr, 0, 0, dpr, 0, 0); pintarAcomodo(c, v); }
 }
 
 /**

@@ -1,3 +1,4 @@
+import { luzDe, objetoDe, pastoDe, type ObjetoPradera } from "./espacioCatalogo";
 /**
  * Los gráficos de la pradera de Mi espacio (entrenador, 2026-11-25: "un poco más realista"; eligió
  * esta propuesta): isométrica con texturas, luz desde arriba a la izquierda y sombras. El acomodo
@@ -228,6 +229,13 @@ export interface Cosa {
   pinta: () => Zona | void;
 }
 
+/** El rectángulo de pantalla donde cabe el dibujo de un objeto de la tienda (con su sombra). */
+export function cajaDeObjeto(v: Vista, o: ObjetoPradera, i: number, j: number): Cosa["caja"] {
+  const [x, y] = p(v, i, j);
+  const w = v.tw * (o.radio + 0.9), alto = (v.zEsc ?? v.th) * o.alto + v.tw * 0.6;
+  return { x: x - w, y: y - alto, w: w * 2, h: alto + v.th * (o.radio + 0.7) };
+}
+
 /** El rectángulo de pantalla que cubren unos puntos del piso, con un margen. */
 function cajaDe(v: Vista, puntos: [number, number, number][], margenX: number, margenY: number): Cosa["caja"] {
   const pts = puntos.map(([i, j, z]) => p(v, i, j, z));
@@ -242,25 +250,37 @@ function cajaDe(v: Vista, puntos: [number, number, number][], margenX: number, m
  * entre ellas: lo que está delante de él lo tapa (entrenador, 2026-11-25: "que si pasa debajo
  * de un árbol, que el árbol la tape").
  */
-export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number): { v: Vista; suelo: () => void; cosas: Cosa[]; encima: () => void } {
+/** Lo que cada quien puso en su pradera (de la tienda): objetos colocados, pasto y luz del día. */
+export interface DecoPradera { colocados: readonly { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null }
+
+export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number, deco?: DecoPradera): { v: Vista; suelo: () => void; cosas: Cosa[]; encima: () => void } {
   const v = vistaPradera(c, W, H);
+  const pasto = pastoDe(deco?.suelo ?? null);
+  const luz = luzDe(deco?.ambiente ?? null);
   const suelo = () => {
     const c = v.c;
-    c.fillStyle = degradado(c, [0, 0], [0, H], ["#76b84f", "#4f9a3c"]); c.fillRect(0, 0, W, H);
+    c.fillStyle = degradado(c, [0, 0], [0, H], pasto ? [...pasto.base] : ["#76b84f", "#4f9a3c"]); c.fillRect(0, 0, W, H);
+    // El pasto de estadio: franjas de podadora.
+    if (pasto?.id === "pastoEstadio") {
+      c.fillStyle = "rgba(255, 255, 255, 0.07)";
+      for (let k = -20; k < 40; k += 2) { const a = p(v, k, -20), b = p(v, k + 1, -20), d = p(v, k + 1, 40), e = p(v, k, 40); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(d[0], d[1]); c.lineTo(e[0], e[1]); c.closePath(); c.fill(); }
+    }
     // Manchas grandes de luz y sombra, como nubes pasando.
     for (let k = 0; k < 14; k++) {
       const x = ruido(k * 4.3) * W, y = ruido(k * 6.1) * H, r = W * (0.15 + ruido(k * 2.2) * 0.2);
       const g = c.createRadialGradient(x, y, 0, x, y, r);
-      g.addColorStop(0, k % 2 ? "rgba(180, 230, 120, 0.22)" : "rgba(30, 80, 25, 0.18)"); g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      g.addColorStop(0, k % 2 ? (pasto?.claro ?? "rgba(180, 230, 120, 0.22)") : (pasto?.oscuro ?? "rgba(30, 80, 25, 0.18)")); g.addColorStop(1, "rgba(0, 0, 0, 0)");
       c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
     }
-    const pat = patronPasto(c);
+    const pat = pasto?.id === "pastoNieve" ? null : patronPasto(c);
     if (pat) { c.fillStyle = pat; c.fillRect(0, 0, W, H); }
     // Florecitas silvestres en grupitos.
     for (let k = 0; k < 30; k++) {
       const x = ruido(k * 7.7) * W, y = ruido(k * 3.3) * H;
       for (let q = 0; q < 5; q++) {
-        c.fillStyle = ["#ffffff", "#ffe27a", "#f6a8d8"][k % 3]!;
+        const flores = pasto ? pasto.flores : ["#ffffff", "#ffe27a", "#f6a8d8"];
+        if (flores.length === 0) continue;
+        c.fillStyle = flores[k % flores.length]!;
         c.beginPath(); c.arc(x + (ruido(k + q * 2) - 0.5) * 14, y + (ruido(k * 2 + q) - 0.5) * 8, 1.3, 0, Math.PI * 2); c.fill();
       }
     }
@@ -281,6 +301,12 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
       const r = u * 1.15, alto = (v.zEsc ?? v.th) * 1.6;
       return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.1, w: r * 3.6, h: alto + r * 2.9 }, pinta: () => arbolReal(v, i, j) };
     }),
+    // Lo comprado en la tienda y colocado en la pradera.
+    ...(deco?.colocados ?? []).flatMap(({ item, i, j }): Cosa[] => {
+      const o = objetoDe(item);
+      if (!o) return [];
+      return [{ orden: i + j, caja: cajaDeObjeto(v, o, i, j), pinta: () => o.dibuja(v, i, j) }];
+    }),
   ].sort((a, b) => a.orden - b.orden);
   const encima = () => {
     // Viñeta suave en las orillas.
@@ -288,6 +314,16 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     const vin = c.createRadialGradient(W / 2, H / 2, Math.min(W, H) * 0.45, W / 2, H / 2, Math.max(W, H) * 0.75);
     vin.addColorStop(0, "rgba(0, 0, 0, 0)"); vin.addColorStop(1, "rgba(0, 30, 0, 0.28)");
     c.fillStyle = vin; c.fillRect(0, 0, W, H);
+    // La luz del día elegida: un velo de color; de noche, estrellas (y la aurora, sus listones).
+    if (luz) {
+      c.fillStyle = luz.velo; c.fillRect(0, 0, W, H);
+      if (luz.aurora) for (let k = 0; k < 3; k++) {
+        const g = c.createLinearGradient(0, H * (0.05 + k * 0.08), W, H * (0.2 + k * 0.05));
+        g.addColorStop(0, "rgba(80, 255, 170, 0)"); g.addColorStop(0.5, ["rgba(80, 255, 170, 0.22)", "rgba(126, 243, 255, 0.18)", "rgba(180, 138, 255, 0.18)"][k]!); g.addColorStop(1, "rgba(80, 255, 170, 0)");
+        c.fillStyle = g; c.fillRect(0, H * (0.02 + k * 0.08), W, H * 0.1);
+      }
+      if (luz.estrellas) { c.fillStyle = "rgba(255, 255, 255, 0.8)"; for (let k = 0; k < 40; k++) c.fillRect(ruido(k * 3.7) * W, ruido(k * 5.3) * H * 0.35, 1.5, 1.5); }
+    }
   };
   return { v, suelo, cosas, encima };
 }

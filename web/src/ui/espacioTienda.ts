@@ -1,0 +1,361 @@
+import { comprarEspacio, guardarEspacio, miEspacio, type EstadoEspacio } from "../acciones";
+import { escapar } from "./tarjetaDia";
+import { p, type Vista } from "./iso";
+import { CASA, GIMNASIO, TRAMOS, vistaPradera } from "./pradera";
+import type { DecoPradera } from "./praderaEstilos";
+import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
+
+/**
+ * La tienda, el inventario y el acomodo de la pradera de Mi espacio (entrenador, 2026-11-29:
+ * "un menú de tienda [...] decoración para el exterior [...] un inventario para lo que compres,
+ * decidir qué poner y qué no [...] gestionar cómo está distribuido mi espacio").
+ *
+ * - Tienda: por categorías, con vista previa, precio y "Comprar" (lo valida el servidor).
+ * - Inventario: lo comprado; los objetos se colocan en la pradera y el pasto y la luz se usan.
+ * - Acomodar: tocar un objeto de la pradera, arrastrarlo, y "Guardar" (o "Quitar", que lo
+ *   regresa al inventario). No se puede soltar sobre la casa, el gimnasio ni el camino.
+ *
+ * `espacio.ts` dibuja la pradera con `decoParaPintar()` y, en cada cuadro, `pintarAcomodo()`.
+ */
+
+let estado: EstadoEspacio | null = null;
+let cargando = false;
+let error = "";
+/** El acomodo que se ve (y se edita en "Acomodar"); se guarda con "Guardar". */
+interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null }
+let deco: Acomodo = { colocados: [], suelo: null, ambiente: null };
+let acomodando = false;
+/** El objeto elegido en "Acomodar" (su lugar en `deco.colocados`) y si se está arrastrando. */
+let elegido: number | null = null;
+let arrastrando = false;
+/** Dónde estaba antes de arrastrarlo (si se suelta en un lugar prohibido, regresa). */
+let antesDeArrastrar: { i: number; j: number } | null = null;
+let hoja: null | "tienda" | "inventario" | "monedas" = null;
+let categoria: Categoria = "arboles";
+let aviso = "";
+let avisoHasta = 0;
+let redibujar: () => void = () => {};
+
+const LIMITE = { min: -9, max: 18 };
+
+// Solo en desarrollo (Vite lo quita del build): cargar un estado de prueba sin el servidor.
+if (import.meta.env?.DEV) (globalThis as { __espacioTienda?: unknown }).__espacioTienda = {
+  cargar(e: EstadoEspacio) { estado = e; deco = { colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente }; actualizarHud(); redibujar(); },
+  abrir(h: typeof hoja, cat?: Categoria) { hoja = h; if (cat) categoria = cat; actualizarHud(); },
+  acomodar(k: number | null) { acomodando = true; elegido = k; actualizarHud(); redibujar(); },
+};
+
+// ── Lo que usa espacio.ts ────────────────────────────────────────────────────
+
+/** El acomodo para pintar la pradera (sin el objeto que se arrastra: ese va en cada cuadro). */
+export function decoParaPintar(): DecoPradera {
+  if (acomodando && arrastrando && elegido !== null) return { ...deco, colocados: deco.colocados.filter((_, k) => k !== elegido) };
+  return deco;
+}
+
+/** Cambia cuando cambia lo que se ve (para volver a pintar el fondo). */
+export function claveDeco(): string {
+  return JSON.stringify(decoParaPintar());
+}
+
+export function enAcomodo(): boolean { return acomodando; }
+
+/** Pide lo de Mi espacio al servidor (una vez) y vuelve a pintar. */
+export function cargarTienda(volverAPintar: () => void): void {
+  redibujar = volverAPintar;
+  if (estado || cargando) return;
+  cargando = true;
+  void miEspacio({}).then((r) => {
+    estado = r.data;
+    deco = { colocados: [...r.data.colocados], suelo: r.data.suelo, ambiente: r.data.ambiente };
+    error = "";
+  }).catch(() => { error = "No se pudo cargar tu espacio. Revisa tu conexión."; })
+    .finally(() => { cargando = false; actualizarHud(); redibujar(); });
+}
+
+/** La barra de la pradera: monedas, tienda, inventario y acomodar; y la hoja de abajo. */
+export function htmlTienda(): string {
+  return `
+    <button type="button" class="espacio-monedas" data-tienda="monedas" aria-label="Mis monedas">🪙 <b id="espacio-saldo">…</b></button>
+    <div class="espacio-barra" id="espacio-barra">
+      <button type="button" data-tienda="tienda">🛒 Tienda</button>
+      <button type="button" data-tienda="inventario">🎒 Inventario</button>
+      <button type="button" data-tienda="acomodar">✋ Acomodar</button>
+    </div>
+    <div class="espacio-acomodo" id="espacio-acomodo" hidden>
+      <p id="espacio-acomodo-texto">Toca algo de tu pradera y arrástralo.</p>
+      <div>
+        <button type="button" data-tienda="quitar" id="espacio-quitar" hidden>Quitar</button>
+        <button type="button" data-tienda="cancelar">Cancelar</button>
+        <button type="button" class="principal" data-tienda="guardar">Guardar</button>
+      </div>
+    </div>
+    <section class="espacio-hoja" id="espacio-hoja" hidden></section>
+    <p class="espacio-toast" id="espacio-toast" hidden></p>`;
+}
+
+/** Muestra u oculta la barra según dónde se está (solo en la pradera) y pone el saldo. */
+export function actualizarHud(enPradera = true): void {
+  const saldo = document.querySelector<HTMLElement>("#espacio-saldo");
+  if (saldo) saldo.textContent = estado ? (estado.infinitas ? "∞" : String(estado.saldo)) : "…";
+  const barra = document.querySelector<HTMLElement>("#espacio-barra");
+  if (barra) barra.hidden = !enPradera || acomodando || !!hoja;
+  const monedas = document.querySelector<HTMLElement>(".espacio-monedas");
+  if (monedas) monedas.hidden = !enPradera;
+  const acomodo = document.querySelector<HTMLElement>("#espacio-acomodo");
+  if (acomodo) acomodo.hidden = !acomodando;
+  const quitar = document.querySelector<HTMLElement>("#espacio-quitar");
+  if (quitar) quitar.hidden = elegido === null;
+  const texto = document.querySelector<HTMLElement>("#espacio-acomodo-texto");
+  if (texto) texto.textContent = elegido === null ? "Toca algo de tu pradera y arrástralo." : `${fichaDe(deco.colocados[elegido]?.item ?? "")?.nombre ?? ""}: arrástralo a donde quieras.`;
+  const t = document.querySelector<HTMLElement>("#espacio-toast");
+  if (t) { t.hidden = !aviso || performance.now() > avisoHasta; t.textContent = aviso; }
+  pintarHoja();
+}
+
+// ── Las hojas: tienda, inventario y monedas ─────────────────────────────────
+
+function cuantos(id: string): number { return estado?.inventario[id] ?? 0; }
+function colocadosDe(id: string): number { return deco.colocados.filter((c) => c.item === id).length; }
+
+function pintarHoja(): void {
+  const el = document.querySelector<HTMLElement>("#espacio-hoja");
+  if (!el) return;
+  el.hidden = !hoja;
+  if (!hoja) { el.innerHTML = ""; return; }
+  const cabeza = (titulo: string) => `<div class="espacio-hoja-cabeza"><p>${titulo}</p><button type="button" data-tienda="cerrar" aria-label="Cerrar">✕</button></div>`;
+  if (!estado) { el.innerHTML = cabeza("Mi espacio") + `<p class="espacio-hoja-nota">${escapar(error || "Cargando…")}</p>`; return; }
+  if (hoja === "monedas") {
+    el.innerHTML = cabeza("Mis monedas") + `
+      <p class="espacio-saldo-grande">🪙 ${estado.infinitas ? "∞" : estado.saldo}</p>
+      <p class="espacio-hoja-nota">${estado.infinitas ? "Cuenta de pruebas: tus monedas son infinitas, compra lo que quieras." : "Con tus monedas compras cosas para tu espacio en la tienda."}</p>
+      <button type="button" class="espacio-boton" data-tienda="tienda">Ir a la tienda</button>`;
+    return;
+  }
+  const pestanas = `<div class="espacio-pestanas">${CATEGORIAS.map((k) => `<button type="button" class="${k.id === categoria ? "activa" : ""}" data-categoria="${k.id}">${k.icono} ${escapar(k.nombre)}</button>`).join("")}</div>`;
+  const ids = idsDe(categoria).filter((id) => estado!.precios[id] !== undefined && (hoja === "tienda" || cuantos(id) > 0));
+  const tarjetas = ids.map((id) => tarjeta(id)).join("") || `<p class="espacio-hoja-nota">${hoja === "tienda" ? "Pronto habrá más." : "Todavía no tienes nada de aquí. Búscalo en la tienda."}</p>`;
+  el.innerHTML = cabeza(hoja === "tienda" ? "🛒 Tienda" : "🎒 Inventario") + pestanas + `<div class="espacio-tarjetas">${tarjetas}</div>`;
+  for (const cv of el.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
+}
+
+function idsDe(cat: Categoria): string[] {
+  if (cat === "pasto") return PASTOS.map((o) => o.id);
+  if (cat === "luz") return LUCES.map((o) => o.id);
+  return OBJETOS.filter((o) => o.categoria === cat).map((o) => o.id);
+}
+
+function tarjeta(id: string): string {
+  const f = fichaDe(id)!;
+  const unico = f.categoria === "pasto" || f.categoria === "luz";
+  const tengo = cuantos(id);
+  let pie: string;
+  if (hoja === "tienda") {
+    pie = unico && tengo > 0 ? `<span class="espacio-ya">Ya es tuyo</span>`
+      : `<button type="button" class="espacio-boton" data-comprar="${id}">Comprar · 🪙 ${estado!.precios[id]}</button>`;
+  } else if (unico) {
+    const enUso = (f.categoria === "pasto" ? deco.suelo : deco.ambiente) === id;
+    pie = `<button type="button" class="espacio-boton${enUso ? " secundario" : ""}" data-usar="${id}">${enUso ? "Quitar" : "Usar"}</button>`;
+  } else {
+    const libres = tengo - colocadosDe(id);
+    pie = `<span class="espacio-cuantos">${libres} de ${tengo} sin colocar</span>` +
+      `<button type="button" class="espacio-boton" data-colocar="${id}" ${libres > 0 ? "" : "disabled"}>Colocar</button>`;
+  }
+  return `<div class="espacio-tarjeta"><canvas data-vista="${id}" width="192" height="150"></canvas><p>${escapar(f.nombre)}</p>${pie}</div>`;
+}
+
+/** La vista previa de cada cosa: el objeto sobre un cuadrito de pasto, o el pasto o la luz. */
+function vistaPrevia(cv: HTMLCanvasElement, id: string): void {
+  const c = cv.getContext("2d");
+  if (!c) return;
+  const W = cv.width, H = cv.height;
+  const pasto = PASTOS.find((x) => x.id === id), luz = LUCES.find((x) => x.id === id);
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, pasto ? pasto.base[0] : "#7cc256"); g.addColorStop(1, pasto ? pasto.base[1] : "#4f9a3c");
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  if (pasto) for (let k = 0; k < 18; k++) { if (!pasto.flores.length) break; c.fillStyle = pasto.flores[k % pasto.flores.length]!; c.beginPath(); c.arc((k * 37) % W, ((k * 53) % H), 3, 0, Math.PI * 2); c.fill(); }
+  if (luz) {
+    c.fillStyle = luz.velo; c.fillRect(0, 0, W, H);
+    if (luz.estrellas) { c.fillStyle = "#fff"; for (let k = 0; k < 14; k++) c.fillRect((k * 41) % W, (k * 23) % (H * 0.6), 2, 2); }
+  }
+  const o = objetoDe(id);
+  if (o) {
+    // Que el dibujo llene la tarjeta: lo alto que llega es ~alto·tw/2 más su base.
+    const tw = Math.min(84, 112 / (o.alto / 2 + 0.7));
+    const v: Vista = { c, tw, th: tw / 2, alto: 0, ox: W / 2, oy: H - tw * 0.6 };
+    o.dibuja(v, 0, 0);
+  }
+}
+
+// ── Acomodar ────────────────────────────────────────────────────────────────
+
+/** ¿Se puede dejar ahí? Dentro de la pradera, lejos de la casa, del gimnasio y del camino. */
+export function lugarValido(item: string, i: number, j: number): boolean {
+  const r = objetoDe(item)?.radio ?? 0.5;
+  if (i < LIMITE.min || i > LIMITE.max || j < LIMITE.min || j > LIMITE.max) return false;
+  for (const [i0, i1, j0, j1] of [CASA, GIMNASIO]) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
+  for (const [ai, aj, bi, bj] of TRAMOS) {
+    const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy;
+    const t = Math.max(0, Math.min(1, ((i - ai) * dx + (j - aj) * dy) / l2));
+    if (Math.hypot(i - (ai + t * dx), j - (aj + t * dy)) < r + 0.55) return false;
+  }
+  return true;
+}
+
+/** Un lugar libre cerca del centro de la pradera, para lo que se acaba de colocar. */
+function lugarLibre(item: string): { i: number; j: number } {
+  for (let r = 0; r < 12; r += 0.5) for (let a = 0; a < 16; a++) {
+    const i = Math.round((9.5 + Math.cos(a / 16 * Math.PI * 2) * r) * 4) / 4, j = Math.round((2.5 + Math.sin(a / 16 * Math.PI * 2) * r) * 4) / 4;
+    if (lugarValido(item, i, j) && !deco.colocados.some((c) => Math.hypot(c.i - i, c.j - j) < 1)) return { i, j };
+  }
+  return { i: 10, j: 2 };
+}
+
+/** De un punto de la pantalla al piso de la pradera (lo contrario de `p`). */
+function alPiso(v: Vista, x: number, y: number): { i: number; j: number } {
+  const a = (x - v.ox) / (v.tw / 2), b = (y - v.oy) / (v.th / 2);
+  return { i: (a + b) / 2, j: (b - a) / 2 };
+}
+
+function vistaDelCanvas(): { v: Vista; r: DOMRect } | null {
+  const canvas = document.querySelector<HTMLCanvasElement>("#espacio-canvas");
+  const c = canvas?.getContext("2d");
+  if (!canvas || !c) return null;
+  return { v: vistaPradera(c, canvas.clientWidth, canvas.clientHeight), r: canvas.getBoundingClientRect() };
+}
+
+/** En cada cuadro, en "Acomodar": un aro bajo lo elegido (rojo si no se puede dejar ahí) y lo que se arrastra. */
+export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
+  if (!acomodando) return;
+  // Un aro tenue bajo cada cosa colocada, para que se vea qué se puede mover.
+  for (const [k, o] of deco.colocados.entries()) {
+    const [x, y] = p(v, o.i, o.j);
+    const r = (objetoDe(o.item)?.radio ?? 0.5) + 0.2;
+    const elegidoAqui = k === elegido;
+    c.strokeStyle = elegidoAqui ? (lugarValido(o.item, o.i, o.j) ? "#7ef3ff" : "#ff3b3b") : "rgba(255, 255, 255, 0.55)";
+    c.lineWidth = elegidoAqui ? 3 : 1.5;
+    c.beginPath(); c.ellipse(x, y, v.tw * r * 0.6, v.th * r * 0.6, 0, 0, Math.PI * 2); c.stroke();
+    if (elegidoAqui && arrastrando) { v.c = c; objetoDe(o.item)?.dibuja(v, o.i, o.j); }
+  }
+}
+
+function empezarAcomodo(): void { acomodando = true; elegido = null; hoja = null; actualizarHud(); redibujar(); }
+
+async function guardar(): Promise<void> {
+  try {
+    const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente });
+    deco = { colocados: [...r.data.colocados], suelo: r.data.suelo, ambiente: r.data.ambiente };
+    if (estado) estado = { ...estado, ...r.data };
+    avisar("¡Listo! Tu espacio quedó guardado.");
+  } catch { avisar("No se pudo guardar. Intenta de nuevo."); return; }
+  acomodando = false; elegido = null; arrastrando = false;
+  actualizarHud(); redibujar();
+}
+
+function avisar(texto: string): void {
+  aviso = texto; avisoHasta = performance.now() + 2600;
+  actualizarHud();
+  setTimeout(() => actualizarHud(), 2700);
+}
+
+// ── Los toques ──────────────────────────────────────────────────────────────
+
+let conectado = false;
+export function conectarTienda(): void {
+  if (conectado) return;
+  conectado = true;
+  document.addEventListener("click", (ev) => {
+    const el = ev.target as HTMLElement;
+    const b = el.closest<HTMLElement>("[data-tienda], [data-categoria], [data-comprar], [data-colocar], [data-usar]");
+    if (!b || !b.closest("#espacio-pantalla")) return;
+    if (b.dataset.categoria) { categoria = b.dataset.categoria as Categoria; pintarHoja(); return; }
+    if (b.dataset.comprar) { void comprar(b.dataset.comprar); return; }
+    if (b.dataset.colocar) {
+      const item = b.dataset.colocar;
+      deco = { ...deco, colocados: [...deco.colocados, { item, ...lugarLibre(item) }] };
+      empezarAcomodo();
+      elegido = deco.colocados.length - 1;
+      actualizarHud();
+      return;
+    }
+    if (b.dataset.usar) {
+      const id = b.dataset.usar, f = fichaDe(id);
+      if (f?.categoria === "pasto") deco = { ...deco, suelo: deco.suelo === id ? null : id };
+      else deco = { ...deco, ambiente: deco.ambiente === id ? null : id };
+      redibujar();
+      void guardar();
+      return;
+    }
+    const que = b.dataset.tienda;
+    if (que === "tienda" || que === "inventario" || que === "monedas") { hoja = que; actualizarHud(); return; }
+    if (que === "cerrar") { hoja = null; actualizarHud(); return; }
+    if (que === "acomodar") { empezarAcomodo(); return; }
+    if (que === "guardar") { void guardar(); return; }
+    if (que === "cancelar") {
+      if (estado) deco = { colocados: [...estado.colocados], suelo: estado.suelo, ambiente: estado.ambiente };
+      acomodando = false; elegido = null; arrastrando = false;
+      actualizarHud(); redibujar();
+      return;
+    }
+    if (que === "quitar" && elegido !== null) {
+      deco = { ...deco, colocados: deco.colocados.filter((_, k) => k !== elegido) };
+      elegido = null; arrastrando = false;
+      actualizarHud(); redibujar();
+    }
+  });
+  const enCanvas = (ev: PointerEvent) => !!(ev.target as HTMLElement).closest?.("#espacio-canvas");
+  document.addEventListener("pointerdown", (ev) => {
+    if (!acomodando || !enCanvas(ev)) return;
+    const d = vistaDelCanvas();
+    if (!d) return;
+    const x = ev.clientX - d.r.left, y = ev.clientY - d.r.top;
+    // Lo más cercano al dedo (por su base en la pantalla).
+    let mejor: number | null = null, dist = Infinity;
+    deco.colocados.forEach((o, k) => {
+      const [bx, by] = p(d.v, o.i, o.j);
+      const alto = (objetoDe(o.item)?.alto ?? 1) * d.v.th;
+      const dd = Math.hypot(x - bx, Math.min(0, y - by + alto / 2) + Math.max(0, y - by) + (y < by && y > by - alto ? 0 : 0));
+      if (dd < dist && dd < d.v.tw * 1.4) { dist = dd; mejor = k; }
+    });
+    elegido = mejor;
+    if (elegido !== null) {
+      const o = deco.colocados[elegido]!;
+      arrastrando = true; antesDeArrastrar = { i: o.i, j: o.j };
+      (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
+      redibujar();
+    }
+    actualizarHud();
+  });
+  document.addEventListener("pointermove", (ev) => {
+    if (!acomodando || !arrastrando || elegido === null) return;
+    const d = vistaDelCanvas();
+    if (!d) return;
+    const { i, j } = alPiso(d.v, ev.clientX - d.r.left, ev.clientY - d.r.top);
+    const o = deco.colocados[elegido]!;
+    deco.colocados[elegido] = { ...o, i: Math.round(i * 4) / 4, j: Math.round(j * 4) / 4 };
+  });
+  const soltar = () => {
+    if (!arrastrando || elegido === null) return;
+    const o = deco.colocados[elegido]!;
+    if (!lugarValido(o.item, o.i, o.j) && antesDeArrastrar) {
+      deco.colocados[elegido] = { ...o, ...antesDeArrastrar };
+      avisar("Ahí no se puede: sobre la casa, el gimnasio o el camino, no.");
+    }
+    arrastrando = false; antesDeArrastrar = null;
+    actualizarHud(); redibujar();
+  };
+  document.addEventListener("pointerup", soltar);
+  document.addEventListener("pointercancel", soltar);
+}
+
+async function comprar(item: string): Promise<void> {
+  try {
+    const r = await comprarEspacio({ item });
+    estado = r.data;
+    avisar(`¡Comprado! ${fichaDe(item)?.nombre ?? ""} está en tu inventario.`);
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? "");
+    avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo comprar. Intenta de nuevo.");
+  }
+  pintarHoja();
+}

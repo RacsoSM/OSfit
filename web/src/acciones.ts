@@ -155,3 +155,18 @@ export const tablaKettlebell = llamable<Record<string, never>, TablaDiscos>("tab
 
 /** La tabla de puntuaciones de Torre de discos: este mes y la histórica. */
 export const tablaDiscos = llamable<Record<string, never>, TablaDiscos>("tablaDiscos");
+
+/** Lo de Mi espacio que guarda el servidor: saldo, inventario, acomodo y precios de la tienda. */
+export interface EstadoEspacio {
+  saldo: number;
+  infinitas: boolean;
+  inventario: Record<string, number>;
+  colocados: { item: string; i: number; j: number }[];
+  suelo: string | null;
+  ambiente: string | null;
+  precios: Record<string, number>;
+}
+/** Mi espacio: leer, comprar y guardar el acomodo (`functions/src/espacioTienda.ts`). */
+export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
+export const comprarEspacio = llamable<{ item: string }, EstadoEspacio>("comprarEspacio");
+export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente">>("guardarEspacio");
