@@ -213,6 +213,36 @@ export const LUCES: readonly Luz[] = [
   { id: "aurora", nombre: "Aurora", velo: "rgba(20, 40, 80, 0.45)", estrellas: true, aurora: true },
 ];
 
+/**
+ * Una obra en construcción (mientras corre su cronómetro): tierra removida, conos, un andamio
+ * con su lona y unos ladrillos. Ocupa lo mismo que el objeto que se está construyendo.
+ */
+export function pintarObra(v: Vista, o: ObjetoPradera, i: number, j: number): void {
+  const c = v.c, w = u(v), r = o.radio + 0.15;
+  const [x, y] = p(v, i, j);
+  // La tierra removida.
+  c.fillStyle = "#9a7a52";
+  c.beginPath(); const esq = [p(v, i - r, j - r), p(v, i + r, j - r), p(v, i + r, j + r), p(v, i - r, j + r)]; c.moveTo(esq[0]![0], esq[0]![1]); for (const q of esq.slice(1)) c.lineTo(q[0], q[1]); c.closePath(); c.fill();
+  c.fillStyle = "rgba(60, 40, 20, 0.25)"; c.beginPath(); c.ellipse(x, y, w * r * 0.5, w * r * 0.25, 0, 0, TAU); c.fill();
+  // El andamio: dos postes con travesaños.
+  const alto = Math.max(1, Math.min(2.2, o.alto * 0.7)) * w * 0.9, ancho = w * Math.min(0.9, r * 0.9);
+  c.strokeStyle = "#8a8f99"; c.lineWidth = Math.max(1.5, w * 0.06);
+  for (const s of [-1, 1]) { c.beginPath(); c.moveTo(x + s * ancho, y); c.lineTo(x + s * ancho, y - alto); c.stroke(); }
+  for (let k = 1; k <= 3; k++) { const yy = y - alto * k / 3; c.beginPath(); c.moveTo(x - ancho, yy); c.lineTo(x + ancho, yy); c.stroke(); }
+  c.beginPath(); c.moveTo(x - ancho, y); c.lineTo(x + ancho, y - alto / 3); c.stroke();
+  // La lona con rayas de precaución.
+  c.fillStyle = "#ffcc33"; c.fillRect(x - ancho, y - alto * 0.62, ancho * 2, alto * 0.22);
+  c.save(); c.beginPath(); c.rect(x - ancho, y - alto * 0.62, ancho * 2, alto * 0.22); c.clip();
+  c.fillStyle = "#1a1a1a"; for (let k = -6; k < 8; k++) { const bx = x - ancho + k * w * 0.2; c.beginPath(); c.moveTo(bx, y - alto * 0.4); c.lineTo(bx + w * 0.1, y - alto * 0.4); c.lineTo(bx + w * 0.22, y - alto * 0.62); c.lineTo(bx + w * 0.12, y - alto * 0.62); c.fill(); }
+  c.restore();
+  // Ladrillos y un cono.
+  c.fillStyle = "#c0533a"; for (let k = 0; k < 3; k++) c.fillRect(x - ancho * 0.6 + k * w * 0.16, y - w * 0.12, w * 0.14, w * 0.08);
+  c.fillRect(x - ancho * 0.52 + w * 0.08, y - w * 0.2, w * 0.14, w * 0.08);
+  const [cx, cy] = p(v, i + r * 0.8, j + r * 0.2);
+  c.fillStyle = "#ff7a1a"; c.beginPath(); c.moveTo(cx, cy - w * 0.4); c.lineTo(cx + w * 0.13, cy); c.lineTo(cx - w * 0.13, cy); c.closePath(); c.fill();
+  c.fillStyle = "#ffffff"; c.fillRect(cx - w * 0.07, cy - w * 0.22, w * 0.14, w * 0.06);
+}
+
 export function objetoDe(id: string): ObjetoPradera | undefined { return OBJETOS.find((o) => o.id === id); }
 export function pastoDe(id: string | null): Pasto | undefined { return id ? PASTOS.find((o) => o.id === id) : undefined; }
 export function luzDe(id: string | null): Luz | undefined { return id ? LUCES.find((o) => o.id === id) : undefined; }

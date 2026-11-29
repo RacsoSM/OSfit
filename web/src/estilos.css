@@ -3090,6 +3090,9 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .espacio-dialogo-titulo { margin: 10px 0 2px; font: 900 18px system-ui, sans-serif; color: #ffd45c; }
 .espacio-dialogo-texto { margin: 0 0 12px; color: #d9d3e8; font: 700 14px system-ui, sans-serif; }
 .espacio-dialogo-caja div { display: flex; gap: 8px; }
+.espacio input { -webkit-user-select: text; user-select: text; }
+.espacio-nombre-mascota { width: 100%; box-sizing: border-box; margin: 0 0 12px; padding: 11px 12px; border: 2px solid #ffd45c; border-radius: 12px; background: #0f0c18; color: #fff;
+  font: 800 17px system-ui, sans-serif; text-align: center; outline: none; }
 .espacio-dialogo-caja .espacio-boton { flex: 1; padding: 11px 10px; font-size: 15px; }
 .espacio canvas { touch-action: none; }
 /* A la izquierda, junto al menú: a la derecha queda el ☰ de la app. */

@@ -14,8 +14,8 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, mascotasActivas, pintarAcomodo, tocarPradera } from "./espacioTienda";
-import { alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
+import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
+import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
 export type EstiloEspacio = "a" | "b" | "c";
@@ -74,6 +74,7 @@ export function acomodarEspacio(): void {
 
 function ir(a: "pradera" | Lugar): void {
   lugar = a;
+  soltarSeleccion();
   const volver = document.querySelector<HTMLElement>("[data-espacio-volver]");
   if (volver) volver.hidden = a === "pradera";
   const nombre = document.querySelector<HTMLElement>("#espacio-nombre");
@@ -95,10 +96,15 @@ export function conectarEspacio(): void {
     const el = ev.target as HTMLElement;
     if (el.closest("[data-espacio-volver]")) { ir("pradera"); return; }
     const canvas = el.closest<HTMLCanvasElement>("#espacio-canvas");
-    // (En "Acomodar", tocar la pradera elige y mueve cosas; no entra a los edificios.)
-    if (!canvas || lugar !== "pradera" || enAcomodo()) return;
+    if (!canvas) return;
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
+    // Las mascotas se tocan en cualquier lugar (para acariciarlas).
+    let mascota: string | null = null, dist = Infinity;
+    for (const m of dondeMascotas) { const d = Math.hypot(x - m.x, y - m.y); if (d < m.r && d < dist) { dist = d; mascota = m.id; } }
+    if (mascota) { elegirMascota(mascota); return; }
+    // (En "Acomodar", tocar la pradera elige y mueve cosas; no entra a los edificios.)
+    if (lugar !== "pradera" || enAcomodo()) return;
     const tocada = zonas.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
     if (tocada) { ir(tocada.lugar); return; }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
@@ -176,6 +182,8 @@ let habitante: Habitante | null = null;
 /** Las mascotas que andan contigo en el lugar donde estás (y de qué lista salieron). */
 let mascotas: Mascota[] = [];
 let claveMascotas = "";
+/** Dónde quedó dibujada cada mascota en el último cuadro (para tocarlas). */
+let dondeMascotas: { id: string; x: number; y: number; r: number }[] = [];
 let sexo: Sexo = "M";
 let ciclo = 0;
 let ultimo = 0;
@@ -316,7 +324,18 @@ function cuadro(ahoraMs: number): void {
   // Quiénes se mueven (el habitante y las mascotas), de atrás hacia adelante.
   const actores: { i: number; j: number; pinta: () => void }[] = [];
   if (h) actores.push({ i: h.i, j: h.j, pinta: () => { const [x, y] = p(v, h.i, h.j); pintarHabitante(c, x, y, u, sexo, h, t); } });
-  for (const m of mascotas) actores.push({ i: m.i, j: m.j, pinta: () => { const [x, y] = p(v, m.i, m.j); pintarMascota(c, x, y, u * (lugar === "pradera" ? 1.7 : 1.15), m, t, alturaDeVuelo(m)); } });
+  const uM = u * (lugar === "pradera" ? 1.7 : 1.15);
+  const elegida = mascotaElegida();
+  dondeMascotas = [];
+  for (const m of mascotas) {
+    const [mx, my] = p(v, m.i, m.j);
+    const tam = uM * TAMANO[m.id], vuelo = alturaDeVuelo(m);
+    dondeMascotas.push({ id: m.id, x: mx, y: my - tam * (0.5 + vuelo), r: Math.max(26, tam * 1.1) });
+    actores.push({ i: m.i, j: m.j, pinta: () => {
+      if (m.id === elegida) { c.strokeStyle = "#7ef3ff"; c.lineWidth = 2.5; c.beginPath(); c.ellipse(mx, my, tam * 0.75, tam * 0.3, 0, 0, Math.PI * 2); c.stroke(); }
+      pintarMascota(c, mx, my, uM, m, t, vuelo);
+    } });
+  }
   actores.sort((a, b) => a.i + a.j - (b.i + b.j));
   // Cada recorte va justo después del último actor al que tapa (o antes de todos si no tapa a ninguno).
   const tras: Recorte[][] = actores.map(() => []);
@@ -329,8 +348,28 @@ function cuadro(ahoraMs: number): void {
   const recorte = (r: Recorte) => c.drawImage(r.lienzo, r.x, r.y, r.w, r.h);
   for (const r of antes) recorte(r);
   actores.forEach((a, n) => { a.pinta(); for (const r of tras[n]!) recorte(r); });
-  if (fondo.encima) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo.encima, 0, 0); }
+  if (fondo.encima) { c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(fondo.encima, 0, 0); c.setTransform(dpr, 0, 0, dpr, 0, 0); }
+  // El nombre de cada mascota, encima de todo.
+  for (const m of mascotas) {
+    const nombre = nombreDeMascota(m.id);
+    if (!nombre) continue;
+    const [mx, my] = p(v, m.i, m.j);
+    const tam = uM * TAMANO[m.id];
+    etiqueta(c, nombre, mx, my - tam * (1.25 + alturaDeVuelo(m)) - 6);
+  }
   if (lugar === "pradera") { c.setTransform(dpr, 0, 0, dpr, 0, 0); pintarAcomodo(c, v); }
+}
+
+/** Un letrerito con el nombre de una mascota. */
+function etiqueta(c: CanvasRenderingContext2D, texto: string, x: number, y: number): void {
+  c.save();
+  c.font = "800 11px system-ui, sans-serif";
+  const w = c.measureText(texto).width + 12, h = 17;
+  c.fillStyle = "rgba(20, 16, 30, 0.78)";
+  c.beginPath(); c.roundRect(x - w / 2, y - h / 2, w, h, h / 2); c.fill();
+  c.fillStyle = "#ffffff"; c.textAlign = "center"; c.textBaseline = "middle";
+  c.fillText(texto, x, y + 0.5);
+  c.restore();
 }
 
 /**

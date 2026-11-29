@@ -67,8 +67,25 @@ export function nuevasMascotas(ids: readonly string[], lugar: LugarMascota, ahor
   });
 }
 
+/**
+ * Acariciar (entrenador, 2026-11-29: "a las mascotas de momento déjales la opción de acariciar"):
+ * la mascota se detiene, se sienta (o se despierta) y le salen corazones un rato.
+ */
+const caricias = new Map<string, number>();
+const SEGUNDOS_CARICIA = 2.6;
+export function acariciar(id: string, ahora: number): void { caricias.set(id, ahora); }
+export function laEstanAcariciando(id: string, ahora: number): boolean {
+  const t0 = caricias.get(id);
+  return t0 !== undefined && ahora - t0 < SEGUNDOS_CARICIA;
+}
+
 /** Un paso: si terminó lo que hacía, elige a dónde ir y qué hacer al llegar. */
 export function avanzarMascota(m: Mascota, ahora: number, dt: number, aPantallaX: (i: number, j: number) => number, azar: () => number = Math.random): void {
+  if (laEstanAcariciando(m.id, ahora)) {
+    if (m.accion === "camina" || m.accion === "duerme") { m.accion = m.id === "perico" ? "parada" : "sentada"; m.desde = ahora; m.destino = null; }
+    m.hasta = Math.max(m.hasta, ahora + 2);
+    return;
+  }
   if (m.accion !== "camina") {
     if (ahora < m.hasta) return;
     const dormir = azar() < 0.3;
@@ -130,6 +147,27 @@ export function pintarMascota(c: CanvasRenderingContext2D, x: number, y: number,
   else parado(c, u, PELAJE[m.id], m, t);
   c.restore();
   if (m.accion === "duerme") zetas(c, x + m.mira * u * 0.25, y - u * (m.id === "perico" ? 1.1 : 0.75), u, t);
+  const t0 = caricias.get(m.id);
+  if (t0 !== undefined && t - t0 < SEGUNDOS_CARICIA) corazones(c, x, y - u * (m.id === "perico" ? 1.1 : 1.0) - vuelo * u, u, t - t0);
+}
+
+/** Corazones que suben al acariciarla. */
+function corazones(c: CanvasRenderingContext2D, x: number, y: number, u0: number, dt: number): void {
+  const u = Math.max(u0, 34);
+  c.save();
+  for (let k = 0; k < 3; k++) {
+    const f = (dt - k * 0.35) / 1.6;
+    if (f < 0 || f > 1) continue;
+    const hx = x + (k - 1) * u * 0.4 + Math.sin(f * 6 + k) * u * 0.1, hy = y - 22 - f * u * 1.2, r = u * (0.16 + f * 0.06);
+    c.globalAlpha = Math.sin(f * Math.PI);
+    c.fillStyle = "#ff4d7d";
+    c.beginPath();
+    c.moveTo(hx, hy + r * 0.9);
+    c.bezierCurveTo(hx - r * 1.4, hy - r * 0.2, hx - r * 0.6, hy - r * 1.3, hx, hy - r * 0.45);
+    c.bezierCurveTo(hx + r * 0.6, hy - r * 1.3, hx + r * 1.4, hy - r * 0.2, hx, hy + r * 0.9);
+    c.fill();
+  }
+  c.restore();
 }
 
 function zetas(c: CanvasRenderingContext2D, x: number, y: number, u: number, t: number): void {

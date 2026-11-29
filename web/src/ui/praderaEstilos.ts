@@ -1,5 +1,5 @@
 import { MALEZA, cajaDeMaleza, pintarMaleza } from "./espacioMaleza";
-import { luzDe, objetoDe, pastoDe, type ObjetoPradera } from "./espacioCatalogo";
+import { luzDe, objetoDe, pastoDe, pintarObra, type ObjetoPradera } from "./espacioCatalogo";
 /**
  * Los gráficos de la pradera de Mi espacio (entrenador, 2026-11-25: "un poco más realista"; eligió
  * esta propuesta): isométrica con texturas, luz desde arriba a la izquierda y sombras. El acomodo
@@ -253,7 +253,8 @@ function cajaDe(v: Vista, puntos: [number, number, number][], margenX: number, m
  */
 /** Lo que cada quien puso en su pradera (de la tienda): objetos colocados, pasto y luz del día. */
 export interface DecoPradera {
-  colocados: readonly { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null;
+  /** `obra`: se está construyendo (se pinta la obra en lugar del objeto). */
+  colocados: readonly { item: string; i: number; j: number; obra?: boolean }[]; suelo: string | null; ambiente: string | null;
   /** Los árboles de siempre que ya quitó y la maleza que ya limpió (por número). */
   quitados?: readonly number[]; limpios?: readonly number[];
 }
@@ -310,10 +311,10 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     // La maleza del principio: hasta que se limpia (entrenador, 2026-11-29).
     ...MALEZA.flatMap((_, n): Cosa[] => (deco?.limpios?.includes(n) ? [] : [{ orden: MALEZA[n]![0] + MALEZA[n]![1], caja: cajaDeMaleza(v, n), pinta: () => pintarMaleza(v, n) }])),
     // Lo comprado en la tienda y colocado en la pradera.
-    ...(deco?.colocados ?? []).flatMap(({ item, i, j }): Cosa[] => {
+    ...(deco?.colocados ?? []).flatMap(({ item, i, j, obra }): Cosa[] => {
       const o = objetoDe(item);
       if (!o) return [];
-      return [{ orden: i + j, caja: cajaDeObjeto(v, o, i, j), pinta: () => o.dibuja(v, i, j) }];
+      return [{ orden: i + j, caja: cajaDeObjeto(v, o, i, j), pinta: () => (obra ? pintarObra(v, o, i, j) : o.dibuja(v, i, j)) }];
     }),
   ].sort((a, b) => a.orden - b.orden);
   const encima = () => {
