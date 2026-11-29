@@ -111,7 +111,7 @@ export function htmlTienda(): string {
       <p id="espacio-limpiar-texto">Toca un árbol o maleza para quitarlo.</p>
       <div>
         <button type="button" class="principal" data-tienda="confirmar-limpiar" id="espacio-confirmar-limpiar" hidden></button>
-        <button type="button" data-tienda="listo-limpiar">Listo</button>
+        <button type="button" data-tienda="listo-limpiar">Cerrar</button>
       </div>
     </div>
     <div class="espacio-acomodo" id="espacio-acomodo" hidden>
@@ -168,7 +168,8 @@ function pintarHoja(): void {
   if (!el) return;
   el.hidden = !hoja;
   if (!hoja) { el.innerHTML = ""; return; }
-  const cabeza = (titulo: string) => `<div class="espacio-hoja-cabeza"><p>${titulo}</p><button type="button" data-tienda="cerrar" aria-label="Cerrar">✕</button></div>`;
+  // A pantalla completa, con "← Volver" siempre arriba a la izquierda (el ☰ de la app queda a la derecha).
+  const cabeza = (titulo: string) => `<div class="espacio-hoja-cabeza"><button type="button" class="espacio-hoja-volver" data-tienda="cerrar">← Volver</button><p>${titulo}</p></div>`;
   if (!estado) { el.innerHTML = cabeza("Mi espacio") + `<p class="espacio-hoja-nota">${escapar(error || "Cargando…")}</p>`; return; }
   if (hoja === "monedas") {
     el.innerHTML = cabeza("Mis monedas") + `
@@ -422,11 +423,11 @@ async function comprar(item: string): Promise<void> {
   pintarHoja();
 }
 
-/** En "Limpiar": lo más cercano al dedo, un árbol de siempre o un matorral que siga ahí. */
-function elegirParaLimpiar(ev: PointerEvent): void {
+/** Lo más cercano a un punto de la pantalla: un árbol de siempre o un matorral que siga ahí. */
+function loQueSeToco(clientX: number, clientY: number): { tipo: "arbol" | "maleza"; n: number } | null {
   const d = vistaDelCanvas();
-  if (!d) return;
-  const x = ev.clientX - d.r.left, y = ev.clientY - d.r.top;
+  if (!d) return null;
+  const x = clientX - d.r.left, y = clientY - d.r.top;
   let mejor: { tipo: "arbol" | "maleza"; n: number } | null = null, dist = Infinity;
   const probar = (tipo: "arbol" | "maleza", n: number, i: number, j: number, alto: number) => {
     const [bx, by] = p(d.v, i, j);
@@ -436,8 +437,27 @@ function elegirParaLimpiar(ev: PointerEvent): void {
   };
   ARBOLES.forEach(([i, j], n) => { if (!estado?.quitados.includes(n)) probar("arbol", n, i, j, d.v.th * 2.2); });
   MALEZA.forEach(([i, j], n) => { if (!estado?.limpios.includes(n)) probar("maleza", n, i, j, d.v.tw * 0.6); });
-  objetivo = mejor;
+  return mejor;
+}
+
+/** En "Limpiar": elegir lo que se tocó (o nada, si se tocó pasto libre). */
+function elegirParaLimpiar(ev: PointerEvent): void {
+  objetivo = loQueSeToco(ev.clientX, ev.clientY);
   actualizarHud(); redibujar();
+}
+
+/**
+ * Tocar la pradera sin estar en ninguna opción (entrenador, 2026-11-29: "que los árboles y
+ * pedazos de pradera sean seleccionables para poderlos limpiar o quitar con monedas"): si se
+ * tocó un árbol o maleza, queda elegido y aparece "Quitar · 🪙". Devuelve si eligió algo.
+ */
+export function tocarPradera(clientX: number, clientY: number): boolean {
+  if (!estado || hoja || acomodando || limpiando) return false;
+  const o = loQueSeToco(clientX, clientY);
+  if (!o) return false;
+  limpiando = true; objetivo = o; menuAbierto = false;
+  actualizarHud(); redibujar();
+  return true;
 }
 
 async function limpiar(o: { tipo: "arbol" | "maleza"; n: number }): Promise<void> {

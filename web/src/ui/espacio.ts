@@ -14,7 +14,7 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, pintarAcomodo } from "./espacioTienda";
+import { actualizarHud, cargarTienda, claveDeco, conectarTienda, decoParaPintar, enAcomodo, htmlTienda, pintarAcomodo, tocarPradera } from "./espacioTienda";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
 export type EstiloEspacio = "a" | "b" | "c";
@@ -55,7 +55,7 @@ export function ventanaEspacio(nombre: string, sexoDelPerfil?: Sexo | null): str
       <button type="button" class="espacio-volver" data-espacio-volver ${lugar === "pradera" ? "hidden" : ""}>← Pradera</button>
       <div class="espacio-pie">
         <p class="espacio-nombre" id="espacio-nombre">${escapar(TITULOS[lugar](nombreDe))}</p>
-        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca tu casa o tu gimnasio para entrar.</p>
+        <p class="espacio-pista" id="espacio-pista" ${lugar === "pradera" ? "" : "hidden"}>Toca un edificio para entrar, o un árbol o maleza para quitarlo.</p>
       </div>
       ${htmlTienda()}
     </section>`;
@@ -99,7 +99,9 @@ export function conectarEspacio(): void {
     const r = canvas.getBoundingClientRect();
     const x = ev.clientX - r.left, y = ev.clientY - r.top;
     const tocada = zonas.find((z) => x >= z.x && x <= z.x + z.w && y >= z.y && y <= z.y + z.h);
-    if (tocada) ir(tocada.lugar);
+    if (tocada) { ir(tocada.lugar); return; }
+    // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
+    tocarPradera(ev.clientX, ev.clientY);
   });
 }
 
