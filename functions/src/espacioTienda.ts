@@ -62,6 +62,7 @@ export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
   muelle: 150,
   spa: 180,
   casaArreglada: 70,
+  gimnasioArreglado: 90,
   plaza: 80,
   puentes: 60,
   alumbrado: 50,

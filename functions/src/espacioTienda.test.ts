@@ -53,7 +53,7 @@ describe("Tienda de Mi espacio", () => {
   });
 
   it("hay lugares secundarios y restauraciones con precio y los conteos coinciden con la pradera", () => {
-    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
+    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "gimnasioArreglado", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
     for (const p of Object.values(PRECIOS_LUGARES)) expect(p).toBeGreaterThan(0);
     expect(NUM_ARBOLES).toBe(120);
     expect(NUM_MALEZA).toBe(90);

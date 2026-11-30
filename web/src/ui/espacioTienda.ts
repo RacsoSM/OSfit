@@ -67,7 +67,8 @@ const INFO_LUGAR: Record<LugarSecundario | ObraVilla, { nombre: string; icono: s
   zoologico: { nombre: "Zoológico", icono: "🦁", precioDefault: 200 },
   muelle: { nombre: "Muelle", icono: "⚓", precioDefault: 150 },
   spa: { nombre: "Spa", icono: "♨️", precioDefault: 180 },
-  casaArreglada: { nombre: "Restaurar Casa", icono: "🏠", precioDefault: 70, obra: true, desc: "Repara la fachada, el techo y las ventanas de tu casa." },
+  casaArreglada: { nombre: "Restaurar Casa", icono: "🏠", precioDefault: 70, obra: true, desc: "Repara la fachada, el techo y las ventanas para poder entrar." },
+  gimnasioArreglado: { nombre: "Restaurar Gimnasio", icono: "🏋️", precioDefault: 90, obra: true, desc: "Repara los ventanales, el letrero y el equipo para poder entrar." },
   plaza: { nombre: "Plaza y Fuente", icono: "⛲", precioDefault: 80, obra: true, desc: "Limpia la plaza central y pon a correr la fuente de piedra." },
   puentes: { nombre: "Puentes del Río", icono: "🌉", precioDefault: 60, obra: true, desc: "Repara los tablones y barandales de los puentes del río." },
   alumbrado: { nombre: "Faroles y Flores", icono: "🪔", precioDefault: 50, obra: true, desc: "Enciende faroles y coloca bancas y flores por toda la aldea." },
@@ -319,7 +320,7 @@ export function actualizarHud(enPradera?: boolean): void {
         : abriendoLugar && infoL ? `<div class="espacio-dialogo-caja">
           <p class="espacio-dialogo-titulo">${infoL.obra ? `${infoL.icono} ${infoL.nombre}` : "🔒 Zona misteriosa"}</p>
           <p class="espacio-dialogo-texto">${infoL.obra ? infoL.desc : "¿Quieres descubrir qué hay aquí y abrirlo para siempre?"}</p>
-          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button>${abriendoLugar === "casaArreglada" ? `<button type="button" class="espacio-boton secundario" data-tienda="lugar-entrar-casa">Entrar así</button>` : ""}<button type="button" class="espacio-boton" data-tienda="lugar-ok">${infoL.obra ? "Restaurar" : "Descubrir"} · 🪙 ${precioL}</button></div>
+          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">${infoL.obra ? "Restaurar" : "Descubrir"} · 🪙 ${precioL}</button></div>
         </div>` : "";
       for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
       dialogo.querySelector<HTMLInputElement>("input")?.focus();

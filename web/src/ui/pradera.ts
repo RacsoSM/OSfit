@@ -12,7 +12,7 @@ import { camara, type Camara } from "./camaraPradera";
 import { p, type Vista } from "./iso";
 
 export type LugarSecundario = "mansion" | "zoologico" | "muelle" | "spa";
-export type ObraVilla = "casaArreglada" | "plaza" | "puentes" | "alumbrado";
+export type ObraVilla = "casaArreglada" | "gimnasioArreglado" | "plaza" | "puentes" | "alumbrado";
 export type Lugar = "casa" | "gimnasio" | LugarSecundario;
 
 /** Dónde quedó dibujado cada edificio u obra (en px del canvas, sin el dpr): para saber qué se tocó. */
@@ -106,6 +106,20 @@ export function zonaDe(v: Vista, lugar: Lugar, i0: number, i1: number, j0: numbe
   const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
   const x = Math.min(...xs), y = Math.min(...ys);
   return { lugar, x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y };
+}
+
+export function iconoFlotante(v: Vista, i: number, j: number, z: number, icono: string, color: string): void {
+  const c = v.c;
+  const [x, y] = p(v, i, j, z);
+  const r = Math.max(7, (v.tw / 2) * 0.56);
+  const cy = y - r * 1.15;
+  c.fillStyle = "rgba(20, 16, 30, 0.84)";
+  c.beginPath(); c.arc(x, cy, r, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = color; c.lineWidth = Math.max(1, (v.tw / 2) * 0.1); c.stroke();
+  c.font = `${Math.max(8, Math.round(r * 1.05))}px system-ui, sans-serif`;
+  c.fillStyle = "#fff"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText(icono, x, cy + 0.5);
+  const pico = r * 0.34;
+  c.fillStyle = "rgba(20, 16, 30, 0.84)"; c.beginPath(); c.moveTo(x - pico, cy + r * 0.88); c.lineTo(x + pico, cy + r * 0.88); c.lineTo(x, cy + r * 1.32); c.fill();
 }
 
 export function letreroFlotante(v: Vista, i: number, j: number, z: number, texto: string, color: string): void {

@@ -124,7 +124,8 @@ export function conectarEspacio(): void {
     const xb = (x - trans.tx) / trans.a, yb = (y - trans.ty) / trans.a;
     const tocada = zonas.find((z) => xb >= z.x && xb <= z.x + z.w && yb >= z.y && yb <= z.y + z.h);
     if (tocada) {
-      if (tocada.lugar === "casa" && !lugarDesbloqueado("casaArreglada")) { abrirDialogoLugar("casaArreglada", () => ir("casa")); return; }
+      if (tocada.lugar === "casa" && !lugarDesbloqueado("casaArreglada")) { abrirDialogoLugar("casaArreglada"); return; }
+      if (tocada.lugar === "gimnasio" && !lugarDesbloqueado("gimnasioArreglado")) { abrirDialogoLugar("gimnasioArreglado"); return; }
       if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario | ObraVilla); return; }
       ir(tocada.lugar as Lugar); return;
     }
