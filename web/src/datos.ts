@@ -1,8 +1,10 @@
-import { collection, doc, onSnapshot, query, where } from "firebase/firestore";
-import type { FirestoreError } from "firebase/firestore";
+import { collection, doc, limit, onSnapshot, orderBy, query, where } from "firebase/firestore";
+import type { FirestoreError, Timestamp } from "firebase/firestore";
 import { db, renovarCredencial } from "./firebase";
 import type { PaletaWeb } from "./paleta";
 import type { Tirada } from "./tirada";
+import { factoresDesdeDoc } from "./sede";
+import type { ResumenMensual } from "./resumenMensual";
 
 export interface Ejercicio { nombre: string; series: number; repeticiones: string; pesoONota: string; }
 /**
@@ -23,6 +25,70 @@ export interface DiaRutina {
   variaciones?: VariacionDia[];
 }
 export interface Rutina { id: string; nombre: string; dias: DiaRutina[]; reinicioSemanal?: boolean; }
+
+/**
+ * Un ejercicio del banco, `ejercicios/{id}`: el catálogo con el que se ligan por nombre los
+ * ejercicios de las rutinas (ver `banco.ts`). Lo carga el entrenador con
+ * `functions/scripts/cargarBancoEjercicios.mjs`.
+ */
+export interface EjercicioBanco {
+  id: string;
+  nombre: string;
+  /** Otras formas de escribirlo ("bulgaras", "split squat"). Opcional: un doc a mano puede no traerlo. */
+  alias?: string[];
+  /** `cardio`: las máquinas (caminadora, escaladora…); su serie única lleva los minutos en `reps`. */
+  tipo: "peso" | "corporal" | "tiempo" | "cardio";
+  /** Su grupo en el grid de Registro (ver `grupos.ts`). Opcional: los docs anteriores no lo traen. */
+  grupo?: string;
+  /** Grupo del SVG (`data-musculo`) → 1 principal, 0.5 secundario. */
+  musculos: Record<string, number>;
+  /** Ruta en Storage, no URL (como los videos). Ausente o null = todavía sin GIF. */
+  gifRuta?: string | null;
+  /**
+   * Video corto en bucle (`ejercicios/<id>.mp4`), de mejor calidad que el GIF. Opcional: hoy
+   * solo algunos lo tienen. Se usa donde el ejercicio se ve en grande; el resto usa el GIF.
+   */
+  videoRuta?: string | null;
+  /** El crédito que piden los dueños del GIF; acompaña a la imagen donde se muestre. */
+  atribucion?: string | null;
+  /**
+   * Sus 8 marcas por sexo para el mapa de fuerza (1RM ÷ peso corporal, o reps en los
+   * corporales). Las carga `functions/scripts/cargarEstandares.mjs` desde
+   * `docs/estandares-fuerza/`. Opcional: los de tiempo y algunos más no tienen.
+   */
+  estandares?: Record<Sexo, number[]> | null;
+  /**
+   * El peso se anota por mancuerna (una sola), como lo piden sus estándares; Registro se lo
+   * recuerda. Lo carga el mismo script. Opcional por la razón de siempre.
+   */
+  pesoPorMancuerna?: boolean;
+  /**
+   * Los músculos que este ejercicio pinta en el mapa: los de la lista del entrenador
+   * (`docs/estandares-fuerza/pintan.json`, 2026-10-27), que solo deja a los básicos decidir el
+   * color. Lo carga `cargarEstandares.mjs`. Ausente = pinta todos sus × 1, como antes.
+   */
+  pinta?: string[] | null;
+  /**
+   * Los músculos que este ejercicio no pinta nunca, ni de respaldo
+   * (`docs/estandares-fuerza/nuncaPintan.json`, 2026-11-16). Lo carga `cargarEstandares.mjs`.
+   */
+  nuncaPinta?: string[] | null;
+  /**
+   * Los músculos que pinta solo de respaldo, a quien no hizo ninguno de la lista, y con tope en
+   * Avanzado: nunca le da Élite (`docs/estandares-fuerza/respaldo.json`, entrenador, 2026-11-27:
+   * el pec deck y el press de pecho en máquina). Lo carga `cargarEstandares.mjs`.
+   */
+  respaldo?: string[] | null;
+  /**
+   * Cómo se anota el peso cuando no es lo de siempre, por ejemplo "Ingresa el peso del disco."
+   * en las elevaciones frontales, que en el gimnasio se hacen con disco. Registro lo muestra
+   * debajo del peso. Opcional por la razón de siempre.
+   */
+  notaPeso?: string;
+}
+
+/** "H" o "M". Gemelo de `Sexo` en `data/model/Sexo.kt`. */
+export type Sexo = "H" | "M";
 
 export interface Cliente {
   nombre: string;
@@ -52,12 +118,108 @@ export interface Cliente {
    * traer un estilo que ya se quitó; lo filtra `decidirEstiloDeLaCuenta`.
    */
   estiloWeb?: string;
+  /**
+   * Si el entrenador le prendió la tarjeta "Tu periodo vence en X días". Opcional por la razón
+   * de siempre: Firestore omite los campos que nunca se escribieron, y ausente es "no".
+   */
+  recordatorioPago?: boolean;
+  /** Cuándo vence su periodo. Lo escribe la app al registrar un pago; puede no existir. */
+  fechaProximoPago?: Timestamp | null;
+  /**
+   * Si ve el apartado Facturación (entrenador, 2026-11-26). Lo prende o apaga el entrenador
+   * desde la app; ausente es "no": ve "no tienes acceso a este apartado".
+   */
+  facturacionWeb?: boolean;
+  /** Cuánto paga al mes. Lo pone el entrenador en la app; ausente, se usa el monto del último pago. */
+  mensualidad?: number | null;
+  /**
+   * Su último pago: fecha (AAAA-MM-DD), monto y hasta cuándo le alcanza. Lo copia la función
+   * `alCambiarPago` de sus pagos, que ella no puede leer (traen la nota del entrenador).
+   */
+  ultimoPago?: { fecha: string; monto: number; vence: string | null } | null;
+  /**
+   * La llave del entrenador para las notificaciones. Opcional por la razón de siempre:
+   * Firestore omite los campos que nunca se escribieron, y ausente es "no habilitada".
+   */
+  notificacionesWeb?: boolean;
+  /**
+   * Qué mapa muscular le toca. Lo elige el entrenador en "Editar cliente". Opcional por la
+   * razón de siempre; ausente, la ventana Músculos le avisa en vez de adivinar.
+   */
+  sexo?: Sexo | null;
+  /**
+   * Su peso corporal en kg: contra él se mide su fuerza en Músculos (1RM ÷ peso). Lo escribe
+   * el entrenador en "Editar cliente" o ella misma con `guardarPeso`. Opcional por la razón de
+   * siempre; ausente, Músculos le pide anotarlo antes de dejarla pasar.
+   */
+  peso?: number | null;
+  /**
+   * Año de nacimiento: el mapa de fuerza ajusta su nivel por edad (`factorEdad`). Lo escribe
+   * el entrenador en "Editar cliente". Opcional por la razón de siempre; ausente, no se ajusta.
+   */
+  anioNacimiento?: number | null;
+  /**
+   * % de grasa medido y su fecha (AAAA-MM-DD). Con él, el mapa compara contra la masa magra
+   * (`pesoParaFuerza`); la medición no caduca, la fecha es solo informativa. Los escribe el entrenador en "Editar
+   * cliente". Opcionales por la razón de siempre.
+   */
+  porcentajeGrasa?: number | null;
+  grasaFecha?: string | null;
+  /**
+   * Entrena por su cuenta, sin venir al gimnasio. Lo prende el entrenador en la app; ausente es
+   * "no". Con él no ve "Hoy no voy a poder ir".
+   */
+  entrenaADistancia?: boolean;
+  /**
+   * Su gimnasio (`sedes/{id}`, ver `sede.ts`): sus kilos de máquina se miden con los factores de
+   * esa sede. Lo asigna el entrenador en la app; ausente es Focus Novum, sin factores.
+   */
+  sede?: string | null;
+  /** El entrenador le quitó Amigos desde la app. Ausente es "tiene acceso". */
+  sinAccesoAmigos?: boolean;
+  /**
+   * El revive extra (y la llama azul) dado a mano por el entrenador, sin haber llegado a una
+   * racha de 30. Solo lo escribe él (`firestore.rules`). Ver `tieneReviveExtra` en `cupo.ts`.
+   */
+  reviveExtraOtorgado?: boolean;
+  /**
+   * Primera versión de la elección de Amigos (sí/no). Se lee como "todos"/"nadie" mientras no
+   * haya `visibilidadAmigos`.
+   */
+  mostrarEnAmigos?: boolean;
+  /**
+   * Quién ve sus músculos en Amigos. Lo elige ella la primera vez que entra
+   * (`elegirMostrarEnAmigos`); ausente es "todavía no elige", y mientras tanto no sale ni ve.
+   */
+  visibilidadAmigos?: ModoAmigos;
+  /** Con "algunos": los ids de las clientas que sí la ven. */
+  compartirAmigosCon?: string[];
+  /**
+   * Administrador de Amigos: ve a todos, sin importar lo que eligieron (hoy solo el perfil de
+   * Said). Se pone a mano en Firestore; ausente es "no".
+   */
+  adminAmigos?: boolean;
+  /**
+   * Ve Mi espacio mientras se prueba (backlog 2, punto 29): hoy solo el perfil del entrenador.
+   * Se pone a mano en Firestore; ausente es "no".
+   */
+  pruebasEspacio?: boolean;
+  /**
+   * La semana del ciclo de RPE que eligió ella misma (`cambiarSemana`): esa semana (su lunes) es
+   * la `semana` elegida y de ahí el ciclo sigue contando. Ausente = el ciclo de siempre.
+   */
+  cicloAjuste?: { semana: number; lunes: string } | null;
 }
+
+/** GEMELO: `ModoAmigos` de `functions/src/comparar.ts`. Con "nadie" tampoco ve a los demás. */
+export type ModoAmigos = "todos" | "algunos" | "nadie";
 
 export interface Asistencia {
   fecha: string;
   asistio: boolean;
   justificada: boolean;
+  /** "registro": la marcó la web al empezar un entrenamiento. Ausente: el entrenador. */
+  marcadaDesde?: string;
   /**
    * La justificó el cliente desde la web. Solo estas gastan su cupo mensual.
    *
@@ -106,6 +268,17 @@ export function alFallarDatos(escucha: (origen: string, error: FirestoreError) =
   reportarFallo = escucha;
 }
 
+let reportarPerdida: () => void = () => {};
+
+/**
+ * El acceso se perdió de verdad: denegado, y ni renovando ni canjeando otra vez se recupera.
+ * Es el entrenador que lo revocó. La pantalla pone el candado; los listeners dejan de
+ * insistir.
+ */
+export function alPerderAcceso(escucha: () => void): void {
+  reportarPerdida = escucha;
+}
+
 /** El otro lado: un listener que se había caído y volvió. La pantalla borra su error. */
 export function alVolverDatos(escucha: (origen: string) => void): void {
   reportarVuelta = escucha;
@@ -146,8 +319,16 @@ function escuchar(
         const listo =
           error.code === "permission-denied" && intentos === 1
             ? renovarCredencial()
-            : Promise.resolve(true);
-        listo.then(() => setTimeout(() => vivo && conectar(), 400 * intentos));
+            : Promise.resolve("lista");
+        listo.then((estado) => {
+          // Sin acceso: revocado. Insistir no lo va a cambiar.
+          if (estado === "sin-acceso") {
+            vivo = false;
+            reportarPerdida();
+            return;
+          }
+          setTimeout(() => vivo && conectar(), 400 * intentos);
+        });
       }
     );
   };
@@ -171,8 +352,198 @@ export function observarCliente(
     onSnapshot(
       doc(db, "clientes", clienteId),
       (snap) => {
+        // Sin red y sin copia en el teléfono (la primera visita, mientras se prueba la señal:
+        // ver `arrancar` en `main.ts`), el documento "no existe" solo porque todavía no se trajo.
+        // Eso no es "no encontramos tus datos": se espera al servidor con el esqueleto puesto.
+        if (!snap.exists() && snap.metadata.fromCache) return;
         alLlegar();
         alCambiar(snap.exists() ? (snap.data() as Cliente) : null, !snap.metadata.fromCache);
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Qué ejercicios salen en cada grupo del grid de Registro, en orden: `configEjercicios/grupos`.
+ * Lo edita el entrenador desde la app. Un grupo ausente usa los del banco (ver `grupos.ts`).
+ */
+export interface ConfigGrupos { porGrupo?: Record<string, string[]>; }
+
+/** La configuración de grupos, o null si el entrenador todavía no configura ninguno. */
+export function observarConfigGrupos(alCambiar: (c: ConfigGrupos | null) => void) {
+  return escuchar("configGrupos", (alLlegar, alFallar) =>
+    onSnapshot(
+      doc(db, "configEjercicios", "grupos"),
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.exists() ? (snap.data() as ConfigGrupos) : null);
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Los factores de su sede (`sedes/{id}`, ver `sede.ts`): cuánto vale 1 kg de cada máquina de su
+ * gimnasio en Focus Novum. Vacío si la sede no existe.
+ */
+export function observarSede(sedeId: string, alCambiar: (factores: Record<string, number>) => void) {
+  return escuchar("sede", (alLlegar, alFallar) =>
+    onSnapshot(
+      doc(db, "sedes", sedeId),
+      (snap) => {
+        alLlegar();
+        alCambiar(factoresDesdeDoc(snap.data()));
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Una serie como la guarda `registrarSesion`. En los de tiempo, `reps` son segundos.
+ * `caidas` son las bajadas de un dropset, hechas sin descanso después de la serie: cuentan para
+ * el volumen pero no para la fuerza (decisión del entrenador, 2026-10-15), que solo lee
+ * `reps` y `peso`. Ausente en una serie normal.
+ */
+export interface SerieSesion {
+  reps: number;
+  peso: number | null;
+  caidas?: { reps: number; peso: number | null }[];
+  /** Solo en cardio (`reps` son los minutos): lo que marcó la máquina. Opcionales. */
+  inclinacion?: number;
+  velocidad?: number;
+}
+
+/**
+ * Lo que registró en un entrenamiento: `clientes/{cid}/sesiones/{id}`. Lo escribe solo la
+ * función `registrarSesion`; `nombre` es copia del banco al momento de guardar.
+ */
+export interface Sesion {
+  id: string;
+  fecha: string;
+  /** Cuándo la terminó (al guardar). */
+  creada?: Timestamp | null;
+  /** Cuándo tocó "Iniciar entrenamiento". Opcional: las primeras sesiones no la tienen. */
+  iniciada?: Timestamp | null;
+  origen: "manual" | "guiado";
+  /**
+   * `biserie`: los dos ejercicios de una biserie (alternados sin descanso) llevan la misma
+   * marca y van juntos, el A primero. Ausente en un ejercicio suelto.
+   */
+  ejercicios: { ejercicioId: string; nombre: string; series: SerieSesion[]; biserie?: string }[];
+}
+
+/**
+ * Sus últimas sesiones, de la más nueva a la más vieja. Con 140 (20 semanas a diario) alcanza
+ * para el historial, para prellenar lo que hizo la última vez y para las 20 semanas del mapa de
+ * fuerza (`fuerzaPorMusculo`): solo quien entrene más de una vez al día se quedaría sin sus
+ * primeras semanas.
+ */
+export function observarSesiones(clienteId: string, alCambiar: (s: Sesion[]) => void) {
+  const consulta = query(
+    collection(db, "clientes", clienteId, "sesiones"),
+    orderBy("creada", "desc"),
+    limit(140)
+  );
+  return escuchar("sesiones", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => ({ ...(d.data() as Omit<Sesion, "id">), id: d.id })));
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Todo su historial, para Estadísticas (backlog 2, punto 22). Aparte de `observarSesiones` y
+ * solo al abrir esa ventana: las demás pantallas abren con las últimas 60 y no pagan cientos
+ * de lecturas en cada apertura. Después de la primera carga solo cuestan los cambios.
+ */
+export function observarHistorial(clienteId: string, alCambiar: (s: Sesion[]) => void) {
+  const consulta = query(collection(db, "clientes", clienteId, "sesiones"), orderBy("creada", "desc"));
+  return escuchar("historial", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => ({ ...(d.data() as Omit<Sesion, "id">), id: d.id })));
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Un mes cerrado tal como lo guardó `cerrarMes`. `generado` es la hora del servidor al
+ * congelarlo; solo informativo.
+ */
+/**
+ * Una notificación que se le mandó, del buzón (`clientes/{id}/buzon/{idAviso}`). La escribe
+ * `enviarNotificacion` al mandar el aviso; `fecha` es la de creación del aviso (null un
+ * instante, mientras el servidor la pone).
+ */
+export interface EntradaBuzon {
+  id: string;
+  titulo: string;
+  texto: string;
+  fecha: Timestamp | null;
+  abrir?: { ventana: string; mes?: string };
+}
+
+/** Su buzón, del aviso más nuevo al más viejo. Cien de sobra: es un aviso de vez en cuando. */
+export function observarBuzon(clienteId: string, alCambiar: (b: EntradaBuzon[]) => void) {
+  const consulta = query(collection(db, "clientes", clienteId, "buzon"), orderBy("fecha", "desc"), limit(100));
+  return escuchar("buzon", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => {
+          const x = d.data({ serverTimestamps: "estimate" }) as Omit<EntradaBuzon, "id">;
+          return { ...x, id: d.id, titulo: x.titulo ?? "OSfit", texto: x.texto ?? "", fecha: x.fecha ?? null };
+        }));
+      },
+      alFallar
+    )
+  );
+}
+
+export type ResumenMensualGuardado = ResumenMensual & { generado?: Timestamp | null };
+
+/**
+ * Sus meses cerrados (`clientes/{cid}/resumenesMensuales`), para Resumen mensual. Solo al abrir
+ * esa ventana, como el historial: son documentos chicos, uno por mes con actividad, y después
+ * de la primera carga solo cuestan los cambios.
+ */
+export function observarResumenesMensuales(clienteId: string, alCambiar: (r: ResumenMensualGuardado[]) => void) {
+  return escuchar("resumenesMensuales", (alLlegar, alFallar) =>
+    onSnapshot(
+      collection(db, "clientes", clienteId, "resumenesMensuales"),
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => ({ ...(d.data() as ResumenMensualGuardado), mes: d.id })));
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * El banco completo. Son menos de cien documentos y casi nunca cambian: con el caché en
+ * IndexedDB de `firebase.ts`, desde la segunda visita sale del teléfono sin gastar lecturas.
+ */
+export function observarBanco(alCambiar: (b: EjercicioBanco[]) => void) {
+  return escuchar("banco", (alLlegar, alFallar) =>
+    onSnapshot(
+      collection(db, "ejercicios"),
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => ({ ...(d.data() as Omit<EjercicioBanco, "id">), id: d.id })));
       },
       alFallar
     )
@@ -183,6 +554,52 @@ export function observarCliente(
  * La query filtra por clienteId porque las reglas validan documento por documento: sin el
  * filtro, Firestore rechaza la consulta entera en vez de devolver solo lo permitido.
  */
+/**
+ * Sus calificaciones de "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10), por id de sesión:
+ * el RPE que reportó, para compararlo con el objetivo de la semana (`ciclo.ts`). Las escribe
+ * solo la función `guardarEsfuerzo`; ella las lee. Las últimas 40 bastan: se usan las de esta
+ * semana.
+ */
+export function observarEsfuerzos(clienteId: string, alCambiar: (e: Record<string, number>) => void) {
+  const consulta = query(collection(db, "clientes", clienteId, "esfuerzos"), orderBy("actualizado", "desc"), limit(40));
+  return escuchar("esfuerzos", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        const e: Record<string, number> = {};
+        for (const d of snap.docs) {
+          const v = d.get("esfuerzo");
+          if (typeof v === "number") e[d.id] = v;
+        }
+        alCambiar(e);
+      },
+      alFallar
+    )
+  );
+}
+
+/** Cómo pagar (`configFacturacion/datos`): los mismos datos para todas, renglón por renglón. */
+export interface ConfigFacturacion { lineas: { etiqueta: string; valor: string }[]; nota?: string }
+
+export function observarConfigFacturacion(alCambiar: (c: ConfigFacturacion | null) => void) {
+  return escuchar("configFacturacion", (alLlegar, alFallar) =>
+    onSnapshot(
+      doc(db, "configFacturacion", "datos"),
+      (snap) => {
+        alLlegar();
+        const d = snap.data() as Partial<ConfigFacturacion> | undefined;
+        const lineas = Array.isArray(d?.lineas)
+          ? d.lineas.filter((l): l is { etiqueta: string; valor: string } =>
+              typeof l?.etiqueta === "string" && typeof l?.valor === "string")
+          : [];
+        alCambiar(lineas.length > 0 ? { lineas, nota: typeof d?.nota === "string" ? d.nota : undefined } : null);
+      },
+      alFallar
+    )
+  );
+}
+
 export function observarAsistencias(clienteId: string, alCambiar: (a: Asistencia[]) => void) {
   const consulta = query(collection(db, "asistencias"), where("clienteId", "==", clienteId));
   return escuchar("asistencias", (alLlegar, alFallar) =>
@@ -327,6 +744,8 @@ export interface FilaRanking {
   nombre: string;
   racha: number;
   esTuyo: boolean;
+  /** Alguna vez llegó a una racha de 30: su llama va azul. Opcional: un servidor viejo no la manda. */
+  llamaAzul?: boolean;
 }
 
 export interface Ranking {

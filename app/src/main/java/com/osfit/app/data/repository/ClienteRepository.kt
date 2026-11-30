@@ -1,6 +1,7 @@
 package com.osfit.app.data.repository
 
 import com.google.firebase.Timestamp
+import com.osfit.app.data.model.AvisoAutomatico
 import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.model.DiaDenormalizado
 import com.osfit.app.data.model.Rutina
@@ -28,11 +29,27 @@ interface ClienteRepository {
         telefono: String,
         peso: Double?,
         altura: Double?,
-        edad: Int?,
+        anioNacimiento: Int?,
+        porcentajeGrasa: Double?,
+        grasaFecha: String?,
+        sexo: String?,
         segundosPorEjercicio: Int?,
         minutosDescanso: Double?
     )
     suspend fun actualizarActivo(clienteId: String, activo: Boolean)
+    /** Prende o apaga la tarjeta de recordatorio de pago en la web de la clienta. */
+    suspend fun actualizarRecordatorioPago(clienteId: String, activo: Boolean)
+    /** Prende o apaga el apartado Facturación en la web de la clienta. */
+    suspend fun actualizarFacturacionWeb(clienteId: String, activo: Boolean)
+    /** Su mensualidad para Facturación; null la borra (la web usa el monto de su último pago). */
+    suspend fun actualizarMensualidad(clienteId: String, mensualidad: Double?)
+    suspend fun actualizarEntrenaADistancia(clienteId: String, aDistancia: Boolean)
+    /** Su gimnasio (`sedes/{id}`); null lo regresa a Focus Novum. */
+    suspend fun actualizarSede(clienteId: String, sede: String?)
+    suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean)
+    suspend fun actualizarNotificacionesWeb(clienteId: String, habilitada: Boolean)
+    /** Prende o apaga un aviso automático; solo toca esa llave del mapa. */
+    suspend fun actualizarAvisoAutomatico(clienteId: String, aviso: AvisoAutomatico, activo: Boolean)
     suspend fun actualizarCancion(clienteId: String, archivo: String?, ruta: String?, inicioSegundos: Int?)
     /**
      * Escribe SÓLO `cancionRuta`. Lo usa el respaldo cuando la subida termina, que puede ser

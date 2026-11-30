@@ -1,6 +1,6 @@
-import { getDownloadURL, ref } from "firebase/storage";
 import {
   alFallarDatos,
+  alPerderAcceso,
   alVolverDatos,
   observarCliente,
   observarAsistencias,
@@ -9,43 +9,111 @@ import {
   observarLogrosPersonales,
   observarVideos,
   observarTirada,
+  observarBanco,
+  observarSesiones,
+  observarConfigGrupos,
+  observarHistorial,
+  observarSede,
+  observarResumenesMensuales,
+  observarBuzon,
+  observarEsfuerzos,
+  observarConfigFacturacion,
 } from "./datos";
+import { bancoEnSede } from "./sede";
 import type {
   Cliente,
   Asistencia,
   MedallaOtorgada,
   LogroPersonalOtorgado,
   VideoResumen,
+  EjercicioBanco,
+  Sesion,
+  ConfigFacturacion,
+  ConfigGrupos,
+  ResumenMensualGuardado,
+  EntradaBuzon,
 } from "./datos";
-import { hoyEnMazatlan } from "./fecha";
+import { horaEnMazatlan, hoyEnMazatlan } from "./fecha";
 import { mesAnterior, type Tirada } from "./tirada";
-import { guardarEstilo as guardarEstiloEnLaCuenta, obtenerRanking } from "./acciones";
+import {
+  batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo,
+  guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
+  guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
+  tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
+  marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
+} from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
-import { almacenDeEstilo, ponerEstilo } from "./ui/cambioDeEstilo";
+import { estadoNotificaciones, plataforma } from "./notificaciones";
+import { activarNotificaciones, entornoDelNavegador, sincronizarToken } from "./notificacionesNavegador";
+import { conectarNotificaciones } from "./ui/tarjetaNotificaciones";
+import { conectarAvisoReviveExtra } from "./ui/avisoReviveExtra";
+import { HORA_AVISO, conectarAvisoResumen, resumenPorAvisar } from "./ui/avisoResumen";
+import { almacenDeEstilo, pausarFondoAnimado, ponerEstilo } from "./ui/cambioDeEstilo";
 import {
   decidirEstiloDeLaCuenta, estiloGuardado, guardarEstilo, type IdEstilo,
 } from "./estilo";
-import { credencialLista, huellaDeLaSesion, iniciarSesion, storage } from "./firebase";
+import { cerrarSesion, credencialLista, huellaDeLaSesion, iniciarSesion, redDeFirestore, urlDeDescarga } from "./firebase";
+import { conPlazo, esperarRed, hayRed } from "./senal";
+import { VIGENCIA_ENVIADO_MS, anotarCambio, borrarCambio, conCambio, esRechazoDefinitivo, leerCambio } from "./cambioDia";
+import {
+  alBloquear, almacenDelNavegador, conexionDelNavegador, esWifi, guardarFaltantes, guardarModoSinDatos, modoSinDatos,
+  sugerirApagar,
+} from "./sinDatos";
+import { conectarAutollenado, conectarDescanso, conectarUnidadPeso } from "./ui/tarjetaUnidadPeso";
+import { conectarSinDatos } from "./ui/tarjetaSinDatos";
+import { avisoResumenActivo } from "./lanzamiento";
+import { abrirDelMensaje, abrirDeLaDireccion, direccionSinAbrir, type Abrir } from "./abrirDesdeAviso";
+import { mostrarAvisoSinDatos, quitarAvisoSinDatos } from "./ui/avisoSinDatos";
 import { almacenesDelNavegador, saludDeLosAlmacenes } from "./sesion";
 import type { MotivoSinAcceso, ResultadoSesion } from "./sesion";
 import { aplicarPaleta } from "./paleta";
+import { almacenCola, encolar, enviarPendientes, pendientesDe } from "./cola";
+import type { Envio } from "./registro";
+import { indiceBanco, urlGif, type IndiceBanco } from "./banco";
 import { saludo, conectarSaludo, actualizarNombre } from "./ui/saludo";
-import { conectarAccionDia } from "./ui/accionDia";
+import { avisarRechazoCambio, conectarAccionDia, mensajeDeError } from "./ui/accionDia";
+import { indiceDeHoy } from "./ui/tarjetaDia";
 import { conectarAccionFalta } from "./ui/accionFalta";
 import { moverMes } from "./ui/calendario";
 import { tarjetaVideos, ultimosRangoDescendente, firmaVideos, MAXIMO_VIDEOS } from "./ui/tarjetaVideos";
-import { VENTANAS, contenidoDe, ventana, type IdVentana } from "./ventanas";
 import {
-  abrirMenu, abrirVentana, cerrarMenu, historialDelNavegador, iniciarNavegacion, menuAbierto,
-  ventanaActiva,
+  BARRA, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
+} from "./ventanas";
+import {
+  cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
+} from "./ui/registro";
+import { soltarMarcoJuego } from "./ui/marcoJuego";
+import { barraInferior, conectarBarra, marcarSexoBarra } from "./ui/barraInferior";
+import { archivosMapa, conectarMapa, type EstadoSvg } from "./ui/mapaMuscular";
+import { conectarPeso } from "./ui/pesoCorporal";
+import { conectarDeslizarMenu } from "./ui/deslizarMenu";
+import {
+  abrirMenu, abrirVentana, alRetrocederSub, cerrarMenu, historialDelNavegador, iniciarNavegacion, irSub, marcarSub,
+  menuAbierto,
+  ventanaActiva, ventanaDeBarra,
 } from "./navegacion";
+import type { EstadoComparar } from "./ui/comparar";
 import {
-  actualizarCabecera, aplicarMenuAbierto, cabecera, conectarCabecera, conectarMenu,
-  marcarVentanaActiva, panelMenu,
+  alCargar, cargando, parteArcade, parteBoxJump, partePesaRun, parteComparar, parteDiscos, parteEspacio, parteEstadisticas,
+  parteKettlebell, parteResumen,
+} from "./perezoso";
+import { marcarBotonAtras } from "./ui/botonAtras";
+import { mostrarAvisoVersion } from "./ui/avisoVersion";
+import { vigilarVersion } from "./version";
+import { anotarLugar, lugarARetomar } from "./retomar";
+import {
+  actualizarCabecera, aplicarMenuAbierto, cabecera, conectarCabecera, conectarMenu, marcarCampana,
+  marcarSinDatos, marcarVentanaActiva, panelMenu,
 } from "./ui/menuLateral";
 import type { VideoConUrl } from "./ui/tarjetaVideos";
+import { iniciarCronometros } from "./ui/cronometro";
+import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
+import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
+import { conectarRpe } from "./ui/rpe";
+import { conectarFacturacion } from "./ui/facturacion";
+import { conectarBuzon, leerVisto, marcarVistas, resaltarAviso, sinLeer } from "./ui/buzon";
 
 const app = document.querySelector<HTMLElement>("#app")!;
 
@@ -96,15 +164,25 @@ function mostrarEnlaceInvalido(motivo?: MotivoSinAcceso): void {
   // mandarla a pedir uno nuevo sería mentirle, porque el suyo sigue vivo. Lo único que
   // necesita es volver a abrirlo.
   const perdida = motivo === "sin-rastro";
+  // Revocado con la página abierta: lo decidió el entrenador, y se dice tal cual.
+  const revocado = motivo === "revocado";
   app.innerHTML = `
     <div class="tarjeta vacio">
       <div class="vacio-emoji">${perdida ? "🔗" : "🔒"}</div>
-      <p>${perdida ? "Abre tu link otra vez." : "Este enlace ya no es válido."}</p>
+      <p>${
+        perdida
+          ? "Abre tu link otra vez."
+          : revocado
+            ? "Tu acceso ya no está activo."
+            : "Este enlace ya no es válido."
+      }</p>
       <p style="color: var(--texto-tenue); font-size: 14px">
         ${
           perdida
             ? "Búscalo en tu chat de WhatsApp con tu entrenador: el mismo de siempre sirve."
-            : "Pídele a tu entrenador que te comparta uno nuevo."
+            : revocado
+              ? "Pídele a tu entrenador un link nuevo."
+              : "Pídele a tu entrenador que te comparta uno nuevo."
         }
       </p>
       <p style="color: var(--texto-tenue); font-size: 11px; opacity: 0.7">
@@ -141,7 +219,19 @@ function mostrarSinConexion(): void {
   });
 }
 
+/**
+ * Si de verdad hay internet (`senal.ts`): `/version.json` es chiquito y va siempre a la red. Con
+ * el modo sin datos ni se pregunta: el service worker lo bloquearía.
+ */
+function probarRed(): Promise<boolean> {
+  if (modoSinDatos()) return Promise.resolve(false);
+  return hayRed(() => fetch("/version.json", { cache: "no-store" }));
+}
+
 async function arrancar(): Promise<void> {
+  // En paralelo con la sesión: con red llega mucho antes de que haga falta, y sin ella ya se
+  // sabe cuando los listeners están por salir.
+  const pruebaDeRed = probarRed();
   let sesion: ResultadoSesion;
   try {
     sesion = await iniciarSesion();
@@ -164,6 +254,12 @@ async function arrancar(): Promise<void> {
   // Después de la sesión, no antes: limpia `history.state`, y la pantalla del candado lo lee
   // para su diagnóstico.
   iniciarNavegacion(historialDelNavegador(), () => pintar());
+  // "Atrás" también recorre las pantallas de Registro: al llegar a una, Registro se pone en ella.
+  alRetrocederSub((v, s) => {
+    if (v === "registro") vistaDesdeHistorial(s);
+    // "Atrás" con la historia del resumen abierta la cierra y deja la lista de meses.
+    if (v === "resumenMensual" && s === null) parteResumen.listo()?.cerrarHistoria();
+  });
   const hoy = hoyEnMazatlan();
 
   let cliente: Cliente | null = null;
@@ -178,6 +274,314 @@ async function arrancar(): Promise<void> {
   let ranking: EstadoRanking = { estado: "cargando" };
   /** Número del último pedido: una respuesta de un pedido viejo no pisa a la más nueva. */
   let pedidoRanking = 0;
+  /** Lo de Amigos; se pide cada vez que se entra, como el ranking. */
+  let comparacion: EstadoComparar = { estado: "cargando" };
+  let pedidoComparar = 0;
+  /** Los SVG del mapa muscular ya pedidos, por archivo. Viven lo que dura la página. */
+  const mapas: Record<string, EstadoSvg> = {};
+  /** El banco de ejercicios, y por nombre y alias normalizados; vacíos hasta que llega. */
+  let banco: EjercicioBanco[] = [];
+  /**
+   * El banco como llega, y los factores de su sede (`sede.ts`). `banco` es este con los
+   * estándares de las máquinas ajustados a su gimnasio: todo lo que calcula niveles lo usa así.
+   */
+  let bancoCrudo: EjercicioBanco[] = [];
+  let factoresSede: Record<string, number> = {};
+  let sedeSeguida: string | null = null;
+  let dejarSede = () => {};
+
+  /** Escucha la sede del cliente; si el entrenador se la cambia, deja la anterior. */
+  function seguirSede(sede: string | null): void {
+    if (sede === sedeSeguida) return;
+    sedeSeguida = sede;
+    dejarSede();
+    dejarSede = () => {};
+    const aplicar = (f: Record<string, number>) => {
+      factoresSede = f;
+      banco = bancoEnSede(bancoCrudo, f);
+      pintar();
+    };
+    if (!sede) { aplicar({}); return; }
+    dejarSede = observarSede(sede, aplicar);
+  }
+  let indice: IndiceBanco = new Map();
+  /** Sus sesiones de Registro; null hasta que llegan. */
+  let sesiones: Sesion[] | null = null;
+  /** Sus calificaciones de RPE por sesión (`observarEsfuerzos`), para la sugerencia del ciclo. */
+  let esfuerzos: Record<string, number> = {};
+  /** Cómo pagar, para Facturación (`observarConfigFacturacion`). */
+  let configFacturacion: ConfigFacturacion | null = null;
+  /**
+   * Todo su historial, para Estadísticas. Se pide la primera vez que entra a esa ventana y
+   * sigue escuchando: las demás pantallas abren con las últimas 140 (`sesiones`).
+   */
+  let historial: Sesion[] | null = null;
+  let historialPedido = false;
+  /**
+   * Sus meses cerrados, para Resumen mensual y la ventana emergente de Inicio que avisa del
+   * último. Se escuchan desde el arranque.
+   */
+  let resumenes: ResumenMensualGuardado[] | null = null;
+  /**
+   * Su buzón, para Notificaciones y el numerito de la campana: se escucha desde el arranque.
+   * `buzonVisto` es hasta qué aviso ya vio (lo guarda el teléfono, `leerVisto`).
+   */
+  let buzon: EntradaBuzon[] | null = null;
+  const almacenBuzon = (() => { try { return localStorage; } catch { return null; } })();
+  let buzonVisto = leerVisto(almacenBuzon);
+  /** El último número que se puso en el ícono de la app, para no repetirlo en cada repintado. */
+  let numeroIcono = -1;
+  /** Los ejercicios por grupo del grid de Registro; null si el entrenador no configura ninguno. */
+  let configGrupos: ConfigGrupos | null = null;
+  /** Los entrenamientos que se terminaron sin internet, en el teléfono (`cola.ts`). */
+  const cola = almacenCola((() => { try { return localStorage; } catch { return null; } })());
+  let pendientes = pendientesDe(cola.leer(), clienteId).length;
+  let enviandoCola = false;
+  let otraVuelta = false;
+  /**
+   * Wi-Fi o datos prendidos pero sin internet (`senal.ts`). Firestore va sin red y la cola
+   * espera, como con el modo sin datos, hasta que la prueba vuelva a pasar.
+   */
+  let senalDudosa = false;
+
+  /**
+   * Manda los entrenamientos que esperan internet. Se llama al abrir, al volver la señal y
+   * cada minuto mientras quede alguno: en iOS el evento `online` no siempre llega.
+   */
+  /**
+   * El cambio de día anotado en el teléfono (`cambioDia.ts`), hacia el servidor. Se llama al
+   * elegir otro día, al abrir, al volver la señal y cada minuto, como `enviarCola`. Si no hay
+   * internet se queda anotado; si el servidor lo rechaza para siempre (ya entrenó hoy, era de
+   * otro día…) se descarta y se le dice por qué. Mandado, se queda marcado como `enviado`
+   * hasta que el documento de la clienta ya diga ese día: borrarlo antes haría que la tarjeta
+   * volviera un instante al día viejo, mientras llega el snapshot.
+   */
+  const almacenCambio = (() => { try { return localStorage; } catch { return null; } })();
+  let enviandoCambio = false;
+  async function enviarCambioDia(): Promise<void> {
+    const c = leerCambio(almacenCambio);
+    if (!c || c.enviado) return;
+    if (c.fecha !== hoy) { borrarCambio(almacenCambio); pintar(); return; }
+    if (enviandoCambio || modoSinDatos() || senalDudosa) return;
+    enviandoCambio = true;
+    try {
+      await conPlazo(cambiarDia({ diaIndex: c.diaIndex, fecha: c.fecha }), 15_000);
+      const ahora = leerCambio(almacenCambio);
+      if (ahora && ahora.diaIndex === c.diaIndex && ahora.fecha === c.fecha) anotarCambio(almacenCambio, { ...c, enviado: true, enviadoEn: Date.now() });
+    } catch (error) {
+      if (esRechazoDefinitivo(error)) {
+        borrarCambio(almacenCambio);
+        avisarRechazoCambio(mensajeDeError(error));
+      }
+    } finally {
+      enviandoCambio = false;
+      pintar();
+    }
+    // Si eligió otro día mientras se mandaba este, va el nuevo.
+    const otro = leerCambio(almacenCambio);
+    if (otro && !otro.enviado && otro.diaIndex !== c.diaIndex) void enviarCambioDia();
+  }
+
+  function enviarCola(): void {
+    // Con el modo sin datos esperan a que lo apague (`cambiarSinDatos` la vuelve a llamar).
+    if (pendientes === 0 || modoSinDatos() || senalDudosa) return;
+    // Uno que entra a la cola mientras se manda otra tanda se manda al terminar esa, no un
+    // minuto después: es el que la clienta acaba de terminar.
+    if (enviandoCola) { otraVuelta = true; return; }
+    enviandoCola = true;
+    otraVuelta = false;
+    enviarPendientes(cola, clienteId, (envio) => registrarSesion(envio))
+      .then((quedan) => {
+        const cambio = quedan !== pendientes;
+        pendientes = quedan;
+        if (cambio) pintar();
+      })
+      .finally(() => {
+        enviandoCola = false;
+        if (otraVuelta) enviarCola();
+      });
+  }
+
+  /** Guarda en la cola del teléfono un entrenamiento terminado, para mandarlo (`cola.ts`). */
+  function encolarEnvio(envio: Envio): void {
+    cola.guardar(encolar(cola.leer(), { clienteId, envio }));
+    pendientes = pendientesDe(cola.leer(), clienteId).length;
+  }
+
+  /**
+   * Un entrenamiento abierto más de 4 horas (`HORAS_CIERRE`) se cierra solo (`cerrarSiVencido`). Vive solo en el
+   * teléfono, así que se revisa al abrir, al volver a la página y cada minuto.
+   */
+  function revisarCierreAutomatico(): void {
+    if (cerrarSiVencido({ encolar: encolarEnvio, enviarAhora: enviarCola })) pintar();
+  }
+
+  /** Para saber si hay Wi-Fi; null en los navegadores que no lo dicen (Safari, iPhone). */
+  const conexion = conexionDelNavegador();
+  /** Dijo "Ahora no" a apagar el modo en este Wi-Fi. Se olvida al salir del Wi-Fi. */
+  let wifiDescartado = false;
+  /** Los últimos videos que llegaron, para pedir sus URL al apagar el modo sin datos. */
+  let videosCrudos: VideoResumen[] = [];
+
+  /** Mientras se bajan los GIF al prender el modo sin datos: el avance que ve en Ajustes. */
+  let guardandoGifs: { hechos: number; total: number } | null = null;
+  let avisoGifs: string | null = null;
+
+  /** Prende o apaga el modo sin datos (`sinDatos.ts`), desde Ajustes o desde la franja. */
+  async function cambiarSinDatos(activo: boolean): Promise<void> {
+    if (activo) {
+      if (guardandoGifs) return;
+      // Antes de cortar la red, los GIF del banco que falten (entrenador, 2026-10-20): sin datos
+      // solo se ve lo guardado, y el service worker solo guarda los que se mostraron.
+      const urls = banco.flatMap((b) => urlGif(b.gifRuta) ?? []);
+      guardandoGifs = { hechos: 0, total: 0 };
+      pintar();
+      const { fallidos } = await guardarFaltantes(urls, almacenDelNavegador(), (hechos, total) => {
+        guardandoGifs = { hechos, total };
+        pintar();
+      });
+      guardandoGifs = null;
+      avisoGifs = fallidos === 0 ? null
+        : `${fallidos === 1 ? "1 ejercicio no se pudo guardar" : `${fallidos} ejercicios no se pudieron guardar`}: sin datos se verán sin imagen. Desactívalo y actívalo con internet para reintentar.`;
+    }
+    await guardarModoSinDatos(activo);
+    wifiDescartado = false;
+    quitarAvisoSinDatos();
+    pintar();
+    if (activo) {
+      await redDeFirestore(false).catch(() => {});
+      return;
+    }
+    // Con señal dudosa la red la vuelve a prender `esperarRed`, cuando de verdad la haya.
+    if (senalDudosa) return;
+    // El token pudo vencer mientras tanto (duran una hora): primero la credencial, luego la
+    // red, igual que al arrancar.
+    await credencialLista().catch(() => {});
+    await redDeFirestore(true).catch(() => {});
+    void enviarCambioDia();
+    enviarCola();
+    resolverVideos(videosCrudos);
+  }
+
+  /**
+   * Con el modo puesto y el teléfono en Wi-Fi, ofrece apagarlo. Si dice "Ahora no", no
+   * insiste hasta que vuelva a entrar a un Wi-Fi.
+   */
+  function revisarWifi(): void {
+    if (!esWifi(conexion?.type)) {
+      wifiDescartado = false;
+      return;
+    }
+    if (!sugerirApagar(modoSinDatos(), conexion?.type, wifiDescartado)) return;
+    mostrarAvisoSinDatos(
+      "📶 Estás en Wi-Fi. ¿Desactivar el modo sin datos?",
+      () => { cambiarSinDatos(false); },
+      () => { wifiDescartado = true; }
+    );
+  }
+
+  /** Llave en el navegador para "Ahora no". Se pierde si borran datos: vuelve a salir, no es grave. */
+  const LLAVE_INVITACION = "osfit:notificaciones-descartada";
+  let invitacionDescartada = (() => {
+    try { return localStorage.getItem(LLAVE_INVITACION) === "1"; } catch { return false; }
+  })();
+  let activandoNotificaciones = false;
+  /** El token se resincroniza una vez por carga, no en cada snapshot del cliente. */
+  let tokenSincronizado = false;
+
+  function alActivarNotificaciones(): void {
+    // Sin `await` antes de `activarNotificaciones`: ahí adentro, `requestPermission` tiene
+    // que ser lo primero para que iOS lo cuente como respuesta al toque.
+    const intento = activarNotificaciones();
+    activandoNotificaciones = true;
+    pintar();
+    intento.finally(() => {
+      activandoNotificaciones = false;
+      pintar();
+    });
+  }
+
+  /** Llave en el navegador para el aviso del revive extra. Igual que la invitación: si se pierde, sale otra vez. */
+  // La versión sube con cada cambio del aviso (ver `avisoReviveExtra.ts`): v2 anunció la llama
+  // azul, v3 lo llamó "comodín para revivir la racha", v4 lo volvió ventana emergente.
+  const LLAVE_REVIVE_EXTRA = "osfit:revive-extra-visto-v4";
+  let reviveExtraVisto = (() => {
+    try { return localStorage.getItem(LLAVE_REVIVE_EXTRA) === "1"; } catch { return false; }
+  })();
+
+  function alCerrarReviveExtra(): void {
+    reviveExtraVisto = true;
+    try { localStorage.setItem(LLAVE_REVIVE_EXTRA, "1"); } catch { /* se pierde el recuerdo, no la página */ }
+    pintar();
+  }
+
+  /**
+   * El mes que pidió una notificación del resumen al tocarla: la ventana emergente sale con él
+   * aunque ya la hubiera visto (entrenador, 2026-11-24: la notificación lleva al aviso, no
+   * directo al resumen).
+   */
+  let resumenPedido: string | null = null;
+  // La ventana emergente se enciende hasta el 1 de diciembre (`lanzamiento.ts`); el diseño ya está.
+  const resumenDelAviso = (): string | null =>
+    avisoResumenActivo(hoy) ? resumenPedido ?? resumenPorAvisar(resumenes, hoy, resumenVisto, horaEnMazatlan()) : null;
+  // El día 1 con la página abierta antes de las 9:00: a esa hora se repinta y sale sola.
+  if (hoy.endsWith("-01") && horaEnMazatlan() < HORA_AVISO) {
+    const [h, m] = horaEnMazatlan().split(":").map(Number);
+    const [hh, mm] = HORA_AVISO.split(":").map(Number);
+    setTimeout(() => pintar(), ((hh * 60 + mm) - (h * 60 + m)) * 60_000 + 5_000);
+  }
+
+  /** Abre Resumen mensual con la historia de ese mes ya abierta. */
+  function verHistoria(mes: string): void {
+    // La historia vive en su propia parte (`perezoso.ts`): se abre cuando llega.
+    void parteResumen.pedir().then((m) => {
+      m.abrirHistoria(mes);
+      abrirVentana("resumenMensual");
+      irSub("historia", "adelante");
+      pintar();
+    }).catch(() => {});
+  }
+
+  /** El último mes cuyo resumen ya vio (o descartó): la ventana emergente sale una vez por mes. */
+  const LLAVE_RESUMEN_VISTO = "osfit:resumen-visto";
+  let resumenVisto = (() => {
+    try { return localStorage.getItem(LLAVE_RESUMEN_VISTO); } catch { return null; }
+  })();
+
+  function marcarResumenVisto(mes: string): void {
+    if (resumenVisto === mes) return;
+    resumenVisto = mes;
+    try { localStorage.setItem(LLAVE_RESUMEN_VISTO, mes); } catch { /* sale otra vez, no es grave */ }
+  }
+
+  function alDescartarInvitacion(): void {
+    invitacionDescartada = true;
+    try { localStorage.setItem(LLAVE_INVITACION, "1"); } catch { /* se pierde el recuerdo, no la página */ }
+    pintar();
+  }
+
+  /**
+   * Pide los dos mapas que le tocan, solo la primera vez: una vez listos se quedan en `mapas`
+   * y los repintados ya no van a la red. Si falla, se reintenta solo al volver a entrar
+   * (`reintentar`): reintentar en cada repintado sería un ciclo, porque el fallo repinta.
+   */
+  /** Los mapas de su sexo; en Amigos, también los del sexo de con quién se compara. */
+  function cargarMapas(reintentar: boolean, sexos?: readonly ("H" | "M")[]): void {
+    const sexo = cliente?.sexo;
+    const todos = sexos ?? (sexo === "H" || sexo === "M" ? [sexo] : []);
+    for (const archivo of todos.flatMap((s) => Object.values(archivosMapa(s)))) {
+      const e = mapas[archivo];
+      if (e && (e.estado !== "error" || !reintentar)) continue;
+      mapas[archivo] = { estado: "cargando" };
+      fetch(archivo)
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(String(r.status)))))
+        .then(
+          (svg) => { mapas[archivo] = { estado: "listo", svg }; },
+          () => { mapas[archivo] = { estado: "error" }; }
+        )
+        .finally(() => pintar());
+    }
+  }
 
   /**
    * Pide el ranking cada vez que se entra a la ventana: no hay listener que lo mantenga al día,
@@ -185,6 +589,24 @@ async function arrancar(): Promise<void> {
    * respuesta, y si el refresco falla también se quedan: una lista de hace un rato sirve más
    * que una pantalla de error. No repinta al arrancar: quien lo llama ya está pintando.
    */
+  /** Mismo patrón que `cargarRanking`: lo viejo se queda a la vista mientras llega lo nuevo. */
+  function cargarComparacion(): void {
+    const pedido = ++pedidoComparar;
+    if (comparacion.estado === "error") comparacion = { estado: "cargando" };
+    compararMusculos({}).then(
+      (r) => {
+        if (pedido !== pedidoComparar) return;
+        comparacion = { estado: "listo", personas: r.data.personas, candidatos: r.data.candidatos };
+        pintar();
+      },
+      () => {
+        if (pedido !== pedidoComparar) return;
+        if (comparacion.estado !== "listo") comparacion = { estado: "error" };
+        pintar();
+      }
+    );
+  }
+
   function cargarRanking(): void {
     const pedido = ++pedidoRanking;
     if (ranking.estado === "error") ranking = { estado: "cargando" };
@@ -210,11 +632,14 @@ async function arrancar(): Promise<void> {
    * propio error y esa tarjeta queda con `url: null`.
    */
   async function resolverVideos(crudos: VideoResumen[]): Promise<void> {
+    videosCrudos = crudos;
     const recientes = ultimosRangoDescendente(crudos, MAXIMO_VIDEOS);
     videos = await Promise.all(
       recientes.map(async (v) => {
+        // Sin datos no se pide: la tarjeta queda sin video hasta que apague el modo.
+        if (modoSinDatos()) return { ...v, url: null };
         try {
-          const url = await getDownloadURL(ref(storage, v.rutaStorage));
+          const url = await urlDeDescarga(v.rutaStorage);
           return { ...v, url };
         } catch {
           return { ...v, url: null };
@@ -235,13 +660,19 @@ async function arrancar(): Promise<void> {
    */
   function prepararEstructura(nombre: string): void {
     if (document.querySelector("#contenido")) return;
+    iniciarCronometros();
     // La cabecera (☰ + saludo) y el menú viven fuera de `#contenido` por lo mismo que el
     // saludo: sus nodos tienen estado (la animación, la transición del panel) que un
     // repintado destruiría.
+    const barra = barraInferior(BARRA.map(ventana));
     app.innerHTML = `${cabecera(saludo(nombre))}<div id="contenido"></div>` +
-      `<div id="videos" hidden></div><div id="menu"></div><div id="ruleta"></div>`;
+      `<div id="videos" hidden></div><div id="juego" hidden></div><div id="kettlebell" hidden></div><div id="boxjump" hidden></div><div id="pesarun" hidden></div><div id="barra">${barra}</div>` +
+      `<div id="menu"></div><div id="ruleta"></div>`;
     conectarSaludo();
-    conectarCabecera(abrirMenu);
+    conectarCabecera(abrirMenu, () => abrirVentana("ajustes"), () => abrirVentana("notificaciones"));
+    conectarBarra(abrirVentana);
+    // Jalar desde la orilla derecha abre el menú, solo en las pestañas de la barra.
+    conectarDeslizarMenu(() => !menuAbierto() && BARRA.includes(ventanaActiva()), abrirMenu);
   }
 
   /** Lo último que se pintó en `#videos`; `null` mientras no se pintó nada. */
@@ -317,7 +748,7 @@ async function arrancar(): Promise<void> {
   function pintarMenu(activa: IdVentana, nombre: string): void {
     const caja = document.querySelector<HTMLElement>("#menu");
     if (!caja) return;
-    const html = panelMenu(VENTANAS, nombre);
+    const html = panelMenu(VENTANAS.filter((v) => puedeVer(v, cliente ?? {})), nombre);
     if (html !== firmaMenuPintada) {
       firmaMenuPintada = html;
       caja.innerHTML = html;
@@ -329,8 +760,15 @@ async function arrancar(): Promise<void> {
 
   /** La ventana que se pintó la última vez, para volver arriba solo al cambiar de ventana. */
   let ventanaPintada: IdVentana | null = null;
+  // El scroll de donde se quedó (`retomar.ts`): se aplica en cuanto la página es tan alta, y se
+  // deja de intentar a los pocos segundos (los datos pueden llegar en partes).
+  let scrollPorRetomar: { y: number; hasta: number } | null = null;
+  // Al llegar una parte que se carga aparte (un juego, el Arcade…), se repinta con ella.
+  alCargar(() => pintar());
 
   function pintar(): void {
+    // Con el candado de revocado puesto, ningún listener rezagado lo tapa.
+    if (accesoPerdido) return;
     if (!cliente) {
       // Se tira la estructura entera, así que las firmas de videos y ruleta dejan de
       // describir nada.
@@ -367,20 +805,146 @@ async function arrancar(): Promise<void> {
     }
     prepararEstructura(cliente.nombre);
     actualizarNombre(cliente.nombre);
+    marcarSexoBarra(cliente.sexo);
+    marcarSinDatos(modoSinDatos());
     const contenido = document.querySelector<HTMLElement>("#contenido");
     if (!contenido) return;
 
-    const activa = ventana(ventanaActiva());
+    // Una ventana de pruebas (Mi espacio) que este perfil no tiene: se queda en Inicio.
+    const pedida = ventana(ventanaActiva());
+    const activa = puedeVer(pedida, cliente) ? pedida : ventana("inicio");
     // Al entrar a Ranking se pide antes de pintar, así un error viejo ya sale como "cargando".
     if (activa.id === "ranking" && activa.id !== ventanaPintada) cargarRanking();
-    actualizarCabecera(activa.id === "inicio" ? null : activa.titulo);
-    contenido.innerHTML = contenidoDe(activa, {
-      cliente, hoy, asistencias, mesVisible, yaAviso, medallas, logros,
+    // Al entrar al Arcade se piden las tablas de los juegos (para sus campeones).
+    if (activa.id === "arcade" && activa.id !== ventanaPintada) {
+      void parteArcade.pedir().then((m) => m.cargarArcade({
+        "osfit:torre-tabla": async () => (await tablaDiscos({})).data,
+        "osfit:kettlebell-tabla": async () => (await tablaKettlebell({})).data,
+        "osfit:boxjump-tabla": async () => (await tablaBoxJump({})).data,
+        "osfit:pesarun-tabla": async () => (await tablaPesaRun({})).data,
+      }, () => { if (ventanaActiva() === "arcade") pintar(); })).catch(() => {});
+    }
+    // Cada vez y no solo al entrar: si el entrenador le pone el sexo con la ventana abierta,
+    // el snapshot del cliente llega aquí y el mapa aparece sin salir y volver.
+    if (activa.id === "musculos") cargarMapas(activa.id !== ventanaPintada);
+    // La historia de Fuerza del resumen pinta el mismo mapa del cuerpo.
+    if (activa.id === "resumenMensual") cargarMapas(false);
+    if (activa.id === "comparar") {
+      // Sin acceso no se pide: la función lo rechazaría, y la ventana ya lo dice.
+      if (activa.id !== ventanaPintada) { parteComparar.listo()?.reiniciarComparar(); if (cliente.sinAccesoAmigos !== true || cliente.adminAmigos === true) cargarComparacion(); }
+      cargarMapas(false, parteComparar.listo()?.sexosAComparar(comparacion, cliente.sexo));
+    }
+    // Resumen mensual también lo usa: la gráfica de kilos por semana de los meses viejos.
+    if ((activa.id === "estadisticas" || activa.id === "resumenMensual") && !historialPedido) {
+      historialPedido = true;
+      observarHistorial(clienteId, (s) => { historial = s; pintar(); });
+    }
+    // Entrar a Resumen mensual, por donde sea, cuenta como haber visto el del mes que terminó.
+    const porAvisar = resumenPorAvisar(resumenes, hoy, resumenVisto, horaEnMazatlan());
+    if (activa.id === "resumenMensual" && porAvisar) marcarResumenVisto(porAvisar);
+    // Con Notificaciones abierta, todo lo que hay (y lo que llegue mientras) queda leído.
+    if (activa.id === "notificaciones" && buzon) buzonVisto = marcarVistas(buzon, almacenBuzon, buzonVisto);
+    const noLeidas = sinLeer(buzon, buzonVisto);
+    marcarCampana(activa.id === "inicio", noLeidas);
+    if (noLeidas !== numeroIcono) {
+      // El número también en el ícono de la app instalada, donde el teléfono lo permite.
+      numeroIcono = noLeidas;
+      const nav = navigator as Navigator & { setAppBadge?: (n: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+      (noLeidas > 0 ? nav.setAppBadge?.(noLeidas) : nav.clearAppBadge?.())?.catch(() => {});
+    }
+    // Al salir de Quejas y sugerencias después de enviar, la próxima vez abre con el campo vacío.
+    if (ventanaPintada === "sugerencias" && activa.id !== "sugerencias") reiniciarSugerencias();
+    // Al salir de Notificaciones se olvida el aviso marcado.
+    if (ventanaPintada === "notificaciones" && activa.id !== "notificaciones") resaltarAviso(null);
+    // Al salir de Resumen mensual se olvida el mes: la próxima vez abre en el mes en curso.
+    if (ventanaPintada === "resumenMensual" && activa.id !== "resumenMensual") {
+      parteResumen.listo()?.reiniciarResumenMensual();
+      document.body.classList.remove("historia-abierta");
+    }
+    actualizarCabecera(tituloCabecera(activa));
+    // El cambio de día hecho en el teléfono manda sobre el documento hasta que el servidor lo
+    // tenga; cuando el documento ya dice ese día, se olvida (`enviarCambioDia`).
+    const cambio = leerCambio(almacenCambio);
+    if (cambio && (cambio.fecha !== hoy || (cambio.enviado &&
+      (indiceDeHoy(cliente, hoy) === cambio.diaIndex || Date.now() - (cambio.enviadoEn ?? 0) > VIGENCIA_ENVIADO_MS)))) {
+      borrarCambio(almacenCambio);
+    }
+    const cambioVigente = leerCambio(almacenCambio);
+    const datos = {
+      cliente: conCambio(cliente, cambioVigente, hoy),
+      cambioDiaPendiente: cambioVigente !== null && !cambioVigente.enviado,
+      // Lo que ya llegó al servidor y lo calificado en este teléfono que todavía no.
+      esfuerzos: { ...esfuerzos, ...esfuerzosPendientes() },
+      configFacturacion,
+      hoy, asistencias, mesVisible, yaAviso, medallas, logros,
       tiradaEsteMes, tiradaMesAnterior, ranking, estilo,
-    });
+      notificaciones: estadoNotificaciones(cliente.notificacionesWeb === true, entornoDelNavegador()),
+      invitacionDescartada,
+      reviveExtraVisto,
+      resumenPorAvisar: resumenDelAviso(),
+      activandoNotificaciones,
+      mapas,
+      banco,
+      indiceBanco: indice,
+      sesiones,
+      configGrupos,
+      pendientes,
+      comparacion,
+      sinDatos: modoSinDatos(),
+      avisaWifi: conexion?.type !== undefined,
+      guardandoGifs,
+      avisoGifs,
+      historial,
+      resumenes,
+      buzon,
+    };
+    // Al cambiar de ventana, el teclado se cierra antes de borrar el campo donde escribía: si se
+    // borra con el teclado arriba, iOS puede dejar la vista corrida (ver `ui/marcoJuego.ts`).
+    if (activa.id !== ventanaPintada) {
+      const enfocado = document.activeElement;
+      if (enfocado instanceof HTMLElement && contenido.contains(enfocado)) enfocado.blur();
+    }
+    contenido.innerHTML = contenidoDe(activa, datos);
+    marcarBotonAtras(contenido);
     pintarVideos(activa.contenedorPropio === "videos");
+    // Los juegos son partes aparte (`perezoso.ts`): se piden al abrir uno; mientras llega,
+    // "Cargando…". Cerrados, solo se les avisa si ya habían llegado.
+    const juego = <M,>(parte: { ya(): M | null; listo(): M | null }, id: string): M | null => {
+      if (activa.contenedorPropio !== id) return parte.listo();
+      const m = parte.ya();
+      if (!m) contenido.innerHTML = cargando();
+      return m;
+    };
+    const cajaJuego = document.querySelector<HTMLElement>("#juego");
+    const mDiscos = juego(parteDiscos, "juego");
+    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => (await guardarPartidaDiscos(p)).data, tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "" });
+    const cajaKettlebell = document.querySelector<HTMLElement>("#kettlebell");
+    const mKettlebell = juego(parteKettlebell, "kettlebell");
+    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => (await guardarPartidaKettlebell(p)).data, tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "" });
+    const cajaBoxJump = document.querySelector<HTMLElement>("#boxjump");
+    const mBoxJump = juego(parteBoxJump, "boxjump");
+    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => (await guardarPartidaBoxJump(p)).data, tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "" });
+    const cajaPesaRun = document.querySelector<HTMLElement>("#pesarun");
+    const mPesaRun = juego(partePesaRun, "pesarun");
+    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => (await guardarPartidaPesaRun(p)).data, tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "" });
+    // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
+    const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun";
+    document.body.classList.toggle("con-juego", conJuego);
+    pausarFondoAnimado(conJuego);
+    // Mi espacio también va a toda la pantalla, pero con el ☰ a la vista.
+    document.body.classList.toggle("con-espacio", activa.id === "espacio");
+    if (!conJuego && activa.id !== "espacio") soltarMarcoJuego();
     pintarMenu(activa.id, cliente.nombre);
+    marcarVentanaActiva(document.querySelectorAll<HTMLElement>("#barra [data-ventana]"), ventanaDeBarra(activa.id));
     pintarRuleta();
+    if (scrollPorRetomar) {
+      const { y, hasta } = scrollPorRetomar;
+      if (Date.now() > hasta) scrollPorRetomar = null;
+      else requestAnimationFrame(() => {
+        window.scrollTo(0, y);
+        if (Math.abs(window.scrollY - y) < 4) scrollPorRetomar = null;
+      });
+    }
     if (activa.id !== ventanaPintada) {
       // Cada ventana arranca arriba. Solo al cambiar: un snapshot no debe mover el scroll.
       if (ventanaPintada !== null) window.scrollTo(0, 0);
@@ -391,6 +955,88 @@ async function arrancar(): Promise<void> {
     // a colgar en cada repintado: `innerHTML` tira los anteriores junto con los elementos. El
     // estado de las dos acciones no vive acá, sino dentro de sus módulos, justo para que un
     // snapshot a destiempo no lo borre.
+    if (activa.id === "espacio") {
+      const m = parteEspacio.listo();
+      if (m) {
+        m.conectarEspacio();
+        m.acomodarEspacio();
+        requestAnimationFrame(() => m.acomodarEspacio());
+      }
+    }
+    if (activa.id === "musculos") {
+      conectarMapa(cliente.sexo, fuerzaDelCliente(datos), cliente.peso ?? null);
+      conectarPeso(pintar, (peso) => guardarPeso({ peso }));
+      document.querySelector("#abrir-comparar")?.addEventListener("click", () => abrirVentana("comparar"));
+      return;
+    }
+    if (activa.id === "comparar") {
+      parteComparar.listo()?.conectarComparar(
+        pintar,
+        () => { cargarComparacion(); pintar(); },
+        () => abrirVentana("musculos"),
+        // Lo que ve cambia con lo que eligió (con "nadie" no ve a nadie): se vuelve a pedir.
+        (eleccion) => elegirMostrarEnAmigos(eleccion).then((r) => { cargarComparacion(); return r; }),
+        (nombre) => batallaAmigos({ nombre }).then((r) => r.data)
+      );
+      return;
+    }
+    if (activa.id === "registro") {
+      // Después de pintar: `ventanaRegistro` decide en qué vista queda (con un entrenamiento
+      // abierto se va a él), y de eso depende lo que va en la cabecera.
+      const enCurso = cabeceraRegistro();
+      if (enCurso) actualizarCabecera(enCurso.titulo, enCurso.detalle);
+      conectarRegistro(datosRegistro(datos), pintar, {
+        guardar: (envio) => registrarSesion(envio),
+        editar: (envio) => editarSesion(envio),
+        borrar: (id) => borrarSesion({ id }),
+        encolar: encolarEnvio,
+        enviarAhora: enviarCola,
+        // Sin esperarla ni avisar si falla: sin internet la marca el entrenamiento al llegar.
+        alIniciar: () => { marcarAsistencia({}).catch(() => {}); },
+        // Inicio es la pantalla de entrada (null): así "volver" a ella retrocede.
+        navegar: (vista, modo) => {
+          const s = vista === "inicio" ? null : vista;
+          if (modo === "marcar") marcarSub(s);
+          else irSub(s, modo);
+        },
+        verMusculos: () => abrirVentana("musculos"),
+        apagarSinDatos: () => { cambiarSinDatos(false); },
+        calificar: (sesionId, esfuerzo) => { void calificarEsfuerzo(sesionId, esfuerzo, (d) => guardarEsfuerzo(d)); },
+      });
+      return;
+    }
+    if (activa.id === "estadisticas") {
+      parteEstadisticas.listo()?.conectarEstadisticas(pintar, () => abrirVentana("registro"));
+      return;
+    }
+    if (activa.id === "resumenMensual") {
+      parteResumen.listo()?.conectarResumenMensual(pintar, {
+        alAbrir: () => irSub("historia", "adelante"),
+        alCerrar: () => irSub(null, "volver"),
+      });
+      return;
+    }
+    if (activa.id === "notificaciones") {
+      // El botón de un aviso que lleva a otra ventana (el resumen del mes que cerró).
+      conectarBuzon((v, mes) => {
+        if (!VENTANAS.some((x) => x.id === v && !x.oculta)) return;
+        if (v === "resumenMensual" && mes) verHistoria(mes);
+        else abrirVentana(v as IdVentana);
+      });
+      return;
+    }
+    if (activa.id === "facturacion") {
+      conectarFacturacion();
+      return;
+    }
+    if (activa.id === "sugerencias") {
+      conectarSugerencias(pintar, (texto) => enviarSugerencia({ texto }));
+      return;
+    }
+    if (activa.id === "arcade") {
+      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v));
+      return;
+    }
     if (activa.id === "ranking") {
       conectarRanking(pintar, () => {
         cargarRanking();
@@ -404,11 +1050,54 @@ async function arrancar(): Promise<void> {
         subirEstilo(nuevo);
         pintar();
       });
+      conectarSinDatos((activo) => { cambiarSinDatos(activo); });
+      conectarUnidadPeso(pintar);
+      conectarAutollenado(pintar);
+      conectarDescanso(pintar);
+      conectarNotificaciones(alActivarNotificaciones, alDescartarInvitacion);
       return;
     }
     if (activa.id !== "inicio") return;
-    conectarAccionDia(pintar);
+    // El entrenamiento guiado vive en Registro: se arma ahí y se abre esa ventana, así
+    // "atrás" regresa a Inicio y lo anotado queda en el mismo borrador que Registro.
+    document.querySelector("#empezar-entrenamiento")?.addEventListener("click", () => {
+      const r = datosRegistro(datos);
+      // Sin el banco no se puede ligar ningún ejercicio y saldría un entrenamiento vacío.
+      if (!entrenamientoAbierto() && r.banco.length === 0) {
+        alert("Todavía estamos cargando tus ejercicios. Intenta otra vez en un momento.");
+        return;
+      }
+      if (entrenamientoAbierto() === "edicion") {
+        alert("Estás editando un entrenamiento pasado. Guarda o cancela esos cambios en Registro primero.");
+        abrirVentana("registro");
+        return;
+      }
+      if (empezarGuiado(r)) marcarAsistencia({}).catch(() => {});
+      abrirVentana("registro");
+    });
+    conectarRpe(pintar, async (semana, desde) => (await conPlazo(cambiarSemana({ semana, desde }), 15_000)).data);
+    conectarAccionDia(pintar, (diaIndex) => {
+      anotarCambio(almacenCambio, { diaIndex, fecha: hoy });
+      void enviarCambioDia();
+    });
     conectarAccionFalta(hoy, asistencias, pintar);
+    conectarNotificaciones(alActivarNotificaciones, alDescartarInvitacion);
+    conectarAvisoReviveExtra(alCerrarReviveExtra);
+    conectarAvisoResumen(
+      () => {
+        const mes = resumenDelAviso();
+        if (!mes) return;
+        resumenPedido = null;
+        marcarResumenVisto(mes);
+        verHistoria(mes);
+      },
+      () => {
+        const mes = resumenDelAviso();
+        resumenPedido = null;
+        if (mes) marcarResumenVisto(mes);
+        pintar();
+      }
+    );
     document.querySelector("#mes-anterior")?.addEventListener("click", () => {
       mesVisible = moverMes(mesVisible, -1);
       pintar();
@@ -431,16 +1120,91 @@ async function arrancar(): Promise<void> {
   let falloSecundario: string | null = null;
   /** Qué traía la sesión cuando denegaron. Se pide una sola vez, y solo si deniegan. */
   let huella: string | null = null;
+  /** El entrenador revocó el acceso con la página abierta: queda el candado y nada más. */
+  let accesoPerdido = false;
 
   // La credencial antes que los listeners: pedir datos en el hueco entre entrar y que el
-  // cliente de Firestore se entere vuelve como `permission-denied`.
-  await credencialLista();
+  // cliente de Firestore se entere vuelve como `permission-denied`. Sin internet no se puede
+  // renovar, y no importa: Firestore muestra lo que tiene guardado en el teléfono.
+  // Con el modo sin datos, Firestore ni sale a la red: los listeners entregan lo guardado en el
+  // teléfono y la credencial no hace falta hasta que lo apague.
+  //
+  // Con señal dudosa, igual que con el modo: Firestore sin red. Si no, con la red "prendida"
+  // espera unos 10 s a convencerse de que no hay antes de dar lo guardado, y la renovación de
+  // la credencial otros tantos. Se vuelve a probar sola hasta que haya internet de verdad.
+  //
+  // Lo guardado no espera a la prueba (2026-11-26): antes, con señal dudosa, la página se
+  // quedaba hasta 3 s (`PLAZO_PRUEBA_MS`) en el esqueleto antes de mostrar nada. Ahora Firestore
+  // arranca sin red, los listeners entregan al instante lo que el teléfono tiene guardado, y la
+  // prueba corre por detrás: si hay internet, credencial primero y luego la red (el mismo orden
+  // de siempre, así nada sale sin credencial); si no, se queda sin red y sigue probando sola.
+  // Mientras se prueba cuenta como señal dudosa: la cola no intenta mandar nada todavía.
+  if (modoSinDatos()) await redDeFirestore(false).catch(() => {});
+  else {
+    senalDudosa = true;
+    await redDeFirestore(false).catch(() => {});
+    const conRed = async (): Promise<void> => {
+      senalDudosa = false;
+      // Con el modo puesto mientras tanto, la red la prende `cambiarSinDatos` al quitarlo.
+      if (modoSinDatos()) return;
+      await credencialLista().catch(() => {});
+      await redDeFirestore(true).catch(() => {});
+      void enviarCambioDia();
+      enviarCola();
+    };
+    void pruebaDeRed.then((hay) => {
+      if (hay) { void conRed(); return; }
+      esperarRed(probarRed, () => { void conRed(); }, {
+        cada: (f, ms) => { const reloj = setInterval(f, ms); return () => clearInterval(reloj); },
+        alVolver: (f) => {
+          window.addEventListener("online", f);
+          document.addEventListener("visibilitychange", () => {
+            if (document.visibilityState === "visible") f();
+          });
+        },
+      });
+    });
+  }
+
+  // Lo que se terminó sin internet sale en cuanto hay señal.
+  enviarCola();
+  window.addEventListener("online", enviarCola);
+  setInterval(enviarCola, 60_000);
+  // El cambio de día hecho sin internet, igual.
+  void enviarCambioDia();
+  window.addEventListener("online", () => { void enviarCambioDia(); });
+  setInterval(() => { void enviarCambioDia(); }, 60_000);
+
+  revisarCierreAutomatico();
+  setInterval(revisarCierreAutomatico, 60_000);
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") revisarCierreAutomatico();
+  });
+
+  alBloquear(() => mostrarAvisoSinDatos(
+    "Esto necesita internet y tienes el modo sin datos.",
+    () => { cambiarSinDatos(false); },
+    () => {}
+  ));
+  conexion?.addEventListener("change", revisarWifi);
+  revisarWifi();
+
+  // Una vez por carga y sin esperarla: es para la ficha del entrenador, no para ella. Si
+  // falla, esta apertura no queda anotada y nada más.
+  registrarEntrada({ plataforma: plataforma(navigator.userAgent) }).catch(() => {});
 
   alVolverDatos((origen) => {
     // Volvió: se borra su error. Sin esto, un tropiezo al arrancar dejaría la pantalla de la
     // antena puesta aunque los datos ya estuvieran llegando.
     if (origen === "cliente") falloDatos = null;
     else if (falloSecundario?.startsWith(`${origen}:`)) falloSecundario = null;
+  });
+
+  alPerderAcceso(() => {
+    if (accesoPerdido) return;
+    accesoPerdido = true;
+    cerrarSesion();
+    mostrarEnlaceInvalido("revocado");
   });
 
   alFallarDatos((origen, error) => {
@@ -464,12 +1228,61 @@ async function arrancar(): Promise<void> {
     }
   });
 
+  // Al tocar una notificación se abre Notificaciones con ese aviso marcado (`sw.js`): por la
+  // dirección si la página estaba cerrada, por mensaje del service worker si estaba abierta.
+  // Ver `abrirDesdeAviso.ts`. Aquí y no antes: `pintar()` usa el estado declarado arriba.
+  // Notificaciones va oculta del menú (se entra por la campana), pero un aviso sí la abre.
+  const idsVentanas = VENTANAS.filter((v) => !v.oculta || v.id === "notificaciones").map((v) => v.id);
+  const abrirDesdeAviso = (a: Abrir | null): void => {
+    if (!a) return;
+    // La notificación del resumen abre Inicio con la ventana emergente de ese mes (`sw.js`).
+    if (a.ventana === "inicio" && a.mes) {
+      // Antes del 1 de diciembre no hay ventana emergente: la notificación abre ese mes directo.
+      if (!avisoResumenActivo(hoy)) { verHistoria(a.mes); return; }
+      resumenPedido = a.mes;
+    }
+    if (a.ventana === "resumenMensual" && a.mes) { verHistoria(a.mes); return; }
+    if (a.ventana === "notificaciones") resaltarAviso(a.aviso);
+    if (ventanaActiva() === a.ventana) pintar();
+    else abrirVentana(a.ventana as IdVentana);
+  };
+  const deLaDireccion = abrirDeLaDireccion(location.search, idsVentanas);
+  if (location.search.includes("abrir=")) {
+    // Antes de abrir la ventana: su entrada nueva hereda la dirección, y no debe llevar el `?abrir`.
+    history.replaceState(history.state, "", direccionSinAbrir(location.pathname, location.search, location.hash));
+  }
+  abrirDesdeAviso(deLaDireccion);
+  // Si el teléfono la cerró estando en el fondo y se vuelve a abrir pronto, se retoma donde se
+  // quedó (`retomar.ts`). Un aviso tocado manda sobre esto.
+  const almacenLugar = (() => { try { return localStorage; } catch { return null; } })();
+  const lugar = deLaDireccion ? null : lugarARetomar(almacenLugar, Date.now(), VENTANAS.map((v) => v.id));
+  if (lugar) {
+    abrirVentana(lugar.ventana as IdVentana);
+    if (lugar.scroll > 0) {
+      scrollPorRetomar = { y: lugar.scroll, hasta: Date.now() + 6000 };
+      // Si ella ya movió la página, no se la regresa.
+      const soltar = (): void => { scrollPorRetomar = null; };
+      window.addEventListener("touchstart", soltar, { once: true, passive: true });
+      window.addEventListener("wheel", soltar, { once: true, passive: true });
+    }
+  }
+  const anotar = (): void => anotarLugar(almacenLugar, ventanaActiva(), window.scrollY, Date.now());
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") anotar(); });
+  window.addEventListener("pagehide", anotar);
+  navigator.serviceWorker?.addEventListener("message", (e) => abrirDesdeAviso(abrirDelMensaje(e.data, idsVentanas)));
+
+  // "¿Qué tan pesado estuvo?" que se calificó sin internet: se manda ahora y al volver la señal.
+  const reenviar = () => { void reenviarEsfuerzos((d) => guardarEsfuerzo(d)); };
+  reenviar();
+  window.addEventListener("online", reenviar);
+
   /** Lo último que dijo su documento del estilo; ver `decidirEstiloDeLaCuenta`. */
   let estiloDeLaCuenta: string | undefined;
   let yaContestoElServidor = false;
   observarCliente(clienteId, (c, delServidor) => {
     cliente = c;
     clienteLlego = true;
+    seguirSede(c?.sede ?? null);
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no
     // parpadea de morado al color de la clienta.
     aplicarPaleta(c?.paletaWeb, document.documentElement);
@@ -487,6 +1300,14 @@ async function arrancar(): Promise<void> {
       if (aplicar) guardarEstilo(aplicar, almacenDeEstilo());
       if (subir) subirEstilo(subir);
     }
+    // Con el permiso ya dado, se manda el token vigente una vez por carga: FCM puede rotarlo
+    // y así el servidor nunca se queda con uno muerto. Si falla, no se le muestra nada a la
+    // clienta; la próxima carga lo vuelve a intentar.
+    if (!tokenSincronizado && c?.notificacionesWeb === true &&
+        estadoNotificaciones(true, entornoDelNavegador()) === "activadas") {
+      tokenSincronizado = true;
+      sincronizarToken().catch(() => {});
+    }
     pintar();
   });
   observarAsistencias(clienteId, (a) => { asistencias = a; pintar(); });
@@ -494,11 +1315,46 @@ async function arrancar(): Promise<void> {
   observarMedallas(clienteId, (m) => { medallas = m; pintar(); });
   observarLogrosPersonales(clienteId, (l) => { logros = l; pintar(); });
   observarVideos(clienteId, (v) => { resolverVideos(v); });
+  observarBanco((b) => {
+    bancoCrudo = b;
+    banco = bancoEnSede(b, factoresSede);
+    indice = indiceBanco(b);
+    pintar();
+  });
+  observarSesiones(clienteId, (s) => { sesiones = s; pintar(); });
+  observarEsfuerzos(clienteId, (e) => { esfuerzos = e; pintar(); });
+  observarConfigFacturacion((c) => { configFacturacion = c; pintar(); });
+  observarBuzon(clienteId, (b) => { buzon = b; pintar(); });
+  // Desde el arranque y no al abrir la ventana: la ventana emergente de Inicio necesita saber
+  // si ya cerró el mes. Son pocos documentos (uno por mes).
+  observarResumenesMensuales(clienteId, (r) => { resumenes = r; pintar(); });
+  observarConfigGrupos((c) => { configGrupos = c; pintar(); });
   observarTirada(clienteId, hoy.slice(0, 7), (t) => { tiradaEsteMes = t; pintar(); });
   observarTirada(clienteId, mesAnterior(hoy.slice(0, 7)), (t) => {
     tiradaMesAnterior = t;
     pintar();
   });
 }
+
+/**
+ * El service worker guarda la página en el teléfono para que abra sin internet (`sw.js`).
+ * Antes solo se registraba al activar los avisos; ahora siempre, y después de cargar para no
+ * competir con el arranque.
+ */
+// Con el modo sin datos no se registra: registrar revisa en la red si hay un `sw.js` nuevo, y
+// el que ya está instalado sigue sirviendo la página.
+if ("serviceWorker" in navigator && !modoSinDatos()) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("/sw.js").catch(() => {});
+  });
+}
+
+// Con la página abierta desde antes de un deploy, ofrecer actualizar (`version.ts`).
+vigilarVersion(__VERSION__, mostrarAvisoVersion);
+// La página abre de lo guardado y el service worker revisa por detrás: si guardó una versión
+// nueva, avisa para ofrecer actualizar (`public/sw.js`).
+navigator.serviceWorker?.addEventListener("message", (e) => {
+  if ((e.data as { tipo?: string } | null)?.tipo === "version-lista") mostrarAvisoVersion();
+});
 
 arrancar();

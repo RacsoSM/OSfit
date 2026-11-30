@@ -1,6 +1,7 @@
 package com.osfit.app.data.fake
 
 import com.google.firebase.Timestamp
+import com.osfit.app.data.model.AvisoAutomatico
 import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.model.DiaDenormalizado
 import com.osfit.app.data.model.DiaRutina
@@ -172,7 +173,10 @@ class FakeClienteRepository : ClienteRepository {
         telefono: String,
         peso: Double?,
         altura: Double?,
-        edad: Int?,
+        anioNacimiento: Int?,
+        porcentajeGrasa: Double?,
+        grasaFecha: String?,
+        sexo: String?,
         segundosPorEjercicio: Int?,
         minutosDescanso: Double?
     ) {
@@ -182,7 +186,10 @@ class FakeClienteRepository : ClienteRepository {
                 telefono = telefono,
                 peso = peso,
                 altura = altura,
-                edad = edad,
+                anioNacimiento = anioNacimiento,
+                porcentajeGrasa = porcentajeGrasa,
+                grasaFecha = grasaFecha,
+                sexo = sexo,
                 segundosPorEjercicio = segundosPorEjercicio,
                 minutosDescanso = minutosDescanso
             )
@@ -191,6 +198,38 @@ class FakeClienteRepository : ClienteRepository {
 
     override suspend fun actualizarActivo(clienteId: String, activo: Boolean) {
         actualizarCliente(clienteId) { it.copy(activo = activo) }
+    }
+
+    override suspend fun actualizarRecordatorioPago(clienteId: String, activo: Boolean) {
+        actualizarCliente(clienteId) { it.copy(recordatorioPago = activo) }
+    }
+
+    override suspend fun actualizarFacturacionWeb(clienteId: String, activo: Boolean) {
+        actualizarCliente(clienteId) { it.copy(facturacionWeb = activo) }
+    }
+
+    override suspend fun actualizarMensualidad(clienteId: String, mensualidad: Double?) {
+        actualizarCliente(clienteId) { it.copy(mensualidad = mensualidad) }
+    }
+
+    override suspend fun actualizarEntrenaADistancia(clienteId: String, aDistancia: Boolean) {
+        actualizarCliente(clienteId) { it.copy(entrenaADistancia = aDistancia) }
+    }
+
+    override suspend fun actualizarSede(clienteId: String, sede: String?) {
+        actualizarCliente(clienteId) { it.copy(sede = sede) }
+    }
+
+    override suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean) {
+        actualizarCliente(clienteId) { it.copy(sinAccesoAmigos = sinAcceso) }
+    }
+
+    override suspend fun actualizarNotificacionesWeb(clienteId: String, habilitada: Boolean) {
+        actualizarCliente(clienteId) { it.copy(notificacionesWeb = habilitada) }
+    }
+
+    override suspend fun actualizarAvisoAutomatico(clienteId: String, aviso: AvisoAutomatico, activo: Boolean) {
+        actualizarCliente(clienteId) { it.copy(avisosAutomaticos = it.avisosAutomaticos + (aviso.llave to activo)) }
     }
 
     override suspend fun actualizarCancion(

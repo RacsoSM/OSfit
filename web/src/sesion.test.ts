@@ -5,10 +5,14 @@ import {
   lecturaDelStatus,
   memoriaToken,
   resolverSesion,
+  RUTA_CON_TOKEN,
   saludDeLosAlmacenes,
   saludDelAlmacen,
   tokenEnLaUrl,
+  URL_SESION,
 } from "./sesion";
+
+import indexHtml from "../index.html?raw";
 
 /** Un `Storage` de mentiras, con la opción de tirar como tira el modo privado. */
 function almacen(opciones: { tira?: boolean } = {}): Storage {
@@ -182,6 +186,50 @@ describe("resolverSesion", () => {
     });
   });
 
+  /**
+   * La página instalada en la pantalla de inicio abre siempre en `/c/<token>`. Con la sesión
+   * de la vez anterior viva, canjear otra vez solo costaba el arranque en frío de `sesion`.
+   */
+  it("el mismo link con la sesión guardada viva entra sin canjear", async () => {
+    const e = entorno({ ruta: "/c/tok1", recordado: "tok1", guardada: "c1" });
+    expect(await resolverSesion(e)).toEqual({ estado: "lista", clienteId: "c1" });
+    expect(e.canjes).toEqual([]);
+  });
+
+  it("el mismo link sin sesión guardada se canjea como siempre", async () => {
+    const e = entorno({ ruta: "/c/tok1", recordado: "tok1", guardada: null });
+    expect(await resolverSesion(e)).toEqual({ estado: "lista", clienteId: "c1" });
+    expect(e.canjes).toEqual(["tok1"]);
+  });
+
+  it("un link distinto al recordado se canjea aunque haya sesión guardada", async () => {
+    const e = entorno({
+      ruta: "/c/tok2",
+      recordado: "tok1",
+      guardada: "c1",
+      canje: () => ({ estado: "lista", clienteId: "c2" }),
+    });
+    expect(await resolverSesion(e)).toEqual({ estado: "lista", clienteId: "c2" });
+    expect(e.canjes).toEqual(["tok2"]);
+    expect(e.memoria.recordado()).toBe("tok2");
+  });
+
+  /**
+   * Revocado: el link de la dirección ya no sirve y era el que teníamos guardado. Si se
+   * quedara, la página instalada lo seguiría ofreciendo como si estuviera vivo.
+   */
+  it("un link rechazado que era el recordado se olvida", async () => {
+    const e = entorno({ ruta: "/c/tok1", recordado: "tok1", canje: () => ({ estado: "sin-acceso" }) });
+    expect(await resolverSesion(e)).toEqual({ estado: "sin-acceso", motivo: "link-rechazado" });
+    expect(e.memoria.recordado()).toBe(null);
+  });
+
+  it("un link rechazado distinto al recordado no borra el recordado", async () => {
+    const e = entorno({ ruta: "/c/tok2", recordado: "tok1", canje: () => ({ estado: "sin-acceso" }) });
+    await resolverSesion(e);
+    expect(e.memoria.recordado()).toBe("tok1");
+  });
+
   it("un link muerto no se recuerda ni esconde el token", async () => {
     const e = entorno({ ruta: "/c/muerto", canje: () => ({ estado: "sin-acceso" }) });
     expect(await resolverSesion(e)).toEqual({ estado: "sin-acceso", motivo: "link-rechazado" });
@@ -290,5 +338,24 @@ describe("saludDelAlmacen", () => {
 
   it("las dos saludes caben en un renglón", () => {
     expect(saludDeLosAlmacenes([almacen(), null])).toBe("s+lx");
+  });
+});
+
+/**
+ * El script en línea de `index.html` adelanta el canje antes de que exista el bundle, así que
+ * repite la ruta del link y la URL de `sesion`. Si se desincronizan, el canje adelantado se
+ * pierde en silencio (o le pega a otra función) y la página vuelve a tardar lo de antes.
+ */
+describe("index.html adelanta el canje igual que el bundle", () => {
+  it("reconoce la misma ruta del link", () => {
+    expect(indexHtml).toContain(`location.pathname.match(/${RUTA_CON_TOKEN.source}/)`);
+  });
+
+  it("no lo adelanta si el token ya estaba recordado, con la misma llave", () => {
+    expect(indexHtml).toContain(`getItem("${LLAVE_TOKEN}")`);
+  });
+
+  it("le pega a la misma función", () => {
+    expect(indexHtml).toContain(`fetch("${URL_SESION}"`);
   });
 });

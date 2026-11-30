@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { VENTANAS } from "../ventanas";
-import { cabecera, marcarVentanaActiva, panelMenu } from "./menuLateral";
+import { VENTANAS, puedeVer } from "../ventanas";
+import { cabecera, marcarVentanaActiva, numeroCampana, panelMenu } from "./menuLateral";
 
 /** Los textos de las opciones, en el orden en que se pintaron. */
 function opciones(html: string): string[] {
@@ -8,12 +8,18 @@ function opciones(html: string): string[] {
 }
 
 describe("panelMenu", () => {
-  const html = panelMenu(VENTANAS, "Ana");
+  // Como en main.ts: sin el interruptor de pruebas, Mi espacio no sale.
+  const html = panelMenu(VENTANAS.filter((v) => puedeVer(v, {})), "Ana");
 
-  it("lista todas las ventanas del registro, en orden", () => {
+  it("lista las ventanas del registro en orden, sin las ocultas (Videos, 2026-10-17; Medallas y Logros, 2026-10-21)", () => {
     expect(opciones(html)).toEqual(
-      ["Inicio", "Ranking", "Medallas", "Logros personales", "Videos", "Ajustes"]
+      ["Inicio", "Estadísticas", "Resumen mensual", "Ranking", "Pagos", "Quejas y sugerencias", "Arcade", "Ajustes"]
     );
+  });
+
+  it("las opciones van solo con su nombre, sin emojis", () => {
+    const lista = html.slice(html.indexOf(`class="menu-lista"`));
+    expect(lista).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
   it("Ajustes va en el bloque del pie", () => {
@@ -27,10 +33,21 @@ describe("panelMenu", () => {
     expect(panelMenu(conUnaPorVenir, "Ana").match(/class="menu-pronto"/g)).toHaveLength(1);
   });
 
-  it("escapa el nombre", () => {
-    const raro = panelMenu(VENTANAS, "<b>Ana & Co</b>");
-    expect(raro).toContain("&lt;b&gt;Ana &amp; Co&lt;/b&gt;");
-    expect(raro).not.toContain("<b>Ana");
+  it("ya no lleva el nombre arriba (2026-11-27)", () => {
+    expect(panelMenu(VENTANAS, "Ana Lucía")).not.toContain("Ana Lucía");
+  });
+
+  it("agrupa con encabezados e íconos, y Arcade sigue siendo el renglón neón", () => {
+    for (const g of ["Tu progreso", "Tu cuenta", "Diversión"]) expect(html).toContain(`<p class="menu-grupo">${g}</p>`);
+    expect(html.indexOf("Tu progreso")).toBeLessThan(html.indexOf("Estadísticas"));
+    expect(html.indexOf("Tu cuenta")).toBeLessThan(html.indexOf("Pagos"));
+    expect(html.indexOf("Diversión")).toBeLessThan(html.indexOf("menu-arcade"));
+    expect(html.match(/class="menu-icono"/g)?.length).toBeGreaterThanOrEqual(6);
+  });
+
+  it("lleva la versión del deploy hasta abajo, después de Ajustes", () => {
+    expect(html).toMatch(/class="version-app"[^>]*>v\d{6}\.\d{4}</);
+    expect(html.indexOf("version-app")).toBeGreaterThan(html.indexOf("Ajustes"));
   });
 
   it("se puede cerrar con la ✕ y con el velo", () => {
@@ -39,6 +56,10 @@ describe("panelMenu", () => {
 });
 
 describe("cabecera", () => {
+  it("ya no lleva la versión del deploy: va al pie del menú", () => {
+    expect(cabecera(`<h1 id="saludo">Hola</h1>`)).not.toContain("version-app");
+  });
+
   it("trae el botón del menú con su etiqueta y el saludo adentro", () => {
     const html = cabecera(`<h1 id="saludo">Hola</h1>`);
     expect(html).toContain(`aria-label="Abrir menú"`);
@@ -80,5 +101,11 @@ describe("marcarVentanaActiva", () => {
 
   it("el HTML del panel no cambia con la ventana activa, así no se repinta al navegar", () => {
     expect(panelMenu(VENTANAS, "Ana")).not.toContain("aria-current");
+  });
+});
+
+describe("numeroCampana", () => {
+  it("nada con cero, el número, y 9+ de ahí para arriba", () => {
+    expect([numeroCampana(0), numeroCampana(3), numeroCampana(9), numeroCampana(12)]).toEqual(["", "3", "9", "9+"]);
   });
 });

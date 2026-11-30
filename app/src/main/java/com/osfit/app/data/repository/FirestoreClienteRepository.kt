@@ -1,7 +1,9 @@
 package com.osfit.app.data.repository
 
 import com.google.firebase.Timestamp
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.osfit.app.data.model.AvisoAutomatico
 import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.model.DiaDenormalizado
 import com.osfit.app.data.model.Rutina
@@ -72,7 +74,10 @@ class FirestoreClienteRepository(
         telefono: String,
         peso: Double?,
         altura: Double?,
-        edad: Int?,
+        anioNacimiento: Int?,
+        porcentajeGrasa: Double?,
+        grasaFecha: String?,
+        sexo: String?,
         segundosPorEjercicio: Int?,
         minutosDescanso: Double?
     ) {
@@ -82,7 +87,10 @@ class FirestoreClienteRepository(
                 "telefono" to telefono,
                 "peso" to peso,
                 "altura" to altura,
-                "edad" to edad,
+                "anioNacimiento" to anioNacimiento,
+                "porcentajeGrasa" to porcentajeGrasa,
+                "grasaFecha" to grasaFecha,
+                "sexo" to sexo,
                 "segundosPorEjercicio" to segundosPorEjercicio,
                 "minutosDescanso" to minutosDescanso
             )
@@ -91,6 +99,42 @@ class FirestoreClienteRepository(
 
     override suspend fun actualizarActivo(clienteId: String, activo: Boolean) {
         coleccion.document(clienteId).update("activo", activo).await()
+    }
+
+    override suspend fun actualizarRecordatorioPago(clienteId: String, activo: Boolean) {
+        coleccion.document(clienteId).update("recordatorioPago", activo).await()
+    }
+
+    override suspend fun actualizarFacturacionWeb(clienteId: String, activo: Boolean) {
+        coleccion.document(clienteId).update("facturacionWeb", activo).await()
+    }
+
+    override suspend fun actualizarMensualidad(clienteId: String, mensualidad: Double?) {
+        coleccion.document(clienteId)
+            .update("mensualidad", mensualidad ?: FieldValue.delete())
+            .await()
+    }
+
+    override suspend fun actualizarEntrenaADistancia(clienteId: String, aDistancia: Boolean) {
+        coleccion.document(clienteId).update("entrenaADistancia", aDistancia).await()
+    }
+
+    override suspend fun actualizarSede(clienteId: String, sede: String?) {
+        // Focus se guarda borrando el campo: así queda igual que quien nunca tuvo sede.
+        coleccion.document(clienteId).update("sede", sede ?: FieldValue.delete()).await()
+    }
+
+    override suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean) {
+        coleccion.document(clienteId).update("sinAccesoAmigos", sinAcceso).await()
+    }
+
+    override suspend fun actualizarNotificacionesWeb(clienteId: String, habilitada: Boolean) {
+        coleccion.document(clienteId).update("notificacionesWeb", habilitada).await()
+    }
+
+    override suspend fun actualizarAvisoAutomatico(clienteId: String, aviso: AvisoAutomatico, activo: Boolean) {
+        // Por ruta con punto: cambia solo esa llave y deja las demás del mapa como estaban.
+        coleccion.document(clienteId).update("avisosAutomaticos.${aviso.llave}", activo).await()
     }
 
     override suspend fun actualizarCancion(

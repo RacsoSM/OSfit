@@ -196,22 +196,32 @@ class ClienteDetailViewModel(
      * la página del cliente — justo la discusión que este dato existe para zanjar.
      */
     val revivesDisponibles: StateFlow<Int> =
-        combine(asistenciasDelCliente, tiradaMesPrevio, mesActualFlow) { asistencias, tirada, mes ->
-            CupoRevivesCalculator.disponiblesEnElMes(asistencias, mes, castigoDe(tirada))
+        combine(asistenciasDelCliente, tiradaMesPrevio, mesActualFlow, cliente) { asistencias, tirada, mes, c ->
+            CupoRevivesCalculator.disponiblesEnElMes(asistencias, mes, castigoDe(tirada), c?.reviveExtraOtorgado == true)
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             CupoRevivesCalculator.MAXIMO_POR_MES
         )
 
-    /** El máximo de este mes: 3, o 2 si perdió la ruleta el mes pasado. */
-    val revivesMaximo: StateFlow<Int> = tiradaMesPrevio
-        .map { tirada -> CupoRevivesCalculator.MAXIMO_POR_MES - castigoDe(tirada) }
-        .stateIn(
+    /**
+     * El máximo de este mes: 3 (4 si alguna vez llegó a una racha de 30), uno menos si perdió
+     * la ruleta el mes pasado.
+     */
+    val revivesMaximo: StateFlow<Int> =
+        combine(asistenciasDelCliente, tiradaMesPrevio, cliente) { asistencias, tirada, c ->
+            CupoRevivesCalculator.maximoPorMes(asistencias, c?.reviveExtraOtorgado == true) - castigoDe(tirada)
+        }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
             CupoRevivesCalculator.MAXIMO_POR_MES
         )
+
+    /** Si su máximo trae el revive extra por racha de 30, para poder decir POR QUÉ tiene más. */
+    val tieneReviveExtra: StateFlow<Boolean> =
+        combine(asistenciasDelCliente, cliente) { asistencias, c ->
+            CupoRevivesCalculator.tieneReviveExtra(asistencias, c?.reviveExtraOtorgado == true)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), false)
 
     /** El mes en que perdió, para poder decir POR QUÉ le quedan menos. */
     val mesQuePerdioLaRuleta: StateFlow<String?> = tiradaMesPrevio
@@ -269,6 +279,29 @@ class ClienteDetailViewModel(
     }
 
     /**
+     * El switch "Reiniciar el ciclo cada lunes" para quien tiene rutina propia.
+     *
+     * Hace falta porque la propagación de plantillas (`RutinaRepository.propagarASeguidoras`)
+     * deja fuera a quien se desprendió: si el entrenador activa el reinicio en la plantilla
+     * después de que la clienta se hizo su copia, la copia se queda en `false` para siempre y
+     * el ciclo sigue dando la vuelta sin reiniciarse.
+     *
+     * A diferencia de [guardarRutinaPropia], sí refresca el día denormalizado: el reinicio
+     * cambia el ancla efectiva (ver `RutinaProgressCalculator.anclaEfectiva`), así que el trío
+     * que lee la web cambia con él.
+     */
+    fun cambiarReinicioSemanalPropio(valor: Boolean) {
+        val actual = cliente.value ?: return
+        if (actual.plantillaOrigenId.isNotBlank()) return
+        val rutina = actual.rutinaAsignada ?: return
+        if (rutina.reinicioSemanal == valor) return
+        viewModelScope.launch {
+            clienteRepository.guardarRutinaPropia(clienteId, rutina.copy(reinicioSemanal = valor))
+            sincronizadorDiaWeb.refrescar(clienteId)
+        }
+    }
+
+    /**
      * Desprende a la clienta de la plantilla **llevándose sus pesos propios dentro de la copia**.
      *
      * Si no se plegaran aquí se perderían en el acto: los pesos propios sólo se aplican mientras
@@ -309,13 +342,17 @@ class ClienteDetailViewModel(
         telefono: String,
         peso: Double?,
         altura: Double?,
-        edad: Int?,
+        anioNacimiento: Int?,
+        porcentajeGrasa: Double?,
+        grasaFecha: String?,
+        sexo: String?,
         segundosPorEjercicio: Int?,
         minutosDescanso: Double?
     ) {
         viewModelScope.launch {
             clienteRepository.actualizarDatosPersonales(
-                clienteId, nombre, telefono, peso, altura, edad, segundosPorEjercicio, minutosDescanso
+                clienteId, nombre, telefono, peso, altura, anioNacimiento, porcentajeGrasa, grasaFecha, sexo, segundosPorEjercicio,
+                minutosDescanso
             )
         }
     }

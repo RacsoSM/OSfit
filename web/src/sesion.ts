@@ -28,10 +28,21 @@ export type ResultadoSesion =
  * a aparecer en una recarga; "recordado-rechazado" es el entrenador que revocó el acceso, y
  * "link-rechazado" es un link muerto desde el primer toque. Sin esto, los tres se ven igual
  * desde afuera y la única forma de distinguirlos es adivinando.
+ *
+ * "revocado" no sale de esta escalera: es la página ya abierta que pierde el acceso porque el
+ * entrenador lo revocó (las reglas la frenan y el canje de respaldo sale rechazado). Es el
+ * único con texto propio: "Tu acceso ya no está activo".
  */
-export type MotivoSinAcceso = "link-rechazado" | "sin-rastro" | "recordado-rechazado";
+export type MotivoSinAcceso = "link-rechazado" | "sin-rastro" | "recordado-rechazado" | "revocado";
 
-const RUTA_CON_TOKEN = /^\/c\/([A-Za-z0-9]+)$/;
+/**
+ * La ruta del link mágico. Exportada porque el script en línea de `index.html` la repite para
+ * adelantar el canje (ver `canjeAdelantado`); `sesion.test.ts` revisa que sigan iguales.
+ */
+export const RUTA_CON_TOKEN = /^\/c\/([A-Za-z0-9]+)$/;
+
+/** La función `sesion`, que canjea el token del link. También la repite `index.html`. */
+export const URL_SESION = "https://sesion-cuzhc6pwiq-uw.a.run.app";
 
 /** El token del link mágico si la ruta es la del link; `null` en cualquier otra. */
 export function tokenEnLaUrl(ruta: string): string | null {
@@ -192,8 +203,9 @@ export interface EntornoSesion {
  * La escalera del arranque: tres formas de probar que es ella, de la más a la mano a la
  * menos.
  *
- * 1. **Token en la ruta.** Vino del link de WhatsApp. Se canjea y se recuerda, y la ruta se
- *    queda como está: `/c/<token>`.
+ * 1. **Token en la ruta.** Vino del link de WhatsApp o de la página instalada. Se canjea y
+ *    se recuerda, y la ruta se queda como está: `/c/<token>`. Si es el mismo token que ya
+ *    se recordaba y la sesión guardada sirve, se entra con ella sin canjear.
  *
  *    Antes de acá el token se borraba de la barra con un `replaceState` a `/mi`, para que no
  *    quedara a la vista en una captura. Salía caro y por un lado que no se veía venir: todo
@@ -226,8 +238,22 @@ export interface EntornoSesion {
 export async function resolverSesion(entorno: EntornoSesion): Promise<ResultadoSesion> {
   const deLaUrl = tokenEnLaUrl(entorno.rutaActual());
   if (deLaUrl) {
+    // El mismo link con el que ya entró: si la sesión de esa vez sigue viva, no hace falta
+    // canjearlo otra vez. Es el caso de la página instalada en la pantalla de inicio, que
+    // abre siempre en `/c/<token>`: sin esto, cada apertura iba a `sesion` y pagaba su
+    // arranque en frío (medido: ~3.5 s). Un token distinto sí se canjea: puede ser de otra
+    // clienta en el mismo teléfono.
+    if (entorno.memoria.recordado() === deLaUrl) {
+      const guardada = await entorno.sesionGuardada();
+      if (guardada) return { estado: "lista", clienteId: guardada };
+    }
     const resultado = await entorno.canjear(deLaUrl);
     if (resultado.estado === "lista") entorno.memoria.recordar(deLaUrl);
+    // Rechazado y era el que teníamos guardado: el entrenador lo revocó. Se olvida para no
+    // seguir ofreciéndolo como vivo. Uno distinto rechazado no toca el recordado.
+    if (resultado.estado === "sin-acceso" && entorno.memoria.recordado() === deLaUrl) {
+      entorno.memoria.olvidar();
+    }
     return resultado.estado === "sin-acceso"
       ? { estado: "sin-acceso", motivo: "link-rechazado" }
       : resultado;

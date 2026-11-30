@@ -57,6 +57,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.osfit.app.data.SincronizadorDiaWeb
 import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.model.MedallaCatalogo
 import com.osfit.app.data.model.Rutina
@@ -99,6 +100,7 @@ fun ClienteDetailScreen(
     val plantillas by viewModel.plantillasDisponibles.collectAsState()
     val eliminado by viewModel.eliminado.collectAsState()
     val rachaActual by viewModel.rachaActual.collectAsState()
+    val llamaAzul by viewModel.tieneReviveExtra.collectAsState()
     val diaQueToca by viewModel.diaQueToca.collectAsState()
     val faltas by viewModel.faltas.collectAsState()
     val resumenViewModel: ResumenClienteViewModel = viewModel(
@@ -125,6 +127,7 @@ fun ClienteDetailScreen(
     // La plantilla que el entrenador eligió y todavía no confirmó, cuando el cliente
     // tiene rutina propia y asignarla le borraría lo suyo.
     var plantillaPorConfirmar by remember { mutableStateOf<Rutina?>(null) }
+    var confirmarRevocar by remember { mutableStateOf(false) }
     var mostrarDialogoAsignarDia by remember { mutableStateOf(false) }
     var mostrarDialogoSoborno by remember { mutableStateOf(false) }
     var mostrarConfirmacionActivo by remember { mutableStateOf(false) }
@@ -175,6 +178,7 @@ fun ClienteDetailScreen(
                         if (nombreListo && rachaActual > 0) {
                             RachaBadge(
                                 racha = rachaActual,
+                                azul = llamaAzul,
                                 iconSize = 28.sp,
                                 textStyle = MaterialTheme.typography.headlineSmall
                             )
@@ -372,8 +376,11 @@ fun ClienteDetailScreen(
                     AccionCard(
                         icono = Icons.Filled.Videocam,
                         texto = when {
+                            generandoResumen && !com.osfit.app.FuncionesActivas.VIDEOS_RESUMEN -> "Guardando..."
                             generandoResumen -> "Generando... ${(progresoResumen * 100).toInt()}%"
                             cargandoMedalla -> "Calculando..."
+                            // Sin videos el botón solo otorga medalla y logros de la quincena.
+                            !com.osfit.app.FuncionesActivas.VIDEOS_RESUMEN -> "Medallas de la quincena"
                             else -> "Resumen quincenal"
                         },
                         modifier = Modifier.weight(1f),
@@ -401,14 +408,21 @@ fun ClienteDetailScreen(
                 val acceso by viewModel.accesoWeb.collectAsState()
                 val revivesDisponibles by viewModel.revivesDisponibles.collectAsState()
                 val revivesMaximo by viewModel.revivesMaximo.collectAsState()
+                val reviveExtra by viewModel.tieneReviveExtra.collectAsState()
                 val mesPerdio by viewModel.mesQuePerdioLaRuleta.collectAsState()
                 val alcance = rememberCoroutineScope()
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {
                         Text("Acceso web", style = MaterialTheme.typography.titleMedium)
+                        val revocadoEn = clienteActual.accesoRevocadoEn
                         Text(
-                            if (acceso == null) {
+                            if (acceso == null && revocadoEn != null) {
+                                TextoEntradas.revocado(
+                                    revocadoEn.toDate().toInstant(),
+                                    SincronizadorDiaWeb.ZONA
+                                )
+                            } else if (acceso == null) {
                                 "Todavía no le compartiste su página personal."
                             } else {
                                 WhatsAppUtil.urlAccesoWeb(acceso!!.token)
@@ -426,13 +440,31 @@ fun ClienteDetailScreen(
                                 style = MaterialTheme.typography.bodySmall,
                                 modifier = Modifier.padding(top = 8.dp)
                             )
+                            if (accesoActual.ultimasEntradas.isNotEmpty()) {
+                                Text(
+                                    "Últimas entradas",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    modifier = Modifier.padding(top = 8.dp)
+                                )
+                                accesoActual.ultimasEntradas.forEach { entrada ->
+                                    Text(
+                                        TextoEntradas.entrada(
+                                            entrada.cuando?.toDate()?.toInstant(),
+                                            entrada.plataforma,
+                                            SincronizadorDiaWeb.ZONA
+                                        ),
+                                        style = MaterialTheme.typography.bodySmall
+                                    )
+                                }
+                            }
                         }
                         Text(
                             buildString {
-                                append("Revives: $revivesDisponibles de $revivesMaximo disponibles este mes")
+                                append("Comodines: $revivesDisponibles de $revivesMaximo disponibles este mes")
                                 // Decir POR QUÉ: si la app del entrenador y la del cliente
                                 // muestran números distintos sin explicación, el reclamo por
                                 // WhatsApp le llega a él.
+                                if (reviveExtra) append(" ⭐ (uno extra por su racha de 30)")
                                 mesPerdio?.let { append(" (perdió la ruleta en $it)") }
                             },
                             style = MaterialTheme.typography.bodySmall,
@@ -464,12 +496,53 @@ fun ClienteDetailScreen(
                                 )
                             }
                         }
-                        if (acceso != null) {
+                        acceso?.let { accesoActual ->
                             TextButton(
-                                onClick = { viewModel.revocarAccesoWeb() },
+                                onClick = { confirmarRevocar = true },
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Text("Revocar acceso", color = MaterialTheme.colorScheme.error)
+                            }
+                            // Confirmar porque no tiene vuelta: el link muere, se cierra su
+                            // página en todos sus teléfonos y hay que mandarle uno nuevo.
+                            if (confirmarRevocar) {
+                                AlertDialog(
+                                    onDismissRequest = { confirmarRevocar = false },
+                                    title = { Text("¿Revocar el acceso de ${clienteActual.nombre}?") },
+                                    text = {
+                                        Column {
+                                            Text(
+                                                "Su link dejará de servir y se cerrará su página " +
+                                                    "en todos sus teléfonos. Para que vuelva a " +
+                                                    "entrar tendrás que mandarle un link nuevo."
+                                            )
+                                            Text(
+                                                "Último acceso: " + TextoEntradas.resumen(
+                                                    entradas = accesoActual.entradas,
+                                                    ultimoAcceso = accesoActual.ultimoAcceso?.toDate()?.toInstant(),
+                                                    ahora = Instant.now()
+                                                ),
+                                                style = MaterialTheme.typography.bodySmall,
+                                                modifier = Modifier.padding(top = 12.dp)
+                                            )
+                                        }
+                                    },
+                                    confirmButton = {
+                                        TextButton(
+                                            onClick = {
+                                                confirmarRevocar = false
+                                                viewModel.revocarAccesoWeb()
+                                            }
+                                        ) {
+                                            Text("Revocar", color = MaterialTheme.colorScheme.error)
+                                        }
+                                    },
+                                    dismissButton = {
+                                        TextButton(onClick = { confirmarRevocar = false }) {
+                                            Text("Cancelar")
+                                        }
+                                    }
+                                )
                             }
                         }
                     }

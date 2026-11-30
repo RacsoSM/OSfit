@@ -1,0 +1,298 @@
+import { FieldValue } from "firebase-admin/firestore";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { REGION, clienteDeLaSesion, db } from "./comun";
+
+/**
+ * La tienda de Mi espacio (entrenador, 2026-11-29; backlog 2, punto 29, fase 3): comprar con
+ * monedas decoración para la pradera (árboles, fuentes, flores, muebles de afuera, el estilo del
+ * pasto y la luz del día), guardarla en un inventario y decidir qué se coloca y dónde.
+ *
+ * Todo lo decide el servidor: el precio, si alcanza el saldo y que solo se coloque lo que se
+ * tiene. Las colecciones `monedas/` y `espacios/` solo las escriben estas funciones.
+ *
+ * Mientras se prueba, solo la usa quien tiene `pruebasEspacio` en su perfil. Los precios son de
+ * prueba (al azar); `monedas/{id}.infinitas` deja comprar sin gastar (la cuenta de Said).
+ */
+
+export type TipoObjeto = "objeto" | "suelo" | "ambiente" | "mascota";
+
+/**
+ * El catálogo: precio y tipo de cada cosa (y `segundos`: lo que tarda en construirse la primera
+ * vez que se coloca, para fuentes y muebles). Los nombres y dibujos están en la web.
+ */
+export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjeto; segundos?: number }>> = {
+  // Árboles
+  pino: { precio: 18, tipo: "objeto" }, roble: { precio: 22, tipo: "objeto" }, cerezo: { precio: 40, tipo: "objeto" },
+  palmera: { precio: 35, tipo: "objeto" }, abedul: { precio: 20, tipo: "objeto" }, naranjo: { precio: 28, tipo: "objeto" },
+  // Fuentes y agua
+  fuentePiedra: { precio: 60, tipo: "objeto", segundos: 90 }, fuenteModerna: { precio: 85, tipo: "objeto", segundos: 120 }, estanque: { precio: 70, tipo: "objeto", segundos: 90 },
+  // Flores y plantas
+  macizoFlores: { precio: 9, tipo: "objeto" }, arbusto: { precio: 7, tipo: "objeto" }, girasoles: { precio: 12, tipo: "objeto" },
+  rosal: { precio: 14, tipo: "objeto" }, maceta: { precio: 6, tipo: "objeto" },
+  // Para afuera
+  banca: { precio: 25, tipo: "objeto", segundos: 45 }, farol: { precio: 16, tipo: "objeto", segundos: 30 }, roca: { precio: 5, tipo: "objeto" },
+  cerca: { precio: 4, tipo: "objeto", segundos: 15 }, buzon: { precio: 11, tipo: "objeto", segundos: 20 }, estatuaKettlebell: { precio: 120, tipo: "objeto", segundos: 180 },
+  letreroOsfit: { precio: 45, tipo: "objeto", segundos: 60 },
+  // El pasto (uno a la vez)
+  pastoPrimavera: { precio: 30, tipo: "suelo" }, pastoOtono: { precio: 30, tipo: "suelo" }, pastoTropical: { precio: 35, tipo: "suelo" },
+  pastoNieve: { precio: 50, tipo: "suelo" }, pastoEstadio: { precio: 40, tipo: "suelo" },
+  // La luz del día (una a la vez)
+  amanecer: { precio: 25, tipo: "ambiente" }, atardecer: { precio: 25, tipo: "ambiente" }, noche: { precio: 30, tipo: "ambiente" },
+  aurora: { precio: 75, tipo: "ambiente" },
+  // Mascotas (entrenador, 2026-11-29): una de cada una; andan contigo donde estés.
+  gato: { precio: 50, tipo: "mascota" }, perro: { precio: 50, tipo: "mascota" }, perico: { precio: 40, tipo: "mascota" },
+  tigre: { precio: 150, tipo: "mascota" },
+};
+
+/**
+ * Lo que ya trae la pradera y cuesta quitar (entrenador, 2026-11-29: "que quitar cada árbol
+ * cueste una moneda [...] vegetación tipo pastos altos e incómodos [...] para limpiarlos
+ * necesites monedas"): los árboles de siempre (`ARBOLES` en web/src/ui/pradera.ts) y los
+ * matorrales de maleza del principio (`MALEZA` en web/src/ui/espacioMaleza.ts). Aquí solo
+ * cuántos hay y lo que cuesta; dónde están, en la web.
+ */
+export const NUM_ARBOLES = 38;
+export const NUM_MALEZA = 24;
+export const PRECIO_QUITAR_ARBOL = 1;
+export const PRECIO_LIMPIAR_MALEZA = 2;
+/**
+ * Lo que tarda (entrenador, 2026-11-29: "que quitar una maleza tenga que esperar un minuto con un
+ * cronómetro [...] igual para la construcción de fuentes y muebles"): se cobra al empezar y queda
+ * hecho cuando pasa el tiempo (lo calcula `estadoDe` con la hora).
+ */
+export const SEGUNDOS_MALEZA = 60;
+export const SEGUNDOS_ARBOL = 30;
+
+/** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
+export const LIMITES = { min: -9, max: 18, colocados: 150 } as const;
+
+export interface Colocado { item: string; i: number; j: number }
+/** Una construcción en curso (de un objeto que se colocó por primera vez) y cuándo termina (ms). */
+export interface Obra { item: string; termina: number }
+/** Un árbol que se está quitando o una maleza que se está limpiando, y cuándo termina (ms). */
+export interface Espera { tipo: "arbol" | "maleza"; n: number; termina: number }
+export interface EstadoEspacio {
+  saldo: number;
+  infinitas: boolean;
+  inventario: Record<string, number>;
+  colocados: Colocado[];
+  suelo: string | null;
+  ambiente: string | null;
+  /** Las mascotas que andan contigo (de las que tienes). */
+  mascotas: string[];
+  precios: Record<string, number>;
+  /** Los árboles de siempre que ya quitó y los matorrales de maleza que ya limpió (por número). */
+  quitados: number[];
+  limpios: number[];
+  precioArbol: number;
+  precioMaleza: number;
+  /** Lo que sigue en curso: construcciones y limpiezas. */
+  obras: Obra[];
+  esperas: Espera[];
+  /** El nombre de cada mascota (se pone al adoptarla y no cambia). */
+  nombres: Record<string, string>;
+  /** La hora del servidor (ms), para que la web cuente bien los cronómetros. */
+  ahora: number;
+}
+
+function precios(): Record<string, number> {
+  return Object.fromEntries(Object.entries(CATALOGO).map(([id, o]) => [id, o.precio]));
+}
+
+/** Un nombre de mascota válido: sin espacios de más ni caracteres raros, de 1 a 14 letras. */
+export function limpiarNombre(x: unknown): string | null {
+  if (typeof x !== "string") return null;
+  const n = x.replace(/[\p{C}<>]/gu, "").replace(/\s+/g, " ").trim();
+  const largo = [...n].length;
+  return largo >= 1 && largo <= 14 ? n : null;
+}
+
+function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<string, unknown> | undefined, ahora = Date.now()): EstadoEspacio {
+  const inv = (espacio?.inventario ?? {}) as Record<string, unknown>;
+  const inventario: Record<string, number> = {};
+  for (const [id, n] of Object.entries(inv)) if (CATALOGO[id] && typeof n === "number" && n > 0) inventario[id] = Math.floor(n);
+  const colocados = Array.isArray(espacio?.colocados) ? (espacio!.colocados as Colocado[]).filter((c) => CATALOGO[c?.item]) : [];
+  const texto = (x: unknown) => (typeof x === "string" && CATALOGO[x] ? x : null);
+  const numeros = (x: unknown, max: number) => (Array.isArray(x) ? [...new Set(x.filter((n): n is number => Number.isInteger(n) && n >= 0 && n < max))] : []);
+  // Las limpiezas: las que ya terminaron cuentan como hechas; las demás siguen en espera.
+  const quitados = numeros(espacio?.quitados, NUM_ARBOLES), limpios = numeros(espacio?.limpios, NUM_MALEZA);
+  const esperas: Espera[] = [];
+  for (const [k, termina] of Object.entries((espacio?.esperas ?? {}) as Record<string, unknown>)) {
+    const [tipo, num] = k.split(":"), n = Number(num);
+    if ((tipo !== "arbol" && tipo !== "maleza") || !Number.isInteger(n) || n < 0 || n >= (tipo === "arbol" ? NUM_ARBOLES : NUM_MALEZA) || typeof termina !== "number") continue;
+    const lista = tipo === "arbol" ? quitados : limpios;
+    if (lista.includes(n)) continue;
+    if (termina <= ahora) lista.push(n); else esperas.push({ tipo, n, termina });
+  }
+  const obras = Array.isArray(espacio?.obras) ? (espacio!.obras as Obra[]).filter((o) => CATALOGO[o?.item] && typeof o.termina === "number" && o.termina > ahora) : [];
+  const nombres: Record<string, string> = {};
+  for (const [id, n] of Object.entries((espacio?.nombres ?? {}) as Record<string, unknown>)) if (CATALOGO[id]?.tipo === "mascota" && inventario[id] && typeof n === "string") nombres[id] = n;
+  return {
+    saldo: typeof monedas?.saldo === "number" ? monedas.saldo : 0,
+    infinitas: monedas?.infinitas === true,
+    inventario, colocados, suelo: texto(espacio?.suelo), ambiente: texto(espacio?.ambiente), precios: precios(),
+    mascotas: Array.isArray(espacio?.mascotas) ? [...new Set((espacio!.mascotas as unknown[]).filter((x): x is string => typeof x === "string" && CATALOGO[x]?.tipo === "mascota" && (inventario[x] ?? 0) > 0))] : [],
+    quitados, limpios,
+    precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
+    obras, esperas, nombres, ahora,
+  };
+}
+
+/**
+ * Revisa un acomodo: que cada cosa colocada exista, sea un objeto, esté dentro de la pradera y
+ * no se coloquen más de las que se tienen; que el pasto y la luz sean suyos. Devuelve el acomodo
+ * limpio o el motivo del rechazo.
+ */
+export function acomodoValido(x: unknown, inventario: Readonly<Record<string, number>>): { colocados: Colocado[]; suelo: string | null; ambiente: string | null; mascotas?: string[] } | string {
+  if (!x || typeof x !== "object") return "acomodo_invalido";
+  const { colocados, suelo, ambiente, mascotas } = x as Record<string, unknown>;
+  if (!Array.isArray(colocados) || colocados.length > LIMITES.colocados) return "demasiados";
+  const usados: Record<string, number> = {};
+  const limpios: Colocado[] = [];
+  for (const c of colocados) {
+    const { item, i, j } = (c ?? {}) as Record<string, unknown>;
+    if (typeof item !== "string" || CATALOGO[item]?.tipo !== "objeto") return "objeto_desconocido";
+    if (typeof i !== "number" || typeof j !== "number" || !Number.isFinite(i) || !Number.isFinite(j)) return "posicion_invalida";
+    if (i < LIMITES.min || i > LIMITES.max || j < LIMITES.min || j > LIMITES.max) return "fuera_de_la_pradera";
+    usados[item] = (usados[item] ?? 0) + 1;
+    if (usados[item]! > (inventario[item] ?? 0)) return "no_lo_tienes";
+    limpios.push({ item, i: Math.round(i * 4) / 4, j: Math.round(j * 4) / 4 });
+  }
+  const propio = (v: unknown, tipo: TipoObjeto): string | null | false => {
+    if (v === null || v === undefined || v === "") return null;
+    return typeof v === "string" && CATALOGO[v]?.tipo === tipo && (inventario[v] ?? 0) > 0 ? v : false;
+  };
+  const s = propio(suelo, "suelo"), a = propio(ambiente, "ambiente");
+  if (s === false || a === false) return "no_lo_tienes";
+  // Las mascotas que andan contigo: opcional (si no viene, se quedan como estaban).
+  if (mascotas === undefined) return { colocados: limpios, suelo: s, ambiente: a };
+  if (!Array.isArray(mascotas) || mascotas.some((m) => typeof m !== "string" || CATALOGO[m]?.tipo !== "mascota")) return "objeto_desconocido";
+  if (mascotas.some((m) => (inventario[m as string] ?? 0) <= 0)) return "no_lo_tienes";
+  return { colocados: limpios, suelo: s, ambiente: a, mascotas: [...new Set(mascotas as string[])] };
+}
+
+/**
+ * Las construcciones: cada pieza de un objeto se construye una sola vez, la primera vez que se
+ * coloca (si se guarda en el inventario y se vuelve a poner, ya está hecha). `construidos` cuenta
+ * cuántas piezas de cada cosa ya se construyeron o se están construyendo.
+ */
+export function nuevasObras(colocados: readonly Colocado[], antes: readonly Colocado[], construidos0: Readonly<Record<string, number>>, obras0: readonly Obra[], ahora: number): { construidos: Record<string, number>; obras: Obra[] } {
+  const cuenta = (l: readonly Colocado[]) => l.reduce<Record<string, number>>((a, c) => ({ ...a, [c.item]: (a[c.item] ?? 0) + 1 }), {});
+  const ahoraHay = cuenta(colocados), habia = cuenta(antes);
+  const construidos: Record<string, number> = {};
+  for (const [k, n] of Object.entries(construidos0)) if (CATALOGO[k] && Number.isInteger(n) && n >= 0) construidos[k] = n;
+  const obras = obras0.filter((o) => o.termina > ahora);
+  for (const [item, n] of Object.entries(ahoraHay)) {
+    // Lo que ya estaba colocado antes de que hubiera construcciones cuenta como construido.
+    const hechos = construidos[item] ?? habia[item] ?? 0;
+    if (n <= hechos) { construidos[item] = hechos; continue; }
+    const seg = CATALOGO[item]?.segundos ?? 0;
+    if (seg > 0) for (let k = hechos; k < n; k++) obras.push({ item, termina: ahora + seg * 1000 });
+    construidos[item] = n;
+  }
+  return { construidos, obras };
+}
+
+async function sesionConEspacio(request: Parameters<typeof clienteDeLaSesion>[0]): Promise<string> {
+  const clienteId = await clienteDeLaSesion(request);
+  const cliente = await db().collection("clientes").doc(clienteId).get();
+  if (cliente.get("pruebasEspacio") !== true) throw new HttpsError("permission-denied", "sin_mi_espacio");
+  return clienteId;
+}
+
+/** Lo de Mi espacio: saldo, inventario, acomodo y los precios de la tienda. */
+export const miEspacio = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const [m, e] = await Promise.all([db().collection("monedas").doc(id).get(), db().collection("espacios").doc(id).get()]);
+  return estadoDe(m.data(), e.data());
+});
+
+/** Compra una cosa de la tienda: si alcanza el saldo (o son infinitas), la suma al inventario. */
+export const comprarEspacio = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { item, nombre: nombreCrudo } = (request.data ?? {}) as { item?: unknown; nombre?: unknown };
+  if (typeof item !== "string" || !CATALOGO[item]) throw new HttpsError("invalid-argument", "objeto_desconocido");
+  // Las mascotas se adoptan con nombre (entrenador, 2026-11-29: "te debe pedir un nombre [...] no se podrá cambiar").
+  const nombre = CATALOGO[item]!.tipo === "mascota" ? limpiarNombre(nombreCrudo) : null;
+  if (CATALOGO[item]!.tipo === "mascota" && !nombre) throw new HttpsError("invalid-argument", "nombre_invalido");
+  const precio = CATALOGO[item]!.precio;
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const antes = estadoDe(m.data(), e.data());
+    // El pasto, la luz y las mascotas se compran una sola vez.
+    if (CATALOGO[item]!.tipo !== "objeto" && (antes.inventario[item] ?? 0) > 0) throw new HttpsError("already-exists", "ya_lo_tienes");
+    if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
+    if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
+    tx.set(refE, { inventario: { [item]: FieldValue.increment(1) }, ...(nombre ? { nombres: { [item]: nombre } } : {}), actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return {
+      ...antes,
+      saldo: antes.infinitas ? antes.saldo : antes.saldo - precio,
+      inventario: { ...antes.inventario, [item]: (antes.inventario[item] ?? 0) + 1 },
+      nombres: nombre ? { ...antes.nombres, [item]: nombre } : antes.nombres,
+    };
+  });
+});
+
+/** Guarda el acomodo de la pradera: qué se colocó y dónde, y qué pasto y luz se usan. */
+export const guardarEspacio = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const e = await tx.get(refE);
+    const ahora = Date.now();
+    const antes = estadoDe(undefined, e.data(), ahora);
+    const ok = acomodoValido(request.data, antes.inventario);
+    if (typeof ok === "string") throw new HttpsError("invalid-argument", ok);
+    const { construidos, obras } = nuevasObras(ok.colocados, antes.colocados, (e.get("construidos") ?? {}) as Record<string, number>, antes.obras, ahora);
+    tx.set(refE, { ...ok, construidos, obras, actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { mascotas: antes.mascotas, ...ok, obras, ahora };
+  });
+});
+
+/**
+ * Quita un árbol de los de siempre o limpia un matorral de maleza: cuesta monedas (salvo las
+ * infinitas) y queda guardado para siempre. Si ya estaba quitado, no se cobra otra vez.
+ */
+export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { tipo, n } = (request.data ?? {}) as { tipo?: unknown; n?: unknown };
+  const esArbol = tipo === "arbol";
+  if ((tipo !== "arbol" && tipo !== "maleza") || !Number.isInteger(n) || (n as number) < 0 || (n as number) >= (esArbol ? NUM_ARBOLES : NUM_MALEZA)) {
+    throw new HttpsError("invalid-argument", "que_limpiar");
+  }
+  const precio = esArbol ? PRECIO_QUITAR_ARBOL : PRECIO_LIMPIAR_MALEZA;
+  const campo = esArbol ? "quitados" : "limpios";
+  const segundos = esArbol ? SEGUNDOS_ARBOL : SEGUNDOS_MALEZA;
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const ahora = Date.now();
+    const antes = estadoDe(m.data(), e.data(), ahora);
+    // Ya hecho, o ya empezado: no se cobra otra vez.
+    if (antes[campo].includes(n as number) || antes.esperas.some((x) => x.tipo === tipo && x.n === n)) return antes;
+    if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
+    if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
+    const termina = ahora + segundos * 1000;
+    tx.set(refE, { esperas: { [`${tipo}:${n}`]: termina }, actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, esperas: [...antes.esperas, { tipo: tipo as "arbol" | "maleza", n: n as number, termina }] };
+  });
+});
+
+/** Pone nombre a una mascota que no tiene (las adoptadas antes de que se pidiera). No se cambia. */
+export const nombrarMascota = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { item, nombre: crudo } = (request.data ?? {}) as { item?: unknown; nombre?: unknown };
+  const nombre = limpiarNombre(crudo);
+  if (typeof item !== "string" || CATALOGO[item]?.tipo !== "mascota") throw new HttpsError("invalid-argument", "objeto_desconocido");
+  if (!nombre) throw new HttpsError("invalid-argument", "nombre_invalido");
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const antes = estadoDe(m.data(), e.data());
+    if (!antes.inventario[item]) throw new HttpsError("failed-precondition", "no_lo_tienes");
+    if (antes.nombres[item]) throw new HttpsError("already-exists", "ya_tiene_nombre");
+    tx.set(refE, { nombres: { [item]: nombre } }, { merge: true });
+    return { ...antes, nombres: { ...antes.nombres, [item]: nombre } };
+  });
+});

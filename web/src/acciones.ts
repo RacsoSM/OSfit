@@ -1,32 +1,61 @@
-import { httpsCallable } from "firebase/functions";
+import type { EnvioPartida, RespuestaPartida, TablaDiscos } from "./ui/juegoDiscos";
+import { httpsCallable, type HttpsCallableResult } from "firebase/functions";
+import type { Candidato, EleccionAmigos, PersonaComparar } from "./ui/comparar";
 import { functions } from "./firebase";
 import type { Ranking } from "./datos";
+import type { DatosBatalla } from "./batalla";
+import type { Envio } from "./registro";
+import { avisarBloqueo, errorSinDatos, modoSinDatos } from "./sinDatos";
 
 /**
- * Las llamadas a funciones que puede hacer el cliente: cinco escrituras y la lectura del
+ * Las llamadas a funciones que puede hacer el cliente: las escrituras y la lectura del
  * ranking. Nadie más llama a `httpsCallable`: el día que cambie la firma de una función hay
  * un solo sitio que tocar, y la página nunca escribe en Firestore por su cuenta — las reglas
  * la dejan en solo lectura a propósito.
  */
 
-export const cambiarDia = httpsCallable<
-  { diaIndex: number; motivo: string },
-  { ok: true; diaIndex: number }
->(functions, "cambiarDia");
+/**
+ * Una función del servidor que, con el modo sin datos puesto (`sinDatos.ts`), falla al
+ * instante como sin red en vez de salir a internet. Al ser el único sitio que llama a
+ * `httpsCallable`, basta con revisarlo aquí para que ninguna acción gaste datos.
+ *
+ * `deFondo`: la llama la página sola, no un toque de la clienta. Esas no le ofrecen apagar el
+ * modo: sería una franja que sale sin que ella haya hecho nada.
+ */
+function llamable<A, R>(nombre: string, deFondo = false): (datos: A) => Promise<HttpsCallableResult<R>> {
+  const llamar = httpsCallable<A, R>(functions, nombre);
+  return (datos) => {
+    if (!modoSinDatos()) return llamar(datos);
+    if (!deFondo) avisarBloqueo();
+    return Promise.reject(errorSinDatos());
+  };
+}
 
-export const revivirRacha = httpsCallable<
+/**
+ * De fondo: el cambio de día se guarda en el teléfono y se manda cuando hay señal
+ * (`cambioDia.ts`), así que con el modo sin datos no hay nada que avisar: se manda al quitarlo.
+ */
+export const cambiarDia = llamable<
+  { diaIndex: number; fecha: string; motivo?: string },
+  { ok: true; diaIndex: number }
+>("cambiarDia", true);
+
+/** Cambiar en qué semana del bloque del ciclo de RPE va (`ciclo.ts`, `ui/rpe.ts`). */
+export const cambiarSemana = llamable<{ semana: number; desde: number }, { ok: true; semana: number; lunes: string }>("cambiarSemana");
+
+export const revivirRacha = llamable<
   { fecha: string },
   { ok: true; disponibles: number }
->(functions, "revivirRacha");
+>("revivirRacha");
 
 /**
  * Avisar que hoy no se puede. No lleva argumentos: la fecha la pone el servidor, porque el
  * aviso es siempre sobre hoy.
  */
-export const avisarFalta = httpsCallable<
+export const avisarFalta = llamable<
   Record<string, never>,
   { ok: true; fecha: string }
->(functions, "avisarFalta");
+>("avisarFalta");
 
 /**
  * La ruleta. Manda el color apostado y recibe en cuál cayó.
@@ -34,25 +63,135 @@ export const avisarFalta = httpsCallable<
  * El servidor decide el resultado: acá no hay ni un `Math.random()` que valga, porque un
  * sorteo hecho en el navegador se gana siempre desde la consola.
  */
-export const jugarRuleta = httpsCallable<
+export const jugarRuleta = llamable<
   { color: string },
   { gano: boolean; color: string }
->(functions, "jugarRuleta");
+>("jugarRuleta");
 
 /**
  * El estilo elegido en Ajustes, para que la clienta lo vea igual en cualquier teléfono. El
  * servidor lo valida contra su catálogo y lo escribe en su documento como `estiloWeb`.
+ *
+ * `deFondo`: si falla o está en modo sin datos, no interrumpe con el aviso de sin datos (el
+ * estilo igual quedó en `localStorage`).
  */
-export const guardarEstilo = httpsCallable<
+export const guardarEstilo = llamable<
   { estilo: string },
   { ok: true; estilo: string }
->(functions, "guardarEstilo");
+>("guardarEstilo", true);
 
 /**
  * El ranking de rachas. Es una lectura, pero pasa por una función porque necesita las
  * asistencias de todos, y las reglas solo le dejan al cliente leer las suyas.
  */
-export const obtenerRanking = httpsCallable<Record<string, never>, Ranking>(
-  functions,
-  "obtenerRanking"
-);
+export const obtenerRanking = llamable<Record<string, never>, Ranking>("obtenerRanking");
+
+/**
+ * Amigos: todas las que tienen algún músculo con rango, con su nivel por músculo. Lo arma
+ * el servidor porque cada clienta solo puede leer sus propias sesiones.
+ */
+export const compararMusculos = llamable<Record<string, never>, { personas: PersonaComparar[]; candidatos: Candidato[] }>("compararMusculos");
+
+/** Amigos: quién ve sus músculos. `con` solo con "algunos": los ids de las escogidas. */
+export const elegirMostrarEnAmigos = llamable<EleccionAmigos, { ok: true }>("elegirMostrarEnAmigos");
+
+/** Batalla en Amigos: las mejores series de las dos en los ejercicios que tienen en común. */
+export const batallaAmigos = llamable<{ nombre: string }, DatosBatalla>("batallaAmigos");
+
+/**
+ * Guarda el token de notificaciones de este teléfono. Si el entrenador no la habilitó, el
+ * servidor responde `failed-precondition` y no guarda nada.
+ */
+export const registrarDispositivo = llamable<
+  { token: string; plataforma: "ios" | "android" | "otro" },
+  { ok: true }
+>("registrarDispositivo", true);
+
+/**
+ * Anota que la página se abrió, con el teléfono, para las "Últimas entradas" de la ficha del
+ * entrenador. La página no la espera ni se entera si falla.
+ */
+export const registrarEntrada = llamable<
+  { plataforma: "ios" | "android" | "otro" },
+  { ok: true }
+>("registrarEntrada", true);
+
+/**
+ * Guarda lo que anotó en Registro. El servidor valida contra el banco y pone la fecha; el id
+ * viene del borrador, así que reintentar después de un error no duplica la sesión.
+ */
+export const registrarSesion = llamable<Envio, { ok: true; id: string; fecha: string }>("registrarSesion", true);
+
+/**
+ * Marca su asistencia de hoy al iniciar un entrenamiento en Registro, para que el entrenador
+ * la vea en su app. La página no la espera; si falla (sin internet), la marca `registrarSesion`
+ * cuando llegue el entrenamiento.
+ */
+export const marcarAsistencia = llamable<Record<string, never>, { ok: true; marcada: boolean }>("marcarAsistencia", true);
+
+/** Corrige un entrenamiento ya guardado; conserva su fecha y sus horas. */
+export const editarSesion = llamable<Envio, { ok: true; id: string }>("editarSesion");
+
+/** Borra un entrenamiento de su historial. */
+export const borrarSesion = llamable<{ id: string }, { ok: true; id: string }>("borrarSesion");
+
+/** Su peso corporal en kg, para Músculos. El servidor rechaza lo que no sea de 25 a 300 kg. */
+export const guardarPeso = llamable<{ peso: number }, { ok: true; peso: number }>("guardarPeso");
+
+/** Quejas y sugerencias: le llega al entrenador como notificación (`functions/src/sugerencias.ts`). */
+export const enviarSugerencia = llamable<{ texto: string }, { ok: true }>("enviarSugerencia");
+
+/** "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10) de una sesión (`functions/src/esfuerzo.ts`). */
+export const guardarEsfuerzo = llamable<{ sesionId: string; esfuerzo: number }, { ok: true }>("guardarEsfuerzo");
+
+/** Torre de discos: guarda la partida (el servidor revisa que sea posible) y devuelve la tabla. */
+export const guardarPartidaDiscos = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaDiscos");
+
+/** Kettlebell Bird: guarda la partida y devuelve su tabla (`functions/src/juegoDiscos.ts`). */
+export const guardarPartidaKettlebell = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaKettlebell");
+
+/** Box Jump: guarda la partida (metros) y devuelve su tabla. */
+export const guardarPartidaBoxJump = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaBoxJump");
+
+/** La tabla de puntuaciones de Box Jump. */
+export const tablaBoxJump = llamable<Record<string, never>, TablaDiscos>("tablaBoxJump");
+
+/** Correle pa: guarda la partida (metros + batidos) y devuelve su tabla. */
+export const guardarPartidaPesaRun = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaPesaRun");
+
+/** La tabla de puntuaciones de Correle pa. */
+export const tablaPesaRun = llamable<Record<string, never>, TablaDiscos>("tablaPesaRun");
+
+/** La tabla de puntuaciones de Kettlebell Bird. */
+export const tablaKettlebell = llamable<Record<string, never>, TablaDiscos>("tablaKettlebell");
+
+/** La tabla de puntuaciones de Torre de discos: este mes y la histórica. */
+export const tablaDiscos = llamable<Record<string, never>, TablaDiscos>("tablaDiscos");
+
+/** Lo de Mi espacio que guarda el servidor: saldo, inventario, acomodo y precios de la tienda. */
+export interface EstadoEspacio {
+  saldo: number;
+  infinitas: boolean;
+  inventario: Record<string, number>;
+  colocados: { item: string; i: number; j: number }[];
+  suelo: string | null;
+  ambiente: string | null;
+  mascotas: string[];
+  precios: Record<string, number>;
+  quitados: number[];
+  limpios: number[];
+  precioArbol: number;
+  precioMaleza: number;
+  /** Construcciones y limpiezas en curso (terminan a la hora `termina`, en ms del servidor). */
+  obras: { item: string; termina: number }[];
+  esperas: { tipo: "arbol" | "maleza"; n: number; termina: number }[];
+  nombres: Record<string, string>;
+  /** La hora del servidor al responder (ms). */
+  ahora: number;
+}
+/** Mi espacio: leer, comprar y guardar el acomodo (`functions/src/espacioTienda.ts`). */
+export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
+export const comprarEspacio = llamable<{ item: string; nombre?: string }, EstadoEspacio>("comprarEspacio");
+export const nombrarMascota = llamable<{ item: string; nombre: string }, EstadoEspacio>("nombrarMascota");
+export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio>("limpiarEspacio");
+export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora">>("guardarEspacio");

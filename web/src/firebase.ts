@@ -1,15 +1,23 @@
 import { initializeApp } from "firebase/app";
-import { getAuth, signInWithCustomToken } from "firebase/auth";
-import { initializeFirestore, persistentLocalCache } from "firebase/firestore";
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  indexedDBLocalPersistence,
+  initializeAuth,
+  signInWithCustomToken,
+  signOut,
+} from "firebase/auth";
+import { disableNetwork, enableNetwork, initializeFirestore, persistentLocalCache } from "firebase/firestore";
 import { getFunctions } from "firebase/functions";
-import { getStorage } from "firebase/storage";
 import {
   almacenesDelNavegador,
   lecturaDelStatus,
   memoriaToken,
   resolverSesion,
+  URL_SESION,
 } from "./sesion";
 import type { ResultadoSesion } from "./sesion";
+import { conPlazo } from "./senal";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD-VnmxHFK1ptLWFKgAd80caa7EkiD0PZA",
@@ -19,8 +27,6 @@ const firebaseConfig = {
   messagingSenderId: "754891137796",
   appId: "1:754891137796:web:79f6422b58e8217de82651",
 };
-
-const URL_SESION = "https://sesion-cuzhc6pwiq-uw.a.run.app";
 
 export const app = initializeApp(firebaseConfig);
 /**
@@ -44,7 +50,27 @@ export const app = initializeApp(firebaseConfig);
  * la ventaja, nunca la página.
  */
 export const db = initializeFirestore(app, { localCache: persistentLocalCache() });
-export const storage = getStorage(app);
+
+/**
+ * Apaga o prende la red de Firestore, para el modo sin datos (`sinDatos.ts`). Apagada, los
+ * listeners siguen vivos y entregan lo que hay en el caché del teléfono; al prenderla, el SDK
+ * pide solo lo que cambió mientras tanto.
+ */
+export function redDeFirestore(activa: boolean): Promise<void> {
+  return activa ? enableNetwork(db) : disableNetwork(db);
+}
+
+/**
+ * La URL de descarga de un archivo de Storage.
+ *
+ * Storage se carga aparte, la primera vez que se pide algo: solo lo usan los videos, y metido
+ * en el bundle principal retrasaba el arranque de todas las clientas, tengan videos o no. Si
+ * esa carga falla, tira como cualquier otro `getDownloadURL` fallido.
+ */
+export async function urlDeDescarga(ruta: string): Promise<string> {
+  const { getDownloadURL, getStorage, ref } = await import("firebase/storage");
+  return getDownloadURL(ref(getStorage(app), ruta));
+}
 
 /**
  * La región tiene que ser la misma con la que se desplegaron las funciones (`REGION` en
@@ -72,8 +98,17 @@ export const functions = getFunctions(app, "us-west1");
  * sesión.
  *
  * Quitándolo, la sesión se queda quieta donde el SDK la puso.
+ *
+ * `initializeAuth` y no `getAuth`, con la misma jerarquía de arriba escrita a mano: lo único
+ * que `getAuth` agrega es el soporte de inicio de sesión con ventana emergente o redirección
+ * (Google, Facebook…), que esta página no usa —entra con custom token—. Y no salía gratis:
+ * en teléfonos y en Safari, el SDK *espera* a cargar un script de apis.google.com y un iframe
+ * de `authDomain` antes de restaurar la sesión, así que `authStateReady` y el canje del link
+ * pagaban esos viajes en cada apertura. Además pesa unos 20 kB gzip del bundle.
  */
-const auth = getAuth(app);
+const auth = initializeAuth(app, {
+  persistence: [indexedDBLocalPersistence, browserLocalPersistence, browserSessionPersistence],
+});
 
 /**
  * Mete a la clienta a su sesión y devuelve en qué quedó el intento.
@@ -110,10 +145,18 @@ export function iniciarSesion(): Promise<ResultadoSesion> {
       const usuario = auth.currentUser;
       if (!usuario) return null;
       try {
-        const token = await usuario.getIdTokenResult();
-        return typeof token.claims.clienteId === "string" ? usuario.uid : null;
-      } catch {
-        return null;
+        // Con plazo: con señal dudosa la renovación no falla, se queda esperando, y la página
+        // con ella (`senal.ts`). Vencido, cuenta como sin internet y entra con lo validado.
+        const token = await conPlazo(usuario.getIdTokenResult(), PLAZO_TOKEN_MS);
+        const valida = typeof token.claims.clienteId === "string";
+        if (valida) recordarValidada(usuario.uid);
+        return valida ? usuario.uid : null;
+      } catch (error) {
+        // Sin internet el token no se puede renovar (duran una hora), pero eso no dice nada
+        // de la sesión: si este teléfono ya la validó antes, se entra con ella y la página
+        // muestra lo que Firestore tiene guardado (backlog 2, punto 11). Con señal, el
+        // siguiente pedido la renueva o, si el entrenador la revocó, cae al candado.
+        return esFalloDeRed(error) && validadaAntes(usuario.uid) ? usuario.uid : null;
       }
     },
     /*
@@ -140,8 +183,20 @@ export function iniciarSesion(): Promise<ResultadoSesion> {
  */
 export async function credencialLista(): Promise<void> {
   await auth.authStateReady();
-  await auth.currentUser?.getIdToken();
+  if (auth.currentUser) await conPlazo(auth.currentUser.getIdToken(), PLAZO_TOKEN_MS);
 }
+
+/**
+ * Lo que se espera a que se renueve la credencial antes de darla por sin internet. Con red se
+ * renueva en menos de un segundo; con señal dudosa el SDK esperaría unos 30.
+ */
+const PLAZO_TOKEN_MS = 5000;
+/**
+ * Lo que se espera el canje del link. Más largo que el del token: `sesion` en frío tarda unos
+ * segundos (medido: ~3.5 s) y sin él no hay con qué entrar, así que cortarlo antes de tiempo
+ * cuesta más que esperarlo.
+ */
+const PLAZO_CANJE_MS = 15_000;
 
 /**
  * Consigue una credencial nueva cuando la que hay ya no sirve.
@@ -154,18 +209,43 @@ export async function credencialLista(): Promise<void> {
  *
  * Reintentar la lectura sin esto no sirve de nada: la misma credencial vencida da denegado
  * las veces que haga falta.
+ *
+ * Devuelve en qué quedó: `sin-acceso` es el acceso revocado —la renovación falló porque el
+ * entrenador anuló la sesión, y el link ya no se puede canjear—, y quien llama deja de
+ * insistir y muestra el candado.
  */
-export async function renovarCredencial(): Promise<boolean> {
+export async function renovarCredencial(): Promise<ResultadoSesion["estado"]> {
   try {
     if (auth.currentUser) {
       await auth.currentUser.getIdToken(true);
-      return true;
+      return "lista";
     }
   } catch {
     /* Renovar falló: queda el canje de abajo, que no depende del token viejo. */
   }
-  const resultado = await iniciarSesion();
-  return resultado.estado === "lista";
+  return (await iniciarSesion()).estado;
+}
+
+/**
+ * Olvida todo lo que la dejaba entrar: la sesión del SDK y el token recordado. Para cuando
+ * perdió el acceso; sin esto, la siguiente apertura intentaría entrar con lo de antes.
+ */
+export async function cerrarSesion(): Promise<void> {
+  try {
+    localStorage.removeItem(LLAVE_VALIDADA);
+  } catch {
+    /* Si no se puede borrar, el `signOut` de abajo igual quita la sesión con que entraría. */
+  }
+  try {
+    memoriaToken(almacenesDelNavegador()).olvidar();
+  } catch {
+    /* El canje lo va a rechazar igual. */
+  }
+  try {
+    await signOut(auth);
+  } catch {
+    /* Ídem: la sesión ya no se puede renovar. */
+  }
 }
 
 /**
@@ -195,18 +275,37 @@ export async function huellaDeLaSesion(): Promise<string> {
   }
 }
 
+/**
+ * La última sesión que se validó con el servidor en este teléfono (su uid, que es el id de la
+ * clienta). Es lo que deja entrar sin internet: una sesión que nunca se validó aquí no entra.
+ */
+const LLAVE_VALIDADA = "osfit:sesion-validada";
+
+function recordarValidada(uid: string): void {
+  try { localStorage.setItem(LLAVE_VALIDADA, uid); } catch { /* sin respaldo sin internet, nada más */ }
+}
+
+function validadaAntes(uid: string): boolean {
+  try { return localStorage.getItem(LLAVE_VALIDADA) === uid; } catch { return false; }
+}
+
 /** Canjea un token por una sesión de Firebase. No tira: cada falla vuelve como un estado. */
 async function canjear(token: string): Promise<ResultadoSesion> {
   let respuesta: Response;
   try {
-    respuesta = await fetch(URL_SESION, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token }),
-    });
+    respuesta = await conPlazo(
+      canjeAdelantado(token) ??
+        fetch(URL_SESION, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ token }),
+        }),
+      PLAZO_CANJE_MS
+    );
   } catch {
     // `fetch` solo rechaza cuando la petición no llegó a ningún lado: sin señal, DNS caído,
-    // la función sin desplegar. Nada de eso dice nada sobre el token.
+    // la función sin desplegar, o se le acabó el plazo con señal dudosa. Nada de eso dice
+    // nada sobre el token.
     return { estado: "sin-conexion" };
   }
 
@@ -216,6 +315,7 @@ async function canjear(token: string): Promise<ResultadoSesion> {
   try {
     const { customToken } = await respuesta.json();
     const credencial = await signInWithCustomToken(auth, customToken);
+    recordarValidada(credencial.user.uid);
     return { estado: "lista", clienteId: credencial.user.uid };
   } catch (error) {
     // El custom token ya salió bueno, así que lo único que puede fallar acá es el viaje a
@@ -223,6 +323,26 @@ async function canjear(token: string): Promise<ResultadoSesion> {
     // (duran una hora), un canje nuevo lo arregla y ese también pasa por acá.
     return { estado: esFalloDeRed(error) ? "sin-conexion" : "sin-acceso" };
   }
+}
+
+declare global {
+  interface Window {
+    osfitCanjeAdelantado?: { token: string; respuesta: Promise<Response> };
+  }
+}
+
+/**
+ * El canje que el script de `index.html` ya mandó, si es de este token.
+ *
+ * Al abrir `/c/<token>` el canje siempre ocurre (escalón 1 de `resolverSesion`), así que el
+ * HTML lo lanza en cuanto llega, sin esperar al bundle: la descarga del JS y el viaje a
+ * `sesion` —que en frío tarda segundos— van en paralelo en vez de uno tras otro. Se usa una
+ * sola vez: un reintento o una renovación posterior pide un canje nuevo.
+ */
+function canjeAdelantado(token: string): Promise<Response> | null {
+  const adelantado = window.osfitCanjeAdelantado;
+  delete window.osfitCanjeAdelantado;
+  return adelantado?.token === token ? adelantado.respuesta : null;
 }
 
 function esFalloDeRed(error: unknown): boolean {

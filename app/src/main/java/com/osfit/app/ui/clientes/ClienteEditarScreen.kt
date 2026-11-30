@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -22,6 +23,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -36,13 +38,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.osfit.app.data.model.Sexo
 import com.osfit.app.util.CancionUtil
 import java.io.File
+import java.time.LocalDate
+import java.time.Year
 import kotlinx.coroutines.delay
 
 /** Cuánto suena la canción al tocar reproducir en el preview: suficiente para ubicar el
@@ -65,7 +71,9 @@ fun ClienteEditarScreen(
     var telefono by remember { mutableStateOf(clienteActual.telefono) }
     var peso by remember { mutableStateOf(clienteActual.peso?.toString() ?: "") }
     var altura by remember { mutableStateOf(clienteActual.altura?.toString() ?: "") }
-    var edad by remember { mutableStateOf(clienteActual.edad?.toString() ?: "") }
+    var anioNacimiento by remember { mutableStateOf(clienteActual.anioNacimiento?.toString() ?: "") }
+    var grasa by remember { mutableStateOf(clienteActual.porcentajeGrasa?.let(::formatoGrasa) ?: "") }
+    var sexo by remember { mutableStateOf(clienteActual.sexo) }
     var segundosPorEjercicio by remember { mutableStateOf(clienteActual.segundosPorEjercicio?.toString() ?: "") }
     var minutosDescanso by remember { mutableStateOf(clienteActual.minutosDescanso?.toString() ?: "") }
     var cancionArchivo by remember { mutableStateOf(clienteActual.cancionArchivo) }
@@ -115,7 +123,15 @@ fun ClienteEditarScreen(
                         telefono = telefono.trim(),
                         peso = peso.toDoubleOrNull(),
                         altura = altura.toDoubleOrNull(),
-                        edad = edad.toIntOrNull(),
+                        anioNacimiento = anioNacimientoValido(anioNacimiento),
+                        porcentajeGrasa = grasaValida(grasa),
+                        // La fecha es la de la medición: solo se mueve si el porcentaje cambió.
+                        grasaFecha = when (val g = grasaValida(grasa)) {
+                            null -> null
+                            clienteActual.porcentajeGrasa -> clienteActual.grasaFecha ?: LocalDate.now().toString()
+                            else -> LocalDate.now().toString()
+                        },
+                        sexo = sexo,
                         segundosPorEjercicio = segundosPorEjercicio.toIntOrNull(),
                         minutosDescanso = minutosDescanso.toDoubleOrNull()
                     )
@@ -126,7 +142,8 @@ fun ClienteEditarScreen(
                     )
                     onGuardado()
                 },
-                enabled = nombreValido,
+                enabled = nombreValido && (anioNacimiento.isBlank() || anioNacimientoValido(anioNacimiento) != null) &&
+                    (grasa.isBlank() || grasaValida(grasa) != null),
                 modifier = Modifier.fillMaxWidth().padding(16.dp)
             ) {
                 Text("Guardar")
@@ -170,13 +187,47 @@ fun ClienteEditarScreen(
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 modifier = Modifier.fillMaxWidth()
             )
+            val anioValido = anioNacimiento.isBlank() || anioNacimientoValido(anioNacimiento) != null
             OutlinedTextField(
-                value = edad,
-                onValueChange = { edad = it },
-                label = { Text("Edad") },
+                value = anioNacimiento,
+                onValueChange = { anioNacimiento = it.filter(Char::isDigit).take(4) },
+                label = { Text("Año de nacimiento") },
+                supportingText = {
+                    val anio = anioNacimientoValido(anioNacimiento)
+                    Text(
+                        when {
+                            anio != null -> "${Year.now().value - anio} años"
+                            anioValido -> "Ajusta su nivel de fuerza por edad"
+                            else -> "Escribe un año entre $ANIO_MINIMO y ${Year.now().value - EDAD_MINIMA}"
+                        }
+                    )
+                },
+                isError = !anioValido,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                 modifier = Modifier.fillMaxWidth()
             )
+            val grasaOk = grasa.isBlank() || grasaValida(grasa) != null
+            OutlinedTextField(
+                value = grasa,
+                onValueChange = { grasa = it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(5) },
+                label = { Text("% de grasa") },
+                supportingText = {
+                    val fecha = clienteActual.grasaFecha
+                    Text(
+                        when {
+                            !grasaOk -> "Escribe un porcentaje entre $GRASA_MIN y $GRASA_MAX"
+                            grasaValida(grasa) != null && grasaValida(grasa) == clienteActual.porcentajeGrasa && fecha != null ->
+                                "Medido el ${fechaCorta(fecha)}"
+                            grasaValida(grasa) != null -> "Se guarda con la fecha de hoy"
+                            else -> "Opcional"
+                        }
+                    )
+                },
+                isError = !grasaOk,
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                modifier = Modifier.fillMaxWidth()
+            )
+            SelectorSexo(sexo = sexo, onCambio = { sexo = it })
             OutlinedTextField(
                 value = segundosPorEjercicio,
                 onValueChange = { segundosPorEjercicio = it },
@@ -216,6 +267,30 @@ fun ClienteEditarScreen(
                     inicioSegundos = inicioSegundos,
                     onInicioSegundosChange = { inicioSegundos = it }
                 )
+            }
+        }
+    }
+}
+
+/**
+ * Decide qué mapa muscular ve en la web. Sin elegir (null) se queda así hasta que el
+ * entrenador escoja: no hay opción para volver a "sin elegir" porque no hace falta.
+ */
+@Composable
+private fun SelectorSexo(sexo: String?, onCambio: (String) -> Unit) {
+    Column {
+        Text("Sexo (para su mapa muscular)", style = MaterialTheme.typography.bodyMedium)
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            listOf(Sexo.HOMBRE to "Hombre", Sexo.MUJER to "Mujer").forEach { (valor, texto) ->
+                Row(
+                    modifier = Modifier
+                        .selectable(selected = sexo == valor, role = Role.RadioButton) { onCambio(valor) }
+                        .padding(vertical = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RadioButton(selected = sexo == valor, onClick = null)
+                    Text(texto)
+                }
             }
         }
     }
@@ -314,3 +389,22 @@ private fun formatoMmSs(totalSegundos: Int): String {
     val segundos = totalSegundos % 60
     return "%d:%02d".format(minutos, segundos)
 }
+
+private const val ANIO_MINIMO = 1920
+private const val EDAD_MINIMA = 10
+
+/** El año escrito, si es uno de nacimiento creíble; null si está vacío o no lo es. */
+private fun anioNacimientoValido(texto: String): Int? =
+    texto.trim().toIntOrNull()?.takeIf { it in ANIO_MINIMO..(Year.now().value - EDAD_MINIMA) }
+
+private const val GRASA_MIN = 3
+private const val GRASA_MAX = 60
+
+/** El porcentaje escrito, si es creíble; null si está vacío o no lo es. */
+private fun grasaValida(texto: String): Double? =
+    texto.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it >= GRASA_MIN && it <= GRASA_MAX }
+
+private fun formatoGrasa(g: Double): String = if (g % 1.0 == 0.0) g.toInt().toString() else g.toString()
+
+private fun fechaCorta(iso: String): String =
+    runCatching { LocalDate.parse(iso).let { "%02d/%02d/%d".format(it.dayOfMonth, it.monthValue, it.year) } }.getOrDefault(iso)

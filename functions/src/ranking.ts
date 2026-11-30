@@ -1,5 +1,6 @@
 import { onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { tieneReviveExtra } from "./jugarRuleta";
 import { fechasQueCuentan, rachaActual, rachaMasLarga } from "./rachas";
 
 /**
@@ -16,6 +17,11 @@ export interface FilaRanking {
   nombre: string;
   racha: number;
   esTuyo: boolean;
+  /**
+   * Su llama va azul: alguna vez llegó a una racha de 30 (la del revive extra, ver
+   * `maximoDeRevives`). Va en las dos pestañas, porque es de la persona y no de la racha.
+   */
+  llamaAzul: boolean;
 }
 
 export interface Ranking {
@@ -29,6 +35,8 @@ export interface ClienteParaRanking {
   id: string;
   nombre: string;
   activo: boolean;
+  /** El revive extra a mano: su llama va azul aunque no haya llegado a 30. */
+  reviveExtraOtorgado: boolean;
 }
 
 export interface AsistenciaParaRanking {
@@ -41,7 +49,7 @@ export interface AsistenciaParaRanking {
 /** `activo` ausente o de tipo raro cuenta como inactivo: sale de la actual, sigue en la historica. */
 export function clienteDesdeDoc(id: string, datos: Record<string, unknown>): ClienteParaRanking {
   const nombre = typeof datos.nombre === "string" && datos.nombre.trim() !== "" ? datos.nombre : "Sin nombre";
-  return { id, nombre, activo: datos.activo === true };
+  return { id, nombre, activo: datos.activo === true, reviveExtraOtorgado: datos.reviveExtraOtorgado === true };
 }
 
 /** Mismo formato que valida `revivirRacha.ts`: AAAA-MM-DD. */
@@ -74,7 +82,7 @@ function ordenar(filas: Omit<FilaRanking, "puesto">[]): FilaRanking[] {
   let puesto = 0;
   return ordenadas.map((f, i) => {
     if (i === 0 || f.racha !== ordenadas[i - 1].racha) puesto += 1;
-    return { puesto, nombre: f.nombre, racha: f.racha, esTuyo: f.esTuyo };
+    return { puesto, nombre: f.nombre, racha: f.racha, esTuyo: f.esTuyo, llamaAzul: f.llamaAzul };
   });
 }
 
@@ -94,10 +102,13 @@ export function armarRanking(
   const actual: Omit<FilaRanking, "puesto">[] = [];
   const historica: Omit<FilaRanking, "puesto">[] = [];
   for (const c of clientes) {
-    const cuentan = fechasQueCuentan(porCliente.get(c.id) ?? []);
+    const suyas = porCliente.get(c.id) ?? [];
+    const cuentan = fechasQueCuentan(suyas);
     const esTuyo = c.id === clienteId;
-    if (c.activo) actual.push({ nombre: c.nombre, racha: rachaActual(cuentan, hoy), esTuyo });
-    historica.push({ nombre: c.nombre, racha: rachaMasLarga(cuentan), esTuyo });
+    const masLarga = rachaMasLarga(cuentan);
+    const llamaAzul = tieneReviveExtra(suyas, c.reviveExtraOtorgado);
+    if (c.activo) actual.push({ nombre: c.nombre, racha: rachaActual(cuentan, hoy), esTuyo, llamaAzul });
+    historica.push({ nombre: c.nombre, racha: masLarga, esTuyo, llamaAzul });
   }
   return { actual: ordenar(actual), historica: ordenar(historica) };
 }
@@ -108,7 +119,7 @@ export function armarRanking(
  * minutos (ver el spec).
  */
 export const obtenerRanking = onCall({ region: REGION }, async (request): Promise<Ranking> => {
-  const clienteId = clienteDeLaSesion(request);
+  const clienteId = await clienteDeLaSesion(request);
   const firestore = db();
   const [clientesSnap, asistenciasSnap] = await Promise.all([
     firestore.collection("clientes").get(),

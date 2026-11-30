@@ -14,7 +14,7 @@
  * regla nueva en el camino, y nadie que no toque el combo ve un píxel distinto.
  */
 
-export type IdEstilo = "clasico" | "pixel" | "neon" | "comic" | "minimalista" | "sakura";
+export type IdEstilo = "clasico" | "pixel" | "neon" | "comic" | "minimalista" | "sakura" | "halloween";
 
 export interface Estilo {
   id: IdEstilo;
@@ -53,6 +53,11 @@ export const ESTILOS: readonly Estilo[] = [
     nombre: "Sakura",
     descripcion: "Primavera en Japón: un cerezo en flor y pétalos que caen mientras navegas. Toca la pantalla y sóplalos.",
   },
+  {
+    id: "halloween",
+    nombre: "Halloween",
+    descripcion: "Noche de brujas: luna llena, calabazas encendidas, fantasmas, murciélagos y telarañas. Toca la pantalla y suelta un fantasma.",
+  },
 ];
 
 /**
@@ -73,6 +78,9 @@ export const FUENTES: Record<Exclude<IdEstilo, "clasico">, string> = {
   // redondeada y suave, la del texto. Las dos traen latín: Google parte las japonesas por
   // `unicode-range`, así que solo se baja el trozo de los caracteres que se usan.
   sakura: "https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Maru+Gothic:wght@400;500;700&display=swap",
+  // Creepster, la letra que chorrea de los carteles de terror, solo en títulos grandes; el texto
+  // va en Grandstander, redondeada y juguetona, que se lee bien a 16 px.
+  halloween: "https://fonts.googleapis.com/css2?family=Creepster&family=Grandstander:wght@400;600;800&display=swap",
 };
 
 export const ESTILO_POR_DEFECTO: IdEstilo = "clasico";
@@ -148,6 +156,16 @@ export function decidirEstiloDeLaCuenta(
 interface RaizEstilo {
   setAttribute(nombre: string, valor: string): void;
   removeAttribute(nombre: string): void;
+}
+
+/**
+ * El archivo con la hoja de un estilo, del mapa que deja en `window` el script del `<head>`
+ * (`hojasDeEstilo.mjs`). Null para el clásico, que no tiene hoja propia, o si el mapa no está.
+ */
+export function hojaDeEstilo(id: IdEstilo, mapa: unknown = (globalThis as { __hojasEstilo?: unknown }).__hojasEstilo): string | null {
+  if (id === ESTILO_POR_DEFECTO || !mapa || typeof mapa !== "object") return null;
+  const ruta = (mapa as Record<string, unknown>)[id];
+  return typeof ruta === "string" ? ruta : null;
 }
 
 export function aplicarEstilo(id: IdEstilo, raiz: RaizEstilo): void {

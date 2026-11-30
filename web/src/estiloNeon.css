@@ -123,22 +123,6 @@
   border-radius: 14px;
   box-shadow: var(--brillo-caja);
 }
-/* La del día es el letrero que más brilla: doble tubo y halo más ancho. */
-:root[data-estilo="neon"] .hoy {
-  background: linear-gradient(160deg, color-mix(in srgb, var(--primario-oscuro) 50%, #07030f), rgba(7, 3, 15, 0.92));
-  border: 2px solid var(--primario-claro);
-  box-shadow:
-    0 0 4px var(--primario), 0 0 22px var(--halo), 0 0 46px color-mix(in srgb, var(--primario) 25%, transparent),
-    inset 0 0 18px color-mix(in srgb, var(--primario) 35%, transparent);
-}
-:root[data-estilo="neon"] .hoy .tarjeta-titulo { color: var(--primario-claro); }
-:root[data-estilo="neon"] .hoy-dia { font-size: 30px; font-weight: 400; color: #fff; text-shadow: var(--brillo-texto); }
-:root[data-estilo="neon"] .ejercicio { border-top-color: color-mix(in srgb, var(--primario) 35%, transparent); }
-:root[data-estilo="neon"] .ejercicio-series {
-  background: transparent; border: 1px solid var(--primario-claro);
-  box-shadow: 0 0 6px var(--halo);
-}
-
 /* ---------- Botones y controles ---------- */
 
 /* Fuera de la ruleta: sobre su tapete verde, un tubo del color de la paleta se camuflaría
@@ -237,7 +221,7 @@
 
 /* ---------- Cabecera y menú ---------- */
 
-:root[data-estilo="neon"] .cabecera-menu { color: #fff; text-shadow: var(--brillo-texto); }
+:root[data-estilo="neon"] .cabecera-menu, :root[data-estilo="neon"] .boton-atras { color: #fff; text-shadow: var(--brillo-texto); }
 :root[data-estilo="neon"] .menu-velo { background: rgba(4, 2, 10, 0.72); backdrop-filter: blur(2px); }
 :root[data-estilo="neon"] .menu-panel {
   background: rgba(10, 5, 22, 0.97);
@@ -259,3 +243,22 @@
   :root[data-estilo="neon"] body::after,
   :root[data-estilo="neon"] .saludo-nombre { animation: none; }
 }
+
+/* El verde neón es tan claro que el texto blanco del recordatorio de pago no se lee encima. */
+:root[data-estilo="neon"] .tarjeta.recordatorio-pago.vigente { color: #0b0b0b; text-shadow: none; }
+
+/* ---------- Tarjeta "Hoy te toca" (2026-11-26) ---------- */
+
+/* El tubo de neón solo en la pastilla del RPE y en el nombre; los separadores, un hilo del color. */
+:root[data-estilo="neon"] .dia-hoy {
+  --dh-acento: var(--primario-claro);
+  --dh-linea: color-mix(in srgb, var(--primario) 28%, transparent);
+}
+
+:root[data-estilo="neon"] .dh-nombre { font-weight: 400; font-size: 26px; color: #fff; text-shadow: var(--brillo-texto); }
+:root[data-estilo="neon"] .cd-opcion { background: transparent; border-color: color-mix(in srgb, var(--primario) 35%, transparent); }
+:root[data-estilo="neon"] .cd-opcion.elegida { border-color: var(--primario-claro); box-shadow: 0 0 8px var(--halo); }
+:root[data-estilo="neon"] .dh-rpe { border-color: var(--primario-claro); box-shadow: 0 0 8px var(--halo); text-shadow: var(--brillo-texto); color: #fff; }
+:root[data-estilo="neon"] .dh-series { background: transparent; border: 1px solid color-mix(in srgb, var(--primario) 45%, transparent); }
+:root[data-estilo="neon"] .dh-tramo.actual i { box-shadow: 0 0 8px var(--halo); }
+:root[data-estilo="neon"] .dh-tramo.actual { text-shadow: var(--brillo-texto); color: #fff; }

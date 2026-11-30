@@ -11,13 +11,39 @@ service cloud.firestore {
 
     // El claim lo pone la función `sesion` al canjear el token del link. No se puede
     // falsificar: viaja dentro de un token firmado por Firebase.
+    //
+    // El claim solo no basta: una sesión sigue viva aunque el entrenador revoque el acceso.
+    // Por eso además tiene que haberse iniciado después del corte (`sesionVigente`).
     function esCliente(cid) {
       return request.auth != null &&
-             request.auth.token.clienteId == cid;
+             request.auth.token.clienteId == cid &&
+             sesionVigente(cid);
+    }
+
+    // GEMELO de `sesionVigente` en functions/src/corteAcceso.ts. `auth_time` es la hora del
+    // canje original (segundos, firmada, no cambia al renovarse); `accesoRevocadoEn` lo
+    // escribe la función `alRevocarAcceso` al revocar. Sin corte, todo pasa como antes; un
+    // link nuevo canjeado después del corte también pasa.
+    // Ver docs/superpowers/specs/2026-10-10-revocar-acceso-design.md.
+    function vigenteFrente(corte) {
+      return corte == null || request.auth.token.auth_time * 1000 > corte.toMillis();
+    }
+
+    // Cuesta una lectura extra (el `get`) por consulta. Para el propio documento del cliente
+    // se usa `esClienteDelDoc`, que mira `resource.data` y no paga esa lectura.
+    function sesionVigente(cid) {
+      return vigenteFrente(
+        get(/databases/$(database)/documents/clientes/$(cid)).data.get('accesoRevocadoEn', null));
+    }
+
+    function esClienteDelDoc(cid) {
+      return request.auth != null &&
+             request.auth.token.clienteId == cid &&
+             vigenteFrente(resource.data.get('accesoRevocadoEn', null));
     }
 
     match /clientes/{cid} {
-      allow read: if esEntrenador() || esCliente(cid);
+      allow read: if esEntrenador() || esClienteDelDoc(cid);
       allow write: if esEntrenador();
 
       // Los pagos quedan fuera del alcance del cliente a propósito.
@@ -36,20 +62,65 @@ service cloud.firestore {
         allow read: if esEntrenador() || esCliente(cid);
         allow write: if esEntrenador();
       }
+      // Lo que registra en "Registro". La clienta lee las suyas (su historial y, más
+      // adelante, su mapa de fuerza), pero escribe solo la función `registrarSesion` con el
+      // Admin SDK: valida los ejercicios contra el banco y los rangos de reps y peso.
+      match /sesiones/{doc} {
+        allow read: if esEntrenador() || esCliente(cid);
+        allow write: if esEntrenador();
+      }
       match /personal_records/{doc} {
         allow read, write: if esEntrenador();
+      }
+      // Sus meses cerrados, uno por documento (`AAAA-MM`). Los escribe solo la función
+      // `cerrarMes` con el Admin SDK, una vez, y un mes cerrado no cambia: la clienta los lee y
+      // nada más. El entrenador puede borrar uno para que la siguiente corrida lo regenere.
+      // Ver docs/superpowers/specs/2026-10-28-resumen-mensual-design.md.
+      match /resumenesMensuales/{doc} {
+        allow read: if esEntrenador() || esCliente(cid);
+        allow write: if esEntrenador();
+      }
+      // Los tokens de notificaciones de sus teléfonos. Solo el entrenador: la clienta no
+      // necesita leerlos, y el token es lo único que permite mandarle avisos a su teléfono.
+      // Los escribe la función `registrarDispositivo` con el Admin SDK.
+      match /dispositivos/{doc} {
+        allow read, write: if esEntrenador();
+      }
+
+      // El buzón: las notificaciones que se le mandaron, para el apartado Notificaciones de la
+      // web. Ella solo lo lee; lo escribe la función `enviarNotificacion` con el Admin SDK.
+      // "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10) de cada sesión. Lo escribe solo la
+      // función `guardarEsfuerzo`; el entrenador lo lee, y ella también (2026-11-26): la tarjeta
+      // del día compara lo que reportó con el RPE objetivo de la semana (`web/src/ciclo.ts`).
+      match /esfuerzos/{doc} {
+        allow read: if esEntrenador() || esCliente(cid);
+        allow write: if esEntrenador();
+      }
+      match /buzon/{doc} {
+        allow read: if esEntrenador() || esCliente(cid);
+        allow write: if esEntrenador();
       }
     }
 
     match /asistencias/{doc} {
       allow read: if esEntrenador() ||
-                     resource.data.clienteId == request.auth.token.clienteId;
+                     (resource.data.clienteId == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
       allow write: if esEntrenador();
     }
 
     match /cambiosDia/{doc} {
       allow read: if esEntrenador() ||
-                     resource.data.clienteId == request.auth.token.clienteId;
+                     (resource.data.clienteId == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
+      allow write: if esEntrenador();
+    }
+
+    // La semana del ciclo de RPE que la clienta cambió ella misma (`cambiarSemana`, 2026-11-26).
+    match /cambiosSemana/{doc} {
+      allow read: if esEntrenador() ||
+                     (resource.data.clienteId == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
       allow write: if esEntrenador();
     }
 
@@ -64,7 +135,8 @@ service cloud.firestore {
       // Relajarlo a `resource == null` no vale: dejaría probar ids para averiguar si otra
       // clienta avisó.
       allow read: if esEntrenador() ||
-                     doc.split('_')[0] == request.auth.token.clienteId;
+                     (doc.split('_')[0] == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
       allow write: if esEntrenador();
     }
 
@@ -77,7 +149,8 @@ service cloud.firestore {
     // `resource.data` no deja leer lo que no existe. Ver entrada 23 de docs/backlog.md.
     match /ruletas/{doc} {
       allow read: if esEntrenador() ||
-                     doc.split('_')[0] == request.auth.token.clienteId;
+                     (doc.split('_')[0] == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
       allow write: if esEntrenador();
     }
 
@@ -93,5 +166,56 @@ service cloud.firestore {
     match /medallas/{doc} { allow read, write: if esEntrenador(); }
     match /logrosPersonales/{doc} { allow read, write: if esEntrenador(); }
     match /configVideo/{doc} { allow read, write: if esEntrenador(); }
+
+    // El banco de ejercicios (nombre, alias, músculos y la RUTA de su GIF). Es catálogo, no
+    // dato personal: lo lee cualquier sesión, como las insignias en storage.rules, y por eso
+    // no paga el `get` de `sesionVigente`. Lo escribe el script de carga del entrenador
+    // (functions/scripts/cargarBancoEjercicios.mjs) con el Admin SDK.
+    match /ejercicios/{doc} {
+      allow read: if request.auth != null;
+      allow write: if esEntrenador();
+    }
+
+    // Los gimnasios y cuánto vale 1 kg de cada máquina suya en Focus (`docs/sedes/`). Como el
+    // banco: cualquiera con sesión los lee para calcular su nivel, y solo el entrenador (o el
+    // script con la cuenta de servicio, que se salta las reglas) los cambia.
+    match /sedes/{doc} {
+      allow read: if request.auth != null;
+      allow write: if esEntrenador();
+    }
+
+    // Qué ejercicios salen en cada grupo del grid de Registro (`configEjercicios/grupos`). Una
+    // sola configuración para todas las clientas, editada desde la app: catálogo como el banco.
+    match /configEjercicios/{doc} {
+      allow read: if request.auth != null;
+      allow write: if esEntrenador();
+    }
+
+    // Cómo pagar, para el apartado Facturación de la web (`configFacturacion/datos`, 2026-11-26):
+    // los mismos datos para todas las clientas.
+    match /configFacturacion/{doc} {
+      allow read: if request.auth != null;
+      allow write: if esEntrenador();
+    }
+
+    // Avisos que el entrenador manda desde la app. Son cola y a la vez historial: la función
+    // `enviarNotificacion` los toma al crearse y les anota el resultado.
+    match /notificaciones/{doc} { allow read, write: if esEntrenador(); }
+    // Quejas y sugerencias de las clientas. Las escribe solo la función `enviarSugerencia`
+    // (Admin SDK); el entrenador las lee.
+    match /sugerencias/{doc} { allow read, write: if esEntrenador(); }
+    // Torre de discos (minijuego de la web): solo las funciones guardarPartidaDiscos y
+    // tablaDiscos lo leen y escriben, para que nadie se ponga una puntuación a mano.
+    match /juegoDiscos/{doc} { allow read, write: if esEntrenador(); }
+    // Kettlebell Bird (Arcade): igual, solo guardarPartidaKettlebell y tablaKettlebell.
+    match /juegoKettlebell/{doc} { allow read, write: if esEntrenador(); }
+    // Box Jump (Arcade): igual, solo guardarPartidaBoxJump y tablaBoxJump.
+    match /juegoBoxJump/{doc} { allow read, write: if esEntrenador(); }
+    // Pesa Run (Arcade): igual, solo guardarPartidaPesaRun y tablaPesaRun.
+    match /juegoPesaRun/{doc} { allow read, write: if esEntrenador(); }
+    // Mi espacio y sus monedas (tienda, inventario y acomodo): solo las funciones
+    // miEspacio, comprarEspacio y guardarEspacio, que validan saldo y precios.
+    match /monedas/{doc} { allow read, write: if esEntrenador(); }
+    match /espacios/{doc} { allow read, write: if esEntrenador(); }
   }
 }

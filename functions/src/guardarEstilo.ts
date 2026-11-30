@@ -7,7 +7,7 @@ import { REGION, clienteDeLaSesion, db } from "./comun";
  * GEMELO: los ids de `ESTILOS` en `web/src/estilo.ts`. Si se agrega un estilo allá y no acá,
  * la clienta lo ve en su teléfono pero no se le guarda en la cuenta.
  */
-export const ESTILOS_VALIDOS = ["clasico", "pixel", "neon", "comic", "minimalista", "sakura"] as const;
+export const ESTILOS_VALIDOS = ["clasico", "pixel", "neon", "comic", "minimalista", "sakura", "halloween"] as const;
 
 export function esEstiloValido(valor: unknown): valor is (typeof ESTILOS_VALIDOS)[number] {
   return typeof valor === "string" && (ESTILOS_VALIDOS as readonly string[]).includes(valor);
@@ -26,7 +26,7 @@ export function esEstiloValido(valor: unknown): valor is (typeof ESTILOS_VALIDOS
  * solo campo.
  */
 export const guardarEstilo = onCall({ region: REGION }, async (request) => {
-  const clienteId = clienteDeLaSesion(request);
+  const clienteId = await clienteDeLaSesion(request);
   const estilo = (request.data as { estilo?: unknown } | undefined)?.estilo;
   if (!esEstiloValido(estilo)) {
     throw new HttpsError("invalid-argument", "estilo_invalido");

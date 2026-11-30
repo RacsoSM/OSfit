@@ -1,5 +1,5 @@
 import type { Asistencia, Cliente } from "../datos";
-import { MAXIMO_POR_MES, disponiblesEnElMes } from "../cupo";
+import { MAXIMO_POR_MES, disponiblesEnElMes, maximoPorMes, tieneReviveExtra } from "../cupo";
 import { faltaQueRompioLaRacha } from "../faltaRompio";
 import { avisarFalta, revivirRacha } from "../acciones";
 import { escapar, esFinDeSemana } from "./tarjetaDia";
@@ -41,7 +41,8 @@ interface Estado {
 const estado: Estado = { pendiente: null, enVuelo: false, exito: null, error: null };
 
 /**
- * El máximo real de revives de este mes: 3, o 2 si perdió la ruleta el mes pasado.
+ * El máximo real de revives de este mes: 3 (4 con el revive extra por racha de 30), uno menos
+ * si perdió la ruleta el mes pasado.
  *
  * Lo deja `tarjetaRevivir` al pintar, en vez de recalcularlo donde se usa, porque ni el
  * diálogo ni el conectado reciben la tirada del mes anterior. Decir "te quedan 2 este mes
@@ -50,6 +51,13 @@ const estado: Estado = { pendiente: null, enVuelo: false, exito: null, error: nu
  * que poder explicarse solo.
  */
 let maximoDelMes = MAXIMO_POR_MES;
+/** Si su máximo incluye el revive extra: el diálogo lo marca con ⭐. */
+let conExtra = false;
+/**
+ * Su máximo sin el castigo de este mes: lo que tendría el próximo si no pierde la ruleta, y de
+ * donde la propuesta resta el comodín que cuesta perder.
+ */
+let maximoSinCastigo = MAXIMO_POR_MES;
 
 function enPalabras(fecha: string): string {
   return new Intl.DateTimeFormat("es-MX", {
@@ -77,7 +85,7 @@ function cuantosQuedan(disponibles: number, castigado: boolean): string {
  */
 function confirmacion(disponibles: number): string {
   return `
-    <p class="confirmar-titulo">¿Usar uno de tus ${maximoDelMes} revives?</p>
+    <p class="confirmar-titulo">¿Usar uno de tus ${maximoDelMes} comodines${conExtra ? " ⭐" : ""}?</p>
     <p class="accion-nota">${cuantosQuedan(disponibles, false)}</p>
     <div class="fila-botones">
       <button id="falta-cancelar" class="boton secundario" ${estado.enVuelo ? "disabled" : ""}>
@@ -117,9 +125,9 @@ export function accionHoyNoPuedo(cliente: Cliente, hoy: string, yaAviso: boolean
 
   return `
     ${error}
-    <button id="falta-hoy" class="boton secundario"
+    <button type="button" id="falta-hoy" class="dh-accion"
             ${!cliente.activo || estado.enVuelo ? "disabled" : ""}>
-      ${estado.enVuelo && estado.pendiente === null ? "Avisando…" : "Hoy no voy a poder ir"}
+      ${estado.enVuelo && estado.pendiente === null ? "Avisando…" : "Hoy no puedo ir"}
     </button>`;
 }
 
@@ -141,14 +149,17 @@ export function tarjetaRevivir(
   tiradaEsteMes: Tirada | null,
   tiradaMesAnterior: Tirada | null
 ): string {
-  if (esFinDeSemana(hoy)) return "";
-
+  // También en fin de semana (entrenador, 2026-11-14): una falta del viernes se puede revivir
+  // desde el sábado, sin esperar al lunes. "Hoy no voy a poder ir" sí se esconde.
   const rota = faltaQueRompioLaRacha(asistencias, hoy);
   if (rota === null && estado.exito !== "revivir") return "";
 
   const castigo = castigoDelMes(tiradaMesAnterior);
-  maximoDelMes = MAXIMO_POR_MES - castigo;
-  const disponibles = disponiblesEnElMes(asistencias, hoy.slice(0, 7), castigo);
+  const otorgado = cliente.reviveExtraOtorgado === true;
+  conExtra = tieneReviveExtra(asistencias, otorgado);
+  maximoSinCastigo = maximoPorMes(asistencias, otorgado);
+  maximoDelMes = maximoSinCastigo - castigo;
+  const disponibles = disponiblesEnElMes(asistencias, hoy.slice(0, 7), castigo, otorgado);
   const sinCupo = disponibles === 0;
   const bloqueado = !cliente.activo || sinCupo || estado.enVuelo;
 
@@ -165,11 +176,11 @@ export function tarjetaRevivir(
       : estado.exito === "revivir"
         ? ACUSE_REVIVIR
         : ofreceJuego
-          ? `<p class="accion-nota">💔 Te quedaste sin vidas para revivir tu racha… pero te
+          ? `<p class="accion-nota">💔 Te quedaste sin comodines para revivir tu racha… pero te
                tengo una propuesta.</p>
              <button id="falta-propuesta" class="boton">Leer propuesta</button>`
           : sinNadaQueOfrecer
-            ? `<p class="accion-nota">Ya usaste tus revives de este mes. Y tu tirada.</p>`
+            ? `<p class="accion-nota">Ya usaste tus comodines de este mes. Y tu tirada.</p>`
             : `<button id="falta-revivir" class="boton secundario" ${bloqueado ? "disabled" : ""}>
                  💔 Revivir mi racha
                </button>
@@ -220,7 +231,7 @@ export function conectarAccionFalta(
 
   // La propuesta solo abre el modal: la ruleta tiene su propio estado y su propio conectado.
   document.querySelector("#falta-propuesta")?.addEventListener("click", () => {
-    abrirRuleta();
+    abrirRuleta(maximoSinCastigo);
     repintar();
   });
 
@@ -256,7 +267,7 @@ export function conectarAccionFalta(
         origen: "revivir",
         texto:
           codigo === "functions/resource-exhausted"
-            ? `Ya usaste tus ${maximoDelMes} revives de este mes.`
+            ? `Ya usaste tus ${maximoDelMes} comodines de este mes.`
             : "No pudimos registrar tu aviso. Inténtalo otra vez en un momento.",
       };
       estado.pendiente = null;

@@ -1,4 +1,5 @@
 import type { Asistencia } from "./datos";
+import { rachaMasLarga } from "./racha";
 
 /**
  * Cupo mensual de revives del cliente.
@@ -17,6 +18,30 @@ import type { Asistencia } from "./datos";
  */
 
 export const MAXIMO_POR_MES = 3;
+
+/**
+ * Quien alguna vez llegó a esta racha tiene un revive más al mes, para siempre: aunque la
+ * racha se rompa después (entrenador, 2026-10-17). Tampoco se guarda: sale de la racha más
+ * larga de su historial, así que si el entrenador corrige asistencias se corrige solo.
+ *
+ * GEMELO: `maximoDeRevives` en `functions/src/jugarRuleta.ts` y
+ * `CupoRevivesCalculator.maximoPorMes`.
+ */
+export const RACHA_PARA_REVIVE_EXTRA = 30;
+
+/**
+ * Si tiene el revive extra (y la llama azul): llegó alguna vez a una racha de 30, o el
+ * entrenador se lo dio a mano con `reviveExtraOtorgado` en su ficha (la excepción de Said,
+ * 2026-10-17). GEMELO: `tieneReviveExtra` en `functions/src/jugarRuleta.ts`.
+ */
+export function tieneReviveExtra(asistencias: Asistencia[], otorgado: boolean): boolean {
+  return otorgado || rachaMasLarga(asistencias) >= RACHA_PARA_REVIVE_EXTRA;
+}
+
+/** 3 al mes, o 4 con el revive extra. Antes del castigo de la ruleta, que se le resta a este. */
+export function maximoPorMes(asistencias: Asistencia[], otorgado: boolean): number {
+  return MAXIMO_POR_MES + (tieneReviveExtra(asistencias, otorgado) ? 1 : 0);
+}
 
 /**
  * [mes] en formato `AAAA-MM`. Las fechas son strings ISO, así que comparar por prefijo es
@@ -42,7 +67,8 @@ export function gastadosEnElMes(asistencias: Asistencia[], mes: string): number 
 export function disponiblesEnElMes(
   asistencias: Asistencia[],
   mes: string,
-  castigo = 0
+  castigo = 0,
+  otorgado = false
 ): number {
-  return Math.max(MAXIMO_POR_MES - castigo - gastadosEnElMes(asistencias, mes), 0);
+  return Math.max(maximoPorMes(asistencias, otorgado) - castigo - gastadosEnElMes(asistencias, mes), 0);
 }
