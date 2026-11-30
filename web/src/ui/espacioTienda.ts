@@ -88,7 +88,7 @@ let aviso = "";
 let avisoHasta = 0;
 let redibujar: () => void = () => {};
 
-const LIMITE = { min: -9, max: 18 };
+const LIMITE = { min: -13, max: 21 };
 
 /**
  * El menú de la pradera (entrenador, 2026-11-29: "un solo botón y que al tocarlo se expandan las
@@ -311,9 +311,9 @@ export function actualizarHud(enPradera?: boolean): void {
           <div><button type="button" class="espacio-boton secundario" data-tienda="no-aplicar">Ahora no</button><button type="button" class="espacio-boton" data-tienda="aplicar">${esMascota(recienComprado) ? "Que me acompañe" : "Aplicar"}</button></div>
         </div>`
         : abriendoLugar && infoL ? `<div class="espacio-dialogo-caja">
-          <p class="espacio-dialogo-titulo">${infoL.icono} Abrir ${infoL.nombre}</p>
-          <p class="espacio-dialogo-texto">¿Quieres desbloquear este lugar en tu espacio para siempre?</p>
-          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">Abrir · 🪙 ${precioL}</button></div>
+          <p class="espacio-dialogo-titulo">🔒 Zona misteriosa</p>
+          <p class="espacio-dialogo-texto">¿Quieres descubrir qué hay aquí y abrirlo para siempre?</p>
+          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">Descubrir · 🪙 ${precioL}</button></div>
         </div>` : "";
       for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
       dialogo.querySelector<HTMLInputElement>("input")?.focus();
@@ -770,6 +770,7 @@ async function limpiar(o: Objetivo): Promise<void> {
   try {
     const r = await limpiarEspacio({ tipo, n: o.n });
     fijarEstado(r.data, true);
+    if (r.data.regalo) avisar(`¡Encontraste ${fichaDe(r.data.regalo)?.nombre ?? "una decoración"} al limpiar! 🎁`);
   } catch (e) {
     estado = previo;
     const msg = String((e as { message?: string })?.message ?? "");

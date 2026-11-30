@@ -71,7 +71,8 @@ export const SEGUNDOS_MALEZA = 60;
 export const SEGUNDOS_ARBOL = 30;
 
 /** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
-export const LIMITES = { min: -9, max: 18, colocados: 150 } as const;
+export const LIMITES = { min: -13, max: 21, colocados: 150 } as const;
+const REGALOS_LIMPIEZA = ["macizoFlores", "girasoles", "arbusto", "roca", "maceta", "farol", "banca"] as const;
 
 export interface Colocado { item: string; i: number; j: number }
 /** Una construcción en curso (de un objeto que se colocó por primera vez) y cuándo termina (ms). */
@@ -286,8 +287,20 @@ export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
     if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
     const termina = ahora + segundos * 1000;
-    tx.set(refE, { esperas: { [`${tipo}:${n}`]: termina }, actualizado: FieldValue.serverTimestamp() }, { merge: true });
-    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, esperas: [...antes.esperas, { tipo: tipo as "arbol" | "maleza", n: n as number, termina }] };
+    const regalo = Math.random() < 0.3 ? REGALOS_LIMPIEZA[Math.floor(Math.random() * REGALOS_LIMPIEZA.length)]! : undefined;
+    tx.set(refE, {
+      esperas: { [`${tipo}:${n}`]: termina },
+      ...(regalo ? { inventario: { [regalo]: FieldValue.increment(1) } } : {}),
+      actualizado: FieldValue.serverTimestamp(),
+    }, { merge: true });
+    const inventario = regalo ? { ...antes.inventario, [regalo]: (antes.inventario[regalo] ?? 0) + 1 } : antes.inventario;
+    return {
+      ...antes,
+      inventario,
+      saldo: antes.infinitas ? antes.saldo : antes.saldo - precio,
+      esperas: [...antes.esperas, { tipo: tipo as "arbol" | "maleza", n: n as number, termina }],
+      ...(regalo ? { regalo } : {}),
+    };
   });
 });
 

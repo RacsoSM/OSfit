@@ -196,6 +196,6 @@ export interface EstadoEspacio {
 export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
 export const comprarEspacio = llamable<{ item: string; nombre?: string }, EstadoEspacio>("comprarEspacio");
 export const nombrarMascota = llamable<{ item: string; nombre: string }, EstadoEspacio>("nombrarMascota");
-export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio>("limpiarEspacio");
+export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio & { regalo?: string }>("limpiarEspacio");
 export const desbloquearLugar = llamable<{ lugar: string }, EstadoEspacio>("desbloquearLugar");
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora">>("guardarEspacio");
