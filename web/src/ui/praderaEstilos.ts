@@ -171,23 +171,23 @@ function gimnasioReal(v: Vista): Zona {
 
 // ── Realista ─────────────────────────────────────────────────────────────
 
-let texturaPasto: { patron: CanvasPattern | null; para: CanvasRenderingContext2D } | null = null;
-/** Una tela de pasto con briznas y variación de verde, hecha una vez y repetida. */
+let lienzoPasto: HTMLCanvasElement | null = null;
+/** Una tela de pasto con briznas y variación de verde, dibujada una vez y repetida en coordenadas del mapa. */
 function patronPasto(c: CanvasRenderingContext2D): CanvasPattern | null {
-  if (texturaPasto && texturaPasto.para === c) return texturaPasto.patron;
-  const t = document.createElement("canvas");
-  t.width = 120; t.height = 120;
-  const d = t.getContext("2d");
-  if (!d) return null;
-  for (let k = 0; k < 900; k++) {
-    const x = ruido(k * 1.3) * 120, y = ruido(k * 2.7) * 120, largo = 2 + ruido(k * 3.9) * 5;
-    const verde = 90 + Math.round(ruido(k * 5.1) * 80);
-    d.strokeStyle = `rgba(${verde - 50}, ${verde + 40}, ${verde - 60}, 0.55)`; d.lineWidth = 1;
-    d.beginPath(); d.moveTo(x, y); d.lineTo(x + (ruido(k) - 0.5) * 2, y - largo); d.stroke();
+  if (!lienzoPasto) {
+    const t = document.createElement("canvas");
+    t.width = 120; t.height = 120;
+    const d = t.getContext("2d");
+    if (!d) return null;
+    for (let k = 0; k < 900; k++) {
+      const x = ruido(k * 1.3) * 120, y = ruido(k * 2.7) * 120, largo = 2 + ruido(k * 3.9) * 5;
+      const verde = 90 + Math.round(ruido(k * 5.1) * 80);
+      d.strokeStyle = `rgba(${verde - 50}, ${verde + 40}, ${verde - 60}, 0.55)`; d.lineWidth = 1;
+      d.beginPath(); d.moveTo(x, y); d.lineTo(x + (ruido(k) - 0.5) * 2, y - largo); d.stroke();
+    }
+    lienzoPasto = t;
   }
-  const patron = c.createPattern(t, "repeat");
-  texturaPasto = { patron, para: c };
-  return patron;
+  return c.createPattern(lienzoPasto, "repeat");
 }
 
 function caminoDePiedra(v: Vista): void {
@@ -265,8 +265,9 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const luz = luzDe(deco?.ambiente ?? null);
   const suelo = () => {
     const c = v.c;
-    // (Con la cámara, el fondo se pinta con margen alrededor de la pantalla: se llena de más.)
-    c.fillStyle = degradado(c, [0, 0], [0, H], pasto ? [...pasto.base] : ["#76b84f", "#4f9a3c"]); c.fillRect(-W, -H, W * 3, H * 3);
+    // Degradado y pasto anclados al mundo (p(v, ...)) para que al mover o acercar la cámara
+    // el suelo no brinque ni se repinte en coordenadas de pantalla.
+    c.fillStyle = degradado(c, p(v, -10, -10), p(v, 19, 19), pasto ? [...pasto.base] : ["#76b84f", "#4f9a3c"]); c.fillRect(-W, -H, W * 3, H * 3);
     // El pasto de estadio: franjas de podadora.
     if (pasto?.id === "pastoEstadio") {
       c.fillStyle = "rgba(255, 255, 255, 0.07)";
@@ -281,7 +282,10 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
       c.fillStyle = g; c.fillRect(x - r, y - r, r * 2, r * 2);
     }
     const pat = pasto?.id === "pastoNieve" ? null : patronPasto(c);
-    if (pat) { c.fillStyle = pat; c.fillRect(-W, -H, W * 3, H * 3); }
+    if (pat) {
+      if (typeof DOMMatrix !== "undefined" && pat.setTransform) pat.setTransform(new DOMMatrix().translate(v.ox, v.oy).scale(v.tw / 50));
+      c.fillStyle = pat; c.fillRect(-W, -H, W * 3, H * 3);
+    }
     // Florecitas silvestres en grupitos.
     const fz = v.tw / 47;
     for (let k = 0; k < 110; k++) {

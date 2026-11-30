@@ -3099,8 +3099,8 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
   font: 800 17px system-ui, sans-serif; text-align: center; outline: none; }
 .espacio-dialogo-caja .espacio-boton { flex: 1; padding: 11px 10px; font-size: 15px; }
 .espacio canvas { touch-action: none; }
-/* A la izquierda, junto al menú: a la derecha queda el ☰ de la app. */
-.espacio-monedas { position: absolute; top: calc(17px + env(safe-area-inset-top)); left: 68px; padding: 7px 12px; border: 2px solid #ffd45c; border-radius: 999px;
+/* Pegadas al lado izquierdo del menú principal (☰), arriba a la derecha. */
+.espacio-monedas { position: absolute; top: calc(19px + env(safe-area-inset-top)); right: calc(54px + env(safe-area-inset-right)); padding: 7px 12px; border: 2px solid #ffd45c; border-radius: 999px;
   background: rgba(20, 16, 30, 0.82); color: #fff; font: 800 15px system-ui, sans-serif; cursor: pointer; }
 .espacio-monedas b { color: #ffd45c; }
 .espacio-monedas[hidden], .espacio-menu[hidden], .espacio-acomodo[hidden], .espacio-hoja[hidden], .espacio-toast[hidden] { display: none; }

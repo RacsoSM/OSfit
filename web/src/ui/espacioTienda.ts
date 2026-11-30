@@ -156,7 +156,7 @@ export function mascotaElegida(): string | null { return objetivo?.tipo === "mas
 export function elegirMascota(id: string): void {
   const n = MASCOTAS.findIndex((m) => m.id === id);
   if (n < 0 || acomodando || hoja) return;
-  limpiando = true; objetivo = { tipo: "mascota", n }; menuAbierto = false;
+  limpiando = true; objetivo = { tipo: "mascota", n };
   actualizarHud(); redibujar();
 }
 /** Al cambiar de lugar se suelta lo elegido. */
@@ -219,7 +219,7 @@ export function actualizarHud(enPradera?: boolean): void {
   if (saldo) saldo.textContent = estado ? (estado.infinitas ? "∞" : String(estado.saldo)) : "…";
   const barra = document.querySelector<HTMLElement>("#espacio-barra");
   if (barra) {
-    barra.hidden = !enPradera || acomodando || limpiando || !!hoja;
+    barra.hidden = !enPradera || !!hoja;
     barra.classList.toggle("abierto", menuAbierto);
     barra.querySelector("[data-tienda=menu]")?.setAttribute("aria-expanded", String(menuAbierto));
   }
@@ -462,7 +462,7 @@ export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
   }
 }
 
-function empezarAcomodo(): void { acomodando = true; elegido = null; hoja = null; actualizarHud(); redibujar(); }
+function empezarAcomodo(): void { acomodando = true; limpiando = false; objetivo = null; elegido = null; hoja = null; actualizarHud(); redibujar(); }
 
 async function guardar(): Promise<void> {
   try {
@@ -501,12 +501,14 @@ export function conectarTienda(): void {
     if (b.dataset.usar) { usar(b.dataset.usar, false); return; }
     const que = b.dataset.tienda;
     if (que === "menu") { menuAbierto = !menuAbierto; actualizarHud(); return; }
-    // Al elegir algo, el menú se cierra.
-    menuAbierto = false;
+    // El menú de opciones queda abierto aunque se elija algo; solo se cierra con su propio botón.
     if (que === "tienda" || que === "inventario" || que === "monedas") { hoja = que; actualizarHud(); return; }
     if (que === "cerrar") { hoja = null; actualizarHud(); return; }
     if (que === "acomodar") { empezarAcomodo(); return; }
-    if (que === "limpiar") { limpiando = true; objetivo = null; hoja = null; actualizarHud(); return; }
+    if (que === "limpiar") {
+      if (acomodando) { if (estado) deco = acomodoDe(estado); acomodando = false; elegido = null; arrastrando = false; redibujar(); }
+      limpiando = true; objetivo = null; hoja = null; actualizarHud(); return;
+    }
     if (que === "listo-limpiar") { limpiando = false; objetivo = null; actualizarHud(); return; }
     if (que === "confirmar-limpiar" && objetivo) { void limpiar(objetivo); return; }
     if (que === "aplicar" && recienComprado) {
@@ -677,7 +679,7 @@ export function tocarPradera(clientX: number, clientY: number): boolean {
   // Con algo ya elegido: se elige lo nuevo (o nada, si se tocó pasto libre).
   if (limpiando) { objetivo = o; actualizarHud(); redibujar(); return true; }
   if (!o) return false;
-  limpiando = true; objetivo = o; menuAbierto = false;
+  limpiando = true; objetivo = o;
   actualizarHud(); redibujar();
   return true;
 }

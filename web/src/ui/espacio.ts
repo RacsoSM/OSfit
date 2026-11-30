@@ -16,6 +16,7 @@ import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } fro
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
 import { actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
+import { pastoDe } from "./espacioCatalogo";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
 /** TEMPORAL: propuestas de estilo del cuarto (`osfit:espacio-estilo`: a, b, c). */
@@ -339,14 +340,15 @@ function cuadro(ahoraMs: number): void {
   const c = canvas.getContext("2d");
   if (!c) return;
   const dpr = canvas.width / W;
-  // La cámara: si ya se movió mucho (o se soltó), se vuelve a pintar el fondo.
+  // La cámara: si cambió el zoom o se acercó a la orilla del margen (o se salió), se vuelve a hornear el fondo.
   if (lugar === "pradera") {
     avanzarCamara(dt);
     const t0 = transformacion(fondo, W, H), m = fondo.margen;
     const fuera = -t0.tx / t0.a < -m * W + 1 || (W - t0.tx) / t0.a > W * (1 + m) - 1 || -t0.ty / t0.a < -m * H + 1 || (H - t0.ty) / t0.a > H * (1 + m) - 1;
-    const distinto = Math.abs(t0.a - 1) > 0.002 || Math.abs(t0.tx) > 0.5 || Math.abs(t0.ty) > 0.5;
+    const cercaDelBorde = -t0.tx / t0.a < -m * W * 0.7 || (W - t0.tx) / t0.a > W * (1 + m * 0.7) || -t0.ty / t0.a < -m * H * 0.7 || (H - t0.ty) / t0.a > H * (1 + m * 0.7);
+    const zoomCambiado = Math.abs(t0.a - 1) > 0.002;
     const quieta = !camaraEnMovimiento();
-    if ((quieta && distinto) || (fuera && ahoraMs - ultimoHorneo > 220)) {
+    if ((quieta && (zoomCambiado || cercaDelBorde)) || (fuera && ahoraMs - ultimoHorneo > 220)) {
       camHorneo = `|${camara.z.toFixed(4)},${camara.dx.toFixed(1)},${camara.dy.toFixed(1)}`;
       dibujarEspacio();
     }
@@ -355,7 +357,7 @@ function cuadro(ahoraMs: number): void {
   const T = () => c.setTransform(dpr * trans.a, 0, 0, dpr * trans.a, dpr * trans.tx, dpr * trans.ty);
   c.setTransform(1, 0, 0, 1, 0, 0);
   c.imageSmoothingEnabled = !fondo.pixel;
-  if (fondo.margen > 0) { c.fillStyle = "#4f9a3c"; c.fillRect(0, 0, canvas.width, canvas.height); }
+  if (fondo.margen > 0) { c.fillStyle = pastoDe(decoParaPintar().suelo)?.base[1] ?? "#4f9a3c"; c.fillRect(0, 0, canvas.width, canvas.height); }
   T();
   const mW = W * fondo.margen, mH = H * fondo.margen;
   c.drawImage(fondo.lienzo, -mW, -mH, W + 2 * mW, H + 2 * mH);
