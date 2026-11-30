@@ -8,7 +8,7 @@
  */
 import { escapar } from "./tarjetaDia";
 import { caja, p, poligono, type Vista } from "./iso";
-import { cajaDeLaPradera, vistaPradera, type Lugar, type LugarSecundario, type Zona } from "./pradera";
+import { cajaDeLaPradera, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla, type Zona } from "./pradera";
 import { avanzarCamara, camara, camaraEnMovimiento, centrarCamara, conectarCamara, fijarLimites, ultimoFueArrastre, type Camara } from "./camaraPradera";
 import { escenaRealista } from "./praderaEstilos";
 import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
@@ -124,8 +124,9 @@ export function conectarEspacio(): void {
     const xb = (x - trans.tx) / trans.a, yb = (y - trans.ty) / trans.a;
     const tocada = zonas.find((z) => xb >= z.x && xb <= z.x + z.w && yb >= z.y && yb <= z.y + z.h);
     if (tocada) {
-      if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario); return; }
-      ir(tocada.lugar); return;
+      if (tocada.lugar === "casa" && !lugarDesbloqueado("casaArreglada")) { abrirDialogoLugar("casaArreglada", () => ir("casa")); return; }
+      if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario | ObraVilla); return; }
+      ir(tocada.lugar as Lugar); return;
     }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
     tocarPradera(ev.clientX, ev.clientY);

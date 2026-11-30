@@ -30,15 +30,60 @@ export const RADIO_MALEZA = 0.9;
 
 const ruido = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
-/** Un matorral: un manchón de tierra seca con hierbas altas, unas verdes y otras secas. */
+/** Un obstáculo natural del principio (maleza, tronco caído, piedras o zarzas): varía según `n`. */
 export function pintarMaleza(v: Vista, n: number): void {
   const [i, j] = MALEZA[n]!;
   const c = v.c, w = v.tw / 2;
   const [x, y] = p(v, i, j);
-  c.fillStyle = "rgba(90, 70, 30, 0.45)";
-  c.beginPath(); c.ellipse(x, y, v.tw * RADIO_MALEZA * 0.62, v.th * RADIO_MALEZA * 0.62, 0, 0, Math.PI * 2); c.fill();
+  const tipo = n % 4;
+  c.fillStyle = "rgba(80, 65, 30, 0.42)";
+  c.beginPath(); c.ellipse(x, y, v.tw * RADIO_MALEZA * 0.58, v.th * RADIO_MALEZA * 0.58, 0, 0, Math.PI * 2); c.fill();
+
+  if (tipo === 1) {
+    // Tronco caído con musgo y ramitas secas.
+    c.save();
+    c.translate(x, y);
+    c.rotate(-0.28 + (ruido(n * 7) - 0.5) * 0.35);
+    c.fillStyle = "#5c3b20";
+    c.beginPath(); c.roundRect(-w * 0.85, -w * 0.22, w * 1.7, w * 0.42, w * 0.18); c.fill();
+    c.fillStyle = "#7a5230";
+    c.beginPath(); c.roundRect(-w * 0.8, -w * 0.2, w * 1.6, w * 0.2, w * 0.1); c.fill();
+    c.fillStyle = "#4d8a32";
+    for (const mx of [-0.4, 0.15, 0.48]) { c.beginPath(); c.ellipse(w * mx, -w * 0.16, w * 0.22, w * 0.11, 0, 0, Math.PI * 2); c.fill(); }
+    c.restore();
+    return;
+  }
+
+  if (tipo === 2) {
+    // Montón de piedras y escombros.
+    const piedras: [number, number, number, string][] = [
+      [-0.32, 0.08, 0.32, "#767b82"], [0.28, 0.1, 0.28, "#6c7178"], [0, 0.14, 0.36, "#8c9299"],
+      [-0.14, -0.1, 0.27, "#9ea4ab"], [0.18, -0.08, 0.24, "#82888f"],
+    ];
+    for (const [dx, dy, r, col] of piedras) {
+      c.fillStyle = col;
+      c.beginPath(); c.ellipse(x + dx * w, y + dy * w * 0.6, w * r, w * r * 0.68, 0, 0, Math.PI * 2); c.fill();
+    }
+    return;
+  }
+
   c.lineCap = "round";
-  // Hierbas de atrás hacia adelante (las de abajo tapan a las de arriba).
+  if (tipo === 3) {
+    // Zarzas secas y matorral espinoso.
+    c.fillStyle = "#5e4a2b";
+    for (let k = 0; k < 5; k++) {
+      const dx = (ruido(n * 11 + k) - 0.5) * w * 0.9, dy = (ruido(n * 13 + k) - 0.5) * w * 0.4;
+      c.beginPath(); c.arc(x + dx, y - w * 0.18 + dy, w * (0.24 + ruido(n + k) * 0.12), 0, Math.PI * 2); c.fill();
+    }
+    c.strokeStyle = "#4a3319"; c.lineWidth = Math.max(1, w * 0.07);
+    for (let k = 0; k < 10; k++) {
+      const a = ruido(n * 19 + k) * Math.PI * 2, len = w * (0.45 + ruido(n + k * 2) * 0.45);
+      c.beginPath(); c.moveTo(x, y - w * 0.1); c.lineTo(x + Math.cos(a) * len, y - w * 0.25 + Math.sin(a) * len * 0.55); c.stroke();
+    }
+    return;
+  }
+
+  // Tipo 0: hierbas altas, unas verdes y otras secas.
   const hierbas = 34;
   const lista = Array.from({ length: hierbas }, (_, k) => {
     const a = ruido(n * 31 + k) * Math.PI * 2, r = Math.sqrt(ruido(n * 17 + k * 3)) * RADIO_MALEZA * 0.85;
@@ -51,7 +96,6 @@ export function pintarMaleza(v: Vista, n: number): void {
     c.strokeStyle = seca ? ["#b89a4a", "#a8883a", "#c9ae62"][k % 3]! : ["#4f8a2e", "#5f9a36", "#3f7a26"][k % 3]!;
     c.lineWidth = Math.max(1, w * 0.07);
     c.beginPath(); c.moveTo(bx, by); c.quadraticCurveTo(bx + incl * 0.3, by - alto * 0.6, bx + incl, by - alto); c.stroke();
-    // Algunas con espiga.
     if (k % 5 === 0) { c.fillStyle = seca ? "#d9c27a" : "#8ab85a"; c.beginPath(); c.ellipse(bx + incl, by - alto, w * 0.06, w * 0.16, incl * 0.02, 0, Math.PI * 2); c.fill(); }
   }
 }

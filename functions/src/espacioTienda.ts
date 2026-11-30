@@ -55,12 +55,16 @@ export const NUM_ARBOLES = 120;
 export const NUM_MALEZA = 90;
 export const PRECIO_QUITAR_ARBOL = 1;
 export const PRECIO_LIMPIAR_MALEZA = 2;
-/** Los 4 lugares secundarios de la pradera que se abren con monedas. */
+/** Los 4 lugares secundarios y las 4 restauraciones de la aldea que se abren con monedas. */
 export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
   mansion: 250,
   zoologico: 200,
   muelle: 150,
   spa: 180,
+  casaArreglada: 70,
+  plaza: 80,
+  puentes: 60,
+  alumbrado: 50,
 };
 /**
  * Lo que tarda (entrenador, 2026-11-29: "que quitar una maleza tenga que esperar un minuto con un

@@ -116,38 +116,53 @@ function arbolReal(v: Vista, i: number, j: number, n = 0): void {
 
 // ── Edificios realistas ──────────────────────────────────────────────────
 
-function casaReal(v: Vista): Zona {
+function casaReal(v: Vista, arreglada: boolean, precio: number): Zona {
   const c = v.c;
   const [i0, i1, j0, j1, h] = CASA;
   sombra(v, i0, j0, i1 - i0, j1 - j0, h + 1, 0.25);
-  // Paredes: la del frente (j = j1) más clara, la que da al camino (i = i1) en sombra media.
-  cara(v, i0, j1, i1, j1, 0, h, degradado(c, p(v, i0, j1, h), p(v, i0, j1, 0), ["#fbf3e4", "#eadcc2"]));
-  cara(v, i1, j0, i1, j1, 0, h, degradado(c, p(v, i1, j0, h), p(v, i1, j0, 0), ["#e9dcc4", "#d3c1a2"]));
-  lineasCara(v, i0, j1, i1, j1, 0, h, 0.17, "rgba(150, 120, 80, 0.18)");
-  lineasCara(v, i1, j0, i1, j1, 0, h, 0.17, "rgba(120, 95, 60, 0.2)");
+  // Paredes: desgastadas si aún no se restaura, cálidas y limpias cuando ya se arregló.
+  cara(v, i0, j1, i1, j1, 0, h, degradado(c, p(v, i0, j1, h), p(v, i0, j1, 0), arreglada ? ["#fbf3e4", "#eadcc2"] : ["#cfc6b4", "#a99e8b"]));
+  cara(v, i1, j0, i1, j1, 0, h, degradado(c, p(v, i1, j0, h), p(v, i1, j0, 0), arreglada ? ["#e9dcc4", "#d3c1a2"] : ["#bdb39f", "#978c78"]));
+  lineasCara(v, i0, j1, i1, j1, 0, h, 0.17, arreglada ? "rgba(150, 120, 80, 0.18)" : "rgba(70, 58, 42, 0.28)");
+  lineasCara(v, i1, j0, i1, j1, 0, h, 0.17, arreglada ? "rgba(120, 95, 60, 0.2)" : "rgba(60, 48, 34, 0.3)");
   // Zócalo de piedra.
-  cara(v, i0, j1, i1, j1, 0, 0.18, "#b9ad9a"); cara(v, i1, j0, i1, j1, 0, 0.18, "#a39784");
+  cara(v, i0, j1, i1, j1, 0, 0.18, arreglada ? "#b9ad9a" : "#7e7668"); cara(v, i1, j0, i1, j1, 0, 0.18, arreglada ? "#a39784" : "#6c6457");
   // Puerta de madera con su escalón y ventanas.
-  cara(v, i1, 6.2, i1, 6.8, 0, 1.05, degradado(c, p(v, i1, 6.2, 1.05), p(v, i1, 6.2, 0), ["#9a6a40", "#6e4527"]));
-  const [px, py] = p(v, i1, 6.7, 0.5); c.fillStyle = "#e6c25a"; c.beginPath(); c.arc(px, py, Math.max(1, (v.tw / 2) * 0.06), 0, Math.PI * 2); c.fill();
-  poligono(v, [p(v, i1, 6.1), p(v, i1 + 0.3, 6.1), p(v, i1 + 0.3, 6.9), p(v, i1, 6.9)], "#c9bfae");
-  ventanaReal(v, i1, 5.6, i1, 6.0, 0.6, 1.25);
-  ventanaReal(v, i1, 7.0, i1, 7.4, 0.6, 1.25);
-  ventanaReal(v, 2.1, j1, 3.4, j1, 0.6, 1.25);
-  // Arbustos al pie del frente.
-  for (let k = 0; k < 5; k++) {
-    const [x, y] = p(v, i0 + 0.3 + k * 0.48, j1 + 0.18, 0.1);
-    copaReal(c, x, y, (v.tw / 2) * 0.32, 40 + k, -10);
+  cara(v, i1, 6.2, i1, 6.8, 0, 1.05, degradado(c, p(v, i1, 6.2, 1.05), p(v, i1, 6.2, 0), arreglada ? ["#9a6a40", "#6e4527"] : ["#6b4d34", "#483220"]));
+  const [px, py] = p(v, i1, 6.7, 0.5); c.fillStyle = arreglada ? "#e6c25a" : "#8c7a52"; c.beginPath(); c.arc(px, py, Math.max(1, (v.tw / 2) * 0.06), 0, Math.PI * 2); c.fill();
+  poligono(v, [p(v, i1, 6.1), p(v, i1 + 0.3, 6.1), p(v, i1 + 0.3, 6.9), p(v, i1, 6.9)], arreglada ? "#c9bfae" : "#8a8070");
+  if (arreglada) {
+    ventanaReal(v, i1, 5.6, i1, 6.0, 0.6, 1.25);
+    ventanaReal(v, i1, 7.0, i1, 7.4, 0.6, 1.25);
+    ventanaReal(v, 2.1, j1, 3.4, j1, 0.6, 1.25);
+    // Arbustos cuidados al pie del frente.
+    for (let k = 0; k < 5; k++) {
+      const [x, y] = p(v, i0 + 0.3 + k * 0.48, j1 + 0.18, 0.1);
+      copaReal(c, x, y, (v.tw / 2) * 0.32, 40 + k, -10);
+    }
+  } else {
+    // Ventanas polvosas con tablas cruzadas y grietas en la pared.
+    for (const [a, b, d, e] of [[i1, 5.6, i1, 6.0], [i1, 7.0, i1, 7.4], [2.1, j1, 3.4, j1]] as const) {
+      cara(v, a, b, d, e, 0.6, 1.25, "#4b453e");
+      cara(v, a, b, d, e, 0.85, 0.96, "#85623d");
+    }
+    c.strokeStyle = "rgba(65, 55, 42, 0.55)"; c.lineWidth = 1.2;
+    const g1 = p(v, 2.0, j1, 1.5), g2 = p(v, 2.35, j1, 0.9), g3 = p(v, 2.25, j1, 0.45);
+    c.beginPath(); c.moveTo(g1[0], g1[1]); c.lineTo(g2[0], g2[1]); c.lineTo(g3[0], g3[1]); c.stroke();
   }
   // Chimenea y techo de tejas.
   const jm = (j0 + j1) / 2;
   const ladrillo: [string, string, string] = ["#a8553f", "#8f4434", "#7a392c"];
-  poligono(v, [p(v, i0 - 0.15, j0 - 0.15, h), p(v, i1 + 0.15, j0 - 0.15, h), p(v, i1 + 0.15, jm, h + 1.2), p(v, i0 - 0.15, jm, h + 1.2)], "#7a3b30");
+  poligono(v, [p(v, i0 - 0.15, j0 - 0.15, h), p(v, i1 + 0.15, j0 - 0.15, h), p(v, i1 + 0.15, jm, h + 1.2), p(v, i0 - 0.15, jm, h + 1.2)], arreglada ? "#7a3b30" : "#4f322c");
   cara(v, 2.3, 6.0, 2.7, 6.0, h + 0.6, h + 1.7, ladrillo[1]); cara(v, 2.7, 5.6, 2.7, 6.0, h + 0.6, h + 1.7, ladrillo[2]);
   poligono(v, [p(v, 2.3, 5.6, h + 1.7), p(v, 2.7, 5.6, h + 1.7), p(v, 2.7, 6.0, h + 1.7), p(v, 2.3, 6.0, h + 1.7)], "#5a2a22");
-  poligono(v, [p(v, i1, j0, h), p(v, i1, j1, h), p(v, i1, jm, h + 1.2)], degradado(c, p(v, i1, jm, h + 1.2), p(v, i1, j0, h), ["#f1e6d0", "#d9c8aa"]));
+  poligono(v, [p(v, i1, j0, h), p(v, i1, j1, h), p(v, i1, jm, h + 1.2)], degradado(c, p(v, i1, jm, h + 1.2), p(v, i1, j0, h), arreglada ? ["#f1e6d0", "#d9c8aa"] : ["#c7bca6", "#9f9480"]));
   const frente: Punto[] = [p(v, i0 - 0.15, j1 + 0.15, h), p(v, i1 + 0.15, j1 + 0.15, h), p(v, i1 + 0.15, jm, h + 1.2), p(v, i0 - 0.15, jm, h + 1.2)];
-  poligono(v, frente, degradado(c, frente[3]!, frente[0]!, ["#b65a45", "#8e3f30"]));
+  poligono(v, frente, degradado(c, frente[3]!, frente[0]!, arreglada ? ["#b65a45", "#8e3f30"] : ["#6e493d", "#4f332a"]));
+  if (!arreglada) {
+    // Parche de madera en el techo dañado.
+    poligono(v, [p(v, 2.6, j1 - 0.2, h + 0.35), p(v, 3.4, j1 - 0.2, h + 0.35), p(v, 3.4, j1 - 0.65, h + 0.8), p(v, 2.6, j1 - 0.65, h + 0.8)], "#7d5b3a");
+  }
   // Hileras de tejas: líneas paralelas a la cumbrera.
   c.strokeStyle = "rgba(60, 20, 15, 0.35)"; c.lineWidth = 1;
   for (let f = 0.12; f < 1; f += 0.12) {
@@ -156,7 +171,7 @@ function casaReal(v: Vista): Zona {
   }
   c.strokeStyle = "#5e2a20"; c.lineWidth = Math.max(1.5, (v.tw / 2) * 0.08);
   c.beginPath(); c.moveTo(...p(v, i0 - 0.15, jm, h + 1.2)); c.lineTo(...p(v, i1 + 0.15, jm, h + 1.2)); c.stroke();
-  letreroFlotante(v, (i0 + i1) / 2, (j0 + j1) / 2, h + 2.5, "🏠 Casa", "#ffd45c");
+  letreroFlotante(v, (i0 + i1) / 2, (j0 + j1) / 2, h + 2.5, arreglada ? "🏠 Casa" : `🏚️ Casa · 🔧 ${precio}`, "#ffd45c");
   return zonaDe(v, "casa", i0, i1, j0, j1, h + 2.6);
 }
 
@@ -423,23 +438,55 @@ function rocaDeVilla(v: Vista, i: number, j: number): void {
   c.fillStyle = "#a7adb5"; c.beginPath(); c.ellipse(x - u * 0.14, y - u * 0.26, u * 0.22, u * 0.11, -0.2, 0, Math.PI * 2); c.fill();
 }
 
-/** Fuente de piedra de la plaza central. */
-function fuenteDePlaza(v: Vista, i: number, j: number): void {
+/** Fuente de piedra de la plaza central (sucia y seca hasta que se restaura con monedas). */
+function fuenteDePlaza(v: Vista, i: number, j: number, arreglada: boolean, precio: number): Zona | void {
   const c = v.c, [x, y] = p(v, i, j), u = v.tw / 2;
   c.fillStyle = "rgba(20, 40, 15, 0.22)"; c.beginPath(); c.ellipse(x + u * 0.25, y + u * 0.1, u * 1.15, u * 0.58, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#dcd4c4"; c.beginPath(); c.ellipse(x, y, u * 1.05, u * 0.52, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#3eb8de"; c.beginPath(); c.ellipse(x, y - u * 0.04, u * 0.82, u * 0.4, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#e8e1d3"; c.fillRect(x - u * 0.14, y - u * 0.65, u * 0.28, u * 0.62);
-  c.fillStyle = "#dcd4c4"; c.beginPath(); c.ellipse(x, y - u * 0.65, u * 0.42, u * 0.21, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#79def7"; c.beginPath(); c.ellipse(x, y - u * 0.72, u * 0.26, u * 0.13, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = arreglada ? "#dcd4c4" : "#8e877a"; c.beginPath(); c.ellipse(x, y, u * 1.05, u * 0.52, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = arreglada ? "#3eb8de" : "#5e5645"; c.beginPath(); c.ellipse(x, y - u * 0.04, u * 0.82, u * 0.4, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = arreglada ? "#e8e1d3" : "#7c7568"; c.fillRect(x - u * 0.14, y - u * 0.65, u * 0.28, u * 0.62);
+  c.fillStyle = arreglada ? "#dcd4c4" : "#8e877a"; c.beginPath(); c.ellipse(x, y - u * 0.65, u * 0.42, u * 0.21, 0, 0, Math.PI * 2); c.fill();
+  if (arreglada) {
+    c.fillStyle = "#79def7"; c.beginPath(); c.ellipse(x, y - u * 0.72, u * 0.26, u * 0.13, 0, 0, Math.PI * 2); c.fill();
+    return;
+  }
+  // Musgo y grieta en la fuente seca, más su letrero para restaurar.
+  c.fillStyle = "#4d7832"; c.beginPath(); c.ellipse(x + u * 0.25, y + u * 0.02, u * 0.24, u * 0.12, 0, 0, Math.PI * 2); c.fill();
+  letreroFlotante(v, i, j, 1.45, `🔧 Plaza · 🪙 ${precio}`, "#ffd45c");
+  return { lugar: "plaza", x: x - u * 1.5, y: y - u * 2.1, w: u * 3.0, h: u * 2.7 };
 }
 
-/** Puente de madera con barandales sobre el río. */
-function puenteDeMadera(v: Vista, ci: number, cj: number, di: number, dj: number): void {
+/** Puente de madera con barandales sobre el río (roto con tablones faltantes hasta repararlo). */
+function puenteDeMadera(v: Vista, ci: number, cj: number, di: number, dj: number, arreglado: boolean, precio: number, conLetrero: boolean): Zona | void {
   const c = v.c, len = Math.hypot(di, dj) || 1;
   const ui = di / len, uj = dj / len;
   const ni = -uj, nj = ui;
   const L = 1.45, A = 0.72;
+  if (!arreglado) {
+    // Puente deteriorado: solo quedan algunos tablones en cada orilla y un hueco en medio.
+    for (const [s0, s1] of [[-L, -0.45], [0.45, L]] as const) {
+      poligono(v, [
+        p(v, ci + ui * s0 + ni * A, cj + uj * s0 + nj * A, 0.2),
+        p(v, ci + ui * s1 + ni * A, cj + uj * s1 + nj * A, 0.2),
+        p(v, ci + ui * s1 - ni * A, cj + uj * s1 - nj * A, 0.2),
+        p(v, ci + ui * s0 - ni * A, cj + uj * s0 - nj * A, 0.2),
+      ], "#785332");
+    }
+    c.strokeStyle = "#4a3019"; c.lineWidth = Math.max(1.2, (v.tw / 2) * 0.08);
+    for (const s of [-L, -0.5, 0.5, L]) {
+      for (const lado of [-1, 1]) {
+        const base = p(v, ci + ui * s + ni * A * lado, cj + uj * s + nj * A * lado, 0.2);
+        const tope = p(v, ci + ui * s + ni * A * lado, cj + uj * s + nj * A * lado, 0.45);
+        c.beginPath(); c.moveTo(base[0], base[1]); c.lineTo(tope[0], tope[1]); c.stroke();
+      }
+    }
+    if (conLetrero) {
+      const [bx, by] = p(v, ci, cj), u = v.tw / 2;
+      letreroFlotante(v, ci, cj, 1.15, `🔧 Puentes · 🪙 ${precio}`, "#ffd45c");
+      return { lugar: "puentes", x: bx - u * 1.8, y: by - u * 2.0, w: u * 3.6, h: u * 2.8 };
+    }
+    return;
+  }
   // Sombra sobre el agua.
   poligono(v, [
     p(v, ci - ui * L + ni * A, cj - uj * L + nj * A, 0),
@@ -474,6 +521,15 @@ function puenteDeMadera(v: Vista, ci: number, cj: number, di: number, dj: number
   }
 }
 
+/** Poste de madera para activar el alumbrado, bancas y jardines de la villa. */
+function posteAlumbrado(v: Vista, i: number, j: number, precio: number): Zona {
+  const c = v.c, [x, y] = p(v, i, j), u = v.tw / 2;
+  c.fillStyle = "#5c3d22"; c.fillRect(x - u * 0.08, y - u * 0.7, u * 0.16, u * 0.7);
+  c.fillStyle = "#9c7448"; c.fillRect(x - u * 0.45, y - u * 0.95, u * 0.9, u * 0.34);
+  letreroFlotante(v, i, j, 1.35, `🪔 Faroles y flores · 🪙 ${precio}`, "#ffd45c");
+  return { lugar: "alumbrado", x: x - u * 1.4, y: y - u * 2.0, w: u * 2.8, h: u * 2.4 };
+}
+
 /** Río serpenteante con orilla arenosa, agua turquesa, centro profundo y reflejos. */
 function rioDePradera(v: Vista): void {
   const c = v.c;
@@ -502,12 +558,12 @@ function rioDePradera(v: Vista): void {
   c.restore();
 }
 
-/** Plaza empedrada circular donde se cruzan los caminos principales. */
-function plazaCentral(v: Vista): void {
+/** Plaza circular donde se cruzan los caminos principales (lodo y grietas antes de restaurarla). */
+function plazaCentral(v: Vista, arreglada: boolean): void {
   const c = v.c, [cx, cy] = p(v, 6.2, 6.2);
-  c.fillStyle = "#8c7a5a"; c.beginPath(); c.ellipse(cx, cy, v.tw * 2.25, v.th * 2.25, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#c9b892"; c.beginPath(); c.ellipse(cx, cy, v.tw * 2.02, v.th * 2.02, 0, 0, Math.PI * 2); c.fill();
-  c.strokeStyle = "rgba(110, 95, 68, 0.35)"; c.lineWidth = Math.max(1, v.tw * 0.04);
+  c.fillStyle = arreglada ? "#8c7a5a" : "#6e5d40"; c.beginPath(); c.ellipse(cx, cy, v.tw * 2.25, v.th * 2.25, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = arreglada ? "#c9b892" : "#8f7d5b"; c.beginPath(); c.ellipse(cx, cy, v.tw * 2.02, v.th * 2.02, 0, 0, Math.PI * 2); c.fill();
+  c.strokeStyle = arreglada ? "rgba(110, 95, 68, 0.35)" : "rgba(50, 40, 24, 0.45)"; c.lineWidth = Math.max(1, v.tw * 0.04);
   c.beginPath(); c.ellipse(cx, cy, v.tw * 1.45, v.th * 1.45, 0, 0, Math.PI * 2); c.stroke();
 }
 
@@ -607,6 +663,12 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const v = vistaPradera(c, W, H);
   const pasto = pastoDe(deco?.suelo ?? null);
   const luz = luzDe(deco?.ambiente ?? null);
+  const lugares = deco?.lugares ?? [];
+  const pLug = deco?.preciosLugares ?? {};
+  const casaOk = lugares.includes("casaArreglada");
+  const plazaOk = lugares.includes("plaza");
+  const puentesOk = lugares.includes("puentes");
+  const alumbradoOk = lugares.includes("alumbrado");
   const suelo = () => {
     const c = v.c;
     // Degradado y pasto anclados al mundo (p(v, ...)) para que al mover o acercar la cámara
@@ -642,7 +704,7 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     }
     rioDePradera(v);
     caminoDePiedra(v);
-    plazaCentral(v);
+    plazaCentral(v, plazaOk);
   };
   const u = v.tw / 2;
   const edificio = (b: readonly [number, number, number, number, number], extraAlto: number): Cosa["caja"] => {
@@ -656,8 +718,6 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     const r = u * 1.3, alto = (v.zEsc ?? v.th) * 1.9;
     return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.3, w: r * 3.6, h: alto + r * 3.1 }, pinta: () => arbolReal(v, i, j, n) };
   };
-  const lugares = deco?.lugares ?? [];
-  const pLug = deco?.preciosLugares ?? {};
   const faroles: readonly [number, number][] = [
     [5.0, 7.6], [7.6, 5.0], [4.9, 4.9], [7.5, 7.5],
     [10.2, 11.8], [16.8, 15.2], [22.0, 23.6],
@@ -679,31 +739,35 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   ];
   const cosas: Cosa[] = [
     { orden: 2.5 + 6.3, caja: edificio(GIMNASIO, 3.2), pinta: () => gimnasioReal(v) },
-    { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v) },
+    { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v, casaOk, pLug.casaArreglada ?? 70) },
     { orden: MANSION[1] + MANSION[3], caja: edificio(MANSION, 3.2), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
     { orden: ZOOLOGICO[1] + ZOOLOGICO[3], caja: edificio(ZOOLOGICO, 2.4), pinta: () => zoologicoReal(v, lugares.includes("zoologico"), pLug.zoologico ?? 200) },
     { orden: MUELLE[1] + MUELLE[3], caja: edificio(MUELLE, 2.2), pinta: () => muelleReal(v, lugares.includes("muelle"), pLug.muelle ?? 150) },
     { orden: SPA[1] + SPA[3], caja: edificio(SPA, 2.2), pinta: () => spaReal(v, lugares.includes("spa"), pLug.spa ?? 180) },
-    // Fuente de la plaza central.
-    { orden: 6.2 + 6.2, caja: { x: p(v, 6.2, 6.2)[0] - u * 1.4, y: p(v, 6.2, 6.2)[1] - u * 1.2, w: u * 2.8, h: u * 2.0 }, pinta: () => fuenteDePlaza(v, 6.2, 6.2) },
-    // Puentes sobre el río.
-    ...PUENTES.map(([ci, cj, di, dj]): Cosa => {
+    // Fuente de la plaza central (seca y con musgo hasta restaurarla).
+    { orden: 6.2 + 6.2, caja: { x: p(v, 6.2, 6.2)[0] - u * 1.8, y: p(v, 6.2, 6.2)[1] - u * 2.2, w: u * 3.6, h: u * 3.0 }, pinta: () => fuenteDePlaza(v, 6.2, 6.2, plazaOk, pLug.plaza ?? 80) },
+    // Puentes sobre el río (deteriorados hasta repararlos).
+    ...PUENTES.map(([ci, cj, di, dj], idx): Cosa => {
       const [bx, by] = p(v, ci, cj);
-      return { orden: ci + cj - 0.1, caja: { x: bx - u * 3.2, y: by - u * 2.4, w: u * 6.4, h: u * 4.4 }, pinta: () => puenteDeMadera(v, ci, cj, di, dj) };
+      return { orden: ci + cj - 0.1, caja: { x: bx - u * 3.2, y: by - u * 2.6, w: u * 6.4, h: u * 4.6 }, pinta: () => puenteDeMadera(v, ci, cj, di, dj, puentesOk, pLug.puentes ?? 60, idx === 0) };
     }),
-    // Faroles, bancas, flores y rocas fijas de la villa.
-    ...faroles.map(([fi, fj]): Cosa => {
-      const [fx, fy] = p(v, fi, fj);
-      return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.5, w: u * 2, h: u * 1.9 }, pinta: () => farolDeVilla(v, fi, fj) };
-    }),
-    ...bancas.map(([bi, bj]): Cosa => {
-      const [bx, by] = p(v, bi, bj);
-      return { orden: bi + bj, caja: { x: bx - u * 1.1, y: by - u * 1.1, w: u * 2.2, h: u * 1.6 }, pinta: () => bancaDeVilla(v, bi, bj) };
-    }),
-    ...flores.map(([fi, fj, tipo]): Cosa => {
-      const [fx, fy] = p(v, fi, fj);
-      return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.4, w: u * 2, h: u * 1.8 }, pinta: () => floresDeVilla(v, fi, fj, tipo) };
-    }),
+    // Faroles, bancas y flores de la villa (aparecen al desbloquear el alumbrado y jardines).
+    ...(alumbradoOk ? [
+      ...faroles.map(([fi, fj]): Cosa => {
+        const [fx, fy] = p(v, fi, fj);
+        return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.5, w: u * 2, h: u * 1.9 }, pinta: () => farolDeVilla(v, fi, fj) };
+      }),
+      ...bancas.map(([bi, bj]): Cosa => {
+        const [bx, by] = p(v, bi, bj);
+        return { orden: bi + bj, caja: { x: bx - u * 1.1, y: by - u * 1.1, w: u * 2.2, h: u * 1.6 }, pinta: () => bancaDeVilla(v, bi, bj) };
+      }),
+      ...flores.map(([fi, fj, tipo]): Cosa => {
+        const [fx, fy] = p(v, fi, fj);
+        return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.4, w: u * 2, h: u * 1.8 }, pinta: () => floresDeVilla(v, fi, fj, tipo) };
+      }),
+    ] : [
+      { orden: 8.6 + 8.6, caja: { x: p(v, 8.6, 8.6)[0] - u * 1.6, y: p(v, 8.6, 8.6)[1] - u * 2.2, w: u * 3.2, h: u * 2.6 }, pinta: () => posteAlumbrado(v, 8.6, 8.6, pLug.alumbrado ?? 50) },
+    ]),
     ...rocas.map(([ri, rj]): Cosa => {
       const [rx, ry] = p(v, ri, rj);
       return { orden: ri + rj, caja: { x: rx - u * 0.9, y: ry - u * 0.7, w: u * 1.8, h: u * 1.1 }, pinta: () => rocaDeVilla(v, ri, rj) };

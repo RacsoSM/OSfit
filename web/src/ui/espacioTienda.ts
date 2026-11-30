@@ -1,7 +1,7 @@
 import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, type EstadoEspacio } from "../acciones";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
-import { ARBOLES, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario } from "./pradera";
+import { ARBOLES, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
 import { MALEZA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
@@ -59,13 +59,18 @@ let objetivo: Objetivo | null = null;
 let recienComprado: string | null = null;
 /** Adoptar una mascota: primero se pide su nombre (y no se cambia). `nombrar`: ya es tuya y no tenía. */
 let adoptando: { id: string; modo: "comprar" | "nombrar" } | null = null;
-/** Lugar secundario tocado mientras sigue cerrado (para abrirlo con monedas). */
-let abriendoLugar: LugarSecundario | null = null;
-const INFO_LUGAR: Record<LugarSecundario, { nombre: string; icono: string; precioDefault: number }> = {
+/** Lugar secundario u obra de la aldea tocada mientras sigue sin desbloquear. */
+let abriendoLugar: LugarSecundario | ObraVilla | null = null;
+let alEntrarCasa: (() => void) | null = null;
+const INFO_LUGAR: Record<LugarSecundario | ObraVilla, { nombre: string; icono: string; precioDefault: number; obra?: boolean; desc?: string }> = {
   mansion: { nombre: "Mansión", icono: "🏛️", precioDefault: 250 },
   zoologico: { nombre: "Zoológico", icono: "🦁", precioDefault: 200 },
   muelle: { nombre: "Muelle", icono: "⚓", precioDefault: 150 },
   spa: { nombre: "Spa", icono: "♨️", precioDefault: 180 },
+  casaArreglada: { nombre: "Restaurar Casa", icono: "🏠", precioDefault: 70, obra: true, desc: "Repara la fachada, el techo y las ventanas de tu casa." },
+  plaza: { nombre: "Plaza y Fuente", icono: "⛲", precioDefault: 80, obra: true, desc: "Limpia la plaza central y pon a correr la fuente de piedra." },
+  puentes: { nombre: "Puentes del Río", icono: "🌉", precioDefault: 60, obra: true, desc: "Repara los tablones y barandales de los puentes del río." },
+  alumbrado: { nombre: "Faroles y Flores", icono: "🪔", precioDefault: 50, obra: true, desc: "Enciende faroles y coloca bancas y flores por toda la aldea." },
 };
 /** Si se está en la pradera (en la casa o el gimnasio solo se tocan las mascotas). */
 let enPraderaAhora = true;
@@ -162,13 +167,14 @@ export function decoParaPintar(): DecoPradera {
   return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {} };
 }
 
-export function lugarDesbloqueado(l: Lugar): boolean {
+export function lugarDesbloqueado(l: Lugar | ObraVilla): boolean {
   return l === "casa" || l === "gimnasio" || (estado?.lugares?.includes(l) ?? false);
 }
 
-export function abrirDialogoLugar(l: LugarSecundario): void {
+export function abrirDialogoLugar(l: LugarSecundario | ObraVilla, entrarCasa?: () => void): void {
   if (!estado) { avisar("Cargando tu espacio…"); return; }
   abriendoLugar = l;
+  alEntrarCasa = entrarCasa ?? null;
   actualizarHud();
 }
 
@@ -311,9 +317,9 @@ export function actualizarHud(enPradera?: boolean): void {
           <div><button type="button" class="espacio-boton secundario" data-tienda="no-aplicar">Ahora no</button><button type="button" class="espacio-boton" data-tienda="aplicar">${esMascota(recienComprado) ? "Que me acompañe" : "Aplicar"}</button></div>
         </div>`
         : abriendoLugar && infoL ? `<div class="espacio-dialogo-caja">
-          <p class="espacio-dialogo-titulo">🔒 Zona misteriosa</p>
-          <p class="espacio-dialogo-texto">¿Quieres descubrir qué hay aquí y abrirlo para siempre?</p>
-          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">Descubrir · 🪙 ${precioL}</button></div>
+          <p class="espacio-dialogo-titulo">${infoL.obra ? `${infoL.icono} ${infoL.nombre}` : "🔒 Zona misteriosa"}</p>
+          <p class="espacio-dialogo-texto">${infoL.obra ? infoL.desc : "¿Quieres descubrir qué hay aquí y abrirlo para siempre?"}</p>
+          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button>${abriendoLugar === "casaArreglada" ? `<button type="button" class="espacio-boton secundario" data-tienda="lugar-entrar-casa">Entrar así</button>` : ""}<button type="button" class="espacio-boton" data-tienda="lugar-ok">${infoL.obra ? "Restaurar" : "Descubrir"} · 🪙 ${precioL}</button></div>
         </div>` : "";
       for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
       dialogo.querySelector<HTMLInputElement>("input")?.focus();
@@ -570,18 +576,24 @@ export function conectarTienda(): void {
       return;
     }
     if (que === "no-aplicar") { recienComprado = null; actualizarHud(); return; }
-    if (que === "lugar-no") { abriendoLugar = null; actualizarHud(); return; }
+    if (que === "lugar-no") { abriendoLugar = null; alEntrarCasa = null; actualizarHud(); return; }
+    if (que === "lugar-entrar-casa") {
+      const entrar = alEntrarCasa;
+      abriendoLugar = null; alEntrarCasa = null; actualizarHud();
+      entrar?.();
+      return;
+    }
     if (que === "lugar-ok" && abriendoLugar) {
       const l = abriendoLugar;
-      b.textContent = "Abriendo…"; b.setAttribute("disabled", "");
+      b.textContent = INFO_LUGAR[l].obra ? "Restaurando…" : "Abriendo…"; b.setAttribute("disabled", "");
       void desbloquearLugar({ lugar: l }).then((r) => {
         fijarEstado(r.data, true);
-        abriendoLugar = null;
-        avisar(`¡${INFO_LUGAR[l].nombre} abierta! ${INFO_LUGAR[l].icono}`);
+        abriendoLugar = null; alEntrarCasa = null;
+        avisar(INFO_LUGAR[l].obra ? `¡${INFO_LUGAR[l].nombre} lista! ${INFO_LUGAR[l].icono}` : `¡${INFO_LUGAR[l].nombre} abierta! ${INFO_LUGAR[l].icono}`);
         actualizarHud(); redibujar();
       }).catch((e) => {
         const msg = String((e as { message?: string })?.message ?? "");
-        abriendoLugar = null;
+        abriendoLugar = null; alEntrarCasa = null;
         avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo abrir. Intenta de nuevo.");
         actualizarHud();
       });
