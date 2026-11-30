@@ -70,8 +70,8 @@ export function acomodarEspacio(): void {
   const pantalla = document.querySelector<HTMLElement>("#espacio-pantalla");
   if (!pantalla) return;
   ajustarMarcoJuego(pantalla);
-  dibujarEspacio();
   cargarTienda(() => dibujarEspacio());
+  dibujarEspacio();
   actualizarHud(lugar === "pradera");
 }
 

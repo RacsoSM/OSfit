@@ -26,8 +26,24 @@ import { MASCOTAS, TAMANO, acariciar, esMascota, pintarMascota } from "./mascota
  */
 
 let estado: EstadoEspacio | null = null;
+let sincronizado = false;
 let cargando = false;
 let error = "";
+const CLAVE_CACHE = "osfit:espacio-estado";
+function almacen(): Storage | null { try { return globalThis.localStorage ?? null; } catch { return null; } }
+export function leerCacheEspacio(st: Storage | null = almacen()): { estado: EstadoEspacio; desfase: number } | null {
+  try {
+    const raw = st?.getItem(CLAVE_CACHE);
+    if (!raw) return null;
+    const d = JSON.parse(raw) as { estado?: EstadoEspacio; guardadoEn?: number } | null;
+    if (!d?.estado || !Array.isArray(d.estado.colocados)) return null;
+    const desfase = typeof d.estado.ahora === "number" && typeof d.guardadoEn === "number" ? d.estado.ahora - d.guardadoEn : 0;
+    return { estado: d.estado, desfase };
+  } catch { return null; }
+}
+export function guardarCacheEspacio(e: EstadoEspacio, st: Storage | null = almacen(), ahoraMs = Date.now()): void {
+  try { st?.setItem(CLAVE_CACHE, JSON.stringify({ estado: e, guardadoEn: ahoraMs })); } catch { /* cuota llena o modo privado */ }
+}
 /** El acomodo que se ve (y se edita en "Acomodar"); se guarda con "Guardar". */
 interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null; mascotas: string[] }
 let deco: Acomodo = { colocados: [], suelo: null, ambiente: null, mascotas: [] };
@@ -48,9 +64,10 @@ let enPraderaAhora = true;
 /** La diferencia entre el reloj del servidor y el de aquí, para los cronómetros. */
 let desfase = 0;
 const ahoraServidor = () => Date.now() + desfase;
-function fijarEstado(e: EstadoEspacio): void {
+function fijarEstado(e: EstadoEspacio, guardar = false): void {
   estado = e;
   if (typeof e.ahora === "number") desfase = e.ahora - Date.now();
+  if (guardar) guardarCacheEspacio(e);
 }
 /** El objeto elegido en "Acomodar" (su lugar en `deco.colocados`) y si se está arrastrando. */
 let elegido: number | null = null;
@@ -165,13 +182,22 @@ export function soltarSeleccion(): void {
   limpiando = false; objetivo = null;
 }
 
-/** Pide lo de Mi espacio al servidor (una vez) y vuelve a pintar. */
+/** Pide lo de Mi espacio al servidor (una vez) y vuelve a pintar; antes carga el caché para pintar al instante. */
 export function cargarTienda(volverAPintar: () => void): void {
   redibujar = volverAPintar;
-  if (estado || cargando) return;
+  if (!estado) {
+    const cache = leerCacheEspacio();
+    if (cache) {
+      estado = cache.estado;
+      desfase = cache.desfase;
+      deco = acomodoDe(cache.estado);
+    }
+  }
+  if (sincronizado || cargando) return;
   cargando = true;
   void miEspacio({}).then((r) => {
-    fijarEstado(r.data);
+    sincronizado = true;
+    fijarEstado(r.data, true);
     deco = acomodoDe(r.data);
     error = "";
   }).catch(() => { error = "No se pudo cargar tu espacio. Revisa tu conexión."; })
@@ -469,7 +495,7 @@ async function guardar(): Promise<void> {
     const obrasAntes = estado?.obras.length ?? 0;
     const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente, mascotas: deco.mascotas });
     deco = acomodoDe(r.data);
-    if (estado) fijarEstado({ ...estado, ...r.data });
+    if (estado) fijarEstado({ ...estado, ...r.data }, true);
     const nuevas = (r.data.obras ?? []).filter((o) => o.termina > ahoraServidor()).length > obrasAntes;
     avisar(nuevas ? "¡Empezó la construcción! 🔨" : "¡Listo! Tu espacio quedó guardado.");
   } catch { avisar("No se pudo guardar. Intenta de nuevo."); return; }
@@ -604,7 +630,7 @@ export function conectarTienda(): void {
 async function comprar(item: string, nombre?: string): Promise<void> {
   try {
     const r = await comprarEspacio(nombre ? { item, nombre } : { item });
-    fijarEstado(r.data);
+    fijarEstado(r.data, true);
     adoptando = null;
     recienComprado = item;
   } catch (e) {
@@ -618,7 +644,7 @@ async function comprar(item: string, nombre?: string): Promise<void> {
 async function nombrar(item: string, nombre: string): Promise<void> {
   try {
     const r = await nombrarMascota({ item, nombre });
-    fijarEstado(r.data);
+    fijarEstado(r.data, true);
     avisar(`¡Se llama ${r.data.nombres[item] ?? nombre}!`);
   } catch {
     avisar("No se pudo poner el nombre. Intenta de nuevo.");
@@ -699,7 +725,7 @@ async function limpiar(o: Objetivo): Promise<void> {
   actualizarHud(); redibujar();
   try {
     const r = await limpiarEspacio({ tipo, n: o.n });
-    fijarEstado(r.data);
+    fijarEstado(r.data, true);
   } catch (e) {
     estado = previo;
     const msg = String((e as { message?: string })?.message ?? "");

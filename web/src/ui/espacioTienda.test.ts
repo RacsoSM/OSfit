@@ -2,7 +2,8 @@ import { describe, expect, it } from "vitest";
 import { IDS_WEB, OBJETOS } from "./espacioCatalogo";
 import { MALEZA } from "./espacioMaleza";
 import { ARBOLES } from "./pradera";
-import { lugarValido } from "./espacioTienda";
+import { guardarCacheEspacio, leerCacheEspacio, lugarValido } from "./espacioTienda";
+import type { EstadoEspacio } from "../acciones";
 import { CASA, GIMNASIO } from "./pradera";
 
 describe("Tienda de Mi espacio", () => {
@@ -26,5 +27,23 @@ describe("Tienda de Mi espacio", () => {
   it("los árboles de siempre y la maleza son los que el servidor sabe (38 y 24)", () => {
     expect(ARBOLES.length).toBe(38);
     expect(MALEZA.length).toBe(24);
+  });
+
+  it("recuerda el estado guardado en caché junto con el desfase de reloj", () => {
+    const datos = new Map<string, string>();
+    const st = {
+      getItem: (k: string) => datos.get(k) ?? null,
+      setItem: (k: string, v: string) => { datos.set(k, v); },
+    } as unknown as Storage;
+    const estado = {
+      saldo: 42, infinitas: false, inventario: {}, colocados: [{ item: "pino", i: 10, j: 2 }],
+      suelo: null, ambiente: null, mascotas: [], precios: {}, quitados: [0, 3], limpios: [1],
+      precioArbol: 1, precioMaleza: 2, obras: [], esperas: [], nombres: {}, ahora: 10_500,
+    } as EstadoEspacio;
+    guardarCacheEspacio(estado, st, 10_000);
+    const leido = leerCacheEspacio(st);
+    expect(leido?.estado.quitados).toEqual([0, 3]);
+    expect(leido?.estado.limpios).toEqual([1]);
+    expect(leido?.desfase).toBe(500);
   });
 });
