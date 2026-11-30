@@ -11,7 +11,8 @@ import { camara, type Camara } from "./camaraPradera";
  */
 import { p, type Vista } from "./iso";
 
-export type Lugar = "casa" | "gimnasio";
+export type LugarSecundario = "mansion" | "zoologico" | "muelle" | "spa";
+export type Lugar = "casa" | "gimnasio" | LugarSecundario;
 
 /** Dónde quedó dibujado cada edificio (en px del canvas, sin el dpr): para saber qué se tocó. */
 export interface Zona { lugar: Lugar; x: number; y: number; w: number; h: number; }
@@ -49,10 +50,25 @@ export const TRAMOS: readonly [number, number, number, number][] = [[34, 34, 6.2
 /** Dónde va cada edificio: [i0, i1, j0, j1, alto]. */
 export const CASA = [1.6, 4.0, 5.4, 7.6, 1.7] as const;
 export const GIMNASIO = [5.2, 8.6, 1.2, 3.8, 2.1] as const;
-/** Los árboles alrededor, también en las orillas (ninguno sobre el camino, que va por i = j). */
-export const ARBOLES: readonly [number, number][] = [[1.2, 1.4], [8.6, 0.6], [0.9, 4.2], [9.4, 5.6], [9.6, 7.4], [2.2, 9.4], [4.4, 1.0], [-1.5, 3], [3, -1.6], [11.5, 3.5], [4.2, 11.6], [12.6, 9.4], [-0.5, 7.5], [7, -0.8],
+/** Los 4 lugares secundarios que se abren con monedas. */
+export const MANSION = [-5.8, -2.8, -5.8, -2.6, 2.6] as const;
+export const ZOOLOGICO = [10.6, 14.2, -5.2, -1.8, 1.8] as const;
+export const MUELLE = [-6.8, -3.0, 8.8, 12.6, 1.0] as const;
+export const SPA = [11.0, 14.5, 5.0, 8.5, 1.4] as const;
+export const LUGARES_CAJAS = [CASA, GIMNASIO, MANSION, ZOOLOGICO, MUELLE, SPA] as const;
+/** Los árboles alrededor, también en las orillas (los primeros 38 conservan su índice; nunca sobre caminos ni edificios). */
+export const ARBOLES: readonly [number, number][] = [
+  [1.2, 1.4], [8.6, 0.6], [0.9, 4.2], [9.4, 5.6], [9.6, 7.4], [2.2, 9.4], [4.4, 1.0], [-1.5, 3], [3, -1.6], [11.5, 3.5], [4.2, 11.6], [12.6, 9.4], [-0.5, 7.5], [7, -0.8],
   [6.4, 11.2], [11, 14.2], [-2.5, 10], [13.5, 1.5], [-1, -1.5], [1, -3], [15, 6.5], [7.5, 14.5], [0.5, 12.8], [14.6, 12.4], [-3.2, 5.6], [10.2, -2.5],
-  [-2.6, -2.2], [-0.4, -4.6], [-4.8, 0.2], [2.4, -4.4], [4.6, -3.2], [-4.4, 2.6], [-6.2, -2.4], [-2.2, -6.4], [6.8, -4.6], [-6.8, 3.4], [0.6, -7.2], [-7.4, 0.8]];
+  [-2.6, -2.2], [-0.4, -4.6], [-4.8, 0.2], [2.4, -4.4], [4.6, -3.2], [-4.4, 2.6], [-6.2, -2.4], [-2.2, -6.4], [6.8, -4.6], [-6.8, 3.4], [0.6, -7.2], [-7.4, 0.8],
+  // Árboles extra para llenar la pradera (índices 38..79):
+  [-8.0, -5.5], [-7.5, -1.0], [-7.5, 6.5], [-7.8, 12.5], [-5.2, 15.0], [-2.0, 15.2], [1.5, 15.5], [5.0, 15.2],
+  [9.2, 15.8], [13.2, 15.6], [16.2, 13.8], [16.5, 9.8], [16.4, 5.2], [16.2, 0.8], [15.8, -3.5], [14.5, -6.8],
+  [11.0, -7.2], [7.2, -7.4], [3.2, -7.2], [-0.6, -7.5], [-4.2, -7.4], [-7.5, -7.8], [0.2, -0.8], [-1.2, 1.0],
+  [5.8, -1.2], [8.2, -2.8], [10.0, 1.2], [12.8, 2.4], [8.8, 12.8], [11.8, 11.8], [5.8, 13.2], [2.4, 13.5],
+  [-0.8, 11.4], [-4.5, 7.2], [-6.8, 5.0], [-4.2, 13.8], [15.2, 3.2], [15.5, 11.2], [9.5, -5.8], [4.5, -5.8],
+  [-1.8, 6.4], [8.2, 9.2],
+];
 
 
 export function zonaDe(v: Vista, lugar: Lugar, i0: number, i1: number, j0: number, j1: number, h: number): Zona {

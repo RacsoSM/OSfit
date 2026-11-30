@@ -7,7 +7,7 @@ import { luzDe, objetoDe, pastoDe, pintarObra, type ObjetoPradera } from "./espa
  */
 import { ruido } from "./gimnasioFondo";
 import { p, poligono, type Vista } from "./iso";
-import { ARBOLES, CASA, GIMNASIO, TRAMOS, letreroFlotante, vistaPradera, zonaDe, type Zona } from "./pradera";
+import { ARBOLES, CASA, GIMNASIO, MANSION, MUELLE, SPA, TRAMOS, ZOOLOGICO, letreroFlotante, vistaPradera, zonaDe, type Lugar, type Zona } from "./pradera";
 
 type Punto = [number, number];
 
@@ -169,6 +169,91 @@ function gimnasioReal(v: Vista): Zona {
   return zonaDe(v, "gimnasio", i0, i1, j0, j1, h + 2.5);
 }
 
+function etiquetaLugar(v: Vista, lugar: Lugar, i0: number, i1: number, j0: number, j1: number, z: number, icono: string, nombre: string, color: string, abierto: boolean, precio: number): Zona {
+  const texto = abierto ? `${icono} ${nombre}` : `🔒 ${nombre} · 🪙 ${precio}`;
+  letreroFlotante(v, (i0 + i1) / 2, (j0 + j1) / 2, z, texto, abierto ? color : "#ffd45c");
+  return zonaDe(v, lugar, i0, i1, j0, j1, z + 0.1);
+}
+
+/** Mansión de dos pisos con columnas, balcón y techo azul real. */
+function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
+  const [i0, i1, j0, j1, h] = MANSION, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  sombra(v, i0, j0, i1 - i0, j1 - j0, h, abierto ? 0.24 : 0.14);
+  cara(v, i0, j1, i1, j1, 0, h, abierto ? "#f7f1e3" : "#cfc9be");
+  cara(v, i1, j0, i1, j1, 0, h, abierto ? "#dfd5c1" : "#b5afa5");
+  // Pórtico con cuatro columnas blancas y puerta doble dorada.
+  for (let k = 0; k < 4; k++) {
+    const ci = i0 + 0.45 + k * ((i1 - i0 - 0.9) / 3);
+    cara(v, ci - 0.08, j1 + 0.05, ci + 0.08, j1 + 0.05, 0, h * 0.88, "#ffffff");
+  }
+  cara(v, mi - 0.45, j1 + 0.02, mi + 0.45, j1 + 0.02, 0, 1.05, "#6b3e1b");
+  // Ventanas arriba y abajo.
+  ventanaReal(v, i0 + 0.35, j1, i0 + 1.15, j1, 1.35, 2.15);
+  ventanaReal(v, i1 - 1.15, j1, i1 - 0.35, j1, 1.35, 2.15);
+  ventanaReal(v, i1, j0 + 0.6, i1, j0 + 1.5, 1.35, 2.15);
+  ventanaReal(v, i1, j1 - 1.5, i1, j1 - 0.6, 1.35, 2.15);
+  // Techo a cuatro aguas azul real con remate dorado.
+  const cum = h + 1.25;
+  poligono(v, [p(v, i0 - 0.2, j0 - 0.2, h), p(v, i1 + 0.2, j0 - 0.2, h), p(v, mi, mj, cum)], "#2c4975");
+  poligono(v, [p(v, i0 - 0.2, j1 + 0.2, h), p(v, i1 + 0.2, j1 + 0.2, h), p(v, mi, mj, cum)], "#3d6299");
+  poligono(v, [p(v, i1 + 0.2, j0 - 0.2, h), p(v, i1 + 0.2, j1 + 0.2, h), p(v, mi, mj, cum)], "#233b5e");
+  poligono(v, [p(v, i0 - 0.2, j0 - 0.2, h), p(v, i0 - 0.2, j1 + 0.2, h), p(v, mi, mj, cum)], "#4a73b0");
+  return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 0.9, "🏛️", "Mansión", "#ffd45c", abierto, precio);
+}
+
+/** Zoológico: cerca de madera, laguna chica y arco de entrada. */
+function zoologicoReal(v: Vista, abierto: boolean, precio: number): Zona {
+  const c = v.c, [i0, i1, j0, j1, h] = ZOOLOGICO, mi = (i0 + i1) / 2;
+  // Tierra sabana y charca de agua.
+  poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], abierto ? "#d9b978" : "#a89872");
+  const [wx, wy] = p(v, mi + 0.6, (j0 + j1) / 2);
+  c.fillStyle = "#52b6d9"; c.beginPath(); c.ellipse(wx, wy, v.tw * 0.7, v.th * 0.7, 0, 0, Math.PI * 2); c.fill();
+  // Cerca perimetral de postes de madera.
+  c.strokeStyle = "#8a5a2b"; c.lineWidth = Math.max(1.5, (v.tw / 2) * 0.08);
+  for (const [a, b] of [[p(v, i0, j1), p(v, i1, j1)], [p(v, i1, j0), p(v, i1, j1)], [p(v, i0, j0), p(v, i1, j0)], [p(v, i0, j0), p(v, i0, j1)]] as const) {
+    c.beginPath(); c.moveTo(a[0], a[1] - (v.tw / 2) * 0.4); c.lineTo(b[0], b[1] - (v.tw / 2) * 0.4); c.stroke();
+  }
+  // Arco de piedra y madera en la entrada.
+  cara(v, mi - 0.8, j1, mi - 0.5, j1, 0, h, "#9b8566");
+  cara(v, mi + 0.5, j1, mi + 0.8, j1, 0, h, "#9b8566");
+  cara(v, mi - 0.95, j1, mi + 0.95, j1, h - 0.35, h + 0.15, "#b86b35");
+  return etiquetaLugar(v, "zoologico", i0, i1, j0, j1, h + 1.4, "🦁", "Zoológico", "#9dff8a", abierto, precio);
+}
+
+/** Muelle: lago cristalino con tablones de madera, postes y botecito. */
+function muelleReal(v: Vista, abierto: boolean, precio: number): Zona {
+  const c = v.c, [i0, i1, j0, j1, h] = MUELLE, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], "#7c6b4f");
+  poligono(v, [p(v, i0 + 0.25, j0 + 0.25), p(v, i1 - 0.25, j0 + 0.25), p(v, i1 - 0.25, j1 - 0.25), p(v, i0 + 0.25, j1 - 0.25)], abierto ? "#2f89b8" : "#3a6982");
+  // Tablones del muelle saliendo desde la orilla derecha.
+  poligono(v, [p(v, mi - 0.2, j0 + 0.3, 0.22), p(v, i1, j0 + 0.3, 0.22), p(v, i1, j0 + 1.4, 0.22), p(v, mi - 0.2, j0 + 1.4, 0.22)], "#b87f47");
+  for (const [pi, pj] of [[mi - 0.2, j0 + 0.3], [mi - 0.2, j0 + 1.4], [i1 - 0.2, j0 + 0.3], [i1 - 0.2, j0 + 1.4]] as const) {
+    cara(v, pi - 0.08, pj, pi + 0.08, pj, 0, 0.55, "#6b4423");
+  }
+  // Botecito amarrado en el agua.
+  const [bx, by] = p(v, mi - 0.6, mj + 0.5, 0.05);
+  c.fillStyle = "#e8d6b8"; c.beginPath(); c.ellipse(bx, by, v.tw * 0.45, v.th * 0.28, -0.35, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#9c5c2e"; c.beginPath(); c.ellipse(bx, by, v.tw * 0.32, v.th * 0.18, -0.35, 0, Math.PI * 2); c.fill();
+  return etiquetaLugar(v, "muelle", i0, i1, j0, j1, h + 1.2, "⚓", "Muelle", "#7ef3ff", abierto, precio);
+}
+
+/** Spa / Alberca termal: deck de madera, agua turquesa tibia y camastros. */
+function spaReal(v: Vista, abierto: boolean, precio: number): Zona {
+  const c = v.c, [i0, i1, j0, j1, h] = SPA, mi = (i0 + i1) / 2;
+  sombra(v, i0, j0, i1 - i0, j1 - j0, 0.3, 0.16);
+  poligono(v, [p(v, i0, j0, 0.15), p(v, i1, j0, 0.15), p(v, i1, j1, 0.15), p(v, i0, j1, 0.15)], abierto ? "#c79b65" : "#9c876c");
+  cara(v, i0, j1, i1, j1, 0, 0.15, "#87623a"); cara(v, i1, j0, i1, j1, 0, 0.15, "#6e4e2d");
+  // Alberca turquesa con borde de piedra.
+  poligono(v, [p(v, i0 + 0.5, j0 + 0.5, 0.16), p(v, i1 - 0.5, j0 + 0.5, 0.16), p(v, i1 - 0.5, j1 - 0.9, 0.16), p(v, i0 + 0.5, j1 - 0.9, 0.16)], "#e8e3d5");
+  poligono(v, [p(v, i0 + 0.7, j0 + 0.7, 0.17), p(v, i1 - 0.7, j0 + 0.7, 0.17), p(v, i1 - 0.7, j1 - 1.1, 0.17), p(v, i0 + 0.7, j1 - 1.1, 0.17)], abierto ? "#39d0c8" : "#4f8d8a");
+  // Dos camastros al frente.
+  for (const ci of [mi - 0.9, mi + 0.3]) {
+    poligono(v, [p(v, ci, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.25, 0.25), p(v, ci, j1 - 0.25, 0.25)], "#ffffff");
+  }
+  void c;
+  return etiquetaLugar(v, "spa", i0, i1, j0, j1, h + 1.2, "♨️", "Spa", "#ff9be2", abierto, precio);
+}
+
 // ── Realista ─────────────────────────────────────────────────────────────
 
 let lienzoPasto: HTMLCanvasElement | null = null;
@@ -257,6 +342,8 @@ export interface DecoPradera {
   colocados: readonly { item: string; i: number; j: number; obra?: boolean }[]; suelo: string | null; ambiente: string | null;
   /** Los árboles de siempre que ya quitó y la maleza que ya limpió (por número). */
   quitados?: readonly number[]; limpios?: readonly number[];
+  /** Lugares secundarios desbloqueados y sus precios. */
+  lugares?: readonly string[]; preciosLugares?: Readonly<Record<string, number>>;
 }
 
 export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number, deco?: DecoPradera): { v: Vista; suelo: () => void; cosas: Cosa[]; encima: () => void } {
@@ -311,9 +398,15 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     const r = u * 1.15, alto = (v.zEsc ?? v.th) * 1.6;
     return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.1, w: r * 3.6, h: alto + r * 2.9 }, pinta: () => arbolReal(v, i, j) };
   };
+  const lugares = deco?.lugares ?? [];
+  const pLug = deco?.preciosLugares ?? {};
   const cosas: Cosa[] = [
     { orden: 2.5 + 6.3, caja: edificio(GIMNASIO, 3.2), pinta: () => gimnasioReal(v) },
     { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v) },
+    { orden: MANSION[1] + MANSION[3], caja: edificio(MANSION, 3.2), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
+    { orden: ZOOLOGICO[1] + ZOOLOGICO[3], caja: edificio(ZOOLOGICO, 2.4), pinta: () => zoologicoReal(v, lugares.includes("zoologico"), pLug.zoologico ?? 200) },
+    { orden: MUELLE[1] + MUELLE[3], caja: edificio(MUELLE, 2.2), pinta: () => muelleReal(v, lugares.includes("muelle"), pLug.muelle ?? 150) },
+    { orden: SPA[1] + SPA[3], caja: edificio(SPA, 2.2), pinta: () => spaReal(v, lugares.includes("spa"), pLug.spa ?? 180) },
     ...ARBOLES.flatMap(([i, j], n): Cosa[] => (deco?.quitados?.includes(n) ? [] : [arbolEn(i, j)])),
     // La maleza del principio: hasta que se limpia (entrenador, 2026-11-29).
     ...MALEZA.flatMap((_, n): Cosa[] => (deco?.limpios?.includes(n) ? [] : [{ orden: MALEZA[n]![0] + MALEZA[n]![1], caja: cajaDeMaleza(v, n), pinta: () => pintarMaleza(v, n) }])),

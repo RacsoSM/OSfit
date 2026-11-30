@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO, LIMITES, acomodoValido, limpiarNombre, nuevasObras } from "./espacioTienda";
+import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, acomodoValido, limpiarNombre, nuevasObras } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
@@ -50,5 +50,12 @@ describe("Tienda de Mi espacio", () => {
     expect(d.obras).toEqual(b.obras);
     // Cuando pasa el tiempo, la obra se va.
     expect(nuevasObras([f1, f2], [f1, f2], d.construidos, d.obras, ahora + 91_000).obras).toEqual([]);
+  });
+
+  it("hay 4 lugares secundarios con precio y los conteos coinciden con la pradera", () => {
+    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["mansion", "muelle", "spa", "zoologico"]);
+    for (const p of Object.values(PRECIOS_LUGARES)) expect(p).toBeGreaterThan(0);
+    expect(NUM_ARBOLES).toBe(80);
+    expect(NUM_MALEZA).toBe(60);
   });
 });

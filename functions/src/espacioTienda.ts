@@ -51,10 +51,17 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
  * matorrales de maleza del principio (`MALEZA` en web/src/ui/espacioMaleza.ts). Aquí solo
  * cuántos hay y lo que cuesta; dónde están, en la web.
  */
-export const NUM_ARBOLES = 38;
-export const NUM_MALEZA = 24;
+export const NUM_ARBOLES = 80;
+export const NUM_MALEZA = 60;
 export const PRECIO_QUITAR_ARBOL = 1;
 export const PRECIO_LIMPIAR_MALEZA = 2;
+/** Los 4 lugares secundarios de la pradera que se abren con monedas. */
+export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
+  mansion: 250,
+  zoologico: 200,
+  muelle: 150,
+  spa: 180,
+};
 /**
  * Lo que tarda (entrenador, 2026-11-29: "que quitar una maleza tenga que esperar un minuto con un
  * cronómetro [...] igual para la construcción de fuentes y muebles"): se cobra al empezar y queda
@@ -86,6 +93,9 @@ export interface EstadoEspacio {
   limpios: number[];
   precioArbol: number;
   precioMaleza: number;
+  /** Los lugares secundarios desbloqueados (`mansion`, `zoologico`, `muelle`, `spa`) y sus precios. */
+  lugares: string[];
+  preciosLugares: Record<string, number>;
   /** Lo que sigue en curso: construcciones y limpiezas. */
   obras: Obra[];
   esperas: Espera[];
@@ -134,6 +144,8 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     mascotas: Array.isArray(espacio?.mascotas) ? [...new Set((espacio!.mascotas as unknown[]).filter((x): x is string => typeof x === "string" && CATALOGO[x]?.tipo === "mascota" && (inventario[x] ?? 0) > 0))] : [],
     quitados, limpios,
     precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
+    lugares: Array.isArray(espacio?.lugares) ? [...new Set((espacio!.lugares as unknown[]).filter((x): x is string => typeof x === "string" && x in PRECIOS_LUGARES))] : [],
+    preciosLugares: { ...PRECIOS_LUGARES },
     obras, esperas, nombres, ahora,
   };
 }
@@ -294,5 +306,23 @@ export const nombrarMascota = onCall({ region: REGION }, async (request) => {
     if (antes.nombres[item]) throw new HttpsError("already-exists", "ya_tiene_nombre");
     tx.set(refE, { nombres: { [item]: nombre } }, { merge: true });
     return { ...antes, nombres: { ...antes.nombres, [item]: nombre } };
+  });
+});
+
+/** Abre uno de los 4 lugares secundarios de la pradera (`mansion`, `zoologico`, `muelle`, `spa`) con monedas. */
+export const desbloquearLugar = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { lugar } = (request.data ?? {}) as { lugar?: unknown };
+  if (typeof lugar !== "string" || !(lugar in PRECIOS_LUGARES)) throw new HttpsError("invalid-argument", "lugar_desconocido");
+  const precio = PRECIOS_LUGARES[lugar]!;
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const antes = estadoDe(m.data(), e.data());
+    if (antes.lugares.includes(lugar)) return antes;
+    if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
+    if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
+    tx.set(refE, { lugares: FieldValue.arrayUnion(lugar), actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, lugares: [...antes.lugares, lugar] };
   });
 });

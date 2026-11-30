@@ -182,6 +182,9 @@ export interface EstadoEspacio {
   limpios: number[];
   precioArbol: number;
   precioMaleza: number;
+  /** Lugares secundarios desbloqueados y sus precios; opcional por cachés previos. */
+  lugares?: string[];
+  preciosLugares?: Record<string, number>;
   /** Construcciones y limpiezas en curso (terminan a la hora `termina`, en ms del servidor). */
   obras: { item: string; termina: number }[];
   esperas: { tipo: "arbol" | "maleza"; n: number; termina: number }[];
@@ -194,4 +197,5 @@ export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspac
 export const comprarEspacio = llamable<{ item: string; nombre?: string }, EstadoEspacio>("comprarEspacio");
 export const nombrarMascota = llamable<{ item: string; nombre: string }, EstadoEspacio>("nombrarMascota");
 export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio>("limpiarEspacio");
+export const desbloquearLugar = llamable<{ lugar: string }, EstadoEspacio>("desbloquearLugar");
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora">>("guardarEspacio");

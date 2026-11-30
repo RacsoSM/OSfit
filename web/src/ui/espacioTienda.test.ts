@@ -1,10 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { IDS_WEB, OBJETOS } from "./espacioCatalogo";
 import { MALEZA } from "./espacioMaleza";
-import { ARBOLES } from "./pradera";
+import { ARBOLES, CASA, GIMNASIO, LUGARES_CAJAS, MANSION, MUELLE, SPA, ZOOLOGICO } from "./pradera";
 import { guardarCacheEspacio, leerCacheEspacio, lugarValido } from "./espacioTienda";
 import type { EstadoEspacio } from "../acciones";
-import { CASA, GIMNASIO } from "./pradera";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo no repite ids y cada objeto tiene su dibujo", () => {
@@ -18,15 +17,24 @@ describe("Tienda de Mi espacio", () => {
     expect(lugarValido("pino", 10, 10)).toBe(false); // sobre el camino (i = j)
     expect(lugarValido("pino", 30, 2)).toBe(false);
     // Sin maleza ni árboles de por medio, sí.
-    const todoLimpio = { quitados: Array.from({ length: 38 }, (_, n) => n), limpios: Array.from({ length: 24 }, (_, n) => n) };
+    const todoLimpio = { quitados: Array.from({ length: 80 }, (_, n) => n), limpios: Array.from({ length: 60 }, (_, n) => n) };
     expect(lugarValido("pino", 10, 2, todoLimpio)).toBe(true);
+    // Tampoco sobre ninguno de los 4 lugares secundarios.
+    for (const b of [MANSION, ZOOLOGICO, MUELLE, SPA]) {
+      expect(lugarValido("pino", (b[0] + b[1]) / 2, (b[2] + b[3]) / 2, todoLimpio)).toBe(false);
+    }
     // Sobre la maleza sin limpiar, no.
     expect(lugarValido("pino", 10, 2, { quitados: todoLimpio.quitados, limpios: [] })).toBe(false);
   });
 
-  it("los árboles de siempre y la maleza son los que el servidor sabe (38 y 24)", () => {
-    expect(ARBOLES.length).toBe(38);
-    expect(MALEZA.length).toBe(24);
+  it("los árboles de siempre y la maleza son los que el servidor sabe (80 y 60) y no caen sobre edificios", () => {
+    expect(ARBOLES.length).toBe(80);
+    expect(MALEZA.length).toBe(60);
+    for (const [i, j] of [...ARBOLES, ...MALEZA]) {
+      for (const [i0, i1, j0, j1] of LUGARES_CAJAS) {
+        expect(i >= i0 && i <= i1 && j >= j0 && j <= j1).toBe(false);
+      }
+    }
   });
 
   it("recuerda el estado guardado en caché junto con el desfase de reloj", () => {

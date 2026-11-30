@@ -8,14 +8,14 @@
  */
 import { escapar } from "./tarjetaDia";
 import { caja, p, poligono, type Vista } from "./iso";
-import { cajaDeLaPradera, vistaPradera, type Lugar, type Zona } from "./pradera";
+import { cajaDeLaPradera, vistaPradera, type Lugar, type LugarSecundario, type Zona } from "./pradera";
 import { avanzarCamara, camara, camaraEnMovimiento, centrarCamara, conectarCamara, fijarLimites, ultimoFueArrastre, type Camara } from "./camaraPradera";
 import { escenaRealista } from "./praderaEstilos";
 import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
+import { abrirDialogoLugar, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
 import { pastoDe } from "./espacioCatalogo";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
@@ -41,6 +41,10 @@ const TITULOS: Record<"pradera" | Lugar, (q: string) => string> = {
   pradera: (q) => `El espacio de ${q}`,
   casa: (q) => `La casa de ${q}`,
   gimnasio: (q) => `El gimnasio de ${q}`,
+  mansion: (q) => `La mansión de ${q}`,
+  zoologico: (q) => `El zoológico de ${q}`,
+  muelle: (q) => `El muelle de ${q}`,
+  spa: (q) => `El spa de ${q}`,
 };
 
 /**
@@ -119,7 +123,10 @@ export function conectarEspacio(): void {
     // Las zonas de los edificios se calcularon con la cámara de cuando se pintó el fondo.
     const xb = (x - trans.tx) / trans.a, yb = (y - trans.ty) / trans.a;
     const tocada = zonas.find((z) => xb >= z.x && xb <= z.x + z.w && yb >= z.y && yb <= z.y + z.h);
-    if (tocada) { ir(tocada.lugar); return; }
+    if (tocada) {
+      if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario); return; }
+      ir(tocada.lugar); return;
+    }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
     tocarPradera(ev.clientX, ev.clientY);
   });
@@ -231,7 +238,8 @@ export function dibujarEspacio(estilo: EstiloEspacio = estiloGuardado(), ejemplo
       : { clave, pixel: false, encima: null, ...sinCamara, ...pintarCuartoEnCapas(W, H, dpr, estilo, ejemplos, lugar) };
     ultimoHorneo = performance.now();
   }
-  if (!habitante || habitante.lugar !== lugar) habitante = nuevoHabitante(lugar, performance.now() / 1000);
+  const lugarActor = lugar === "pradera" || lugar === "casa" || lugar === "gimnasio" ? lugar : "casa";
+  if (!habitante || habitante.lugar !== lugarActor) habitante = nuevoHabitante(lugarActor, performance.now() / 1000);
   // Que el navegador no suavice los cuadritos al agrandar el canvas.
   canvas.style.imageRendering = pixel ? "pixelated" : "";
   if (!ciclo) { ultimo = performance.now(); ciclo = requestAnimationFrame(cuadro); }
@@ -369,8 +377,9 @@ function cuadro(ahoraMs: number): void {
   if (h) avanzarHabitante(h, t, dt, (i, j) => p(v, i, j)[0]);
   // Las mascotas: las de la lista, en el lugar donde estás.
   const ids = mascotasActivas();
-  const claveM = `${lugar}|${ids.join(",")}`;
-  if (claveM !== claveMascotas) { claveMascotas = claveM; mascotas = nuevasMascotas(ids, lugar, t); }
+  const lugarMasc = lugar === "pradera" || lugar === "casa" || lugar === "gimnasio" ? lugar : "casa";
+  const claveM = `${lugarMasc}|${ids.join(",")}`;
+  if (claveM !== claveMascotas) { claveMascotas = claveM; mascotas = nuevasMascotas(ids, lugarMasc, t); }
   for (const m of mascotas) avanzarMascota(m, t, dt, (i, j) => p(v, i, j)[0]);
   const u = v.tw * (lugar === "pradera" ? 0.2 : 0.3);
   // Quiénes se mueven (el habitante y las mascotas), de atrás hacia adelante.
@@ -431,6 +440,7 @@ function etiqueta(c: CanvasRenderingContext2D, texto: string, x: number, y: numb
 function pintarCuarto(c: CanvasRenderingContext2D, W: number, H: number, estilo: EstiloEspacio, ejemplos: boolean, tipo: Lugar): Vista {
   // La casa va acogedora y realista, como la pradera (`casaAcogedora.ts`).
   if (tipo === "casa") { const v = vistaPara(c, W, H); pintarCasaAcogedora(v, W, H); return v; }
+  if (tipo !== "gimnasio") { return pintarLugarSecundario(c, W, H, tipo); }
   const pal = PALETAS[estilo];
   const fondo = c.createLinearGradient(0, 0, 0, H);
   fondo.addColorStop(0, pal.fondo[0]); fondo.addColorStop(1, pal.fondo[1]);
@@ -575,7 +585,7 @@ function posterDeEjemplo(v: Vista, estilo: EstiloEspacio): void {
  */
 function mueblesDelCuarto(v: Vista, estilo: EstiloEspacio, ejemplos: boolean, tipo: Lugar): Mueble[] {
   if (tipo === "casa") return mueblesCasaAcogedora(v);
-  if (!ejemplos) return [];
+  if (tipo !== "gimnasio" || !ejemplos) return [];
   const metal: [string, string, string] = estilo === "c" ? ["#c8d0e0", "#7d86a0", "#5d6680"] : ["#d6dae2", "#8d939e", "#666c77"];
   const negro: [string, string, string] = ["#3a3d44", "#22242a", "#16171b"];
   const acento: [string, string, string] = estilo === "a" ? ["#7ef3ff", "#2fb7c8", "#1d8a99"] : estilo === "b" ? ["#c0392b", "#962d22", "#73221a"] : ["#ffd45c", "#e0a82e", "#b88520"];
@@ -604,4 +614,46 @@ function mueblesDelCuarto(v: Vista, estilo: EstiloEspacio, ejemplos: boolean, ti
       for (const [dx, dy, r] of [[0, 0, 0.55], [-0.35, 0.15, 0.4], [0.35, 0.15, 0.4], [0, -0.35, 0.4]] as const) { v.c.beginPath(); v.c.arc(px + dx * v.th, py + dy * v.th, r * v.th, 0, Math.PI * 2); v.c.fill(); }
     } },
   ];
+}
+
+/** Escenas isométricas para los 4 lugares secundarios desbloqueables. */
+function pintarLugarSecundario(c: CanvasRenderingContext2D, W: number, H: number, tipo: LugarSecundario): Vista {
+  const fondos: Record<LugarSecundario, [string, string]> = {
+    mansion: ["#221a2e", "#3d2a4d"],
+    zoologico: ["#2b4a26", "#4f8a3c"],
+    muelle: ["#0f2c47", "#1e5d88"],
+    spa: ["#122e36", "#1f4e59"],
+  };
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, fondos[tipo][0]); g.addColorStop(1, fondos[tipo][1]);
+  c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const v = vistaPara(c, W, H);
+  const A = v.alto;
+  if (tipo === "mansion") {
+    enParedIzq(v, 0, N, 0, A, "#f3ebd9"); enParedDer(v, 0, N, 0, A, "#e2d6bc");
+    poligono(v, [p(v, 0, 0), p(v, N, 0), p(v, N, N), p(v, 0, N)], "#efe7d6");
+    poligono(v, [p(v, 2.0, 0.2), p(v, 4.0, 0.2), p(v, 4.0, N - 0.3), p(v, 2.0, N - 0.3)], "#9e2a3b");
+    caja(v, 0.6, 0.4, 1.0, 0.8, 1.2, ["#ffd45c", "#d6a438", "#a87e22"]);
+    caja(v, 4.4, 0.4, 1.0, 0.8, 1.2, ["#ffd45c", "#d6a438", "#a87e22"]);
+  } else if (tipo === "zoologico") {
+    poligono(v, [p(v, 0, 0), p(v, N, 0), p(v, N, N), p(v, 0, N)], "#d9b978");
+    const [wx, wy] = p(v, 3.6, 2.2);
+    c.fillStyle = "#52b6d9"; c.beginPath(); c.ellipse(wx, wy, v.tw * 1.1, v.th * 1.1, 0, 0, Math.PI * 2); c.fill();
+    caja(v, 0.4, 0.4, 0.6, 0.6, 1.6, ["#8a5a2b", "#6b4423", "#523218"]);
+    const [tx, ty] = p(v, 0.7, 0.7, 1.9);
+    c.fillStyle = "#489e3c"; c.beginPath(); c.arc(tx, ty, v.tw * 0.8, 0, Math.PI * 2); c.fill();
+  } else if (tipo === "muelle") {
+    poligono(v, [p(v, 0, 0), p(v, N, 0), p(v, N, N), p(v, 0, N)], "#2b85b3");
+    caja(v, 0.5, 1.5, 4.5, 2.2, 0.28, ["#c99153", "#a67138", "#855726"]);
+    for (const [pi, pj] of [[0.6, 1.6], [0.6, 3.6], [4.8, 1.6], [4.8, 3.6]] as const) caja(v, pi, pj, 0.2, 0.2, 0.9, ["#7a4d24", "#5c3818", "#452910"]);
+    const [bx, by] = p(v, 4.2, 4.8, 0.1);
+    c.fillStyle = "#f2e3c8"; c.beginPath(); c.ellipse(bx, by, v.tw * 0.7, v.th * 0.45, -0.35, 0, Math.PI * 2); c.fill();
+  } else {
+    enParedIzq(v, 0, N, 0, A, "#d8e6e8"); enParedDer(v, 0, N, 0, A, "#bfd4d8");
+    poligono(v, [p(v, 0, 0), p(v, N, 0), p(v, N, N), p(v, 0, N)], "#c79b65");
+    poligono(v, [p(v, 1.2, 1.0), p(v, 5.2, 1.0), p(v, 5.2, 4.2), p(v, 1.2, 4.2)], "#39d0c8");
+    caja(v, 1.6, 4.6, 1.4, 0.7, 0.25, ["#ffffff", "#e0e0e0", "#c4c4c4"]);
+    caja(v, 3.6, 4.6, 1.4, 0.7, 0.25, ["#ffffff", "#e0e0e0", "#c4c4c4"]);
+  }
+  return v;
 }

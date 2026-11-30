@@ -1,7 +1,7 @@
-import { comprarEspacio, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, type EstadoEspacio } from "../acciones";
+import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, type EstadoEspacio } from "../acciones";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
-import { ARBOLES, CASA, GIMNASIO, TRAMOS, vistaPradera } from "./pradera";
+import { ARBOLES, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario } from "./pradera";
 import { MALEZA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
@@ -59,6 +59,14 @@ let objetivo: Objetivo | null = null;
 let recienComprado: string | null = null;
 /** Adoptar una mascota: primero se pide su nombre (y no se cambia). `nombrar`: ya es tuya y no tenía. */
 let adoptando: { id: string; modo: "comprar" | "nombrar" } | null = null;
+/** Lugar secundario tocado mientras sigue cerrado (para abrirlo con monedas). */
+let abriendoLugar: LugarSecundario | null = null;
+const INFO_LUGAR: Record<LugarSecundario, { nombre: string; icono: string; precioDefault: number }> = {
+  mansion: { nombre: "Mansión", icono: "🏛️", precioDefault: 250 },
+  zoologico: { nombre: "Zoológico", icono: "🦁", precioDefault: 200 },
+  muelle: { nombre: "Muelle", icono: "⚓", precioDefault: 150 },
+  spa: { nombre: "Spa", icono: "♨️", precioDefault: 180 },
+};
 /** Si se está en la pradera (en la casa o el gimnasio solo se tocan las mascotas). */
 let enPraderaAhora = true;
 /** La diferencia entre el reloj del servidor y el de aquí, para los cronómetros. */
@@ -151,7 +159,17 @@ export function decoParaPintar(): DecoPradera {
   const obras = obrasPorObjeto();
   const colocados = deco.colocados.map((c, k) => (obras.has(k) ? { ...c, obra: true } : c));
   const sinArrastrar = acomodando && arrastrando && elegido !== null ? colocados.filter((_, k) => k !== elegido) : colocados;
-  return { ...deco, ...hechos(), colocados: sinArrastrar };
+  return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {} };
+}
+
+export function lugarDesbloqueado(l: Lugar): boolean {
+  return l === "casa" || l === "gimnasio" || (estado?.lugares?.includes(l) ?? false);
+}
+
+export function abrirDialogoLugar(l: LugarSecundario): void {
+  if (!estado) { avisar("Cargando tu espacio…"); return; }
+  abriendoLugar = l;
+  actualizarHud();
 }
 
 /** Cambia cuando cambia lo que se ve (para volver a pintar el fondo). */
@@ -271,10 +289,14 @@ export function actualizarHud(enPradera?: boolean): void {
   const dialogo = document.querySelector<HTMLElement>("#espacio-dialogo");
   if (dialogo) {
     const antes = dialogo.dataset.de ?? "";
-    const clave = adoptando ? `adoptar:${adoptando.id}:${adoptando.modo}` : recienComprado ? `comprado:${recienComprado}` : "";
+    const clave = adoptando ? `adoptar:${adoptando.id}:${adoptando.modo}`
+      : recienComprado ? `comprado:${recienComprado}`
+      : abriendoLugar ? `lugar:${abriendoLugar}` : "";
     dialogo.hidden = !clave;
     if (antes !== clave) {
       dialogo.dataset.de = clave;
+      const infoL = abriendoLugar ? INFO_LUGAR[abriendoLugar] : null;
+      const precioL = abriendoLugar ? (estado?.preciosLugares?.[abriendoLugar] ?? infoL?.precioDefault ?? 200) : 0;
       dialogo.innerHTML = adoptando ? `<div class="espacio-dialogo-caja">
           <canvas data-vista="${adoptando.id}" width="192" height="150"></canvas>
           <p class="espacio-dialogo-titulo">${adoptando.modo === "comprar" ? `Adoptar ${escapar(fichaDe(adoptando.id)?.nombre ?? "")}` : "Ponle nombre"}</p>
@@ -287,6 +309,11 @@ export function actualizarHud(enPradera?: boolean): void {
           <p class="espacio-dialogo-titulo">${esMascota(recienComprado) ? `¡Bienvenido, ${escapar(nombreDeMascota(recienComprado))}!` : `¡Comprado! ${escapar(fichaDe(recienComprado)?.nombre ?? "")}`}</p>
           <p class="espacio-dialogo-texto">${esMascota(recienComprado) ? "¿Quieres que te acompañe ya?" : "¿Lo quieres aplicar ahora?"}</p>
           <div><button type="button" class="espacio-boton secundario" data-tienda="no-aplicar">Ahora no</button><button type="button" class="espacio-boton" data-tienda="aplicar">${esMascota(recienComprado) ? "Que me acompañe" : "Aplicar"}</button></div>
+        </div>`
+        : abriendoLugar && infoL ? `<div class="espacio-dialogo-caja">
+          <p class="espacio-dialogo-titulo">${infoL.icono} Abrir ${infoL.nombre}</p>
+          <p class="espacio-dialogo-texto">¿Quieres desbloquear este lugar en tu espacio para siempre?</p>
+          <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">Abrir · 🪙 ${precioL}</button></div>
         </div>` : "";
       for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
       dialogo.querySelector<HTMLInputElement>("input")?.focus();
@@ -415,7 +442,7 @@ export function lugarValido(item: string, i: number, j: number, bloqueos: { quit
   // Ni sobre la maleza que no se ha limpiado ni encima de los árboles de siempre.
   if (MALEZA.some(([mi, mj], n) => !bloqueos.limpios.includes(n) && Math.hypot(i - mi, j - mj) < RADIO_MALEZA + r * 0.6)) return false;
   if (ARBOLES.some(([ai, aj], n) => !bloqueos.quitados.includes(n) && Math.hypot(i - ai, j - aj) < 0.6 + r * 0.6)) return false;
-  for (const [i0, i1, j0, j1] of [CASA, GIMNASIO]) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
+  for (const [i0, i1, j0, j1] of LUGARES_CAJAS) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
   for (const [ai, aj, bi, bj] of TRAMOS) {
     const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy;
     const t = Math.max(0, Math.min(1, ((i - ai) * dx + (j - aj) * dy) / l2));
@@ -543,6 +570,23 @@ export function conectarTienda(): void {
       return;
     }
     if (que === "no-aplicar") { recienComprado = null; actualizarHud(); return; }
+    if (que === "lugar-no") { abriendoLugar = null; actualizarHud(); return; }
+    if (que === "lugar-ok" && abriendoLugar) {
+      const l = abriendoLugar;
+      b.textContent = "Abriendo…"; b.setAttribute("disabled", "");
+      void desbloquearLugar({ lugar: l }).then((r) => {
+        fijarEstado(r.data, true);
+        abriendoLugar = null;
+        avisar(`¡${INFO_LUGAR[l].nombre} abierta! ${INFO_LUGAR[l].icono}`);
+        actualizarHud(); redibujar();
+      }).catch((e) => {
+        const msg = String((e as { message?: string })?.message ?? "");
+        abriendoLugar = null;
+        avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : "No se pudo abrir. Intenta de nuevo.");
+        actualizarHud();
+      });
+      return;
+    }
     if (que === "adoptar-no") { adoptando = null; actualizarHud(); return; }
     if (que === "adoptar-ok" && adoptando) {
       const input = document.querySelector<HTMLInputElement>("#espacio-nombre-mascota");
