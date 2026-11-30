@@ -38,11 +38,11 @@ function vistaBase(c: CanvasRenderingContext2D, W: number, H: number): Vista {
   return v;
 }
 
-/** Hasta dónde se puede ver con la cámara (en px de la vista de siempre): todo el mundo amplio. */
+/** Hasta dónde se puede ver con la cámara (en px de la vista de siempre): todo el mundo amplio sin orillas vacías. */
 export function cajaDeLaPradera(c: CanvasRenderingContext2D, W: number, H: number): { x0: number; x1: number; y0: number; y1: number } {
   const v = vistaBase(c, W, H);
-  const [x0] = p(v, -14, 22), [x1] = p(v, 22, -14), [, y0] = p(v, -14, -14), [, y1] = p(v, 22, 22);
-  return { x0, x1, y0: y0 - v.tw * 2.5, y1 };
+  const [x0] = p(v, -12, 19), [x1] = p(v, 19, -12), [, y0] = p(v, -12, -12), [, y1] = p(v, 19, 19);
+  return { x0, x1, y0: y0 - v.tw * 2.2, y1 };
 }
 
 /** El camino: de abajo al cruce, y de ahí a Casa, Gimnasio y los 4 lugares secundarios. */
@@ -50,32 +50,38 @@ export const TRAMOS: readonly [number, number, number, number][] = [
   [34, 34, 6.2, 6.2],
   [6.2, 6.2, 4.1, 6.6],
   [6.2, 6.2, 6.8, 4.1],
-  [6.2, 6.2, -3.3, -3.3],
-  [4.1, 6.6, -3.3, 11.2],
-  [6.8, 4.1, 11.0, -2.3],
-  [8.0, 8.0, 10.6, 6.8],
+  [6.2, 6.2, -3.1, -3.1],
+  [4.1, 6.6, -2.7, 10.6],
+  [6.8, 4.1, 9.6, -1.9],
+  [8.0, 8.0, 10.7, 6.8],
 ];
 /** Dónde va cada edificio: [i0, i1, j0, j1, alto]. */
 export const CASA = [1.6, 4.0, 5.4, 7.6, 1.7] as const;
 export const GIMNASIO = [5.2, 8.6, 1.2, 3.8, 2.1] as const;
-/** Los 4 lugares secundarios que se abren con monedas (Mansión y Muelle bien grandes). */
-export const MANSION = [-10.5, -3.5, -10.0, -3.5, 3.4] as const;
-export const ZOOLOGICO = [11.0, 18.0, -9.5, -2.5, 2.2] as const;
-export const MUELLE = [-12.5, -3.5, 8.5, 18.5, 1.2] as const;
+/** Los 4 lugares secundarios que se abren con monedas (Mansión y Muelle bien grandes, sin huecos solos). */
+export const MANSION = [-9.2, -3.2, -9.0, -3.2, 3.4] as const;
+export const ZOOLOGICO = [10.4, 16.4, -8.0, -2.0, 2.2] as const;
+export const MUELLE = [-10.5, -2.8, 7.5, 16.5, 1.2] as const;
 export const SPA = [10.8, 14.6, 4.8, 8.6, 1.6] as const;
 export const LUGARES_CAJAS = [CASA, GIMNASIO, MANSION, ZOOLOGICO, MUELLE, SPA] as const;
-/** Los árboles alrededor, también en las orillas (los primeros 38 conservan su índice; nunca sobre edificios). */
+/** Los árboles alrededor, cubriendo todas las orillas (los primeros 80 conservan su índice; nunca sobre edificios). */
 export const ARBOLES: readonly [number, number][] = [
   [1.2, 1.4], [8.6, 0.6], [0.9, 4.2], [9.4, 5.6], [9.6, 7.4], [2.2, 9.4], [4.4, 1.0], [-1.5, 3], [3, -1.6], [11.5, 3.5], [4.2, 11.6], [12.6, 9.4], [-0.5, 7.5], [7, -0.8],
   [6.4, 11.2], [11, 14.2], [-2.5, 10], [13.5, 1.5], [-1, -1.5], [1, -3], [15, 6.5], [7.5, 14.5], [0.5, 12.8], [14.6, 12.4], [-3.2, 5.6], [10.2, -2.5],
   [-2.6, -2.2], [-0.4, -4.6], [-4.8, 0.2], [2.4, -4.4], [4.6, -3.2], [-4.4, 2.6], [-6.2, -2.4], [-2.2, -6.4], [6.8, -4.6], [-6.8, 3.4], [0.6, -7.2], [-7.4, 0.8],
-  // Árboles extra repartidos por todo el ancho del mapa (índices 38..79):
-  [-11.8, -6.5], [-11.5, -1.0], [-11.5, 5.5], [-1.8, 19.2], [-2.2, 15.2], [1.5, 16.5], [5.0, 16.2], [9.2, 16.8],
-  [13.2, 16.6], [16.8, 14.2], [17.5, 10.4], [17.4, 5.2], [17.2, 0.8], [19.2, -3.5], [19.0, -7.2], [14.5, -11.2],
-  [10.2, -10.8], [6.8, -10.2], [2.8, -9.8], [-1.2, -10.5], [-5.2, -11.5], [-9.2, -11.8], [0.2, -0.8], [-1.2, 1.0],
-  [5.8, -1.2], [8.2, -2.8], [10.0, 1.2], [12.8, 2.4], [8.8, 12.8], [11.8, 11.8], [5.8, 13.2], [2.4, 13.5],
-  [-0.8, 11.4], [-4.5, 7.2], [-8.8, 5.8], [-8.2, 20.2], [15.8, 2.8], [16.2, 11.8], [9.5, -6.2], [4.5, -6.8],
+  // Árboles extra (índices 38..119):
+  [-11.2, -6.5], [-11.0, -1.0], [-11.2, 4.8], [-1.8, 17.8], [-2.2, 14.8], [1.5, 16.5], [5.0, 16.2], [9.2, 16.8],
+  [13.2, 16.6], [16.8, 14.2], [17.5, 10.4], [17.4, 5.2], [17.2, 0.8], [17.8, -3.5], [17.6, -7.2], [14.5, -10.5],
+  [9.2, -10.2], [6.8, -10.2], [2.8, -9.8], [-1.2, -10.5], [-5.2, -10.8], [-9.2, -10.8], [0.2, -0.8], [-1.2, 1.0],
+  [5.8, -1.2], [8.2, -2.8], [9.2, 1.2], [12.8, 2.4], [8.8, 12.8], [11.8, 11.8], [5.8, 13.2], [2.4, 13.5],
+  [-0.8, 11.4], [-4.5, 6.5], [-8.8, 5.4], [-8.2, 18.2], [15.8, 2.8], [16.2, 11.8], [8.6, -5.8], [4.5, -6.8],
   [-1.8, 6.4], [8.2, 9.8],
+  // Bosque exterior para que ningún borde ni lugar se vea solo (80..119):
+  [-11.8, 8.2], [-11.8, 11.5], [-11.8, 14.8], [-11.2, 17.6], [-5.8, 18.0], [-3.2, 17.8], [0.2, 18.2], [3.6, 18.2],
+  [6.8, 18.0], [10.8, 18.0], [14.8, 17.8], [17.8, 16.4], [18.2, 12.8], [18.2, 8.2], [18.2, 3.2], [18.2, -1.2],
+  [17.6, -9.6], [12.2, -9.8], [6.2, -8.8], [0.8, -9.5], [-3.4, -10.2], [-7.4, -10.6], [-10.8, -9.4], [-10.8, -4.2],
+  [-10.2, 1.6], [-8.8, 3.2], [-6.8, -1.0], [14.8, 10.6], [15.6, 7.2], [15.4, 4.4], [14.8, -0.4], [17.2, -5.5],
+  [8.4, -8.2], [3.6, -8.4], [-1.8, -8.6], [12.4, 15.2], [4.2, 15.2], [-0.4, 15.8], [-4.2, 17.4], [16.4, 14.6],
 ];
 
 

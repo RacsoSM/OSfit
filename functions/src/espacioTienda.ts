@@ -51,8 +51,8 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
  * matorrales de maleza del principio (`MALEZA` en web/src/ui/espacioMaleza.ts). Aquí solo
  * cuántos hay y lo que cuesta; dónde están, en la web.
  */
-export const NUM_ARBOLES = 80;
-export const NUM_MALEZA = 60;
+export const NUM_ARBOLES = 120;
+export const NUM_MALEZA = 90;
 export const PRECIO_QUITAR_ARBOL = 1;
 export const PRECIO_LIMPIAR_MALEZA = 2;
 /** Los 4 lugares secundarios de la pradera que se abren con monedas. */

@@ -175,23 +175,46 @@ function etiquetaLugar(v: Vista, lugar: Lugar, i0: number, i1: number, j0: numbe
   return zonaDe(v, lugar, i0, i1, j0, j1, z + 0.1);
 }
 
-/** Velo misterioso sobre una zona sin descubrir: silueta brumosa para no revelar qué es. */
-function veloMisterioso(v: Vista, i0: number, i1: number, j0: number, j1: number, h: number): void {
-  const c = v.c;
-  const [cx, cy] = p(v, (i0 + i1) / 2, (j0 + j1) / 2, h * 0.45);
-  const rx = v.tw * Math.max(1.8, (i1 - i0 + j1 - j0) * 0.36);
-  const ry = v.th * Math.max(1.8, (i1 - i0 + j1 - j0) * 0.38);
-  const g = c.createRadialGradient(cx, cy, rx * 0.15, cx, cy, rx);
-  g.addColorStop(0, "rgba(26, 20, 42, 0.72)");
-  g.addColorStop(0.65, "rgba(38, 30, 62, 0.55)");
-  g.addColorStop(1, "rgba(26, 20, 42, 0)");
-  c.fillStyle = g;
-  c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
+/** Banco espeso de niebla/nubes sobre una zona sin descubrir: tapa por completo lo que hay debajo. */
+function nieblaMisteriosa(v: Vista, i0: number, i1: number, j0: number, j1: number, h: number): void {
+  const c = v.c, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  const [cx, cy] = p(v, mi, mj, h * 0.25);
+  const w = v.tw * Math.max(2.2, (i1 - i0 + j1 - j0) * 0.34);
+  const ry = v.th * Math.max(2.2, (i1 - i0 + j1 - j0) * 0.36);
+  // Sombra suave debajo de la niebla.
+  const som = c.createRadialGradient(cx, cy + ry * 0.25, w * 0.2, cx, cy + ry * 0.25, w * 1.15);
+  som.addColorStop(0, "rgba(25, 35, 50, 0.32)");
+  som.addColorStop(1, "rgba(25, 35, 50, 0)");
+  c.fillStyle = som;
+  c.beginPath(); c.ellipse(cx, cy + ry * 0.25, w * 1.15, ry * 1.15, 0, 0, Math.PI * 2); c.fill();
+  // Capas de nubes opacas que ocultan todo el terreno sin revelar siluetas.
+  const nubes: [number, number, number, string][] = [
+    [0, 0, 0.72, "#dde6f2"],
+    [-0.45, -0.15, 0.52, "#e8eff8"],
+    [0.45, -0.1, 0.54, "#e8eff8"],
+    [-0.25, 0.28, 0.5, "#eef4fc"],
+    [0.28, 0.25, 0.5, "#eef4fc"],
+    [0, -0.32, 0.48, "#f5f9ff"],
+    [-0.65, 0.12, 0.38, "#e3ecf7"],
+    [0.65, 0.14, 0.38, "#e3ecf7"],
+    [0.05, 0.05, 0.58, "#ffffff"],
+  ];
+  for (const [dx, dy, r, col] of nubes) {
+    c.fillStyle = col;
+    c.beginPath();
+    c.ellipse(cx + dx * w, cy + dy * ry, w * r, ry * r * 0.95, 0, 0, Math.PI * 2);
+    c.fill();
+  }
 }
 
 /** Mansión de millonarios: terraza de mármol, alas laterales, 6 columnas, fuente y techo azul real con remate dorado. */
 function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = MANSION, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  const cum = h + 1.55;
+  if (!abierto) {
+    nieblaMisteriosa(v, i0, i1, j0, j1, h + 1.2);
+    return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 0.6, "🏛️", "Mansión", "#ffd45c", false, precio);
+  }
   // Gran terraza de mármol y escalinata al frente.
   poligono(v, [p(v, i0 - 0.5, j0 - 0.4), p(v, i1 + 0.5, j0 - 0.4), p(v, i1 + 0.5, j1 + 0.9), p(v, i0 - 0.5, j1 + 0.9)], "#dcd4c4");
   poligono(v, [p(v, mi - 1.1, j1 + 0.9), p(v, mi + 1.1, j1 + 0.9), p(v, mi + 1.1, j1 + 1.35), p(v, mi - 1.1, j1 + 1.35)], "#ebe4d5");
@@ -218,7 +241,6 @@ function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
     ventanaReal(v, i1, wj, i1, wj + 0.9, 1.9, 2.95);
   }
   // Techo real a cuatro aguas con segundo nivel y aguja dorada.
-  const cum = h + 1.55;
   poligono(v, [p(v, i0 - 0.3, j0 - 0.3, h), p(v, i1 + 0.3, j0 - 0.3, h), p(v, mi, mj, cum)], "#233c63");
   poligono(v, [p(v, i0 - 0.3, j1 + 0.3, h), p(v, i1 + 0.3, j1 + 0.3, h), p(v, mi, mj, cum)], "#34578c");
   poligono(v, [p(v, i1 + 0.3, j0 - 0.3, h), p(v, i1 + 0.3, j1 + 0.3, h), p(v, mi, mj, cum)], "#1c304f");
@@ -226,17 +248,19 @@ function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
   const [sx, sy] = p(v, mi, mj, cum);
   c.fillStyle = "#ffd45c"; c.beginPath(); c.arc(sx, sy, Math.max(2, (v.tw / 2) * 0.22), 0, Math.PI * 2); c.fill();
   // Fuente circular de mármol frente a la entrada.
-  if (abierto) {
-    const [fx, fy] = p(v, mi, j1 + 0.55, 0.15);
-    c.fillStyle = "#efe9dc"; c.beginPath(); c.ellipse(fx, fy, v.tw * 0.55, v.th * 0.55, 0, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#52c4eb"; c.beginPath(); c.ellipse(fx, fy, v.tw * 0.4, v.th * 0.4, 0, 0, Math.PI * 2); c.fill();
-  } else veloMisterioso(v, i0, i1, j0, j1, h + 1.2);
+  const [fx, fy] = p(v, mi, j1 + 0.55, 0.15);
+  c.fillStyle = "#efe9dc"; c.beginPath(); c.ellipse(fx, fy, v.tw * 0.55, v.th * 0.55, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#52c4eb"; c.beginPath(); c.ellipse(fx, fy, v.tw * 0.4, v.th * 0.4, 0, 0, Math.PI * 2); c.fill();
   return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 1.1, "🏛️", "Mansión", "#ffd45c", abierto, precio);
 }
 
 /** Zoológico amplio: recinto de sabana, laguna, árbol de acacia, cerca y animales. */
 function zoologicoReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = ZOOLOGICO, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  if (!abierto) {
+    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.8);
+    return etiquetaLugar(v, "zoologico", i0, i1, j0, j1, h + 1.2, "🦁", "Zoológico", "#9dff8a", false, precio);
+  }
   poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], abierto ? "#dec07e" : "#8f8368");
   const [wx, wy] = p(v, mi + 1.1, mj - 0.4);
   c.fillStyle = abierto ? "#4bb8de" : "#447385"; c.beginPath(); c.ellipse(wx, wy, v.tw * 1.15, v.th * 1.15, 0, 0, Math.PI * 2); c.fill();
@@ -258,13 +282,16 @@ function zoologicoReal(v: Vista, abierto: boolean, precio: number): Zona {
   cara(v, i0 + 0.5, j1, i0 + 0.85, j1, 0, h, "#9b8566");
   cara(v, i0 + 2.25, j1, i0 + 2.6, j1, 0, h, "#9b8566");
   cara(v, i0 + 0.35, j1, i0 + 2.75, j1, h - 0.4, h + 0.18, "#b86b35");
-  if (!abierto) veloMisterioso(v, i0, i1, j0, j1, h + 0.8);
   return etiquetaLugar(v, "zoologico", i0, i1, j0, j1, h + 1.5, "🦁", "Zoológico", "#9dff8a", abierto, precio);
 }
 
 /** Gran muelle abarcando la zona izquierda: lago extenso, malecón, muelle en T, faroles y velero. */
 function muelleReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = MUELLE, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
+  if (!abierto) {
+    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.8);
+    return etiquetaLugar(v, "muelle", i0, i1, j0, j1, h + 1.2, "⚓", "Muelle", "#7ef3ff", false, precio);
+  }
   // Orilla de arena y piedra rodeando el gran lago.
   poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], "#8c7a58");
   poligono(v, [p(v, i0 + 0.35, j0 + 0.35), p(v, i1 - 0.35, j0 + 0.35), p(v, i1 - 0.35, j1 - 0.35), p(v, i0 + 0.35, j1 - 0.35)], abierto ? "#267ba8" : "#34596e");
@@ -289,13 +316,17 @@ function muelleReal(v: Vista, abierto: boolean, precio: number): Zona {
     c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(vx, vy - v.tw * 1.3); c.lineTo(vx + v.tw * 0.5, vy - v.tw * 0.2); c.lineTo(vx, vy - v.tw * 0.2); c.closePath(); c.fill();
     const [bx, by] = p(v, mi + 0.6, mj + 2.6, 0.06);
     c.fillStyle = "#e8d6b8"; c.beginPath(); c.ellipse(bx, by, v.tw * 0.48, v.th * 0.28, -0.35, 0, Math.PI * 2); c.fill();
-  } else veloMisterioso(v, i0, i1, j0, j1, h + 0.8);
+  }
   return etiquetaLugar(v, "muelle", i0, i1, j0, j1, h + 1.5, "⚓", "Muelle", "#7ef3ff", abierto, precio);
 }
 
 /** Spa / Alberca termal: deck de madera, agua turquesa tibia y camastros. */
 function spaReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = SPA, mi = (i0 + i1) / 2;
+  if (!abierto) {
+    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.6);
+    return etiquetaLugar(v, "spa", i0, i1, j0, j1, h + 1.0, "♨️", "Spa", "#ff9be2", false, precio);
+  }
   sombra(v, i0, j0, i1 - i0, j1 - j0, 0.3, 0.16);
   poligono(v, [p(v, i0, j0, 0.15), p(v, i1, j0, 0.15), p(v, i1, j1, 0.15), p(v, i0, j1, 0.15)], abierto ? "#c79b65" : "#8a7a64");
   cara(v, i0, j1, i1, j1, 0, 0.15, "#87623a"); cara(v, i1, j0, i1, j1, 0, 0.15, "#6e4e2d");
@@ -305,7 +336,7 @@ function spaReal(v: Vista, abierto: boolean, precio: number): Zona {
     for (const ci of [mi - 0.9, mi + 0.3]) {
       poligono(v, [p(v, ci, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.25, 0.25), p(v, ci, j1 - 0.25, 0.25)], "#ffffff");
     }
-  } else veloMisterioso(v, i0, i1, j0, j1, h + 0.6);
+  }
   void c;
   return etiquetaLugar(v, "spa", i0, i1, j0, j1, h + 1.2, "♨️", "Spa", "#ff9be2", abierto, precio);
 }

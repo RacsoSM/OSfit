@@ -17,7 +17,7 @@ describe("Tienda de Mi espacio", () => {
     expect(lugarValido("pino", 10, 10)).toBe(false); // sobre el camino (i = j)
     expect(lugarValido("pino", 30, 2)).toBe(false);
     // Sin maleza ni árboles de por medio, sí.
-    const todoLimpio = { quitados: Array.from({ length: 80 }, (_, n) => n), limpios: Array.from({ length: 60 }, (_, n) => n) };
+    const todoLimpio = { quitados: Array.from({ length: 120 }, (_, n) => n), limpios: Array.from({ length: 90 }, (_, n) => n) };
     expect(lugarValido("pino", 10, 2, todoLimpio)).toBe(true);
     // Tampoco sobre ninguno de los 4 lugares secundarios.
     for (const b of [MANSION, ZOOLOGICO, MUELLE, SPA]) {
@@ -27,9 +27,9 @@ describe("Tienda de Mi espacio", () => {
     expect(lugarValido("pino", 10, 2, { quitados: todoLimpio.quitados, limpios: [] })).toBe(false);
   });
 
-  it("los árboles de siempre y la maleza son los que el servidor sabe (80 y 60) y no caen sobre edificios", () => {
-    expect(ARBOLES.length).toBe(80);
-    expect(MALEZA.length).toBe(60);
+  it("los árboles de siempre y la maleza son los que el servidor sabe (120 y 90) y no caen sobre edificios", () => {
+    expect(ARBOLES.length).toBe(120);
+    expect(MALEZA.length).toBe(90);
     for (const [i, j] of [...ARBOLES, ...MALEZA]) {
       for (const [i0, i1, j0, j1] of LUGARES_CAJAS) {
         expect(i >= i0 && i <= i1 && j >= j0 && j <= j1).toBe(false);
