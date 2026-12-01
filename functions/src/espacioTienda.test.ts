@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, acomodoValido, limpiarNombre, nuevasObras } from "./espacioTienda";
+import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_MONEDA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
@@ -57,5 +57,18 @@ describe("Tienda de Mi espacio", () => {
     for (const p of Object.values(PRECIOS_LUGARES)) expect(p).toBeGreaterThan(0);
     expect(NUM_ARBOLES).toBe(120);
     expect(NUM_MALEZA).toBe(90);
+  });
+});
+
+describe("Monedas sueltas al limpiar", () => {
+  const dados = (...xs: number[]) => () => xs.shift() ?? 0.99;
+  it("sin suerte no suelta nada; con suerte, una o dos", () => {
+    expect(monedasQueSuelta(dados(0.95))).toBe(0);
+    expect(monedasQueSuelta(dados(0.1, 0.9))).toBe(1);
+    expect(monedasQueSuelta(dados(0.1, 0.1))).toBe(2);
+  });
+  it("en promedio suelta menos de lo que cuesta limpiar", () => {
+    const promedio = PROBABILIDAD_MONEDA * (1 + PROBABILIDAD_DOS);
+    expect(promedio).toBeLessThan(PRECIO_QUITAR_ARBOL);
   });
 });

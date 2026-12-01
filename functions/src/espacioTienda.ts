@@ -1,4 +1,4 @@
-import { FieldValue } from "firebase-admin/firestore";
+import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 
@@ -75,6 +75,26 @@ export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
 export const SEGUNDOS_MALEZA = 60;
 export const SEGUNDOS_ARBOL = 30;
 
+/**
+ * Monedas sueltas (entrenador, 2026-12-01: "que al eliminar alguna maleza o árbol exista una
+ * probabilidad de que suelten una o dos monedas, y que queden girando en el mapa hasta que el
+ * usuario las seleccione"). La suerte se echa aquí, al empezar a limpiar, y la moneda aparece
+ * cuando termina el cronómetro. Recogerla (`recogerMonedas`) la suma al saldo una sola vez.
+ * En promedio sueltan menos de lo que cuesta limpiar (0.4 × 1.3 ≈ 0.5 monedas), para que limpiar
+ * no sea una forma de ganar monedas sin fin.
+ */
+export const PROBABILIDAD_MONEDA = 0.4;
+export const PROBABILIDAD_DOS = 0.3;
+
+/** Cuántas monedas suelta una limpieza: 0, 1 o 2, con `azar` entre 0 y 1. */
+export function monedasQueSuelta(azar: () => number = Math.random): number {
+  if (azar() >= PROBABILIDAD_MONEDA) return 0;
+  return azar() < PROBABILIDAD_DOS ? 2 : 1;
+}
+
+/** Una moneda (o dos) en el lugar de un árbol o una maleza; se ve desde que termina la limpieza. */
+export interface Suelta { tipo: "arbol" | "maleza"; n: number; cantidad: number; termina: number }
+
 /** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
 export const LIMITES = { min: -13, max: 21, colocados: 150 } as const;
 const REGALOS_LIMPIEZA = ["macizoFlores", "girasoles", "arbusto", "roca", "maceta", "farol", "banca"] as const;
@@ -107,6 +127,8 @@ export interface EstadoEspacio {
   esperas: Espera[];
   /** El nombre de cada mascota (se pone al adoptarla y no cambia). */
   nombres: Record<string, string>;
+  /** Las monedas sueltas que faltan por recoger (las que tienen `termina` futuro aún no se ven). */
+  sueltas: Suelta[];
   /** La hora del servidor (ms), para que la web cuente bien los cronómetros. */
   ahora: number;
 }
@@ -141,6 +163,12 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     if (termina <= ahora) lista.push(n); else esperas.push({ tipo, n, termina });
   }
   const obras = Array.isArray(espacio?.obras) ? (espacio!.obras as Obra[]).filter((o) => CATALOGO[o?.item] && typeof o.termina === "number" && o.termina > ahora) : [];
+  const sueltas: Suelta[] = [];
+  for (const [k, x] of Object.entries((espacio?.sueltas ?? {}) as Record<string, unknown>)) {
+    const s = clave(k), { cantidad, termina } = (x ?? {}) as { cantidad?: unknown; termina?: unknown };
+    if (!s || (cantidad !== 1 && cantidad !== 2) || typeof termina !== "number") continue;
+    sueltas.push({ ...s, cantidad, termina });
+  }
   const nombres: Record<string, string> = {};
   for (const [id, n] of Object.entries((espacio?.nombres ?? {}) as Record<string, unknown>)) if (CATALOGO[id]?.tipo === "mascota" && inventario[id] && typeof n === "string") nombres[id] = n;
   return {
@@ -152,8 +180,15 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
     lugares: Array.isArray(espacio?.lugares) ? [...new Set((espacio!.lugares as unknown[]).filter((x): x is string => typeof x === "string" && x in PRECIOS_LUGARES))] : [],
     preciosLugares: { ...PRECIOS_LUGARES },
-    obras, esperas, nombres, ahora,
+    obras, esperas, nombres, sueltas, ahora,
   };
+}
+
+/** "arbol:5" → { tipo, n }, o null si no es un árbol o una maleza que exista. */
+function clave(k: string): { tipo: "arbol" | "maleza"; n: number } | null {
+  const [tipo, num] = k.split(":"), n = Number(num);
+  if ((tipo !== "arbol" && tipo !== "maleza") || !Number.isInteger(n) || n < 0 || n >= (tipo === "arbol" ? NUM_ARBOLES : NUM_MALEZA)) return null;
+  return { tipo, n };
 }
 
 /**
@@ -293,8 +328,10 @@ export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
     const termina = ahora + segundos * 1000;
     const regalo = Math.random() < 0.3 ? REGALOS_LIMPIEZA[Math.floor(Math.random() * REGALOS_LIMPIEZA.length)]! : undefined;
+    const cantidad = monedasQueSuelta();
     tx.set(refE, {
       esperas: { [`${tipo}:${n}`]: termina },
+      ...(cantidad > 0 ? { sueltas: { [`${tipo}:${n}`]: { cantidad, termina } } } : {}),
       ...(regalo ? { inventario: { [regalo]: FieldValue.increment(1) } } : {}),
       actualizado: FieldValue.serverTimestamp(),
     }, { merge: true });
@@ -304,8 +341,32 @@ export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
       inventario,
       saldo: antes.infinitas ? antes.saldo : antes.saldo - precio,
       esperas: [...antes.esperas, { tipo: tipo as "arbol" | "maleza", n: n as number, termina }],
+      sueltas: cantidad > 0 ? [...antes.sueltas, { tipo: tipo as "arbol" | "maleza", n: n as number, cantidad, termina }] : antes.sueltas,
       ...(regalo ? { regalo } : {}),
     };
+  });
+});
+
+/**
+ * Recoge las monedas sueltas de un árbol o una maleza ya limpios: las suma al saldo y las borra,
+ * así no se cobran dos veces. Antes de que termine el cronómetro no se pueden recoger.
+ */
+export const recogerMonedas = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { tipo, n } = (request.data ?? {}) as { tipo?: unknown; n?: unknown };
+  const k = typeof tipo === "string" ? clave(`${tipo}:${String(n)}`) : null;
+  if (!k || !Number.isInteger(n)) throw new HttpsError("invalid-argument", "que_recoger");
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const ahora = Date.now();
+    const antes = estadoDe(m.data(), e.data(), ahora);
+    const s = antes.sueltas.find((x) => x.tipo === k.tipo && x.n === k.n);
+    if (!s) return { ...antes, recogidas: 0 };
+    if (s.termina > ahora) throw new HttpsError("failed-precondition", "todavia_no");
+    tx.set(refM, { saldo: FieldValue.increment(s.cantidad) }, { merge: true });
+    tx.update(refE, new FieldPath("sueltas", `${k.tipo}:${k.n}`), FieldValue.delete());
+    return { ...antes, saldo: antes.saldo + s.cantidad, sueltas: antes.sueltas.filter((x) => x !== s), recogidas: s.cantidad };
   });
 });
 

@@ -15,7 +15,7 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { abrirDialogoLugar, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarPradera } from "./espacioTienda";
+import { abrirDialogoLugar, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarMoneda, tocarPradera } from "./espacioTienda";
 import { pastoDe } from "./espacioCatalogo";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
@@ -118,6 +118,8 @@ export function conectarEspacio(): void {
     for (const m of dondeMascotas) { const d = Math.hypot(x - m.x, y - m.y); if (d < m.r && d < dist) { dist = d; mascota = m.id; } }
     if (mascota) { elegirMascota(mascota); return; }
     if (lugar !== "pradera") return;
+    // Una moneda suelta gana a todo lo demás: está encima.
+    if (tocarMoneda(ev.clientX, ev.clientY)) return;
     // (Con algo elegido o en "Acomodar", no se entra a los edificios.)
     if (enAcomodo()) { tocarPradera(ev.clientX, ev.clientY); return; }
     // Las zonas de los edificios se calcularon con la cámara de cuando se pintó el fondo.

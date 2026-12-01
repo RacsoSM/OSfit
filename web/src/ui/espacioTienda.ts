@@ -1,4 +1,4 @@
-import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, type EstadoEspacio } from "../acciones";
+import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, recogerMonedas, type EstadoEspacio } from "../acciones";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
 import { ARBOLES, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
@@ -154,6 +154,101 @@ function obrasPorObjeto(): Map<number, number> {
   }
   return res;
 }
+// ── Monedas sueltas (entrenador, 2026-12-01) ────────────────────────────────
+
+/**
+ * Las monedas que soltó una limpieza ya terminada: giran en el lugar del árbol o la maleza hasta
+ * que se tocan. Cuántas suelta lo decide el servidor (`monedasQueSuelta` en functions).
+ */
+function sueltasVisibles(): NonNullable<EstadoEspacio["sueltas"]> {
+  const ahora = ahoraServidor();
+  return (estado?.sueltas ?? []).filter((s) => s.termina <= ahora);
+}
+function dondeSuelta(s: { tipo: "arbol" | "maleza"; n: number }): [number, number] | null {
+  return (s.tipo === "arbol" ? ARBOLES[s.n] : MALEZA[s.n]) ?? null;
+}
+/** Los "+1" que suben al recoger, con cuándo empezaron (ms de `performance.now`). */
+let ganancias: { i: number; j: number; texto: string; desde: number }[] = [];
+
+/** Una moneda que gira y flota (`t`: el tiempo, en segundos). */
+function pintarMoneda(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number): void {
+  const ancho = Math.max(0.12, Math.abs(Math.cos(t * 2.6)));
+  const cara = Math.cos(t * 2.6) >= 0;
+  c.save();
+  c.fillStyle = "rgba(0, 0, 0, 0.18)"; c.beginPath(); c.ellipse(x, y + r * 1.9, r * 0.8, r * 0.28, 0, 0, Math.PI * 2); c.fill();
+  const g = c.createRadialGradient(x, y, 0, x, y, r * 2.2); g.addColorStop(0, "rgba(255, 220, 90, 0.45)"); g.addColorStop(1, "rgba(255, 220, 90, 0)");
+  c.fillStyle = g; c.beginPath(); c.arc(x, y, r * 2.2, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#b8860b"; c.beginPath(); c.ellipse(x + r * 0.08, y, r * ancho, r, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = cara ? "#ffd45c" : "#f2b632"; c.beginPath(); c.ellipse(x, y, r * ancho * 0.92, r * 0.92, 0, 0, Math.PI * 2); c.fill();
+  if (ancho > 0.45) {
+    c.fillStyle = "#c99a1e"; c.font = `900 ${Math.round(r * 1.1)}px system-ui, sans-serif`; c.textAlign = "center"; c.textBaseline = "middle";
+    c.save(); c.translate(x, y); c.scale(ancho, 1); c.fillText("$", 0, r * 0.05); c.restore();
+  }
+  c.fillStyle = "rgba(255, 255, 255, 0.55)"; c.beginPath(); c.ellipse(x - r * ancho * 0.35, y - r * 0.4, r * ancho * 0.18, r * 0.3, 0, 0, Math.PI * 2); c.fill();
+  c.restore();
+}
+
+function pintarSueltas(c: CanvasRenderingContext2D, v: Vista): void {
+  const t = performance.now() / 1000;
+  for (const s of sueltasVisibles()) {
+    const pos = dondeSuelta(s);
+    if (!pos) continue;
+    const [x, y] = p(v, pos[0], pos[1]);
+    const r = Math.max(10, v.tw * 0.22), sube = Math.sin(t * 2.2 + s.n) * r * 0.35;
+    const alto = y - v.tw * 0.55 + sube;
+    if (s.cantidad === 2) pintarMoneda(c, x - r * 0.9, alto + r * 0.2, r, t + 0.7);
+    pintarMoneda(c, x + (s.cantidad === 2 ? r * 0.5 : 0), alto, r, t);
+  }
+  const ahora = performance.now();
+  ganancias = ganancias.filter((g) => ahora - g.desde < 1200);
+  for (const g of ganancias) {
+    const f = (ahora - g.desde) / 1200, [x, y] = p(v, g.i, g.j);
+    c.save(); c.globalAlpha = 1 - f; c.font = "900 18px system-ui, sans-serif"; c.textAlign = "center";
+    c.lineWidth = 4; c.strokeStyle = "rgba(60, 40, 0, 0.7)"; c.fillStyle = "#ffd45c";
+    const yy = y - v.tw * 0.7 - f * 40; c.strokeText(g.texto, x, yy); c.fillText(g.texto, x, yy); c.restore();
+  }
+}
+
+/**
+ * Tocar una moneda suelta la recoge: sube el "+1", se suma al saldo al instante y se confirma con
+ * el servidor (si dice que no, regresa). Devuelve si se tocó una.
+ */
+export function tocarMoneda(clientX: number, clientY: number): boolean {
+  if (!estado || hoja || acomodando) return false;
+  const d = vistaDelCanvas();
+  if (!d) return false;
+  const x = clientX - d.r.left, y = clientY - d.r.top;
+  const radio = Math.max(26, d.v.tw * 0.5);
+  let mejor: NonNullable<EstadoEspacio["sueltas"]>[number] | null = null, dist = Infinity;
+  for (const s of sueltasVisibles()) {
+    const pos = dondeSuelta(s);
+    if (!pos) continue;
+    const [sx, sy] = p(d.v, pos[0], pos[1]);
+    const dd = Math.hypot(x - sx, y - (sy - d.v.tw * 0.55));
+    if (dd < radio && dd < dist) { dist = dd; mejor = s; }
+  }
+  if (!mejor) return false;
+  void recoger(mejor);
+  return true;
+}
+
+async function recoger(s: NonNullable<EstadoEspacio["sueltas"]>[number]): Promise<void> {
+  if (!estado) return;
+  const previo = estado, pos = dondeSuelta(s);
+  estado = { ...estado, saldo: estado.saldo + s.cantidad, sueltas: (estado.sueltas ?? []).filter((x) => x !== s) };
+  if (pos) ganancias.push({ i: pos[0], j: pos[1], texto: `+${s.cantidad} 🪙`, desde: performance.now() });
+  navigator.vibrate?.(15);
+  actualizarHud();
+  try {
+    const r = await recogerMonedas({ tipo: s.tipo, n: s.n });
+    fijarEstado(r.data, true);
+  } catch {
+    estado = previo;
+    avisar("No se pudo recoger la moneda. Intenta de nuevo.");
+  }
+  actualizarHud();
+}
+
 /** "1:05" */
 export function reloj(ms: number): string {
   const s = Math.max(0, Math.ceil(ms / 1000));
@@ -501,6 +596,7 @@ export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
     const [x, y] = p(v, o.i, o.j);
     cronometro(c, x, y - Math.max(1.2, Math.min(2.4, (objetoDe(o.item)?.alto ?? 1) * 0.7)) * v.tw * 0.5 - v.tw * 0.35, termina - ahora, "🔨");
   }
+  pintarSueltas(c, v);
   if (limpiando && objetivo) {
     const o = objetivo.tipo === "objeto" ? deco.colocados[objetivo.n] : null;
     const [i, j] = o ? [o.i, o.j] : objetivo.tipo === "arbol" ? ARBOLES[objetivo.n]! : MALEZA[objetivo.n]!;
