@@ -12,7 +12,7 @@ import { camara, type Camara } from "./camaraPradera";
 import { p, type Vista } from "./iso";
 
 export type LugarSecundario = "mansion" | "zoologico" | "muelle" | "spa";
-export type ObraVilla = "casaArreglada" | "gimnasioArreglado" | "plaza" | "puentes" | "alumbrado";
+export type ObraVilla = "casaArreglada" | "gimnasioArreglado" | "plaza" | "puentes";
 export type Lugar = "casa" | "gimnasio" | LugarSecundario;
 
 /** Dónde quedó dibujado cada edificio u obra (en px del canvas, sin el dpr): para saber qué se tocó. */

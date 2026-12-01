@@ -70,7 +70,7 @@ export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
   casaArreglada: 70,
   plaza: 80,
   puentes: 60,
-  alumbrado: 50,
+  // (Ya no hay "Faroles y Flores": los faroles y bancas se compran sueltos; entrenador, 2026-12-01.)
 };
 /**
  * Las mejoras de los 4 lugares secundarios (entrenador, 2026-12-01: "que no sean entrables, que

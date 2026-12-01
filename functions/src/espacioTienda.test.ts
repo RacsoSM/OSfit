@@ -53,7 +53,7 @@ describe("Tienda de Mi espacio", () => {
   });
 
   it("hay lugares secundarios y restauraciones con precio y los conteos coinciden con la pradera", () => {
-    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "gimnasio", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
+    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["casaArreglada", "gimnasio", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
     // El gimnasio es barato, pero no gratis.
     expect(PRECIOS_LUGARES.gimnasio).toBeGreaterThan(0);
     expect(PRECIOS_LUGARES.gimnasio).toBeLessThan(PRECIOS_LUGARES.muelle!);

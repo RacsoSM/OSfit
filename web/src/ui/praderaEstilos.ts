@@ -283,50 +283,8 @@ function lugarEnMapa(v: Vista, lugar: "zoologico" | "muelle" | "spa", pos: Coloc
   return etiquetaLugar(v, lugar, i0, i1, j0, j1, lugar === "muelle" ? 3.6 : 4.4, icono, "", color, true, precio);
 }
 
-/** Pequeño farol de piedra junto a los caminos de la villa. */
-function farolDeVilla(v: Vista, i: number, j: number): void {
-  const c = v.c, [x, y] = p(v, i, j), u = v.tw / 2;
-  c.fillStyle = "rgba(20, 40, 15, 0.22)"; c.beginPath(); c.ellipse(x + u * 0.2, y, u * 0.25, (v.th / 2) * 0.25, 0, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "rgba(255, 229, 138, 0.2)"; c.beginPath(); c.arc(x, y - u * 0.85, u * 0.5, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#7a7872"; c.fillRect(x - u * 0.07, y - u * 0.75, u * 0.14, u * 0.75);
-  c.fillStyle = "#ffe58a"; c.beginPath(); c.arc(x, y - u * 0.85, u * 0.15, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#52504c"; c.beginPath(); c.moveTo(x - u * 0.22, y - u * 0.92); c.lineTo(x + u * 0.22, y - u * 0.92); c.lineTo(x, y - u * 1.12); c.closePath(); c.fill();
-}
 
-/** Banca de madera con patas de hierro junto a caminos, plaza o miradores del río. */
-function bancaDeVilla(v: Vista, i: number, j: number): void {
-  const c = v.c, u = v.tw / 2;
-  sombra(v, i - 0.45, j - 0.15, 0.9, 0.4, 0.35, 0.2);
-  const a = p(v, i - 0.48, j - 0.12, 0.3), b = p(v, i + 0.48, j - 0.12, 0.3);
-  const a2 = p(v, i - 0.48, j + 0.16, 0.3), b2 = p(v, i + 0.48, j + 0.16, 0.3);
-  c.fillStyle = "#966134"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(b2[0], b2[1]); c.lineTo(a2[0], a2[1]); c.closePath(); c.fill();
-  const r1 = p(v, i - 0.48, j - 0.12, 0.72), r2 = p(v, i + 0.48, j - 0.12, 0.72);
-  c.fillStyle = "#ad723e"; c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.lineTo(r2[0], r2[1]); c.lineTo(r1[0], r1[1]); c.closePath(); c.fill();
-  c.strokeStyle = "#2f2f35"; c.lineWidth = Math.max(1.2, u * 0.08);
-  for (const k of [-0.4, 0.4]) {
-    const t = p(v, i + k, j + 0.14, 0.3), s = p(v, i + k, j + 0.14, 0);
-    c.beginPath(); c.moveTo(t[0], t[1]); c.lineTo(s[0], s[1]); c.stroke();
-  }
-}
 
-/** Macizo de flores silvestres o girasoles para dar color a los claros. */
-function floresDeVilla(v: Vista, i: number, j: number, tipo: "macizo" | "girasoles"): void {
-  const c = v.c, [x, y] = p(v, i, j), u = v.tw / 2;
-  if (tipo === "girasoles") {
-    for (const dx of [-0.26, 0.04, 0.28]) {
-      c.strokeStyle = "#3a8538"; c.lineWidth = Math.max(1.2, u * 0.08);
-      c.beginPath(); c.moveTo(x + dx * u, y); c.lineTo(x + dx * u, y - u * (1.05 + dx * 0.4)); c.stroke();
-      c.fillStyle = "#ffd12e"; c.beginPath(); c.arc(x + dx * u, y - u * (1.05 + dx * 0.4), u * 0.2, 0, Math.PI * 2); c.fill();
-      c.fillStyle = "#6b3a1a"; c.beginPath(); c.arc(x + dx * u, y - u * (1.05 + dx * 0.4), u * 0.09, 0, Math.PI * 2); c.fill();
-    }
-    return;
-  }
-  c.fillStyle = "#5c3f2b"; c.beginPath(); c.ellipse(x, y, u * 0.72, u * 0.36, 0, 0, Math.PI * 2); c.fill();
-  for (let k = 0; k < 8; k++) {
-    c.fillStyle = ["#ff6699", "#ffe066", "#b88cff", "#ffffff"][k % 4]!;
-    c.beginPath(); c.arc(x + Math.cos(k * 2.1) * u * 0.48, y - u * 0.1 + Math.sin(k * 1.7) * u * 0.2, u * 0.13, 0, Math.PI * 2); c.fill();
-  }
-}
 
 /** Roca natural con musgo para orillas de río y claros. */
 function rocaDeVilla(v: Vista, i: number, j: number): void {
@@ -412,13 +370,6 @@ function puenteDeMadera(v: Vista, ci: number, cj: number, di: number, dj: number
   }
 }
 
-/** Poste de madera para activar el alumbrado, bancas y jardines de la villa al tocarlo. */
-function posteAlumbrado(v: Vista, i: number, j: number): Zona {
-  const c = v.c, [x, y] = p(v, i, j), u = v.tw / 2;
-  c.fillStyle = "#5c3d22"; c.fillRect(x - u * 0.08, y - u * 0.7, u * 0.16, u * 0.7);
-  c.fillStyle = "#9c7448"; c.fillRect(x - u * 0.45, y - u * 0.95, u * 0.9, u * 0.34);
-  return { lugar: "alumbrado", x: x - u * 1.1, y: y - u * 1.3, w: u * 2.2, h: u * 1.7 };
-}
 
 /** Río serpenteante con orilla arenosa, agua turquesa, centro profundo y reflejos. */
 function rioDePradera(v: Vista): void {
@@ -600,7 +551,6 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const posDe = (id: Edificio) => edificios.find((e) => e.id === id);
   const libre = (i: number, j: number) => !bajoEdificio(edificios, i, j);
   const puentesOk = lugares.includes("puentes");
-  const alumbradoOk = lugares.includes("alumbrado");
   // Los lugares secundarios abiertos y sus mejoras.
   const tieneDe = (l: string) => (m: string) => deco?.mejoras?.[l]?.includes(m) ?? false;
   const abiertos: DibujoLugar[] = [];
@@ -666,21 +616,6 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     const r = u * 1.3, alto = (v.zEsc ?? v.th) * 1.9;
     return { orden: i + j, caja: { x: bx - r * 1.6, y: by - alto - r * 2.3, w: r * 3.6, h: alto + r * 3.1 }, pinta: () => arbolReal(v, i, j, n) };
   };
-  const faroles: readonly [number, number][] = [
-    [5.0, 7.6], [7.6, 5.0], [4.9, 4.9], [7.5, 7.5],
-    [10.2, 11.8], [16.8, 15.2], [22.0, 23.6],
-    [2.6, -2.5], [1.0, -7.8], [-4.2, -0.5], [-8.5, 1.8],
-    [1.8, 10.2], [12.8, 4.0],
-  ];
-  const bancas: readonly [number, number][] = [
-    [5.2, 5.4], [7.2, 7.0], [-4.2, 5.2], [-3.8, 10.8],
-    [-8.6, 2.8], [2.4, -8.2], [12.4, 6.2],
-  ];
-  const flores: readonly [number, number, "macizo" | "girasoles"][] = [
-    [1.4, 8.2, "macizo"], [4.6, 8.0, "girasoles"], [9.0, 3.2, "macizo"], [5.2, 0.4, "girasoles"],
-    [-3.5, -8.2, "macizo"], [3.6, -8.2, "macizo"], [-9.5, 3.2, "macizo"], [-12.5, 3.2, "girasoles"],
-    [13.4, 8.0, "girasoles"], [4.2, 15.5, "macizo"], [11.5, 12.2, "girasoles"], [-6.2, 6.8, "macizo"],
-  ];
   const rocas: readonly [number, number][] = [
     [-8.2, -2.8], [-6.8, 2.8], [-6.4, 7.8], [-4.5, 12.4], [4.5, 19.6],
     [10.2, 16.0], [16.2, 12.4], [21.5, 12.8], [-11.5, -5.2], [8.8, -11.2],
@@ -712,23 +647,8 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
       const [bx, by] = p(v, ci, cj);
       return { orden: ci + cj - 0.1, caja: { x: bx - u * 3.2, y: by - u * 2.2, w: u * 6.4, h: u * 4.2 }, pinta: () => puenteDeMadera(v, ci, cj, di, dj, puentesOk) };
     }),
-    // Faroles, bancas y flores de la villa (aparecen al desbloquear el alumbrado y jardines).
-    ...(alumbradoOk ? [
-      ...faroles.filter(([a, b]) => libre(a, b)).map(([fi, fj]): Cosa => {
-        const [fx, fy] = p(v, fi, fj);
-        return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.5, w: u * 2, h: u * 1.9 }, pinta: () => farolDeVilla(v, fi, fj) };
-      }),
-      ...bancas.filter(([a, b]) => libre(a, b)).map(([bi, bj]): Cosa => {
-        const [bx, by] = p(v, bi, bj);
-        return { orden: bi + bj, caja: { x: bx - u * 1.1, y: by - u * 1.1, w: u * 2.2, h: u * 1.6 }, pinta: () => bancaDeVilla(v, bi, bj) };
-      }),
-      ...flores.filter(([a, b]) => libre(a, b)).map(([fi, fj, tipo]): Cosa => {
-        const [fx, fy] = p(v, fi, fj);
-        return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.4, w: u * 2, h: u * 1.8 }, pinta: () => floresDeVilla(v, fi, fj, tipo) };
-      }),
-    ] : [
-      { orden: 8.6 + 8.6, caja: { x: p(v, 8.6, 8.6)[0] - u * 1.2, y: p(v, 8.6, 8.6)[1] - u * 1.4, w: u * 2.4, h: u * 1.8 }, pinta: () => posteAlumbrado(v, 8.6, 8.6) },
-    ]),
+    // (Los faroles, bancas y flores ya no salen solos: se compran en la tienda y se colocan;
+    // entrenador, 2026-12-01.)
     // (Lo que caía en el terreno de un lugar secundario ya no está.)
     // Arbustos y helechos de adorno donde quedaron claros (`vegetacion.ts`).
     ...VEGETACION.flatMap((pl): Cosa[] => {

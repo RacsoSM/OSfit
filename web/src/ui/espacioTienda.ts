@@ -89,7 +89,6 @@ const INFO_LUGAR: Record<LugarSecundario | ObraVilla | "gimnasio", { nombre: str
   gimnasioArreglado: { nombre: "Restaurar Gimnasio", icono: "🏋️", precioDefault: 90, obra: true, desc: "Repara los ventanales, el letrero y el equipo para poder entrar." },
   plaza: { nombre: "Plaza y Fuente", icono: "⛲", precioDefault: 80, desc: "Plaza empedrada con su fuente. Puede ir sobre el camino." },
   puentes: { nombre: "Puentes del Río", icono: "🌉", precioDefault: 60, obra: true, desc: "Repara los tablones y barandales de los puentes del río." },
-  alumbrado: { nombre: "Faroles y Flores", icono: "🪔", precioDefault: 50, obra: true, desc: "Enciende faroles y coloca bancas y flores por toda la aldea." },
 };
 /** Si se está en la pradera (en la casa o el gimnasio solo se tocan las mascotas). */
 let enPraderaAhora = true;
@@ -552,7 +551,7 @@ function pintarHoja(): void {
  * Lo que se construye (entrenador, 2026-12-01: "al inicio solo se tenga la casa y que todo lo
  * demás se tenga que comprar"): los edificios, que se ponen donde quieras, y las obras de siempre.
  */
-const CONSTRUCCIONES = ["gimnasio", "plaza", "mansion", "zoologico", "muelle", "spa", "casaArreglada", "puentes", "alumbrado"] as const;
+const CONSTRUCCIONES = ["gimnasio", "plaza", "mansion", "zoologico", "muelle", "spa", "casaArreglada", "puentes"] as const;
 type Construccion = (typeof CONSTRUCCIONES)[number];
 function tieneConstruccion(id: Construccion): boolean { return estado?.lugares?.includes(id) ?? false; }
 
