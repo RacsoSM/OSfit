@@ -80,16 +80,18 @@ export const SEGUNDOS_ARBOL = 30;
  * probabilidad de que suelten una o dos monedas, y que queden girando en el mapa hasta que el
  * usuario las seleccione"). La suerte se echa aquí, al empezar a limpiar, y la moneda aparece
  * cuando termina el cronómetro. Recogerla (`recogerMonedas`) la suma al saldo una sola vez.
- * En promedio sueltan menos de lo que cuesta limpiar (0.4 × 1.3 ≈ 0.5 monedas), para que limpiar
- * no sea una forma de ganar monedas sin fin.
+ * Probabilidades (entrenador, 2026-12-01): 10% una moneda, 10% dos y 80% nada. En promedio sueltan
+ * 0.3 monedas, menos de lo que cuesta limpiar, para que limpiar no sea una forma de ganar monedas.
  */
-export const PROBABILIDAD_MONEDA = 0.4;
-export const PROBABILIDAD_DOS = 0.3;
+export const PROBABILIDAD_UNA = 0.1;
+export const PROBABILIDAD_DOS = 0.1;
 
 /** Cuántas monedas suelta una limpieza: 0, 1 o 2, con `azar` entre 0 y 1. */
 export function monedasQueSuelta(azar: () => number = Math.random): number {
-  if (azar() >= PROBABILIDAD_MONEDA) return 0;
-  return azar() < PROBABILIDAD_DOS ? 2 : 1;
+  const x = azar();
+  if (x < PROBABILIDAD_UNA) return 1;
+  if (x < PROBABILIDAD_UNA + PROBABILIDAD_DOS) return 2;
+  return 0;
 }
 
 /** Una moneda (o dos) en el lugar de un árbol o una maleza; se ve desde que termina la limpieza. */
@@ -97,7 +99,20 @@ export interface Suelta { tipo: "arbol" | "maleza"; n: number; cantidad: number;
 
 /** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
 export const LIMITES = { min: -13, max: 21, colocados: 150 } as const;
-const REGALOS_LIMPIEZA = ["macizoFlores", "girasoles", "arbusto", "roca", "maceta", "farol", "banca"] as const;
+/**
+ * Los regalos al limpiar (entrenador, 2026-12-01): 5% de probabilidad, y solo objetos de la
+ * pradera que cuesten menos de 50 monedas.
+ */
+export const PROBABILIDAD_REGALO = 0.05;
+export const PRECIO_MAX_REGALO = 50;
+export const REGALOS_LIMPIEZA: readonly string[] = Object.entries(CATALOGO)
+  .filter(([, o]) => o.tipo === "objeto" && o.precio < PRECIO_MAX_REGALO).map(([id]) => id);
+
+/** El regalo de una limpieza, o undefined (casi siempre). */
+export function regaloQueSuelta(azar: () => number = Math.random): string | undefined {
+  if (azar() >= PROBABILIDAD_REGALO) return undefined;
+  return REGALOS_LIMPIEZA[Math.min(REGALOS_LIMPIEZA.length - 1, Math.floor(azar() * REGALOS_LIMPIEZA.length))];
+}
 
 export interface Colocado { item: string; i: number; j: number }
 /** Una construcción en curso (de un objeto que se colocó por primera vez) y cuándo termina (ms). */
@@ -327,7 +342,7 @@ export const limpiarEspacio = onCall({ region: REGION }, async (request) => {
     if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
     const termina = ahora + segundos * 1000;
-    const regalo = Math.random() < 0.3 ? REGALOS_LIMPIEZA[Math.floor(Math.random() * REGALOS_LIMPIEZA.length)]! : undefined;
+    const regalo = regaloQueSuelta();
     const cantidad = monedasQueSuelta();
     tx.set(refE, {
       esperas: { [`${tipo}:${n}`]: termina },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_MONEDA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras } from "./espacioTienda";
+import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_MAX_REGALO, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_REGALO, PROBABILIDAD_UNA, REGALOS_LIMPIEZA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras, regaloQueSuelta } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
@@ -62,13 +62,21 @@ describe("Tienda de Mi espacio", () => {
 
 describe("Monedas sueltas al limpiar", () => {
   const dados = (...xs: number[]) => () => xs.shift() ?? 0.99;
-  it("sin suerte no suelta nada; con suerte, una o dos", () => {
+  it("10% una moneda, 10% dos y el resto nada", () => {
+    expect(monedasQueSuelta(dados(0.05))).toBe(1);
+    expect(monedasQueSuelta(dados(0.15))).toBe(2);
+    expect(monedasQueSuelta(dados(0.2))).toBe(0);
     expect(monedasQueSuelta(dados(0.95))).toBe(0);
-    expect(monedasQueSuelta(dados(0.1, 0.9))).toBe(1);
-    expect(monedasQueSuelta(dados(0.1, 0.1))).toBe(2);
   });
   it("en promedio suelta menos de lo que cuesta limpiar", () => {
-    const promedio = PROBABILIDAD_MONEDA * (1 + PROBABILIDAD_DOS);
-    expect(promedio).toBeLessThan(PRECIO_QUITAR_ARBOL);
+    expect(PROBABILIDAD_UNA * 1 + PROBABILIDAD_DOS * 2).toBeLessThan(PRECIO_QUITAR_ARBOL);
+  });
+  it("regalo: 5% de probabilidad y solo objetos de menos de 50 monedas", () => {
+    expect(PROBABILIDAD_REGALO).toBe(0.05);
+    expect(regaloQueSuelta(dados(0.06))).toBeUndefined();
+    expect(REGALOS_LIMPIEZA.length).toBeGreaterThan(0);
+    for (const id of REGALOS_LIMPIEZA) { expect(CATALOGO[id]!.tipo).toBe("objeto"); expect(CATALOGO[id]!.precio).toBeLessThan(PRECIO_MAX_REGALO); }
+    expect(REGALOS_LIMPIEZA).not.toContain("estatuaKettlebell");
+    expect(REGALOS_LIMPIEZA).toContain(regaloQueSuelta(dados(0.01, 0.999)));
   });
 });
