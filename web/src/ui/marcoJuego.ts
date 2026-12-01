@@ -183,3 +183,29 @@ export function medidaLienzo(canvas: HTMLCanvasElement): { w: number; h: number 
   m = nueva;
   return m;
 }
+
+/**
+ * La esquina de arriba a la izquierda de los juegos (entrenador, 2026-12-01): jugando, ⏸ abre la
+ * pausa (Reanudar o Salir al Arcade); en la portada o al perder, ← regresa al Arcade. Los dos
+ * llevan `data-<prefijo>` para que los atienda el listener de clics de cada juego, y por ser
+ * botones el toque no cuenta como jugada. Cuál se ve lo decide el CSS con `.en-juego`.
+ */
+export function botonesEsquinaJuego(prefijo: string): string {
+  return `<button type="button" class="jd-esquina jd-pausar" data-${prefijo}="pausar" aria-label="Pausa">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2"/></svg>
+      </button>
+      <button type="button" class="jd-esquina jd-salir" data-${prefijo}="salir" aria-label="Volver al Arcade">
+        <svg viewBox="0 0 24 24" aria-hidden="true" class="trazo"><path d="M19 12H5"/><path d="M11 5l-7 7 7 7"/></svg>
+      </button>`;
+}
+
+let salir: () => void = () => {};
+
+/** Lo pone `main.ts`: cómo regresar al Arcade desde un juego. */
+export function alSalirDelJuego(f: () => void): void {
+  salir = f;
+}
+
+export function salirDelJuego(): void {
+  salir();
+}

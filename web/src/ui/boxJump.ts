@@ -4,7 +4,7 @@ import {
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ruido } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
 /**
@@ -80,6 +80,7 @@ export function htmlBoxJump(): string {
   return `
     <div class="jd-pantalla bj-pantalla" id="bj-pantalla">
       <canvas id="bj-canvas" aria-label="Jumper"></canvas>
+      ${botonesEsquinaJuego("bj")}
       <div class="jd-hud" aria-live="polite">
         <p class="jd-hud-puntos" id="bj-puntos">0 m</p>
         <p class="jd-hud-record">Récord <b id="bj-record">—</b></p>
@@ -102,7 +103,8 @@ export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRec
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
-      <button type="button" class="jd-boton" data-bj="seguir">Seguir</button></div>`;
+      <button type="button" class="jd-boton" data-bj="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-bj="salir">Salir al Arcade</button></div>`;
   }
   if (e === "inicio") {
     return `
@@ -810,6 +812,8 @@ function conectar(c: HTMLElement): void {
     const que = b.dataset.bj;
     if (que === "jugar") jugar();
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; actualizar(); }
+    if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
+    if (que === "salir") salirDelJuego();
     if (que === "reintentar-guardar") reenviarPendientes();
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }

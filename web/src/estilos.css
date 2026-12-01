@@ -2976,6 +2976,21 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-hoja { position: absolute; left: 0; right: 0; bottom: 0; max-height: 88%; display: flex; flex-direction: column; padding: 16px 16px 12px;
   border-radius: 22px 22px 0 0; background: #17171d; box-shadow: 0 -20px 50px rgba(0, 0, 0, 0.6); animation: jd-hoja 0.35s cubic-bezier(0.2, 0.9, 0.3, 1); }
 .jd-hoja[hidden] { display: none; }
+/* Arriba a la izquierda (entrenador, 2026-12-01): ⏸ jugando, ← en la portada, la pausa y al
+   perder. Encima de la capa, debajo de la hoja de Records. */
+.jd-hoja { z-index: 3; }
+.jd-esquina {
+  position: absolute; z-index: 2; top: 12px; left: 12px;
+  width: 44px; height: 44px; padding: 0; display: flex; align-items: center; justify-content: center;
+  border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 12px;
+  background: rgba(12, 10, 20, 0.55); color: #fff; cursor: pointer;
+  -webkit-tap-highlight-color: transparent; touch-action: manipulation;
+}
+.jd-esquina:active { transform: scale(0.94); }
+.jd-esquina svg { width: 22px; height: 22px; fill: currentColor; }
+.jd-esquina svg.trazo { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.jd-pantalla:not(.en-juego) .jd-pausar,
+.jd-pantalla.en-juego .jd-salir { display: none; }
 @keyframes jd-hoja { from { transform: translateY(100%); } to { transform: none; } }
 .jd-hoja-cabeza { display: flex; align-items: center; justify-content: space-between; }
 .jd-hoja-titulo { margin: 0; font-size: 24px; font-weight: 900; color: #fff; }

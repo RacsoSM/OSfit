@@ -1,4 +1,5 @@
 import { escapar } from "./tarjetaDia";
+import { botonAtras } from "./botonAtras";
 import type { TablaDiscos } from "./juegoDiscos";
 
 /**
@@ -78,14 +79,20 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
   }).join("");
   return `
     <div class="arcade">
+      ${botonAtras(`data-arcade-inicio`)}
       <div class="ar-marquesina"><b>ARCADE</b><span>OSFIT · INSERT COIN</span></div>
       ${tarjetas}
     </div>`;
 }
 
-export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void): void {
+/**
+ * `alInicio`: la flecha de arriba a la izquierda regresa a Inicio (entrenador, 2026-12-01; sin
+ * la barra de abajo en el Arcade no había un camino a la vista).
+ */
+export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}): void {
   document.querySelectorAll<HTMLElement>("#contenido [data-arcade]").forEach((b) =>
     b.addEventListener("click", () => abrir(b.dataset.arcade as JuegoArcade["ventana"])));
+  document.querySelector<HTMLElement>("#contenido [data-arcade-inicio]")?.addEventListener("click", alInicio);
 }
 
 /** Pide las tablas de todos los juegos, las recuerda en el teléfono y repinta. */

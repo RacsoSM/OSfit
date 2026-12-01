@@ -84,7 +84,7 @@ import {
 import {
   cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
 } from "./ui/registro";
-import { soltarMarcoJuego } from "./ui/marcoJuego";
+import { alSalirDelJuego, soltarMarcoJuego } from "./ui/marcoJuego";
 import { barraInferior, conectarBarra, marcarSexoBarra } from "./ui/barraInferior";
 import { archivosMapa, conectarMapa, type EstadoSvg } from "./ui/mapaMuscular";
 import { conectarPeso } from "./ui/pesoCorporal";
@@ -670,6 +670,8 @@ async function arrancar(): Promise<void> {
       `<div id="menu"></div><div id="ruleta"></div>`;
     conectarSaludo();
     conectarCabecera(abrirMenu, () => abrirVentana("ajustes"), () => abrirVentana("notificaciones"));
+    // El ← y "Salir al Arcade" de la pausa de los juegos.
+    alSalirDelJuego(() => abrirVentana("arcade"));
     conectarBarra(abrirVentana);
     // Jalar desde la orilla derecha abre el menú, solo en las pestañas de la barra.
     conectarDeslizarMenu(() => !menuAbierto() && BARRA.includes(ventanaActiva()), abrirMenu);
@@ -1038,7 +1040,7 @@ async function arrancar(): Promise<void> {
       return;
     }
     if (activa.id === "arcade") {
-      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v));
+      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"));
       return;
     }
     if (activa.id === "ranking") {

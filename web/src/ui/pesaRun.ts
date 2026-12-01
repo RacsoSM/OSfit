@@ -4,7 +4,7 @@ import {
 } from "../pesaRun";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
 import { CAM_ALTO, CAM_ATRAS, CARRIL, ORILLA, caja3d, crearVista, niebla, proyectar, quadFrente, quadPiso } from "./pesaRun3d";
 import { cosasDeEscena, lineasVelocidad, pintarBanca, pintarBarra, pintarBatido, pintarColchonetas, pintarCarro, pintarCunaDe, pintarFosa, DETALLE, pintarMaquina, pintarPasillo, textoEnFrente, type Cosa } from "./pesaRunEscena";
@@ -91,6 +91,7 @@ export function htmlPesaRun(): string {
   return `
     <div class="jd-pantalla pr-pantalla" id="pr-pantalla">
       <canvas id="pr-canvas" aria-label="Correle pa"></canvas>
+      ${botonesEsquinaJuego("pr")}
       <div class="jd-vineta" aria-hidden="true"></div>
       <div class="jd-hud" aria-live="polite">
         <p class="jd-hud-puntos" id="pr-puntos">0</p>
@@ -114,7 +115,8 @@ export function htmlCapaPesaRun(e: Estado, total: number, m: number, batidos: nu
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
-      <button type="button" class="jd-boton" data-pr="seguir">Seguir</button></div>`;
+      <button type="button" class="jd-boton" data-pr="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-pr="salir">Salir al Arcade</button></div>`;
   }
   if (e === "inicio") {
     return `
@@ -533,6 +535,8 @@ function conectar(cont: HTMLElement): void {
     const que = b.dataset.pr;
     if (que === "jugar") jugar();
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; actualizar(); }
+    if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
+    if (que === "salir") salirDelJuego();
     if (que === "reintentar-guardar") reenviarPendientes();
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }

@@ -2,7 +2,7 @@ import {
   ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida,
 } from "../juegoDiscos";
 import { escapar } from "./tarjetaDia";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
 /**
@@ -138,6 +138,7 @@ export function htmlJuego(): string {
     <div class="jd-pantalla" id="jd-pantalla">
       <canvas id="jd-fondo" aria-hidden="true"></canvas>
       <canvas id="jd-canvas" aria-label="Torre de discos"></canvas>
+      ${botonesEsquinaJuego("jd")}
       <div class="jd-vineta" aria-hidden="true"></div>
       <div class="jd-hud" aria-live="polite">
         <p class="jd-hud-puntos" id="jd-puntos">0</p>
@@ -161,7 +162,8 @@ export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardad
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
-      <button type="button" class="jd-boton" data-jd="seguir">Seguir</button></div>`;
+      <button type="button" class="jd-boton" data-jd="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-jd="salir">Salir al Arcade</button></div>`;
   }
   if (e === "inicio") {
     return `
@@ -730,6 +732,8 @@ function conectar(c: HTMLElement): void {
     const que = b.dataset.jd;
     if (que === "jugar") jugar();
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; actualizar(); }
+    if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
+    if (que === "salir") salirDelJuego();
     if (que === "reintentar-guardar") reenviarPendientes();
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }

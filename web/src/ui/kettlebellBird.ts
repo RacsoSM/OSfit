@@ -5,7 +5,7 @@ import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDisc
 import { ZONAS, pintarPolvo, pintarZona } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { marcasDe, pintarEtiqueta } from "./marcasRecords";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 
 /**
  * La pantalla de Kettlebell Bird (lógica en `../kettlebellBird.ts`), del Arcade. Como Torre de
@@ -71,6 +71,7 @@ export function htmlKettlebell(): string {
   return `
     <div class="jd-pantalla kb-pantalla" id="kb-pantalla">
       <canvas id="kb-canvas" aria-label="Fit Bird"></canvas>
+      ${botonesEsquinaJuego("kb")}
       <div class="jd-vineta kb-vineta" aria-hidden="true"></div>
       <div class="jd-hud" aria-live="polite">
         <p class="jd-hud-puntos" id="kb-puntos">0</p>
@@ -94,7 +95,8 @@ export function htmlCapaKettlebell(e: Estado, puntos: number, g: Guardado, nuevo
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
-      <button type="button" class="jd-boton" data-kb="seguir">Seguir</button></div>`;
+      <button type="button" class="jd-boton" data-kb="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-kb="salir">Salir al Arcade</button></div>`;
   }
   if (e === "inicio") {
     return `
@@ -736,6 +738,8 @@ function conectar(c: HTMLElement): void {
     const que = b.dataset.kb;
     if (que === "jugar") jugar();
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; aletear(vuelo); aleteo = 0; actualizar(); }
+    if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
+    if (que === "salir") salirDelJuego();
     if (que === "reintentar-guardar") reenviarPendientes();
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }
