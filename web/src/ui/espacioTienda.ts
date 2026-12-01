@@ -1,5 +1,6 @@
 import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas, type EstadoEspacio } from "../acciones";
 import { MEJORAS } from "./lugaresMejoras";
+import { VEGETACION } from "./vegetacion";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
 import { ARBOLES, ARBOLES_RETIRADOS, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
@@ -595,6 +596,8 @@ export function lugarValido(item: string, i: number, j: number, bloqueos: { quit
   // Ni sobre la maleza que no se ha limpiado ni encima de los árboles de siempre.
   if (MALEZA.some(([mi, mj], n) => !bloqueos.limpios.includes(n) && Math.hypot(i - mi, j - mj) < RADIO_MALEZA + r * 0.6)) return false;
   if (ARBOLES.some(([ai, aj], n) => !bloqueos.quitados.includes(n) && Math.hypot(i - ai, j - aj) < 0.6 + r * 0.6)) return false;
+  // Ni encima de los arbustos y helechos de adorno.
+  if (VEGETACION.some((pl) => pl.tipo !== "flores" && Math.hypot(i - pl.i, j - pl.j) < 0.5 + r * 0.6)) return false;
   for (const [i0, i1, j0, j1] of LUGARES_CAJAS) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
   for (const [ai, aj, bi, bj] of TRAMOS) {
     const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy;

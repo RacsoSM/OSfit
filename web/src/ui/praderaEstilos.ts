@@ -8,6 +8,7 @@ import { luzDe, objetoDe, pastoDe, pintarObra, type ObjetoPradera } from "./espa
 import { ruido } from "./gimnasioFondo";
 import { p, poligono, type Vista } from "./iso";
 import { ARBOLES, ARBOLES_RETIRADOS, BOSQUE_EXTERIOR, CASA, GIMNASIO, JARDIN_MANSION, MANSION, MUELLE, PUENTES, RIO_PUNTOS, SPA, TRAMOS, ZOOLOGICO, enTerrenoDeLugar, iconoFlotante, vistaPradera, zonaDe, type Lugar, type Zona } from "./pradera";
+import { VEGETACION, pintarArbusto, pintarHelecho, pintarMataDeFlores } from "./vegetacion";
 import { dibujoJardinMansion, dibujoMuelle, dibujoTermas, dibujoZoologico, lagoDelMuelle, type DibujoLugar } from "./lugaresDibujo";
 
 type Punto = [number, number];
@@ -223,45 +224,81 @@ function etiquetaLugar(v: Vista, lugar: Lugar, i0: number, i1: number, j0: numbe
   return zonaDe(v, lugar, i0, i1, j0, j1, z + 0.1);
 }
 
-/** Banco espeso de niebla/nubes sobre una zona sin descubrir: tapa por completo lo que hay debajo. */
+/**
+ * Un banco de neblina sobre una zona sin descubrir (entrenador, 2026-12-01: la de óvalos planos
+ * "se ve horrible"): sigue la forma del terreno y está hecho de muchas nubecitas de orillas
+ * difuminadas, más altas al centro. Abajo, un velo opaco con la forma del terreno tapa todo.
+ * Se pinta encima de todo lo demás (ver `ORDEN_NIEBLA`), así nada se asoma entre las nubes.
+ */
 function nieblaMisteriosa(v: Vista, i0: number, i1: number, j0: number, j1: number, h: number): void {
-  const c = v.c, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
-  const [cx, cy] = p(v, mi, mj, h * 0.25);
-  const w = v.tw * Math.max(2.2, (i1 - i0 + j1 - j0) * 0.34);
-  const ry = v.th * Math.max(2.2, (i1 - i0 + j1 - j0) * 0.36);
-  // Sombra suave debajo de la niebla.
-  const som = c.createRadialGradient(cx, cy + ry * 0.25, w * 0.2, cx, cy + ry * 0.25, w * 1.15);
-  som.addColorStop(0, "rgba(25, 35, 50, 0.32)");
-  som.addColorStop(1, "rgba(25, 35, 50, 0)");
-  c.fillStyle = som;
-  c.beginPath(); c.ellipse(cx, cy + ry * 0.25, w * 1.15, ry * 1.15, 0, 0, Math.PI * 2); c.fill();
-  // Capas de nubes opacas que ocultan todo el terreno sin revelar siluetas.
-  const nubes: [number, number, number, string][] = [
-    [0, 0, 0.72, "#dde6f2"],
-    [-0.45, -0.15, 0.52, "#e8eff8"],
-    [0.45, -0.1, 0.54, "#e8eff8"],
-    [-0.25, 0.28, 0.5, "#eef4fc"],
-    [0.28, 0.25, 0.5, "#eef4fc"],
-    [0, -0.32, 0.48, "#f5f9ff"],
-    [-0.65, 0.12, 0.38, "#e3ecf7"],
-    [0.65, 0.14, 0.38, "#e3ecf7"],
-    [0.05, 0.05, 0.58, "#ffffff"],
-  ];
-  for (const [dx, dy, r, col] of nubes) {
-    c.fillStyle = col;
-    c.beginPath();
-    c.ellipse(cx + dx * w, cy + dy * ry, w * r, ry * r * 0.95, 0, 0, Math.PI * 2);
-    c.fill();
+  const c = v.c, u = v.tw / 2;
+  const mi = (i0 + i1) / 2, mj = (j0 + j1) / 2, ri = (i1 - i0) / 2, rj = (j1 - j0) / 2;
+  // La forma: un rombo de esquinas redondas (un "superóvalo") sobre el terreno.
+  const borde = (escala: number, z: number): [number, number][] => Array.from({ length: 48 }, (_, k) => {
+    const a = (k / 48) * Math.PI * 2, cx = Math.cos(a), cy = Math.sin(a);
+    const f = escala / Math.pow(Math.pow(Math.abs(cx), 4) + Math.pow(Math.abs(cy), 4), 0.25);
+    return p(v, mi + cx * ri * f, mj + cy * rj * f, z);
+  });
+  // Sombra suave en el pasto alrededor.
+  const [sx, sy] = p(v, mi, mj);
+  const som = c.createRadialGradient(sx, sy, 0, sx, sy, (ri + rj) * u * 1.25);
+  som.addColorStop(0, "rgba(30, 45, 60, 0.28)"); som.addColorStop(1, "rgba(30, 45, 60, 0)");
+  c.fillStyle = som; c.fillRect(sx - (ri + rj) * u * 1.3, sy - (ri + rj) * u * 1.3, (ri + rj) * u * 2.6, (ri + rj) * u * 2.6);
+  // El velo opaco: tapa por completo el terreno de adentro.
+  for (const [esc, col] of [[1.02, "rgba(226, 234, 244, 0.6)"], [0.96, "#e4ebf4"]] as const) {
+    poligono(v, borde(esc, 0.15), col);
+  }
+  // Las nubecitas, de atrás hacia adelante; más altas al centro, más bajas en la orilla.
+  const puffs: { i: number; j: number; z: number; r: number }[] = [];
+  let k = 0;
+  for (let a = -1; a <= 1.001; a += 0.22) for (let b = -1; b <= 1.001; b += 0.22) {
+    k++;
+    const d = Math.pow(Math.pow(Math.abs(a), 4) + Math.pow(Math.abs(b), 4), 0.25);
+    if (d > 1.02) continue;
+    const centro = 1 - d;
+    const jit = (n: number) => (ruido(k * n + i0 * 3.1 + j0 * 7.3) - 0.5) * 0.12;
+    puffs.push({
+      i: mi + (a + jit(1.7)) * ri, j: mj + (b + jit(2.9)) * rj,
+      z: 0.25 + centro * h * 0.9 + ruido(k * 5.1 + i0) * 0.5,
+      r: (0.85 + centro * 0.7 + ruido(k * 3.3 + j0) * 0.35) * Math.min(1.7, 0.4 + (ri + rj) * 0.1),
+    });
+  }
+  puffs.sort((x, y) => x.i + x.j - (y.i + y.j) || x.z - y.z);
+  for (const q of puffs) {
+    const [x, y] = p(v, q.i, q.j, q.z), r = q.r * v.tw;
+    // Sombra azulada abajo de cada nube y la nube con su luz arriba a la izquierda.
+    const g = c.createRadialGradient(x - r * 0.25, y - r * 0.3, r * 0.1, x, y, r);
+    g.addColorStop(0, "rgba(255, 255, 255, 1)");
+    g.addColorStop(0.6, "rgba(244, 247, 252, 0.96)");
+    g.addColorStop(0.88, "rgba(226, 234, 245, 0.45)");
+    g.addColorStop(1, "rgba(226, 234, 245, 0)");
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); c.fill();
+  }
+  // Jirones sueltos que se escapan por la orilla, para que no tenga un borde duro.
+  for (let n = 0; n < 10; n++) {
+    const a = ruido(n * 4.7 + i0) * Math.PI * 2;
+    const [x, y] = p(v, mi + Math.cos(a) * ri * 1.05, mj + Math.sin(a) * rj * 1.05, 0.3 + ruido(n * 2.3) * 0.6);
+    const w = u * (1.6 + ruido(n * 6.1 + j0) * 1.6);
+    const g = c.createRadialGradient(x, y, 0, x, y, w);
+    g.addColorStop(0, "rgba(240, 245, 252, 0.7)"); g.addColorStop(1, "rgba(240, 245, 252, 0)");
+    c.fillStyle = g; c.beginPath(); c.ellipse(x, y, w, w * 0.35, 0, 0, Math.PI * 2); c.fill();
   }
 }
+
+/** Lo que tapa la niebla de la mansión cerrada: [i0, i1, j0, j1]. */
+const NIEBLA_MANSION = [JARDIN_MANSION[0], 8.4, JARDIN_MANSION[2], -7.2] as const;
+
+/** La neblina va encima de todo: ni árboles ni plantas de alrededor se asoman por ella. */
+const ORDEN_NIEBLA = 1e6;
 
 /** Mansión de millonarios: terraza de mármol, alas laterales, 6 columnas, fuente y techo azul real con remate dorado. */
 function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = MANSION, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
   const cum = h + 1.55;
   if (!abierto) {
-    // La niebla tapa también el terreno de los jardines.
-    nieblaMisteriosa(v, JARDIN_MANSION[0], JARDIN_MANSION[1], JARDIN_MANSION[2], JARDIN_MANSION[3], h + 1.2);
+    // La niebla tapa también los jardines; lo de enfrente (la avenida, la fuente) solo existe ya
+    // abierta, así que no llega hasta el gimnasio.
+    nieblaMisteriosa(v, ...NIEBLA_MANSION, h + 1.2);
     return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 0.6, "🏛️", "Mansión", "#ffd45c", false, precio);
   }
   // Gran terraza de mármol y escalinata al frente.
@@ -665,6 +702,7 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     caminoDePiedra(v);
     plazaCentral(v, plazaOk);
     for (const d of abiertos) d.suelo();
+    VEGETACION.forEach((pl, n) => { if (pl.tipo === "flores") pintarMataDeFlores(v, pl.i, pl.j, pl.s, pl.flor, n); });
   };
   const u = v.tw / 2;
   const edificio = (b: readonly [number, number, number, number, number], extraAlto: number): Cosa["caja"] => {
@@ -672,6 +710,13 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     const pts: [number, number, number][] = [];
     for (const i of [i0 - 0.3, i1 + h + 1.9]) for (const j of [j0 - 0.3, j1 + 0.5]) for (const z of [0, h + extraAlto]) pts.push([i, j, z]);
     return cajaDe(v, pts, u * 2.4, u * 0.6);
+  };
+  /** Todo lo que puede cubrir la neblina de un terreno (con sus jirones y el candado). */
+  const cajaNiebla = (b: readonly [number, number, number, number, number]): Cosa["caja"] => {
+    const [i0, i1, j0, j1, h] = b;
+    const pts: [number, number, number][] = [];
+    for (const i of [i0 - 1.5, i1 + 1.5]) for (const j of [j0 - 1.5, j1 + 1.5]) for (const z of [0, h + 4]) pts.push([i, j, z]);
+    return cajaDe(v, pts, u * 2, u * 2);
   };
   const arbolEn = (i: number, j: number, n: number): Cosa => {
     const [bx, by] = p(v, i, j);
@@ -700,11 +745,11 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const cosas: Cosa[] = [
     { orden: 2.5 + 6.3, caja: edificio(GIMNASIO, 3.2), pinta: () => gimnasioReal(v, gimnasioOk) },
     { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v, casaOk) },
-    { orden: MANSION[1] + MANSION[3], caja: lugares.includes("mansion") ? edificio(MANSION, 3.2) : edificio(JARDIN_MANSION, 3.2), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
+    { orden: lugares.includes("mansion") ? MANSION[1] + MANSION[3] : ORDEN_NIEBLA, caja: lugares.includes("mansion") ? edificio(MANSION, 3.2) : cajaNiebla([...NIEBLA_MANSION, MANSION[4]]), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
     // El candado o el ícono de cada lugar, encima de sus capas.
-    { orden: ZOOLOGICO[1] + ZOOLOGICO[3], caja: edificio(ZOOLOGICO, 2.4), pinta: () => lugarEnMapa(v, "zoologico", lugares.includes("zoologico"), pLug.zoologico ?? 200) },
-    { orden: MUELLE[1] + MUELLE[3], caja: edificio(MUELLE, 2.2), pinta: () => lugarEnMapa(v, "muelle", lugares.includes("muelle"), pLug.muelle ?? 150) },
-    { orden: SPA[1] + SPA[3], caja: edificio(SPA, 2.2), pinta: () => lugarEnMapa(v, "spa", lugares.includes("spa"), pLug.spa ?? 180) },
+    { orden: lugares.includes("zoologico") ? ZOOLOGICO[1] + ZOOLOGICO[3] : ORDEN_NIEBLA, caja: lugares.includes("zoologico") ? edificio(ZOOLOGICO, 2.4) : cajaNiebla(ZOOLOGICO), pinta: () => lugarEnMapa(v, "zoologico", lugares.includes("zoologico"), pLug.zoologico ?? 200) },
+    { orden: lugares.includes("muelle") ? MUELLE[1] + MUELLE[3] : ORDEN_NIEBLA, caja: lugares.includes("muelle") ? edificio(MUELLE, 2.2) : cajaNiebla(MUELLE), pinta: () => lugarEnMapa(v, "muelle", lugares.includes("muelle"), pLug.muelle ?? 150) },
+    { orden: lugares.includes("spa") ? SPA[1] + SPA[3] : ORDEN_NIEBLA, caja: lugares.includes("spa") ? edificio(SPA, 2.2) : cajaNiebla(SPA), pinta: () => lugarEnMapa(v, "spa", lugares.includes("spa"), pLug.spa ?? 180) },
     ...capas,
     // Fuente de la plaza central (seca y con musgo hasta restaurarla).
     { orden: 6.2 + 6.2, caja: { x: p(v, 6.2, 6.2)[0] - u * 1.8, y: p(v, 6.2, 6.2)[1] - u * 1.4, w: u * 3.6, h: u * 2.2 }, pinta: () => fuenteDePlaza(v, 6.2, 6.2, plazaOk) },
@@ -731,6 +776,12 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
       { orden: 8.6 + 8.6, caja: { x: p(v, 8.6, 8.6)[0] - u * 1.2, y: p(v, 8.6, 8.6)[1] - u * 1.4, w: u * 2.4, h: u * 1.8 }, pinta: () => posteAlumbrado(v, 8.6, 8.6) },
     ]),
     // (Lo que caía en el terreno de un lugar secundario ya no está.)
+    // Arbustos y helechos de adorno donde quedaron claros (`vegetacion.ts`).
+    ...VEGETACION.flatMap((pl): Cosa[] => {
+      if (pl.tipo === "flores") return [];
+      const [x, y] = p(v, pl.i, pl.j);
+      return [{ orden: pl.i + pl.j, caja: { x: x - u * 1.2, y: y - u * 1.4, w: u * 2.4, h: u * 1.8 }, pinta: () => (pl.tipo === "arbusto" ? pintarArbusto(v, pl.i, pl.j, pl.s, ruido(pl.i * 7 + pl.j) < 0.55 ? pl.flor : null) : pintarHelecho(v, pl.i, pl.j, pl.s)) }];
+    }),
     ...rocas.filter(([a, b]) => !enTerrenoDeLugar(a, b)).map(([ri, rj]): Cosa => {
       const [rx, ry] = p(v, ri, rj);
       return { orden: ri + rj, caja: { x: rx - u * 0.9, y: ry - u * 0.7, w: u * 1.8, h: u * 1.1 }, pinta: () => rocaDeVilla(v, ri, rj) };
