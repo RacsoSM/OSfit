@@ -1,8 +1,9 @@
-import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, miEspacio, nombrarMascota, recogerMonedas, type EstadoEspacio } from "../acciones";
+import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas, type EstadoEspacio } from "../acciones";
+import { MEJORAS } from "./lugaresMejoras";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
-import { ARBOLES, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
-import { MALEZA, RADIO_MALEZA } from "./espacioMaleza";
+import { ARBOLES, ARBOLES_RETIRADOS, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
+import { MALEZA, MALEZA_RETIRADA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
 import { MASCOTAS, TAMANO, acariciar, esMascota, pintarMascota } from "./mascotas";
@@ -59,6 +60,9 @@ let objetivo: Objetivo | null = null;
 let recienComprado: string | null = null;
 /** Adoptar una mascota: primero se pide su nombre (y no se cambia). `nombrar`: ya es tuya y no tenía. */
 let adoptando: { id: string; modo: "comprar" | "nombrar" } | null = null;
+/** El lugar secundario abierto cuya hoja de mejoras se ve; y la mejora que se está comprando. */
+let mejorando: LugarSecundario | null = null;
+let comprandoMejora: string | null = null;
 /** Lugar secundario u obra de la aldea tocada mientras sigue sin desbloquear. */
 let abriendoLugar: LugarSecundario | ObraVilla | null = null;
 let alEntrarCasa: (() => void) | null = null;
@@ -128,7 +132,8 @@ if (import.meta.env?.DEV) (globalThis as { __espacioTienda?: unknown }).__espaci
 /** Los árboles quitados y la maleza limpia, contando las limpiezas que ya terminaron. */
 function hechos(): { quitados: number[]; limpios: number[] } {
   const ahora = ahoraServidor();
-  const quitados = [...(estado?.quitados ?? [])], limpios = [...(estado?.limpios ?? [])];
+  // Los retirados del mapa cuentan como quitados (y la maleza bajo los lugares, como limpia).
+  const quitados = [...(estado?.quitados ?? []), ...ARBOLES_RETIRADOS], limpios = [...(estado?.limpios ?? []), ...MALEZA_RETIRADA];
   for (const e of estado?.esperas ?? []) if (e.termina <= ahora) (e.tipo === "arbol" ? quitados : limpios).push(e.n);
   return { quitados, limpios };
 }
@@ -260,7 +265,7 @@ export function decoParaPintar(): DecoPradera {
   const obras = obrasPorObjeto();
   const colocados = deco.colocados.map((c, k) => (obras.has(k) ? { ...c, obra: true } : c));
   const sinArrastrar = acomodando && arrastrando && elegido !== null ? colocados.filter((_, k) => k !== elegido) : colocados;
-  return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {} };
+  return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {}, mejoras: estado?.mejoras ?? {} };
 }
 
 export function lugarDesbloqueado(l: Lugar | ObraVilla): boolean {
@@ -272,6 +277,50 @@ export function abrirDialogoLugar(l: LugarSecundario | ObraVilla, entrarCasa?: (
   abriendoLugar = l;
   alEntrarCasa = entrarCasa ?? null;
   actualizarHud();
+}
+
+/**
+ * Tocar un lugar secundario ya abierto (entrenador, 2026-12-01: "que no sean entrables"): se abre
+ * la hoja con sus mejoras.
+ */
+export function abrirMejoras(l: LugarSecundario): void {
+  if (!estado) { avisar("Cargando tu espacio…"); return; }
+  mejorando = l; comprandoMejora = null;
+  actualizarHud();
+}
+
+function htmlMejoras(l: LugarSecundario): string {
+  const info = INFO_LUGAR[l];
+  const tiene = estado?.mejoras?.[l] ?? [];
+  const filas = MEJORAS[l].map((m) => {
+    const precio = estado?.preciosMejoras?.[l]?.[m.id] ?? m.precio;
+    const falta = m.requiere && !tiene.includes(m.requiere) ? MEJORAS[l].find((x) => x.id === m.requiere)?.nombre : null;
+    const boton = tiene.includes(m.id) ? `<span class="espacio-mejora-hecha">✓ Listo</span>`
+      : comprandoMejora === m.id ? `<button type="button" class="espacio-boton" disabled>…</button>`
+      : falta ? `<span class="espacio-mejora-falta">Antes: ${escapar(falta)}</span>`
+      : `<button type="button" class="espacio-boton" data-tienda="mejora:${m.id}">🪙 ${precio}</button>`;
+    return `<li class="espacio-mejora"><span><b>${escapar(m.nombre)}</b><small>${escapar(m.desc)}</small></span>${boton}</li>`;
+  }).join("");
+  return `<div class="espacio-dialogo-caja espacio-mejoras">
+      <p class="espacio-dialogo-titulo">${info.icono} ${info.nombre}</p>
+      <p class="espacio-dialogo-texto">${tiene.length} de ${MEJORAS[l].length} mejoras. Cada una aparece en tu mapa.</p>
+      <ul>${filas}</ul>
+      <div><button type="button" class="espacio-boton secundario" data-tienda="mejoras-cerrar">Cerrar</button></div>
+    </div>`;
+}
+
+async function comprarMejora(l: LugarSecundario, id: string): Promise<void> {
+  comprandoMejora = id; actualizarHud();
+  try {
+    const r = await mejorarLugar({ lugar: l, mejora: id });
+    fijarEstado(r.data, true);
+    avisar(`¡${MEJORAS[l].find((m) => m.id === id)?.nombre ?? "Mejora"} lista! ✨`);
+    redibujar();
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? "");
+    avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : msg.includes("requiere") ? "Primero necesitas la otra mejora." : "No se pudo. Intenta de nuevo.");
+  }
+  comprandoMejora = null; actualizarHud();
 }
 
 /** Cambia cuando cambia lo que se ve (para volver a pintar el fondo). */
@@ -393,7 +442,8 @@ export function actualizarHud(enPradera?: boolean): void {
     const antes = dialogo.dataset.de ?? "";
     const clave = adoptando ? `adoptar:${adoptando.id}:${adoptando.modo}`
       : recienComprado ? `comprado:${recienComprado}`
-      : abriendoLugar ? `lugar:${abriendoLugar}` : "";
+      : abriendoLugar ? `lugar:${abriendoLugar}`
+      : mejorando ? `mejoras:${mejorando}:${(estado?.mejoras?.[mejorando] ?? []).join(",")}:${comprandoMejora ?? ""}` : "";
     dialogo.hidden = !clave;
     if (antes !== clave) {
       dialogo.dataset.de = clave;
@@ -416,7 +466,8 @@ export function actualizarHud(enPradera?: boolean): void {
           <p class="espacio-dialogo-titulo">${infoL.obra ? `${infoL.icono} ${infoL.nombre}` : "🔒 Zona misteriosa"}</p>
           <p class="espacio-dialogo-texto">${infoL.obra ? infoL.desc : "¿Quieres descubrir qué hay aquí y abrirlo para siempre?"}</p>
           <div><button type="button" class="espacio-boton secundario" data-tienda="lugar-no">Cancelar</button><button type="button" class="espacio-boton" data-tienda="lugar-ok">${infoL.obra ? "Restaurar" : "Descubrir"} · 🪙 ${precioL}</button></div>
-        </div>` : "";
+        </div>`
+        : mejorando ? htmlMejoras(mejorando) : "";
       for (const cv of dialogo.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
       dialogo.querySelector<HTMLInputElement>("input")?.focus();
     }
@@ -673,6 +724,8 @@ export function conectarTienda(): void {
       return;
     }
     if (que === "no-aplicar") { recienComprado = null; actualizarHud(); return; }
+    if (que === "mejoras-cerrar") { mejorando = null; comprandoMejora = null; actualizarHud(); return; }
+    if (que?.startsWith("mejora:") && mejorando && !comprandoMejora) { void comprarMejora(mejorando, que.slice(7)); return; }
     if (que === "lugar-no") { abriendoLugar = null; alEntrarCasa = null; actualizarHud(); return; }
     if (que === "lugar-entrar-casa") {
       const entrar = alEntrarCasa;
@@ -686,6 +739,8 @@ export function conectarTienda(): void {
       void desbloquearLugar({ lugar: l }).then((r) => {
         fijarEstado(r.data, true);
         abriendoLugar = null; alEntrarCasa = null;
+        // Un lugar secundario recién abierto enseña de una vez lo que se le puede poner.
+        if (l === "mansion" || l === "zoologico" || l === "muelle" || l === "spa") mejorando = l;
         avisar(INFO_LUGAR[l].obra ? `¡${INFO_LUGAR[l].nombre} lista! ${INFO_LUGAR[l].icono}` : `¡${INFO_LUGAR[l].nombre} abierta! ${INFO_LUGAR[l].icono}`);
         actualizarHud(); redibujar();
       }).catch((e) => {

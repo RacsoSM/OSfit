@@ -42,7 +42,8 @@ function vistaBase(c: CanvasRenderingContext2D, W: number, H: number): Vista {
 /** Hasta dónde se puede ver con la cámara (en px de la vista de siempre): todo el mundo amplio sin orillas vacías. */
 export function cajaDeLaPradera(c: CanvasRenderingContext2D, W: number, H: number): { x0: number; x1: number; y0: number; y1: number } {
   const v = vistaBase(c, W, H);
-  const [x0] = p(v, -16, 20), [x1] = p(v, 20, -16), [, y0] = p(v, -16, -16), [, y1] = p(v, 22, 22);
+  // A lo ancho llega a los lugares de las orillas: el zoológico al este y el muelle al oeste.
+  const [x0] = p(v, -20, 20), [x1] = p(v, 20, -20), [, y0] = p(v, -16, -16), [, y1] = p(v, 22, 22);
   return { x0, x1, y0: y0 - v.tw * 2.2, y1 };
 }
 
@@ -55,11 +56,20 @@ export const TRAMOS: readonly [number, number, number, number][] = [
   [2.5, -1.5, -9.0, 0.8],
   [4.1, 6.6, 1.5, 11.2],
   [6.8, 4.1, 13.8, 4.5],
+  // Hasta los lugares, que se fueron a las orillas del mapa (entrenador, 2026-12-01): el
+  // zoológico al este, la playa del muelle al oeste y las termas al noroeste.
+  [13.8, 4.5, 20.9, 2.5],
+  [1.5, 11.2, -5.6, 11.6],
+  [-9, 0.8, -12.2, 0.9],
 ];
-/** Cauce del río que atraviesa el lado oeste, alimenta el lago del Muelle y cruza bajo el camino principal. */
+/**
+ * Cauce del río: baja por el oeste, da la vuelta para abrirse en el lago del Muelle (en la
+ * orilla oeste) y cruza bajo el camino principal hacia el este, donde alimenta la laguna del
+ * Zoológico.
+ */
 export const RIO_PUNTOS: readonly [number, number][] = [
-  [-22, -12], [-14, -6], [-7.0, -1.5], [-5.6, 3.5], [-5.0, 8.5],
-  [-3.0, 13.5], [2.5, 18.8], [8.5, 17.2], [13.5, 13.5], [20.5, 11.2], [32, 10],
+  [-22, -12], [-14, -6], [-7.0, -1.5], [-5.6, 3.5], [-8.5, 8.5], [-11, 13.5], [-10.5, 18.5],
+  [-6.5, 21.8], [-1, 22.6], [4, 20.8], [8.5, 17.2], [13.5, 13.5], [20.5, 11.2], [32, 10],
 ];
 /** Puentes de madera donde los caminos cruzan el río: [centroI, centroJ, dirI, dirJ]. */
 export const PUENTES: readonly [number, number, number, number][] = [
@@ -69,12 +79,36 @@ export const PUENTES: readonly [number, number, number, number][] = [
 /** Dónde va cada edificio: [i0, i1, j0, j1, alto]. */
 export const CASA = [1.6, 4.0, 5.4, 7.6, 1.7] as const;
 export const GIMNASIO = [5.2, 8.6, 1.2, 3.8, 2.1] as const;
-/** Los 4 lugares secundarios repartidos en los 4 cuadrantes del mapa (NE, SE, SO, NO). */
+/**
+ * Los 4 lugares secundarios, repartidos hacia las orillas del mapa (entrenador, 2026-12-01: "que
+ * se expresen más a lo largo del mapa"). La mansión es el edificio; `JARDIN_MANSION` es todo su
+ * terreno. Los otros tres son su terreno completo (lo que tapa la niebla y lo que se toca).
+ */
 export const MANSION = [-3.0, 3.2, -14.8, -8.8, 3.4] as const;
-export const ZOOLOGICO = [14.0, 20.0, 1.5, 7.5, 2.2] as const;
-export const MUELLE = [-4.0, 3.0, 11.5, 19.5, 1.2] as const;
-export const SPA = [-13.2, -9.2, -1.5, 2.5, 1.6] as const;
-export const LUGARES_CAJAS = [CASA, GIMNASIO, MANSION, ZOOLOGICO, MUELLE, SPA] as const;
+export const JARDIN_MANSION = [-10.0, 10.4, -17.0, -5.2, 3.4] as const;
+export const ZOOLOGICO = [19.8, 32.5, -5.6, 9.0, 2.2] as const;
+export const MUELLE = [-15.4, -1.8, 11.4, 22.6, 1.2] as const;
+export const SPA = [-22.0, -11.4, -7.4, 3.0, 1.6] as const;
+export const LUGARES_CAJAS = [CASA, GIMNASIO, JARDIN_MANSION, ZOOLOGICO, MUELLE, SPA] as const;
+
+/** Si (i, j) cae en el terreno de uno de los 4 lugares secundarios. */
+export function enTerrenoDeLugar(i: number, j: number): boolean {
+  return [JARDIN_MANSION, ZOOLOGICO, MUELLE, SPA].some(([i0, i1, j0, j1]) => i >= i0 && i <= i1 && j >= j0 && j <= j1);
+}
+/**
+ * Los árboles que ya no están (entrenador, 2026-12-01: "hay demasiados árboles, quita algunos y
+ * pon maleza"): se retiraron del mapa para todas, junto con los que caían dentro de los lugares,
+ * del río o de los caminos nuevos. No se borran de `ARBOLES` porque el servidor guarda por
+ * número los que cada clienta quitó; se cuentan como quitados.
+ */
+export const ARBOLES_RETIRADOS: ReadonlySet<number> = new Set([
+  1, 3, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 19, 21, 22, 23, 25, 26,
+  27, 29, 30, 31, 33, 34, 35, 36, 37, 38, 39, 41, 42, 43, 45, 46, 47, 49, 50, 51,
+  53, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72,
+  73, 74, 75, 77, 78, 79, 80, 81, 82, 83, 85, 86, 87, 89, 90, 91, 93, 94, 95, 96,
+  97, 98, 99, 101, 102, 103, 105, 106, 107, 109, 110, 111, 113, 114, 115, 117, 118, 119,
+]);
+
 /** Los 120 árboles removibles, repartidos en rectángulo para cubrir todas las esquinas sin caer en edificios, caminos ni río. */
 export const ARBOLES: readonly [number, number][] = [
   [1.2, 1.4], [8.6, 0.6], [0.9, 4.2], [9.4, 5.6], [9.6, 7.4], [2.2, 9.4], [4.4, 1.0], [-1.5, 3], [3, -1.6], [11.5, 3.5], [4.2, 11.6], [12.6, 9.4], [-0.5, 7.5], [7, -0.8],
@@ -92,12 +126,9 @@ export const ARBOLES: readonly [number, number][] = [
 ];
 /** Bosque exterior ligero para enmarcar los bordes lejanos sin saturar la aldea. */
 export const BOSQUE_EXTERIOR: readonly [number, number][] = [
-  [-39.1, -12.9], [-34.1, -17.9], [-29.1, -22.9], [-24.1, -27.9], [-19.1, -32.9], [-14.1, -37.9],
-  [-34.4, -11.4], [-27.5, -19.5], [-19.4, -26.4], [-12.5, -34.5], [-31.0, -9.8], [-21.0, -19.8],
-  [-11.0, -29.8], [-29.4, -6.4], [-19.4, -16.4], [-9.4, -26.4], [-29.1, -2.9], [-4.1, -27.9],
-  [-24.1, 2.1], [4.1, -24.8], [-19.1, 7.1], [9.1, -19.8], [-14.1, 12.1], [14.1, -14.8],
-  [-9.1, 17.1], [19.1, -9.8], [-4.1, 22.1], [24.1, -4.8], [0.9, 27.1], [29.1, 0.2],
-  [5.9, 32.1], [34.0, 5.2], [10.9, 37.1], [35.9, 12.1], [15.9, 42.1], [40.9, 17.1],
+  [-34.1, -17.9], [-24.1, -27.9], [-14.1, -37.9], [-27.5, -19.5], [-12.5, -34.5], [-21, -19.8],
+  [-29.4, -6.4], [-9.4, -26.4], [-4.1, -27.9], [4.1, -24.8], [9.1, -19.8], [14.1, -14.8],
+  [19.1, -9.8], [34, 5.2], [35.9, 12.1], [40.9, 17.1],
 ];
 
 

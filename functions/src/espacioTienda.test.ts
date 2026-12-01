@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_MAX_REGALO, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_REGALO, PROBABILIDAD_UNA, REGALOS_LIMPIEZA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras, regaloQueSuelta } from "./espacioTienda";
+import { MEJORAS_LUGARES, mejoraPermitida, CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_MAX_REGALO, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_REGALO, PROBABILIDAD_UNA, REGALOS_LIMPIEZA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras, regaloQueSuelta } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
@@ -56,7 +56,7 @@ describe("Tienda de Mi espacio", () => {
     expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "gimnasioArreglado", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
     for (const p of Object.values(PRECIOS_LUGARES)) expect(p).toBeGreaterThan(0);
     expect(NUM_ARBOLES).toBe(120);
-    expect(NUM_MALEZA).toBe(90);
+    expect(NUM_MALEZA).toBe(142);
   });
 });
 
@@ -78,5 +78,23 @@ describe("Monedas sueltas al limpiar", () => {
     for (const id of REGALOS_LIMPIEZA) { expect(CATALOGO[id]!.tipo).toBe("objeto"); expect(CATALOGO[id]!.precio).toBeLessThan(PRECIO_MAX_REGALO); }
     expect(REGALOS_LIMPIEZA).not.toContain("estatuaKettlebell");
     expect(REGALOS_LIMPIEZA).toContain(regaloQueSuelta(dados(0.01, 0.999)));
+  });
+});
+
+describe("Mejoras de los lugares", () => {
+  it("cada lugar tiene 6 mejoras con precio", () => {
+    for (const l of ["mansion", "zoologico", "muelle", "spa"]) {
+      expect(Object.keys(MEJORAS_LUGARES[l]!)).toHaveLength(6);
+      for (const m of Object.values(MEJORAS_LUGARES[l]!)) expect(m.precio).toBeGreaterThan(0);
+    }
+  });
+  it("solo con el lugar abierto, una vez, y con lo que requiere", () => {
+    expect(mejoraPermitida("muelle", "velero", [], {})).toBe("lugar_cerrado");
+    expect(mejoraPermitida("muelle", "velero", ["muelle"], {})).toBeNull();
+    expect(mejoraPermitida("muelle", "velero", ["muelle"], { muelle: ["velero"] })).toBe("ya_la_tienes");
+    expect(mejoraPermitida("muelle", "luces", ["muelle"], {})).toBe("requiere_otra");
+    expect(mejoraPermitida("muelle", "luces", ["muelle"], { muelle: ["pasarela"] })).toBeNull();
+    expect(mejoraPermitida("muelle", "tiburon", ["muelle"], {})).toBe("mejora_desconocida");
+    expect(mejoraPermitida("casa", "velero", ["casa"], {})).toBe("mejora_desconocida");
   });
 });

@@ -52,7 +52,7 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
  * cuántos hay y lo que cuesta; dónde están, en la web.
  */
 export const NUM_ARBOLES = 120;
-export const NUM_MALEZA = 90;
+export const NUM_MALEZA = 142;
 export const PRECIO_QUITAR_ARBOL = 1;
 export const PRECIO_LIMPIAR_MALEZA = 2;
 /** Los 4 lugares secundarios y las 4 restauraciones de la aldea que se abren con monedas. */
@@ -67,6 +67,32 @@ export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
   puentes: 60,
   alumbrado: 50,
 };
+/**
+ * Las mejoras de los 4 lugares secundarios (entrenador, 2026-12-01: "que no sean entrables, que
+ * sean visualmente bonitos desde el mapa y que podamos comprar cosas para hacerlos más bonitos").
+ * Se compran sueltas, en el orden que se quiera, salvo las que cuelgan de otra (`requiere`). Los
+ * nombres y dibujos están en la web (`lugaresMejoras.ts`, `lugaresDibujo.ts`).
+ */
+export const MEJORAS_LUGARES: Readonly<Record<string, Readonly<Record<string, { precio: number; requiere?: string }>>>> = {
+  mansion: { avenida: { precio: 50 }, fuente: { precio: 70 }, rosas: { precio: 50 }, laberinto: { precio: 60 }, estanque: { precio: 70 }, topiarios: { precio: 40 } },
+  zoologico: { sabana: { precio: 60 }, selva: { precio: 60 }, artico: { precio: 70 }, flamencos: { precio: 60 }, plaza: { precio: 50 }, arco: { precio: 40 } },
+  muelle: { pasarela: { precio: 40 }, luces: { precio: 50, requiere: "pasarela" }, velero: { precio: 80 }, kayaks: { precio: 30 }, playa: { precio: 70 }, columpio: { precio: 40 } },
+  spa: { poza: { precio: 60 }, terrazas: { precio: 70, requiere: "poza" }, deck: { precio: 40 }, pergola: { precio: 50, requiere: "deck" }, jardin: { precio: 50 }, cerezos: { precio: 40 } },
+};
+
+/**
+ * Si se puede comprar esa mejora: el lugar abierto, que exista, que no se tenga y que esté lo que
+ * requiere. Devuelve el motivo si no.
+ */
+export function mejoraPermitida(lugar: string, mejora: string, lugares: readonly string[], tiene: Readonly<Record<string, readonly string[]>>): string | null {
+  const m = MEJORAS_LUGARES[lugar]?.[mejora];
+  if (!m) return "mejora_desconocida";
+  if (!lugares.includes(lugar)) return "lugar_cerrado";
+  if (tiene[lugar]?.includes(mejora)) return "ya_la_tienes";
+  if (m.requiere && !tiene[lugar]?.includes(m.requiere)) return "requiere_otra";
+  return null;
+}
+
 /**
  * Lo que tarda (entrenador, 2026-11-29: "que quitar una maleza tenga que esperar un minuto con un
  * cronómetro [...] igual para la construcción de fuentes y muebles"): se cobra al empezar y queda
@@ -142,6 +168,9 @@ export interface EstadoEspacio {
   esperas: Espera[];
   /** El nombre de cada mascota (se pone al adoptarla y no cambia). */
   nombres: Record<string, string>;
+  /** Las mejoras compradas de cada lugar secundario, y sus precios. */
+  mejoras: Record<string, string[]>;
+  preciosMejoras: Record<string, Record<string, number>>;
   /** Las monedas sueltas que faltan por recoger (las que tienen `termina` futuro aún no se ven). */
   sueltas: Suelta[];
   /** La hora del servidor (ms), para que la web cuente bien los cronómetros. */
@@ -184,6 +213,12 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     if (!s || (cantidad !== 1 && cantidad !== 2) || typeof termina !== "number") continue;
     sueltas.push({ ...s, cantidad, termina });
   }
+  const mejoras: Record<string, string[]> = {};
+  for (const [l, lista] of Object.entries((espacio?.mejoras ?? {}) as Record<string, unknown>)) {
+    if (!MEJORAS_LUGARES[l] || !Array.isArray(lista)) continue;
+    mejoras[l] = [...new Set(lista.filter((x): x is string => typeof x === "string" && !!MEJORAS_LUGARES[l]![x]))];
+  }
+  const preciosMejoras = Object.fromEntries(Object.entries(MEJORAS_LUGARES).map(([l, ms]) => [l, Object.fromEntries(Object.entries(ms).map(([id, m]) => [id, m.precio]))]));
   const nombres: Record<string, string> = {};
   for (const [id, n] of Object.entries((espacio?.nombres ?? {}) as Record<string, unknown>)) if (CATALOGO[id]?.tipo === "mascota" && inventario[id] && typeof n === "string") nombres[id] = n;
   return {
@@ -195,7 +230,7 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     precioArbol: PRECIO_QUITAR_ARBOL, precioMaleza: PRECIO_LIMPIAR_MALEZA,
     lugares: Array.isArray(espacio?.lugares) ? [...new Set((espacio!.lugares as unknown[]).filter((x): x is string => typeof x === "string" && x in PRECIOS_LUGARES))] : [],
     preciosLugares: { ...PRECIOS_LUGARES },
-    obras, esperas, nombres, sueltas, ahora,
+    obras, esperas, nombres, sueltas, mejoras, preciosMejoras, ahora,
   };
 }
 
@@ -418,5 +453,29 @@ export const desbloquearLugar = onCall({ region: REGION }, async (request) => {
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
     tx.set(refE, { lugares: FieldValue.arrayUnion(lugar), actualizado: FieldValue.serverTimestamp() }, { merge: true });
     return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, lugares: [...antes.lugares, lugar] };
+  });
+});
+
+/** Compra una mejora de un lugar secundario abierto (ver `MEJORAS_LUGARES`). */
+export const mejorarLugar = onCall({ region: REGION }, async (request) => {
+  const id = await sesionConEspacio(request);
+  const { lugar, mejora } = (request.data ?? {}) as { lugar?: unknown; mejora?: unknown };
+  if (typeof lugar !== "string" || typeof mejora !== "string") throw new HttpsError("invalid-argument", "mejora_desconocida");
+  const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
+  return db().runTransaction(async (tx) => {
+    const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
+    const antes = estadoDe(m.data(), e.data());
+    const motivo = mejoraPermitida(lugar, mejora, antes.lugares, antes.mejoras);
+    if (motivo === "ya_la_tienes") return antes;
+    if (motivo) throw new HttpsError("failed-precondition", motivo);
+    const precio = MEJORAS_LUGARES[lugar]![mejora]!.precio;
+    if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
+    if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
+    tx.set(refE, { mejoras: { [lugar]: FieldValue.arrayUnion(mejora) }, actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return {
+      ...antes,
+      saldo: antes.infinitas ? antes.saldo : antes.saldo - precio,
+      mejoras: { ...antes.mejoras, [lugar]: [...(antes.mejoras[lugar] ?? []), mejora] },
+    };
   });
 });

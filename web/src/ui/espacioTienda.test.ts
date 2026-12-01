@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { IDS_WEB, OBJETOS } from "./espacioCatalogo";
-import { MALEZA } from "./espacioMaleza";
-import { ARBOLES, CASA, GIMNASIO, LUGARES_CAJAS, MANSION, MUELLE, SPA, ZOOLOGICO } from "./pradera";
+import { MALEZA, MALEZA_RETIRADA } from "./espacioMaleza";
+import { ARBOLES, ARBOLES_RETIRADOS, CASA, GIMNASIO, LUGARES_CAJAS, MANSION, MUELLE, SPA, ZOOLOGICO } from "./pradera";
 import { guardarCacheEspacio, leerCacheEspacio, lugarValido } from "./espacioTienda";
 import type { EstadoEspacio } from "../acciones";
 
@@ -27,10 +27,12 @@ describe("Tienda de Mi espacio", () => {
     expect(lugarValido("pino", 10, 2, { quitados: todoLimpio.quitados, limpios: [] })).toBe(false);
   });
 
-  it("los árboles de siempre y la maleza son los que el servidor sabe (120 y 90) y no caen sobre edificios", () => {
+  it("los árboles de siempre y la maleza son los que el servidor sabe (120 y 142) y los que quedan no caen sobre edificios ni lugares", () => {
     expect(ARBOLES.length).toBe(120);
-    expect(MALEZA.length).toBe(90);
-    for (const [i, j] of [...ARBOLES, ...MALEZA]) {
+    expect(MALEZA.length).toBe(142);
+    const quedan = [...ARBOLES.filter((_, n) => !ARBOLES_RETIRADOS.has(n)), ...MALEZA.filter((_, n) => !MALEZA_RETIRADA.has(n))];
+    expect(quedan.length).toBeLessThan(120 + 142);
+    for (const [i, j] of quedan) {
       for (const [i0, i1, j0, j1] of LUGARES_CAJAS) {
         expect(i >= i0 && i <= i1 && j >= j0 && j <= j1).toBe(false);
       }

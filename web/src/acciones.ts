@@ -194,6 +194,9 @@ export interface EstadoEspacio {
    * Opcional por cachés de antes.
    */
   sueltas?: { tipo: "arbol" | "maleza"; n: number; cantidad: number; termina: number }[];
+  /** Las mejoras compradas de cada lugar secundario y sus precios. Opcionales por cachés de antes. */
+  mejoras?: Record<string, string[]>;
+  preciosMejoras?: Record<string, Record<string, number>>;
   /** La hora del servidor al responder (ms). */
   ahora: number;
 }
@@ -203,5 +206,6 @@ export const comprarEspacio = llamable<{ item: string; nombre?: string }, Estado
 export const nombrarMascota = llamable<{ item: string; nombre: string }, EstadoEspacio>("nombrarMascota");
 export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio & { regalo?: string }>("limpiarEspacio");
 export const recogerMonedas = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio & { recogidas: number }>("recogerMonedas");
+export const mejorarLugar = llamable<{ lugar: string; mejora: string }, EstadoEspacio>("mejorarLugar");
 export const desbloquearLugar = llamable<{ lugar: string }, EstadoEspacio>("desbloquearLugar");
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora">>("guardarEspacio");

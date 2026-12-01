@@ -15,7 +15,7 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { abrirDialogoLugar, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarMoneda, tocarPradera } from "./espacioTienda";
+import { abrirDialogoLugar, abrirMejoras, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarMoneda, tocarPradera } from "./espacioTienda";
 import { pastoDe } from "./espacioCatalogo";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
@@ -129,7 +129,9 @@ export function conectarEspacio(): void {
       if (tocada.lugar === "casa" && !lugarDesbloqueado("casaArreglada")) { abrirDialogoLugar("casaArreglada"); return; }
       if (tocada.lugar === "gimnasio" && !lugarDesbloqueado("gimnasioArreglado")) { abrirDialogoLugar("gimnasioArreglado"); return; }
       if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario | ObraVilla); return; }
-      ir(tocada.lugar as Lugar); return;
+      // A la casa y al gimnasio se entra; los lugares secundarios se mejoran desde fuera.
+      if (tocada.lugar === "casa" || tocada.lugar === "gimnasio") { ir(tocada.lugar); return; }
+      abrirMejoras(tocada.lugar as LugarSecundario); return;
     }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
     tocarPradera(ev.clientX, ev.clientY);

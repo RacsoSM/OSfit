@@ -1,4 +1,4 @@
-import { MALEZA, cajaDeMaleza, pintarMaleza } from "./espacioMaleza";
+import { MALEZA, MALEZA_RETIRADA, cajaDeMaleza, pintarMaleza } from "./espacioMaleza";
 import { luzDe, objetoDe, pastoDe, pintarObra, type ObjetoPradera } from "./espacioCatalogo";
 /**
  * Los gráficos de la pradera de Mi espacio (entrenador, 2026-11-25: "un poco más realista"; eligió
@@ -7,7 +7,8 @@ import { luzDe, objetoDe, pastoDe, pintarObra, type ObjetoPradera } from "./espa
  */
 import { ruido } from "./gimnasioFondo";
 import { p, poligono, type Vista } from "./iso";
-import { ARBOLES, BOSQUE_EXTERIOR, CASA, GIMNASIO, MANSION, MUELLE, PUENTES, RIO_PUNTOS, SPA, TRAMOS, ZOOLOGICO, iconoFlotante, vistaPradera, zonaDe, type Lugar, type Zona } from "./pradera";
+import { ARBOLES, ARBOLES_RETIRADOS, BOSQUE_EXTERIOR, CASA, GIMNASIO, JARDIN_MANSION, MANSION, MUELLE, PUENTES, RIO_PUNTOS, SPA, TRAMOS, ZOOLOGICO, enTerrenoDeLugar, iconoFlotante, vistaPradera, zonaDe, type Lugar, type Zona } from "./pradera";
+import { dibujoJardinMansion, dibujoMuelle, dibujoTermas, dibujoZoologico, lagoDelMuelle, type DibujoLugar } from "./lugaresDibujo";
 
 type Punto = [number, number];
 
@@ -259,7 +260,8 @@ function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
   const c = v.c, [i0, i1, j0, j1, h] = MANSION, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
   const cum = h + 1.55;
   if (!abierto) {
-    nieblaMisteriosa(v, i0, i1, j0, j1, h + 1.2);
+    // La niebla tapa también el terreno de los jardines.
+    nieblaMisteriosa(v, JARDIN_MANSION[0], JARDIN_MANSION[1], JARDIN_MANSION[2], JARDIN_MANSION[3], h + 1.2);
     return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 0.6, "🏛️", "Mansión", "#ffd45c", false, precio);
   }
   // Gran terraza de mármol y escalinata al frente.
@@ -301,91 +303,16 @@ function mansionReal(v: Vista, abierto: boolean, precio: number): Zona {
   return etiquetaLugar(v, "mansion", i0, i1, j0, j1, cum + 1.1, "🏛️", "Mansión", "#ffd45c", abierto, precio);
 }
 
-/** Zoológico amplio: recinto de sabana, laguna, árbol de acacia, cerca y animales. */
-function zoologicoReal(v: Vista, abierto: boolean, precio: number): Zona {
-  const c = v.c, [i0, i1, j0, j1, h] = ZOOLOGICO, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
-  if (!abierto) {
-    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.8);
-    return etiquetaLugar(v, "zoologico", i0, i1, j0, j1, h + 1.2, "🦁", "Zoológico", "#9dff8a", false, precio);
-  }
-  poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], abierto ? "#dec07e" : "#8f8368");
-  const [wx, wy] = p(v, mi + 1.1, mj - 0.4);
-  c.fillStyle = abierto ? "#4bb8de" : "#447385"; c.beginPath(); c.ellipse(wx, wy, v.tw * 1.15, v.th * 1.15, 0, 0, Math.PI * 2); c.fill();
-  // Rocas y sombra de acacia adentro.
-  if (abierto) {
-    const [ax, ay] = p(v, i0 + 1.5, j0 + 1.5);
-    c.fillStyle = "#7a522d"; c.fillRect(ax - (v.tw / 2) * 0.1, ay - (v.tw / 2) * 1.1, (v.tw / 2) * 0.2, (v.tw / 2) * 1.1);
-    c.fillStyle = "#529e3a"; c.beginPath(); c.ellipse(ax, ay - (v.tw / 2) * 1.2, v.tw * 0.75, v.th * 0.55, 0, 0, Math.PI * 2); c.fill();
-    // Jirafa estilizada junto al árbol.
-    const [gx, gy] = p(v, mi - 0.6, mj + 0.5);
-    c.fillStyle = "#e8a838"; c.fillRect(gx - 2, gy - (v.tw / 2) * 0.95, (v.tw / 2) * 0.16, (v.tw / 2) * 0.95);
-    c.beginPath(); c.ellipse(gx - (v.tw / 2) * 0.12, gy - (v.tw / 2) * 0.35, (v.tw / 2) * 0.25, (v.tw / 2) * 0.16, 0, 0, Math.PI * 2); c.fill();
-  }
-  c.strokeStyle = "#8a5a2b"; c.lineWidth = Math.max(1.5, (v.tw / 2) * 0.08);
-  for (const [a, b] of [[p(v, i0, j1), p(v, i1, j1)], [p(v, i1, j0), p(v, i1, j1)], [p(v, i0, j0), p(v, i1, j0)], [p(v, i0, j0), p(v, i0, j1)]] as const) {
-    c.beginPath(); c.moveTo(a[0], a[1] - (v.tw / 2) * 0.42); c.lineTo(b[0], b[1] - (v.tw / 2) * 0.42); c.stroke();
-  }
-  // Gran arco de entrada al zoológico mirando hacia el camino (j = j1).
-  cara(v, i0 + 0.5, j1, i0 + 0.85, j1, 0, h, "#9b8566");
-  cara(v, i0 + 2.25, j1, i0 + 2.6, j1, 0, h, "#9b8566");
-  cara(v, i0 + 0.35, j1, i0 + 2.75, j1, h - 0.4, h + 0.18, "#b86b35");
-  return etiquetaLugar(v, "zoologico", i0, i1, j0, j1, h + 1.5, "🦁", "Zoológico", "#9dff8a", abierto, precio);
-}
-
-/** Gran muelle abarcando la zona izquierda: lago extenso, malecón, muelle en T, faroles y velero. */
-function muelleReal(v: Vista, abierto: boolean, precio: number): Zona {
-  const c = v.c, [i0, i1, j0, j1, h] = MUELLE, mi = (i0 + i1) / 2, mj = (j0 + j1) / 2;
-  if (!abierto) {
-    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.8);
-    return etiquetaLugar(v, "muelle", i0, i1, j0, j1, h + 1.2, "⚓", "Muelle", "#7ef3ff", false, precio);
-  }
-  // Orilla de arena y piedra rodeando el gran lago.
-  poligono(v, [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)], "#8c7a58");
-  poligono(v, [p(v, i0 + 0.35, j0 + 0.35), p(v, i1 - 0.35, j0 + 0.35), p(v, i1 - 0.35, j1 - 0.35), p(v, i0 + 0.35, j1 - 0.35)], abierto ? "#267ba8" : "#34596e");
-  poligono(v, [p(v, i0 + 1.0, j0 + 1.0), p(v, i1 - 1.0, j0 + 1.0), p(v, i1 - 1.0, j1 - 1.0), p(v, i0 + 1.0, j1 - 1.0)], abierto ? "#1c638c" : "#2b4a5c");
-  // Malecón de madera junto al camino + largo muelle en T hacia el centro del lago.
-  poligono(v, [p(v, i1 - 1.3, j0 + 1.2, 0.25), p(v, i1, j0 + 1.2, 0.25), p(v, i1, j1 - 1.2, 0.25), p(v, i1 - 1.3, j1 - 1.2, 0.25)], "#c4884d");
-  poligono(v, [p(v, mi - 1.2, mj - 0.9, 0.25), p(v, i1 - 1.3, mj - 0.9, 0.25), p(v, i1 - 1.3, mj + 0.9, 0.25), p(v, mi - 1.2, mj + 0.9, 0.25)], "#b87c42");
-  poligono(v, [p(v, mi - 2.0, mj - 2.3, 0.26), p(v, mi - 0.9, mj - 2.3, 0.26), p(v, mi - 0.9, mj + 2.3, 0.26), p(v, mi - 2.0, mj + 2.3, 0.26)], "#cf9559");
-  // Postes con farolitos cálidos.
-  for (const [pi, pj] of [[mi - 2.0, mj - 2.2], [mi - 2.0, mj + 2.2], [i1 - 0.2, j0 + 1.4], [i1 - 0.2, j1 - 1.4]] as const) {
-    cara(v, pi - 0.08, pj, pi + 0.08, pj, 0, 0.75, "#5c391b");
-    if (abierto) {
-      const [lx, ly] = p(v, pi, pj, 0.82);
-      c.fillStyle = "#ffe58a"; c.beginPath(); c.arc(lx, ly, Math.max(2, (v.tw / 2) * 0.16), 0, Math.PI * 2); c.fill();
-    }
-  }
-  // Velero elegante y botecito amarrados.
-  if (abierto) {
-    const [vx, vy] = p(v, mi - 2.8, mj - 0.2, 0.12);
-    c.fillStyle = "#f7f3eb"; c.beginPath(); c.ellipse(vx, vy, v.tw * 0.75, v.th * 0.42, -0.35, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#a6452e"; c.beginPath(); c.ellipse(vx, vy + 2, v.tw * 0.55, v.th * 0.28, -0.35, 0, Math.PI * 2); c.fill();
-    c.fillStyle = "#ffffff"; c.beginPath(); c.moveTo(vx, vy - v.tw * 1.3); c.lineTo(vx + v.tw * 0.5, vy - v.tw * 0.2); c.lineTo(vx, vy - v.tw * 0.2); c.closePath(); c.fill();
-    const [bx, by] = p(v, mi + 0.6, mj + 2.6, 0.06);
-    c.fillStyle = "#e8d6b8"; c.beginPath(); c.ellipse(bx, by, v.tw * 0.48, v.th * 0.28, -0.35, 0, Math.PI * 2); c.fill();
-  }
-  return etiquetaLugar(v, "muelle", i0, i1, j0, j1, h + 1.5, "⚓", "Muelle", "#7ef3ff", abierto, precio);
-}
-
-/** Spa / Alberca termal: deck de madera, agua turquesa tibia y camastros. */
-function spaReal(v: Vista, abierto: boolean, precio: number): Zona {
-  const c = v.c, [i0, i1, j0, j1, h] = SPA, mi = (i0 + i1) / 2;
-  if (!abierto) {
-    nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.6);
-    return etiquetaLugar(v, "spa", i0, i1, j0, j1, h + 1.0, "♨️", "Spa", "#ff9be2", false, precio);
-  }
-  sombra(v, i0, j0, i1 - i0, j1 - j0, 0.3, 0.16);
-  poligono(v, [p(v, i0, j0, 0.15), p(v, i1, j0, 0.15), p(v, i1, j1, 0.15), p(v, i0, j1, 0.15)], abierto ? "#c79b65" : "#8a7a64");
-  cara(v, i0, j1, i1, j1, 0, 0.15, "#87623a"); cara(v, i1, j0, i1, j1, 0, 0.15, "#6e4e2d");
-  poligono(v, [p(v, i0 + 0.5, j0 + 0.5, 0.16), p(v, i1 - 0.5, j0 + 0.5, 0.16), p(v, i1 - 0.5, j1 - 0.9, 0.16), p(v, i0 + 0.5, j1 - 0.9, 0.16)], "#e8e3d5");
-  poligono(v, [p(v, i0 + 0.7, j0 + 0.7, 0.17), p(v, i1 - 0.7, j0 + 0.7, 0.17), p(v, i1 - 0.7, j1 - 1.1, 0.17), p(v, i0 + 0.7, j1 - 1.1, 0.17)], abierto ? "#39d0c8" : "#447875");
-  if (abierto) {
-    for (const ci of [mi - 0.9, mi + 0.3]) {
-      poligono(v, [p(v, ci, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.65, 0.25), p(v, ci + 0.65, j1 - 0.25, 0.25), p(v, ci, j1 - 0.25, 0.25)], "#ffffff");
-    }
-  }
-  void c;
-  return etiquetaLugar(v, "spa", i0, i1, j0, j1, h + 1.2, "♨️", "Spa", "#ff9be2", abierto, precio);
+/**
+ * El zoológico, el muelle y las termas en el mapa (entrenador, 2026-12-01: no se entra; se
+ * mejoran desde fuera): cerrados, niebla y candado; abiertos, el ícono para tocarlos. Lo que se
+ * ve adentro lo pintan las capas de `capasDeLugar` (con `lugaresDibujo.ts`).
+ */
+function lugarEnMapa(v: Vista, lugar: "zoologico" | "muelle" | "spa", abierto: boolean, precio: number): Zona {
+  const [i0, i1, j0, j1, h] = lugar === "zoologico" ? ZOOLOGICO : lugar === "muelle" ? MUELLE : SPA;
+  const [icono, color] = lugar === "zoologico" ? ["🦁", "#9dff8a"] : lugar === "muelle" ? ["⚓", "#7ef3ff"] : ["♨️", "#ff9be2"];
+  if (!abierto) nieblaMisteriosa(v, i0, i1, j0, j1, h + 0.8);
+  return etiquetaLugar(v, lugar, i0, i1, j0, j1, h + (abierto ? 2.6 : 1.2), icono, "", color, abierto, precio);
 }
 
 /** Pequeño farol de piedra junto a los caminos de la villa. */
@@ -652,6 +579,30 @@ export interface DecoPradera {
   quitados?: readonly number[]; limpios?: readonly number[];
   /** Lugares secundarios desbloqueados y sus precios. */
   lugares?: readonly string[]; preciosLugares?: Readonly<Record<string, number>>;
+  /** Las mejoras compradas de cada lugar secundario (`lugaresMejoras.ts`). */
+  mejoras?: Readonly<Record<string, readonly string[]>>;
+}
+
+/**
+ * Lo que se ve de un lugar abierto, en capas: una por mejora comprada (y una con lo que viene con
+ * el lugar). Agrupar por mejora y no pieza por pieza deja pocos recortes que pintar en el iPhone;
+ * cada capa va a la profundidad promedio de sus piezas.
+ */
+function capasDeLugar(v: Vista, dibujo: DibujoLugar, tiene: (m: string) => boolean): Cosa[] {
+  const grupos = new Map<string, DibujoLugar["piezas"]>();
+  for (const pz of dibujo.piezas) {
+    if (pz.mejora !== null && !tiene(pz.mejora)) continue;
+    const k = `${pz.mejora ?? ""}:${pz.capa ?? ""}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), pz]);
+  }
+  return [...grupos.values()].map((piezas): Cosa => {
+    const pts = piezas.flatMap(({ i, j }) => [p(v, i - 1.8, j - 1.8), p(v, i + 1.8, j - 1.8), p(v, i - 1.8, j + 1.8), p(v, i + 1.8, j + 1.8), p(v, i, j, 5)]);
+    const xs = pts.map((q) => q[0]), ys = pts.map((q) => q[1]);
+    const x = Math.min(...xs), y = Math.min(...ys);
+    const orden = piezas.reduce((a, pz) => a + pz.i + pz.j, 0) / piezas.length;
+    const ordenadas = [...piezas].sort((a, b) => a.i + a.j - (b.i + b.j));
+    return { orden, caja: { x, y, w: Math.max(...xs) - x, h: Math.max(...ys) - y }, pinta: () => { for (const pz of ordenadas) pz.pinta(); } };
+  });
 }
 
 export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number, deco?: DecoPradera): { v: Vista; suelo: () => void; cosas: Cosa[]; encima: () => void } {
@@ -665,6 +616,16 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const plazaOk = lugares.includes("plaza");
   const puentesOk = lugares.includes("puentes");
   const alumbradoOk = lugares.includes("alumbrado");
+  // Los lugares secundarios abiertos y sus mejoras.
+  const tieneDe = (l: string) => (m: string) => deco?.mejoras?.[l]?.includes(m) ?? false;
+  const abiertos: DibujoLugar[] = [];
+  const capas: Cosa[] = [];
+  for (const [l, dibuja] of [["mansion", dibujoJardinMansion], ["zoologico", dibujoZoologico], ["muelle", dibujoMuelle], ["spa", dibujoTermas]] as const) {
+    if (!lugares.includes(l)) continue;
+    const d = dibuja(v, tieneDe(l));
+    abiertos.push(d);
+    capas.push(...capasDeLugar(v, d, tieneDe(l)));
+  }
   const suelo = () => {
     const c = v.c;
     // Degradado y pasto anclados al mundo (p(v, ...)) para que al mover o acercar la cámara
@@ -699,8 +660,11 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
       }
     }
     rioDePradera(v);
+    // El río se abre en el lago del muelle (abierto o no: es parte del río).
+    lagoDelMuelle(v);
     caminoDePiedra(v);
     plazaCentral(v, plazaOk);
+    for (const d of abiertos) d.suelo();
   };
   const u = v.tw / 2;
   const edificio = (b: readonly [number, number, number, number, number], extraAlto: number): Cosa["caja"] => {
@@ -736,10 +700,12 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
   const cosas: Cosa[] = [
     { orden: 2.5 + 6.3, caja: edificio(GIMNASIO, 3.2), pinta: () => gimnasioReal(v, gimnasioOk) },
     { orden: 1.6 + 7.4, caja: edificio(CASA, 3.4), pinta: () => casaReal(v, casaOk) },
-    { orden: MANSION[1] + MANSION[3], caja: edificio(MANSION, 3.2), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
-    { orden: ZOOLOGICO[1] + ZOOLOGICO[3], caja: edificio(ZOOLOGICO, 2.4), pinta: () => zoologicoReal(v, lugares.includes("zoologico"), pLug.zoologico ?? 200) },
-    { orden: MUELLE[1] + MUELLE[3], caja: edificio(MUELLE, 2.2), pinta: () => muelleReal(v, lugares.includes("muelle"), pLug.muelle ?? 150) },
-    { orden: SPA[1] + SPA[3], caja: edificio(SPA, 2.2), pinta: () => spaReal(v, lugares.includes("spa"), pLug.spa ?? 180) },
+    { orden: MANSION[1] + MANSION[3], caja: lugares.includes("mansion") ? edificio(MANSION, 3.2) : edificio(JARDIN_MANSION, 3.2), pinta: () => mansionReal(v, lugares.includes("mansion"), pLug.mansion ?? 250) },
+    // El candado o el ícono de cada lugar, encima de sus capas.
+    { orden: ZOOLOGICO[1] + ZOOLOGICO[3], caja: edificio(ZOOLOGICO, 2.4), pinta: () => lugarEnMapa(v, "zoologico", lugares.includes("zoologico"), pLug.zoologico ?? 200) },
+    { orden: MUELLE[1] + MUELLE[3], caja: edificio(MUELLE, 2.2), pinta: () => lugarEnMapa(v, "muelle", lugares.includes("muelle"), pLug.muelle ?? 150) },
+    { orden: SPA[1] + SPA[3], caja: edificio(SPA, 2.2), pinta: () => lugarEnMapa(v, "spa", lugares.includes("spa"), pLug.spa ?? 180) },
+    ...capas,
     // Fuente de la plaza central (seca y con musgo hasta restaurarla).
     { orden: 6.2 + 6.2, caja: { x: p(v, 6.2, 6.2)[0] - u * 1.8, y: p(v, 6.2, 6.2)[1] - u * 1.4, w: u * 3.6, h: u * 2.2 }, pinta: () => fuenteDePlaza(v, 6.2, 6.2, plazaOk) },
     // Puentes sobre el río (deteriorados hasta repararlos).
@@ -749,29 +715,30 @@ export function escenaRealista(c: CanvasRenderingContext2D, W: number, H: number
     }),
     // Faroles, bancas y flores de la villa (aparecen al desbloquear el alumbrado y jardines).
     ...(alumbradoOk ? [
-      ...faroles.map(([fi, fj]): Cosa => {
+      ...faroles.filter(([a, b]) => !enTerrenoDeLugar(a, b)).map(([fi, fj]): Cosa => {
         const [fx, fy] = p(v, fi, fj);
         return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.5, w: u * 2, h: u * 1.9 }, pinta: () => farolDeVilla(v, fi, fj) };
       }),
-      ...bancas.map(([bi, bj]): Cosa => {
+      ...bancas.filter(([a, b]) => !enTerrenoDeLugar(a, b)).map(([bi, bj]): Cosa => {
         const [bx, by] = p(v, bi, bj);
         return { orden: bi + bj, caja: { x: bx - u * 1.1, y: by - u * 1.1, w: u * 2.2, h: u * 1.6 }, pinta: () => bancaDeVilla(v, bi, bj) };
       }),
-      ...flores.map(([fi, fj, tipo]): Cosa => {
+      ...flores.filter(([a, b]) => !enTerrenoDeLugar(a, b)).map(([fi, fj, tipo]): Cosa => {
         const [fx, fy] = p(v, fi, fj);
         return { orden: fi + fj, caja: { x: fx - u, y: fy - u * 1.4, w: u * 2, h: u * 1.8 }, pinta: () => floresDeVilla(v, fi, fj, tipo) };
       }),
     ] : [
       { orden: 8.6 + 8.6, caja: { x: p(v, 8.6, 8.6)[0] - u * 1.2, y: p(v, 8.6, 8.6)[1] - u * 1.4, w: u * 2.4, h: u * 1.8 }, pinta: () => posteAlumbrado(v, 8.6, 8.6) },
     ]),
-    ...rocas.map(([ri, rj]): Cosa => {
+    // (Lo que caía en el terreno de un lugar secundario ya no está.)
+    ...rocas.filter(([a, b]) => !enTerrenoDeLugar(a, b)).map(([ri, rj]): Cosa => {
       const [rx, ry] = p(v, ri, rj);
       return { orden: ri + rj, caja: { x: rx - u * 0.9, y: ry - u * 0.7, w: u * 1.8, h: u * 1.1 }, pinta: () => rocaDeVilla(v, ri, rj) };
     }),
     ...BOSQUE_EXTERIOR.map(([i, j], n): Cosa => arbolEn(i, j, n + 200)),
-    ...ARBOLES.flatMap(([i, j], n): Cosa[] => (deco?.quitados?.includes(n) ? [] : [arbolEn(i, j, n)])),
+    ...ARBOLES.flatMap(([i, j], n): Cosa[] => (deco?.quitados?.includes(n) || ARBOLES_RETIRADOS.has(n) ? [] : [arbolEn(i, j, n)])),
     // La maleza del principio: hasta que se limpia (entrenador, 2026-11-29).
-    ...MALEZA.flatMap((_, n): Cosa[] => (deco?.limpios?.includes(n) ? [] : [{ orden: MALEZA[n]![0] + MALEZA[n]![1], caja: cajaDeMaleza(v, n), pinta: () => pintarMaleza(v, n) }])),
+    ...MALEZA.flatMap((_, n): Cosa[] => (deco?.limpios?.includes(n) || MALEZA_RETIRADA.has(n) ? [] : [{ orden: MALEZA[n]![0] + MALEZA[n]![1], caja: cajaDeMaleza(v, n), pinta: () => pintarMaleza(v, n) }])),
     // Lo comprado en la tienda y colocado en la pradera.
     ...(deco?.colocados ?? []).flatMap(({ item, i, j, obra }): Cosa[] => {
       const o = objetoDe(item);
