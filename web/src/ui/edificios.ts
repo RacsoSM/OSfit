@@ -29,16 +29,15 @@ export const LAGO_MUELLE: readonly [number, number] = [-1.0, 0];
 /** Hasta dónde llega el mapa (donde se puede construir). */
 export const LIMITES_MAPA = { i0: -23, i1: 33, j0: -19, j1: 25 } as const;
 
-/** El río y el camino: fijos para todas (los mismos de `web/src/ui/pradera.ts`). */
+/**
+ * El río (fijo para todas) y el camino, que ya no hay (los mismos de `web/src/ui/pradera.ts`):
+ * si vuelve, aquí se valida que nada lo pise.
+ */
 export const RIO: readonly (readonly [number, number])[] = [
   [-22, -12], [-14, -6], [-7.0, -1.5], [-5.6, 3.5], [-8.5, 8.5], [-11, 13.5], [-10.5, 18.5],
   [-6.5, 21.8], [-1, 22.6], [4, 20.8], [8.5, 17.2], [13.5, 13.5], [20.5, 11.2], [32, 10],
 ];
-export const CAMINOS: readonly (readonly [number, number, number, number])[] = [
-  [38, 38, 6.2, 6.2], [6.2, 6.2, 4.1, 6.6], [6.2, 6.2, 6.8, 4.1], [6.2, 6.2, 0.2, -8.5],
-  [2.5, -1.5, -9.0, 0.8], [4.1, 6.6, 1.5, 11.2], [6.8, 4.1, 13.8, 4.5],
-  [13.8, 4.5, 20.9, 2.5], [1.5, 11.2, -5.6, 11.6], [-9, 0.8, -12.2, 0.9],
-];
+export const CAMINOS: readonly (readonly [number, number, number, number])[] = [];
 
 export type Caja = readonly [number, number, number, number];
 

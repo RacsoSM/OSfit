@@ -11,17 +11,13 @@ describe("Tienda de Mi espacio", () => {
     for (const o of OBJETOS) expect(typeof o.dibuja).toBe("function");
   });
 
-  it("no se puede dejar nada sobre la casa (que siempre está), el camino ni el río, ni fuera de la pradera", () => {
+  it("no se puede dejar nada sobre la casa (que siempre está) ni el río, ni fuera de la pradera", () => {
     expect(lugarValido("pino", (CASA[0] + CASA[1]) / 2, (CASA[2] + CASA[3]) / 2)).toBe(false);
     expect(lugarValido("pino", -5.6, 3.5)).toBe(false); // sobre el río
-    expect(lugarValido("pino", 10, 10)).toBe(false); // sobre el camino (i = j)
     expect(lugarValido("pino", 40, 2)).toBe(false); // fuera del mapa
     // Sin maleza ni árboles de por medio, sí.
     const todoLimpio = { quitados: Array.from({ length: 120 }, (_, n) => n), limpios: Array.from({ length: 142 }, (_, n) => n) };
     expect(lugarValido("pino", 10, 2, todoLimpio)).toBe(true);
-    // Las baldosas sí pueden ir junto al camino (para hacer senderos que salen de él).
-    expect(lugarValido("baldosa", 11.4, 10.4, todoLimpio)).toBe(true);
-    expect(lugarValido("pino", 11.4, 10.4, todoLimpio)).toBe(false);
     // Sobre la maleza sin limpiar, no.
     expect(lugarValido("pino", 10, 2, { quitados: todoLimpio.quitados, limpios: [] })).toBe(false);
   });

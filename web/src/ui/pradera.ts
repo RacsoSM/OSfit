@@ -47,21 +47,11 @@ export function cajaDeLaPradera(c: CanvasRenderingContext2D, W: number, H: numbe
   return { x0, x1, y0: y0 - v.tw * 2.2, y1 };
 }
 
-/** El camino: de abajo al cruce, y de ahí a Casa, Gimnasio y los 4 lugares secundarios repartidos por todo el mapa. */
-export const TRAMOS: readonly [number, number, number, number][] = [
-  [38, 38, 6.2, 6.2],
-  [6.2, 6.2, 4.1, 6.6],
-  [6.2, 6.2, 6.8, 4.1],
-  [6.2, 6.2, 0.2, -8.5],
-  [2.5, -1.5, -9.0, 0.8],
-  [4.1, 6.6, 1.5, 11.2],
-  [6.8, 4.1, 13.8, 4.5],
-  // Hasta los lugares, que se fueron a las orillas del mapa (entrenador, 2026-12-01): el
-  // zoológico al este, la playa del muelle al oeste y las termas al noroeste.
-  [13.8, 4.5, 20.9, 2.5],
-  [1.5, 11.2, -5.6, 11.6],
-  [-9, 0.8, -12.2, 0.9],
-];
+/**
+ * El camino de piedra (entrenador, 2026-12-01: "no me gusta que esté el camino, quítalo"): ya no
+ * hay; cada quien hace sus senderos con baldosas. Se queda vacío para no tocar lo que lo recorre.
+ */
+export const TRAMOS: readonly [number, number, number, number][] = [];
 /**
  * Cauce del río: baja por el oeste, da la vuelta para abrirse en el lago del Muelle (en la
  * orilla oeste) y cruza bajo el camino principal hacia el este, donde alimenta la laguna del
