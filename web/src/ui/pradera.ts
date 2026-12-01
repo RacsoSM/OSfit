@@ -80,21 +80,11 @@ export const PUENTES: readonly [number, number, number, number][] = [
 export const CASA = [1.6, 4.0, 5.4, 7.6, 1.7] as const;
 export const GIMNASIO = [5.2, 8.6, 1.2, 3.8, 2.1] as const;
 /**
- * Los 4 lugares secundarios, repartidos hacia las orillas del mapa (entrenador, 2026-12-01: "que
- * se expresen más a lo largo del mapa"). La mansión es el edificio; `JARDIN_MANSION` es todo su
- * terreno. Los otros tres son su terreno completo (lo que tapa la niebla y lo que se toca).
+ * Dónde dibujan su edificio los dibujos de la casa, el gimnasio y la mansión. Ya no es donde
+ * están: cada quien los pone donde quiere (`edificios.ts`) y se corren desde aquí.
  */
 export const MANSION = [-3.0, 3.2, -14.8, -8.8, 3.4] as const;
-export const JARDIN_MANSION = [-10.0, 10.4, -17.0, -5.2, 3.4] as const;
-export const ZOOLOGICO = [19.8, 32.5, -5.6, 9.0, 2.2] as const;
-export const MUELLE = [-15.4, -1.8, 11.4, 22.6, 1.2] as const;
-export const SPA = [-22.0, -11.4, -7.4, 3.0, 1.6] as const;
-export const LUGARES_CAJAS = [CASA, GIMNASIO, JARDIN_MANSION, ZOOLOGICO, MUELLE, SPA] as const;
 
-/** Si (i, j) cae en el terreno de uno de los 4 lugares secundarios. */
-export function enTerrenoDeLugar(i: number, j: number): boolean {
-  return [JARDIN_MANSION, ZOOLOGICO, MUELLE, SPA].some(([i0, i1, j0, j1]) => i >= i0 && i <= i1 && j >= j0 && j <= j1);
-}
 /**
  * Los árboles que ya no están (entrenador, 2026-12-01: "hay demasiados árboles, quita algunos y
  * pon maleza"): se retiraron del mapa para todas, junto con los que caían dentro de los lugares,

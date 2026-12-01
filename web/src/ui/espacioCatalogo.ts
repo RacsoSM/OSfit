@@ -11,8 +11,9 @@ import { MASCOTAS } from "./mascotas";
  * y la luz del día (uno de cada uno a la vez).
  */
 
-export type Categoria = "arboles" | "agua" | "flores" | "afuera" | "pasto" | "luz" | "mascotas";
+export type Categoria = "construcciones" | "arboles" | "agua" | "flores" | "afuera" | "pasto" | "luz" | "mascotas";
 export const CATEGORIAS: readonly { id: Categoria; nombre: string; icono: string }[] = [
+  { id: "construcciones", nombre: "Construcciones", icono: "🏗️" },
   { id: "arboles", nombre: "Árboles", icono: "🌳" },
   { id: "agua", nombre: "Fuentes", icono: "⛲" },
   { id: "flores", nombre: "Flores y plantas", icono: "🌷" },
@@ -30,6 +31,8 @@ export interface ObjetoPradera {
   radio: number;
   /** Lo alto que llega su dibujo (en cuadros de alto): para el recorte por capas. */
   alto: number;
+  /** Plano (las baldosas): se pinta con el suelo, debajo de todo lo demás. */
+  plano?: boolean;
   dibuja: (v: Vista, i: number, j: number) => void;
 }
 
@@ -191,6 +194,18 @@ export const OBJETOS: readonly ObjetoPradera[] = [
     c.fillStyle = "#16151c"; c.beginPath(); c.roundRect(x - w * 0.85, y - w * 2, w * 1.7, w * 0.75, w * 0.12); c.fill();
     c.strokeStyle = "#ff3d9a"; c.lineWidth = 2; c.stroke();
     c.fillStyle = "#7ef3ff"; c.font = `900 ${Math.round(w * 0.42)}px system-ui`; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("OSFIT", x, y - w * 1.62);
+  } },
+  // Baldosa de piedra (entrenador, 2026-12-01): baratas, para hacer senderos propios. Plana.
+  { id: "baldosa", nombre: "Baldosas de piedra", categoria: "afuera", radio: 0.45, alto: 0.1, plano: true, dibuja: (v, i, j) => {
+    const c = v.c, k = Math.abs(Math.sin(i * 12.9898 + j * 78.233)) * 43758.5453 % 1;
+    const esq = (a: number, b: number): [number, number] => p(v, i + a, j + b);
+    const borde = [esq(-0.5, -0.5), esq(0.5, -0.5), esq(0.5, 0.5), esq(-0.5, 0.5)];
+    c.fillStyle = "#8c7a5a"; c.beginPath(); borde.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
+    const tono = 180 + Math.round(k * 35);
+    const laja = [esq(-0.42, -0.4), esq(0.4, -0.44), esq(0.44, 0.38), esq(-0.38, 0.42)];
+    c.fillStyle = `rgb(${tono}, ${tono - 8}, ${tono - 22})`; c.beginPath(); laja.forEach(([x, y], n) => (n ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fill();
+    c.strokeStyle = "rgba(90, 75, 50, 0.45)"; c.lineWidth = 1;
+    const [ax, ay] = esq(-0.38, 0.05), [bx, by] = esq(0.4, -0.02); c.beginPath(); c.moveTo(ax, ay); c.lineTo(bx, by); c.stroke();
   } },
 ];
 

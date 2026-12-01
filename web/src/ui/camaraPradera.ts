@@ -99,7 +99,8 @@ const UMBRAL = 8;
  * Escucha los dedos sobre `#espacio-canvas`. `activa`: si se está en la pradera. `ocupada`: si el
  * dedo está arrastrando un objeto (en "Acomodar"), y entonces la cámara no se mueve.
  */
-export function conectarCamara(activa: () => boolean, ocupada: () => boolean): void {
+/** `sinDobleToque`: mientras se tocan cosas una tras otra (poner baldosas), sin acercar con doble toque. */
+export function conectarCamara(activa: () => boolean, ocupada: () => boolean, sinDobleToque: () => boolean = () => false): void {
   let inicio: { x: number; y: number; cam: Camara; t: number } | null = null;
   let pellizco: { d: number; mx: number; my: number; cam: Camara } | null = null;
   let ultimo: { x: number; y: number; t: number } | null = null;
@@ -172,7 +173,7 @@ export function conectarCamara(activa: () => boolean, ocupada: () => boolean): v
       vel = { x: 0, y: 0 };
       // Doble toque: acercar ahí (o regresar si ya está muy cerca).
       const ahora = performance.now();
-      if (toqueAnterior && ahora - toqueAnterior.t < 320 && Math.hypot(q.x - toqueAnterior.x, q.y - toqueAnterior.y) < 30) {
+      if (!sinDobleToque() && toqueAnterior && ahora - toqueAnterior.t < 320 && Math.hypot(q.x - toqueAnterior.x, q.y - toqueAnterior.y) < 30) {
         toqueAnterior = null;
         if (camara.z > 1.9) { centrarCamara(); return; }
         const k = { ...camara };

@@ -196,16 +196,18 @@ export interface EstadoEspacio {
   sueltas?: { tipo: "arbol" | "maleza"; n: number; cantidad: number; termina: number }[];
   /** Las mejoras compradas de cada lugar secundario y sus precios. Opcionales por cachés de antes. */
   mejoras?: Record<string, string[]>;
+  /** Dónde está cada edificio que tiene (la casa siempre). Opcional por cachés de antes. */
+  posiciones?: Partial<Record<string, { i: number; j: number }>>;
   preciosMejoras?: Record<string, Record<string, number>>;
   /** La hora del servidor al responder (ms). */
   ahora: number;
 }
 /** Mi espacio: leer, comprar y guardar el acomodo (`functions/src/espacioTienda.ts`). */
 export const miEspacio = llamable<Record<string, never>, EstadoEspacio>("miEspacio");
-export const comprarEspacio = llamable<{ item: string; nombre?: string }, EstadoEspacio>("comprarEspacio");
+export const comprarEspacio = llamable<{ item: string; nombre?: string; cantidad?: number }, EstadoEspacio>("comprarEspacio");
 export const nombrarMascota = llamable<{ item: string; nombre: string }, EstadoEspacio>("nombrarMascota");
 export const limpiarEspacio = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio & { regalo?: string }>("limpiarEspacio");
 export const recogerMonedas = llamable<{ tipo: "arbol" | "maleza"; n: number }, EstadoEspacio & { recogidas: number }>("recogerMonedas");
 export const mejorarLugar = llamable<{ lugar: string; mejora: string }, EstadoEspacio>("mejorarLugar");
-export const desbloquearLugar = llamable<{ lugar: string }, EstadoEspacio>("desbloquearLugar");
-export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora">>("guardarEspacio");
+export const desbloquearLugar = llamable<{ lugar: string; i?: number; j?: number }, EstadoEspacio>("desbloquearLugar");
+export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[]; posiciones?: EstadoEspacio["posiciones"] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora" | "posiciones">>("guardarEspacio");

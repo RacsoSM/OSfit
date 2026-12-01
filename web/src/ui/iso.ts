@@ -6,6 +6,11 @@ export interface Vista {
   c: CanvasRenderingContext2D; ox: number; oy: number; tw: number; th: number; alto: number;
   /** Cuántos px mide una unidad de alto; sin él, lo mismo que `th` (la isométrica de siempre). */
   zEsc?: number;
+  /**
+   * El tamaño de las figuras respecto a la rejilla (1 si no viene): en un lugar compactado la
+   * rejilla se encoge pero los árboles y animales no (`lugaresDibujo.ts`).
+   */
+  talla?: number;
 }
 
 /** Del piso (i a la derecha-abajo, j a la izquierda-abajo, z hacia arriba) a la pantalla. */

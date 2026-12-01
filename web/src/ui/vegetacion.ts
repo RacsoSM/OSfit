@@ -1,12 +1,13 @@
 import { p, type Vista } from "./iso";
-import { ARBOLES, ARBOLES_RETIRADOS, CASA, GIMNASIO, RIO_PUNTOS, TRAMOS, enTerrenoDeLugar } from "./pradera";
+import { ARBOLES, ARBOLES_RETIRADOS, RIO_PUNTOS, TRAMOS } from "./pradera";
 import { MALEZA, MALEZA_RETIRADA } from "./espacioMaleza";
 
 /**
  * Vegetación de adorno (entrenador, 2026-12-01: "falta un poco más de vegetación"): arbustos,
  * arbustos con flores, helechos y matas de flores por el campo abierto, donde quedaron claros al
- * retirar árboles. Solo adorno: no se tocan ni se quitan. No cae en caminos, río, edificios, los
- * terrenos de los lugares ni encima de árboles o maleza. Siempre la misma (sale de `ruido`).
+ * retirar árboles. Solo adorno: no se tocan ni se quitan. No cae en caminos, río ni encima de
+ * árboles o maleza; la que queda debajo de un edificio no se pinta (eso depende de dónde puso
+ * cada quien sus edificios, ver `bajoEdificio`). Siempre la misma (sale de `ruido`).
  */
 export interface Planta { i: number; j: number; tipo: "arbusto" | "flores" | "helecho"; s: number; flor: string }
 
@@ -20,10 +21,6 @@ function distSegmento(i: number, j: number, a0: number, b0: number, a1: number, 
 }
 
 function libre(i: number, j: number): boolean {
-  if (enTerrenoDeLugar(i, j)) return false;
-  for (const [i0, i1, j0, j1] of [CASA, GIMNASIO]) if (i > i0 - 1.2 && i < i1 + 1.2 && j > j0 - 1.2 && j < j1 + 1.2) return false;
-  // La plaza de la fuente, frente a la casa y el gimnasio.
-  if (Math.hypot(i - 6.2, j - 6.2) < 2.2) return false;
   if (TRAMOS.some(([a, b, c, d]) => distSegmento(i, j, a, b, c, d) < 1.0)) return false;
   if (RIO_PUNTOS.some((a, k) => RIO_PUNTOS[k + 1] && distSegmento(i, j, a[0], a[1], RIO_PUNTOS[k + 1]![0], RIO_PUNTOS[k + 1]![1]) < 1.5)) return false;
   if (ARBOLES.some(([a, b], n) => !ARBOLES_RETIRADOS.has(n) && Math.hypot(i - a, j - b) < 1.1)) return false;

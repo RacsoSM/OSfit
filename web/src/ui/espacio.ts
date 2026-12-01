@@ -15,7 +15,7 @@ import { mueblesCasaAcogedora, pintarCasaAcogedora } from "./casaAcogedora";
 import { avanzarHabitante, nuevoHabitante, pintarHabitante, type Habitante } from "./habitante";
 import type { Sexo } from "../datos";
 import { ajustarMarcoJuego, vigilarMarcoJuego } from "./marcoJuego";
-import { abrirDialogoLugar, abrirMejoras, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, soltarSeleccion, tocarMoneda, tocarPradera } from "./espacioTienda";
+import { abrirDialogoLugar, abrirMejoras, actualizarHud, arrastrandoObjeto, cargarTienda, claveDeco, conectarTienda, decoParaPintar, elegirMascota, enAcomodo, htmlTienda, lugarDesbloqueado, mascotaElegida, mascotasActivas, nombreDeMascota, pintarAcomodo, poniendoBaldosas, soltarSeleccion, tocarMoneda, tocarPradera } from "./espacioTienda";
 import { pastoDe } from "./espacioCatalogo";
 import { TAMANO, alturaDeVuelo, avanzarMascota, nuevasMascotas, pintarMascota, type Mascota } from "./mascotas";
 
@@ -102,7 +102,7 @@ export function conectarEspacio(): void {
   vigilarMarcoJuego(acomodarEspacio);
   conectarTienda();
   // La cámara de la pradera: arrastrar, pellizcar y doble toque (no mientras se arrastra un objeto).
-  conectarCamara(() => lugar === "pradera", arrastrandoObjeto);
+  conectarCamara(() => lugar === "pradera", arrastrandoObjeto, poniendoBaldosas);
   document.addEventListener("click", (ev) => {
     const el = ev.target as HTMLElement;
     if (el.closest("[data-espacio-volver]")) { ir("pradera"); return; }
@@ -127,11 +127,11 @@ export function conectarEspacio(): void {
     const tocada = zonas.find((z) => xb >= z.x && xb <= z.x + z.w && yb >= z.y && yb <= z.y + z.h);
     if (tocada) {
       if (tocada.lugar === "casa" && !lugarDesbloqueado("casaArreglada")) { abrirDialogoLugar("casaArreglada"); return; }
-      if (tocada.lugar === "gimnasio" && !lugarDesbloqueado("gimnasioArreglado")) { abrirDialogoLugar("gimnasioArreglado"); return; }
       if (!lugarDesbloqueado(tocada.lugar)) { abrirDialogoLugar(tocada.lugar as LugarSecundario | ObraVilla); return; }
       // A la casa y al gimnasio se entra; los lugares secundarios se mejoran desde fuera.
       if (tocada.lugar === "casa" || tocada.lugar === "gimnasio") { ir(tocada.lugar); return; }
-      abrirMejoras(tocada.lugar as LugarSecundario); return;
+      if (tocada.lugar === "mansion" || tocada.lugar === "zoologico" || tocada.lugar === "muelle" || tocada.lugar === "spa") abrirMejoras(tocada.lugar);
+      return;
     }
     // Fuera de los edificios: un árbol o maleza se elige para quitarlo.
     tocarPradera(ev.clientX, ev.clientY);

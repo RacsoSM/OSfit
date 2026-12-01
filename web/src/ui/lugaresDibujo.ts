@@ -7,11 +7,12 @@ import { caja, p, type Vista } from "./iso";
  * hace aparecer (null: viene con el lugar). Diseños aprobados en las propuestas del 2026-12-01:
  * Hábitats del mundo, Malecón al atardecer, Termas del bosque y Mansión con jardines.
  *
- * El zoológico y el muelle se dibujaron en otro lugar del mapa y luego se corrieron a las
- * orillas: se pintan con una vista corrida (`corrida`) en vez de mover cada coordenada.
+ * Cada quien los pone donde quiera (`edificios.ts`): cada diseño se pinta con una vista
+ * `colocada` en su posición y compactado (la rejilla se encoge para que ocupen menos, pero los
+ * árboles, animales y muebles conservan su tamaño), en vez de mover cada coordenada.
  */
 
-const u = (v: Vista) => v.tw / 2;
+const u = (v: Vista) => (v.tw / 2) * (v.talla ?? 1);
 
 function elipse(v: Vista, i: number, j: number, z: number, rx: number, ry: number, color: string, rot = 0): void {
   const [x, y] = p(v, i, j, z); v.c.fillStyle = color; v.c.beginPath(); v.c.ellipse(x, y, rx * u(v), ry * u(v), rot, 0, Math.PI * 2); v.c.fill();
@@ -315,27 +316,41 @@ export interface DibujoLugar { suelo: () => void; piezas: PiezaLugar[] }
 type Tiene = (mejora: string) => boolean;
 
 /**
- * La vista corrida (di, dj) cuadros, que lee siempre el lienzo de `v`: quien pinta el mapa cambia
- * `v.c` para pintar cada cosa en su propio recorte.
+ * La vista de un diseño puesto en el mapa: su `centro` (en coordenadas del diseño) cae en `pos`,
+ * con la rejilla encogida a `esc` pero las figuras y las alturas de su tamaño. Lee siempre el
+ * lienzo de `v`: quien pinta el mapa cambia `v.c` para pintar cada cosa en su propio recorte.
  */
-function corrida(v: Vista, di: number, dj: number): Vista {
+export interface Colocacion { i: number; j: number }
+function colocada(v: Vista, centro: readonly [number, number], pos: Colocacion, esc: number): Vista {
   const vs = Object.create(v) as Vista;
-  vs.ox = v.ox + (di - dj) * (v.tw / 2);
-  vs.oy = v.oy + (di + dj) * (v.th / 2);
+  const [x, y] = p(v, pos.i, pos.j);
+  vs.tw = v.tw * esc; vs.th = v.th * esc;
+  vs.zEsc = v.zEsc ?? v.th;
+  vs.talla = (v.talla ?? 1) / esc;
+  vs.ox = x - (centro[0] - centro[1]) * (vs.tw / 2);
+  vs.oy = y - (centro[0] + centro[1]) * (vs.th / 2);
   return vs;
 }
 
-/** Arma la lista de piezas; `di`, `dj` corren las coordenadas de cada pieza (ver `corrida`). */
-function armador(di = 0, dj = 0): { piezas: PiezaLugar[]; pon: (mejora: string | null, i: number, j: number, f: () => void, capa?: string) => void } {
+/** Arma la lista de piezas, con su base ya en coordenadas del mapa (ver `colocada`). */
+function armador(centro: readonly [number, number], pos: Colocacion, esc: number): { piezas: PiezaLugar[]; pon: (mejora: string | null, i: number, j: number, f: () => void, capa?: string) => void } {
   const piezas: PiezaLugar[] = [];
-  return { piezas, pon: (mejora, i, j, f, capa) => piezas.push({ mejora, i: i + di, j: j + dj, pinta: f, ...(capa ? { capa } : {}) }) };
+  return { piezas, pon: (mejora, i, j, f, capa) => piezas.push({ mejora, i: pos.i + (i - centro[0]) * esc, j: pos.j + (j - centro[1]) * esc, pinta: f, ...(capa ? { capa } : {}) }) };
 }
 
-/** Zoológico · Hábitats del mundo (diseñado 7 cuadros al oeste y 2 al sur de donde va). */
-export const ZOO_CORRIMIENTO = [7, -2] as const;
-export function dibujoZoologico(v0: Vista, tiene: Tiene): DibujoLugar {
-  const v = corrida(v0, ...ZOO_CORRIMIENTO);
-  const { piezas, pon } = armador(...ZOO_CORRIMIENTO);
+/** Los diseños: su centro y qué tanto se compactan para caber en su caja de `edificios.ts`. */
+export const DISENOS = {
+  zoologico: { centro: [19.15, 3.7], esc: 0.68 },
+  muelle: { centro: [-0.4, 16.4], esc: 0.7 },
+  spa: { centro: [-16.7, -2.2], esc: 0.75 },
+  mansion: { centro: [0.1, -11.8], esc: 0.65 },
+} as const;
+
+/** Zoológico · Hábitats del mundo. */
+export function dibujoZoologico(v0: Vista, tiene: Tiene, pos: Colocacion): DibujoLugar {
+  const { centro, esc } = DISENOS.zoologico;
+  const v = colocada(v0, centro, pos, esc);
+  const { piezas, pon } = armador(centro, pos, esc);
   const plaza: [number, number] = [17.2, 4.4];
   const suelo = () => {
     if (tiene("sabana")) {
@@ -345,8 +360,6 @@ export function dibujoZoologico(v0: Vista, tiene: Tiene): DibujoLugar {
     if (tiene("selva")) { blob(v, 22.6, 4.6, 2.3, 3.2, "#2f7a3c", 4); blob(v, 22.4, 4.4, 1.9, 2.7, "#3a8a44", 5); }
     if (tiene("artico")) { blob(v, 15.7, 8.2, 2.5, 1.9, "#cfe9f4", 3); blob(v, 15.7, 8.2, 2.2, 1.6, "#eef9fd", 3); blob(v, 15.3, 8.6, 1.1, 0.8, "#62bfe6", 6); }
     if (tiene("flamencos")) {
-      // La laguna se alimenta del río.
-      sendero(v, [[20.6, 9.0], [20.9, 10.8], [20.7, 12.8]], 1.1, "#3ba3c7", "#c4b07e");
       lago(v, 20.4, 8.3, 1.8, 1.3, 9);
       for (const [a, b] of [[19.9, 7.9], [20.8, 8.6], [19.7, 8.9]] as const) nenufar(v, a, b);
     }
@@ -393,25 +406,15 @@ export function dibujoZoologico(v0: Vista, tiene: Tiene): DibujoLugar {
   return { suelo, piezas };
 }
 
-/**
- * El lago del muelle: el río se abre aquí. Va siempre (aunque el lugar siga cerrado, bajo la
- * niebla), porque es parte del río.
- */
-export const MUELLE_CORRIMIENTO = [-8.2, 0.6] as const;
-export function lagoDelMuelle(v0: Vista): void {
-  const v = corrida(v0, ...MUELLE_CORRIMIENTO);
-  lago(v, -1.8, 16.4, 4.4, 3.8, 2);
-}
-
-/** Muelle · Malecón al atardecer (diseñado 8.2 cuadros al este de donde va). */
-export function dibujoMuelle(v0: Vista, tiene: Tiene): DibujoLugar {
-  const v = corrida(v0, ...MUELLE_CORRIMIENTO);
-  const { piezas, pon } = armador(...MUELLE_CORRIMIENTO);
+/** Muelle · Malecón al atardecer. Va sobre el río: su lago es el río que se abre. */
+export function dibujoMuelle(v0: Vista, tiene: Tiene, pos: Colocacion): DibujoLugar {
+  const { centro, esc } = DISENOS.muelle;
+  const v = colocada(v0, centro, pos, esc);
+  const { piezas, pon } = armador(centro, pos, esc);
   const suelo = () => {
+    lago(v, -1.8, 16.4, 4.4, 3.8, 2);
     if (tiene("playa")) {
       blob(v, 3.2, 13.6, 3.3, 3.6, "#e8cf96", 3); blob(v, 3.0, 13.7, 2.9, 3.2, "#f3dfab", 3);
-      // Llegada desde el camino: tablones hasta la playa.
-      for (let t = 0; t <= 1.001; t += 0.2) caja(v, 1.4 + t * 1.2 - 0.3, 11.0 + t * 1.5 - 0.12, 0.6, 0.24, 0.06, ["#d6a46a", "#b07d48", "#8f6034"]);
     }
     for (const [a, b] of [[-3.6, 18.6], [-2.4, 19.2], [-4.4, 15.8], [-1.0, 13.4]] as const) nenufar(v, a, b);
   };
@@ -455,9 +458,11 @@ export function dibujoMuelle(v0: Vista, tiene: Tiene): DibujoLugar {
   return { suelo, piezas };
 }
 
-/** Termas del bosque (el spa), en el claro del noroeste junto al río. */
-export function dibujoTermas(v: Vista, tiene: Tiene): DibujoLugar {
-  const { piezas, pon } = armador();
+/** Termas del bosque (el spa). */
+export function dibujoTermas(v0: Vista, tiene: Tiene, pos: Colocacion): DibujoLugar {
+  const { centro, esc } = DISENOS.spa;
+  const v = colocada(v0, centro, pos, esc);
+  const { piezas, pon } = armador(centro, pos, esc);
   const U: [number, number] = [-17.2, -5.1], M: [number, number] = [-15.0, -3.5], L: [number, number] = [-15.8, -0.9];
   const suelo = () => {
     // El claro con musgo viene con el lugar.
@@ -467,12 +472,10 @@ export function dibujoTermas(v: Vista, tiene: Tiene): DibujoLugar {
       const c = v.c; c.strokeStyle = "rgba(160,145,110,0.55)"; c.lineWidth = 1;
       for (let r = 0.4; r < 1.4; r += 0.25) { c.beginPath(); for (let k = 0; k <= 24; k++) { const a = (k / 24) * Math.PI * 2; const [x, y] = p(v, -19.9 + Math.cos(a) * r, -1.2 + Math.sin(a) * r * 0.8); if (k) c.lineTo(x, y); else c.moveTo(x, y); } c.stroke(); }
     }
-    if (tiene("terrazas")) sendero(v, [[-17.6, -8.4], [-17.4, -7.2], [-17.3, -6.2]], 0.55, "#3ba3c7", "#c4b07e");
     for (const [a, b] of [[-12.6, 1.2], [-13.2, 1.6], [-17.0, 1.2], [-17.7, 0.8], [-18.4, 0.3]] as const) elipse(v, a, b, 0.01, 0.28, 0.16, "#cfc9bd");
   };
   pon("terrazas", U[0], U[1], () => { poza(v, U[0], U[1], 1.5, 1.1, 0.75, 21); vapor(v, U[0], U[1], 0.8, 1); });
   pon("terrazas", M[0], M[1], () => { poza(v, M[0], M[1], 1.35, 1.05, 0.4, 22); cascada(v, [-16.1, -4.3, 0.77], [-15.6, -3.9, 0.42]); vapor(v, M[0], M[1], 0.45, 0.9); });
-  pon("terrazas", -17.3, -6.4, () => cascada(v, [-17.3, -6.5, 0.2], [-17.2, -6.0, 0.77]));
   pon("poza", L[0], L[1], () => {
     poza(v, L[0], L[1], 2.0, 1.4, 0.05, 23);
     if (tiene("terrazas")) cascada(v, [-15.4, -2.6, 0.42], [-15.5, -2.1, 0.07]);
@@ -502,11 +505,15 @@ export function dibujoTermas(v: Vista, tiene: Tiene): DibujoLugar {
   return { suelo, piezas };
 }
 
-/** Mansión con jardines: el edificio de siempre (en `praderaEstilos.ts`) y todo lo de alrededor. */
-export const FUENTE_MANSION: readonly [number, number] = [1.06, -6.4];
-export function dibujoJardinMansion(v: Vista, tiene: Tiene): DibujoLugar {
-  const { piezas, pon } = armador();
-  const F = FUENTE_MANSION;
+/**
+ * Mansión con jardines: el edificio (en `praderaEstilos.ts`, de su tamaño) y todo lo de
+ * alrededor, compactado. La fuente y la avenida van frente a la escalinata.
+ */
+export function dibujoJardinMansion(v0: Vista, tiene: Tiene, pos: Colocacion): DibujoLugar {
+  const { centro, esc } = DISENOS.mansion;
+  const v = colocada(v0, centro, pos, esc);
+  const { piezas, pon } = armador(centro, pos, esc);
+  const F: [number, number] = [0.1, -4.6];
   const suelo = () => {
     // El césped recortado viene con la mansión.
     blob(v, 0.2, -11.6, 9.5, 5.6, "#86c45a", 31);
@@ -519,20 +526,15 @@ export function dibujoJardinMansion(v: Vista, tiene: Tiene): DibujoLugar {
     }
     if (tiene("fuente")) blob(v, F[0], F[1], 1.6, 1.6, "#e6dfcf", 0);
   };
-  // Avenida de cipreses a los dos lados del camino, y la reja al principio.
-  const [di, dj] = [-0.378, -0.926], [ni, nj] = [0.926, -0.378];
-  for (let t = 0; t < 6; t++) {
-    const ci = 3.6 + di * t * 1.3, cj = 0.0 + dj * t * 1.3;
-    if (Math.hypot(ci - F[0], cj - F[1]) < 1.9) continue;
-    for (const lado of [-1.05, 1.05]) { const a = ci + ni * lado, b = cj + nj * lado; pon("avenida", a, b, () => cipres(v, a, b, 1.05)); }
-  }
-  pon("avenida", 3.9, 0.7, () => {
-    const [a0, b0] = [3.9 - ni * 1.25, 0.7 - nj * 1.25], [a1, b1] = [3.9 + ni * 1.25, 0.7 + nj * 1.25];
-    caja(v, a0 - 0.15, b0 - 0.15, 0.3, 0.3, 1.2, ["#e9e4d8", "#d4cdbd", "#bdb5a3"]); caja(v, a1 - 0.15, b1 - 0.15, 0.3, 0.3, 1.2, ["#e9e4d8", "#d4cdbd", "#bdb5a3"]);
+  // Avenida corta de cipreses a los lados de la fuente, y la reja al frente.
+  for (const di of [-3.2, 3.2]) for (const dj of [-0.8, 0.6]) { const a = F[0] + di, b = F[1] + dj; pon("avenida", a, b, () => cipres(v, a, b, 1.05)); }
+  pon("avenida", F[0], F[1] + 1.6, () => {
+    const b0 = F[1] + 1.6, a0 = F[0] - 1.9, a1 = F[0] + 1.9;
+    caja(v, a0 - 0.15, b0 - 0.15, 0.3, 0.3, 1.2, ["#e9e4d8", "#d4cdbd", "#bdb5a3"]); caja(v, a1 - 0.15, b0 - 0.15, 0.3, 0.3, 1.2, ["#e9e4d8", "#d4cdbd", "#bdb5a3"]);
     const c = v.c; c.strokeStyle = "#2b2b33"; c.lineWidth = Math.max(1, u(v) * 0.05);
-    for (let k = 1; k < 10; k++) { const t = k / 10, a = a0 + (a1 - a0) * t, b = b0 + (b1 - b0) * t; if (Math.abs(t - 0.5) < 0.25) continue; const [x0, y0] = p(v, a, b, 0), [x1, y1] = p(v, a, b, 0.95); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
-    const [ax, ay] = p(v, a0, b0, 1.0), [bx, by] = p(v, a1, b1, 1.0); c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - u(v) * 0.5, bx, by); c.stroke();
-    const [gx, gy] = p(v, a0, b0, 1.35), [hx, hy] = p(v, a1, b1, 1.35); c.fillStyle = "#ffd45c"; for (const [x, y] of [[gx, gy], [hx, hy]]) { c.beginPath(); c.arc(x, y, u(v) * 0.1, 0, Math.PI * 2); c.fill(); }
+    for (let k = 1; k < 10; k++) { const t = k / 10, a = a0 + (a1 - a0) * t; if (Math.abs(t - 0.5) < 0.25) continue; const [x0, y0] = p(v, a, b0, 0), [x1, y1] = p(v, a, b0, 0.95); c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); }
+    const [ax, ay] = p(v, a0, b0, 1.0), [bx, by] = p(v, a1, b0, 1.0); c.beginPath(); c.moveTo(ax, ay); c.quadraticCurveTo((ax + bx) / 2, (ay + by) / 2 - u(v) * 0.5, bx, by); c.stroke();
+    const [gx, gy] = p(v, a0, b0, 1.35), [hx, hy] = p(v, a1, b0, 1.35); c.fillStyle = "#ffd45c"; for (const [x, y] of [[gx, gy], [hx, hy]]) { c.beginPath(); c.arc(x, y, u(v) * 0.1, 0, Math.PI * 2); c.fill(); }
   });
   pon("fuente", F[0], F[1], () => {
     blob(v, F[0], F[1], 1.05, 1.05, "#cfc8b8", 0, 0); blob(v, F[0], F[1], 1.0, 1.0, "#e9e4d8", 0, 0.25); blob(v, F[0], F[1], 0.85, 0.85, "#52c4eb", 0, 0.26);

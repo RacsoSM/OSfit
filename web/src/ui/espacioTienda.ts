@@ -1,9 +1,11 @@
 import { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas, type EstadoEspacio } from "../acciones";
 import { MEJORAS } from "./lugaresMejoras";
 import { VEGETACION } from "./vegetacion";
+import { EDIFICIOS, ES_EDIFICIO, cajaDe as cajaEdificio, distAlRio, motivoPosicion, type Edificio } from "./edificios";
+import { bajoEdificio, edificiosDe } from "./praderaEstilos";
 import { escapar } from "./tarjetaDia";
 import { p, type Vista } from "./iso";
-import { ARBOLES, ARBOLES_RETIRADOS, LUGARES_CAJAS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
+import { ARBOLES, ARBOLES_RETIRADOS, TRAMOS, vistaPradera, type Lugar, type LugarSecundario, type ObraVilla } from "./pradera";
 import { MALEZA, MALEZA_RETIRADA, RADIO_MALEZA } from "./espacioMaleza";
 import type { DecoPradera } from "./praderaEstilos";
 import { CATEGORIAS, LUCES, OBJETOS, PASTOS, fichaDe, objetoDe, type Categoria } from "./espacioCatalogo";
@@ -47,10 +49,20 @@ export function guardarCacheEspacio(e: EstadoEspacio, st: Storage | null = almac
   try { st?.setItem(CLAVE_CACHE, JSON.stringify({ estado: e, guardadoEn: ahoraMs })); } catch { /* cuota llena o modo privado */ }
 }
 /** El acomodo que se ve (y se edita en "Acomodar"); se guarda con "Guardar". */
-interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null; mascotas: string[] }
-let deco: Acomodo = { colocados: [], suelo: null, ambiente: null, mascotas: [] };
-const acomodoDe = (e: Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente"> & { mascotas?: string[] }): Acomodo =>
-  ({ colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente, mascotas: [...(e.mascotas ?? [])] });
+type Posiciones = Partial<Record<Edificio, { i: number; j: number }>>;
+interface Acomodo { colocados: { item: string; i: number; j: number }[]; suelo: string | null; ambiente: string | null; mascotas: string[]; posiciones: Posiciones }
+let deco: Acomodo = { colocados: [], suelo: null, ambiente: null, mascotas: [], posiciones: {} };
+const acomodoDe = (e: Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente"> & { mascotas?: string[]; posiciones?: EstadoEspacio["posiciones"] }): Acomodo =>
+  ({ colocados: [...e.colocados], suelo: e.suelo, ambiente: e.ambiente, mascotas: [...(e.mascotas ?? [])], posiciones: { ...(e.posiciones ?? {}) } as Posiciones });
+/**
+ * El edificio elegido en "Acomodar" (entrenador, 2026-12-01: "que la casa se pueda mover, el
+ * gimnasio también, la plaza, todo") y, mientras se arrastra, dónde va. Se suelta donde se
+ * pueda (`motivoPosicion`); si no, regresa.
+ */
+let edificioElegido: Edificio | null = null;
+let arrastreEdificio: { i: number; j: number; di: number; dj: number } | null = null;
+/** Poner baldosas: cada toque en el pasto pone una (o quita la que ya estaba). */
+let sendero = false;
 let acomodando = false;
 /** Lo que se tocó en la pradera: un árbol de siempre o un matorral (para quitarlos) o algo tuyo (para moverlo o guardarlo). */
 let limpiando = false;
@@ -67,14 +79,15 @@ let comprandoMejora: string | null = null;
 /** Lugar secundario u obra de la aldea tocada mientras sigue sin desbloquear. */
 let abriendoLugar: LugarSecundario | ObraVilla | null = null;
 let alEntrarCasa: (() => void) | null = null;
-const INFO_LUGAR: Record<LugarSecundario | ObraVilla, { nombre: string; icono: string; precioDefault: number; obra?: boolean; desc?: string }> = {
-  mansion: { nombre: "Mansión", icono: "🏛️", precioDefault: 250 },
-  zoologico: { nombre: "Zoológico", icono: "🦁", precioDefault: 200 },
-  muelle: { nombre: "Muelle", icono: "⚓", precioDefault: 150 },
-  spa: { nombre: "Spa", icono: "♨️", precioDefault: 180 },
+const INFO_LUGAR: Record<LugarSecundario | ObraVilla | "gimnasio", { nombre: string; icono: string; precioDefault: number; obra?: boolean; desc?: string }> = {
+  gimnasio: { nombre: "Gimnasio OSFIT", icono: "🏋️", precioDefault: 40, desc: "Tu gimnasio. Puedes entrar." },
+  mansion: { nombre: "Mansión", icono: "🏛️", precioDefault: 250, desc: "Con jardines que puedes mejorar." },
+  zoologico: { nombre: "Zoológico", icono: "🦁", precioDefault: 200, desc: "Hábitats con animales que puedes mejorar." },
+  muelle: { nombre: "Muelle", icono: "⚓", precioDefault: 150, desc: "Va junto al río: lago y playa que puedes mejorar." },
+  spa: { nombre: "Termas", icono: "♨️", precioDefault: 180, desc: "Pozas termales que puedes mejorar." },
   casaArreglada: { nombre: "Restaurar Casa", icono: "🏠", precioDefault: 70, obra: true, desc: "Repara la fachada, el techo y las ventanas para poder entrar." },
   gimnasioArreglado: { nombre: "Restaurar Gimnasio", icono: "🏋️", precioDefault: 90, obra: true, desc: "Repara los ventanales, el letrero y el equipo para poder entrar." },
-  plaza: { nombre: "Plaza y Fuente", icono: "⛲", precioDefault: 80, obra: true, desc: "Limpia la plaza central y pon a correr la fuente de piedra." },
+  plaza: { nombre: "Plaza y Fuente", icono: "⛲", precioDefault: 80, desc: "Plaza empedrada con su fuente. Puede ir sobre el camino." },
   puentes: { nombre: "Puentes del Río", icono: "🌉", precioDefault: 60, obra: true, desc: "Repara los tablones y barandales de los puentes del río." },
   alumbrado: { nombre: "Faroles y Flores", icono: "🪔", precioDefault: 50, obra: true, desc: "Enciende faroles y coloca bancas y flores por toda la aldea." },
 };
@@ -99,7 +112,7 @@ let aviso = "";
 let avisoHasta = 0;
 let redibujar: () => void = () => {};
 
-const LIMITE = { min: -13, max: 21 };
+const LIMITE = { min: -22, max: 32 };
 
 /**
  * El menú de la pradera (entrenador, 2026-11-29: "un solo botón y que al tocarlo se expandan las
@@ -135,8 +148,16 @@ function hechos(): { quitados: number[]; limpios: number[] } {
   const ahora = ahoraServidor();
   // Los retirados del mapa cuentan como quitados (y la maleza bajo los lugares, como limpia).
   const quitados = [...(estado?.quitados ?? []), ...ARBOLES_RETIRADOS], limpios = [...(estado?.limpios ?? []), ...MALEZA_RETIRADA];
+  // Lo que quedó debajo de un edificio tampoco está (ni se toca).
+  const eds = edificiosActuales();
+  ARBOLES.forEach(([i, j], n) => { if (bajoEdificio(eds, i, j)) quitados.push(n); });
+  MALEZA.forEach(([i, j], n) => { if (bajoEdificio(eds, i, j)) limpios.push(n); });
   for (const e of estado?.esperas ?? []) if (e.termina <= ahora) (e.tipo === "arbol" ? quitados : limpios).push(e.n);
   return { quitados, limpios };
+}
+/** Los edificios que tiene, donde están en el acomodo (la casa siempre). */
+function edificiosActuales(): { id: Edificio; i: number; j: number }[] {
+  return edificiosDe({ colocados: [], suelo: null, ambiente: null, lugares: estado?.lugares ?? [], posiciones: deco.posiciones });
 }
 /** Lo que se sigue limpiando. */
 function esperasPendientes(): EstadoEspacio["esperas"] {
@@ -266,7 +287,7 @@ export function decoParaPintar(): DecoPradera {
   const obras = obrasPorObjeto();
   const colocados = deco.colocados.map((c, k) => (obras.has(k) ? { ...c, obra: true } : c));
   const sinArrastrar = acomodando && arrastrando && elegido !== null ? colocados.filter((_, k) => k !== elegido) : colocados;
-  return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {}, mejoras: estado?.mejoras ?? {} };
+  return { ...deco, ...hechos(), colocados: sinArrastrar, lugares: estado?.lugares ?? [], preciosLugares: estado?.preciosLugares ?? {}, mejoras: estado?.mejoras ?? {}, posiciones: deco.posiciones };
 }
 
 export function lugarDesbloqueado(l: Lugar | ObraVilla): boolean {
@@ -332,6 +353,8 @@ export function claveDeco(): string {
 export function enAcomodo(): boolean { return acomodando || limpiando; }
 /** Si el dedo está arrastrando un objeto en "Acomodar" (entonces la cámara no se mueve). */
 export function arrastrandoObjeto(): boolean { return acomodando && arrastrando; }
+/** Si se están poniendo baldosas (toques seguidos: sin zoom de doble toque). */
+export function poniendoBaldosas(): boolean { return acomodando && sendero; }
 
 /** Las mascotas que andan contigo (las dibuja espacio.ts donde estés). */
 export function mascotasActivas(): readonly string[] { return deco.mascotas; }
@@ -478,9 +501,14 @@ export function actualizarHud(enPradera?: boolean): void {
   const acomodo = document.querySelector<HTMLElement>("#espacio-acomodo");
   if (acomodo) acomodo.hidden = !acomodando;
   const quitar = document.querySelector<HTMLElement>("#espacio-quitar");
-  if (quitar) quitar.hidden = elegido === null;
+  if (quitar) quitar.hidden = elegido === null || sendero;
   const texto = document.querySelector<HTMLElement>("#espacio-acomodo-texto");
-  if (texto) texto.textContent = elegido === null ? "Toca algo de tu pradera y arrástralo." : `${fichaDe(deco.colocados[elegido]?.item ?? "")?.nombre ?? ""}: arrástralo a donde quieras.`;
+  if (texto) {
+    texto.textContent = sendero ? `Toca el pasto para poner baldosas (te quedan ${cuantos("baldosa") - colocadosDe("baldosa")}). Toca una para quitarla.`
+      : edificioElegido ? `${INFO_LUGAR[edificioElegido === "casa" ? "casaArreglada" : edificioElegido]?.nombre.replace("Restaurar ", "") ?? ""}: arrástralo a donde quieras.`
+      : elegido === null ? "Toca algo de tu pradera o un edificio y arrástralo."
+      : `${fichaDe(deco.colocados[elegido]?.item ?? "")?.nombre ?? ""}: arrástralo a donde quieras.`;
+  }
   const t = document.querySelector<HTMLElement>("#espacio-toast");
   if (t) { t.hidden = !aviso || performance.now() > avisoHasta; t.textContent = aviso; }
   pintarHoja();
@@ -506,11 +534,72 @@ function pintarHoja(): void {
       <button type="button" class="espacio-boton" data-tienda="tienda">Ir a la tienda</button>`;
     return;
   }
+  if (categoria === "construcciones") {
+    const pest = `<div class="espacio-pestanas">${CATEGORIAS.map((k) => `<button type="button" class="${k.id === categoria ? "activa" : ""}" data-categoria="${k.id}">${k.icono} ${escapar(k.nombre)}</button>`).join("")}</div>`;
+    const ids = CONSTRUCCIONES.filter((id) => hoja === "tienda" || tieneConstruccion(id));
+    const tarjetas = ids.map(tarjetaConstruccion).join("") || `<p class="espacio-hoja-nota">Todavía no has construido nada. Búscalo en la tienda.</p>`;
+    el.innerHTML = cabeza(hoja === "tienda" ? "🛒 Tienda" : "🎒 Inventario") + pest + `<div class="espacio-tarjetas">${tarjetas}</div>`;
+    return;
+  }
   const pestanas = `<div class="espacio-pestanas">${CATEGORIAS.map((k) => `<button type="button" class="${k.id === categoria ? "activa" : ""}" data-categoria="${k.id}">${k.icono} ${escapar(k.nombre)}</button>`).join("")}</div>`;
   const ids = idsDe(categoria).filter((id) => estado!.precios[id] !== undefined && (hoja === "tienda" || cuantos(id) > 0));
   const tarjetas = ids.map((id) => tarjeta(id)).join("") || `<p class="espacio-hoja-nota">${hoja === "tienda" ? "Pronto habrá más." : "Todavía no tienes nada de aquí. Búscalo en la tienda."}</p>`;
   el.innerHTML = cabeza(hoja === "tienda" ? "🛒 Tienda" : "🎒 Inventario") + pestanas + `<div class="espacio-tarjetas">${tarjetas}</div>`;
   for (const cv of el.querySelectorAll<HTMLCanvasElement>("canvas[data-vista]")) vistaPrevia(cv, cv.dataset.vista!);
+}
+
+/**
+ * Lo que se construye (entrenador, 2026-12-01: "al inicio solo se tenga la casa y que todo lo
+ * demás se tenga que comprar"): los edificios, que se ponen donde quieras, y las obras de siempre.
+ */
+const CONSTRUCCIONES = ["gimnasio", "plaza", "mansion", "zoologico", "muelle", "spa", "casaArreglada", "puentes", "alumbrado"] as const;
+type Construccion = (typeof CONSTRUCCIONES)[number];
+function tieneConstruccion(id: Construccion): boolean { return estado?.lugares?.includes(id) ?? false; }
+
+function tarjetaConstruccion(id: Construccion): string {
+  const info = INFO_LUGAR[id];
+  const precio = estado?.preciosLugares?.[id] ?? info.precioDefault;
+  const tengo = tieneConstruccion(id);
+  const pie = tengo
+    ? (ES_EDIFICIO(id) ? `<button type="button" class="espacio-boton secundario" data-mover-edificio="${id}">Mover</button>` : `<span class="espacio-ya">Listo</span>`)
+    : hoja === "tienda" ? `<button type="button" class="espacio-boton" data-construir="${id}">Comprar · 🪙 ${precio}</button>` : "";
+  return `<div class="espacio-tarjeta espacio-construccion"><span class="espacio-construccion-icono" aria-hidden="true">${info.icono}</span><p>${escapar(info.nombre)}</p><small>${escapar(info.desc ?? "")}</small>${pie}</div>`;
+}
+
+/** Un lugar libre para un edificio recién comprado, cerca de donde va al principio. */
+function lugarParaEdificio(id: Edificio): { i: number; j: number } | null {
+  const otros = edificiosActuales().filter((e) => e.id !== id);
+  const [i0, j0] = EDIFICIOS[id].inicio;
+  for (let r = 0; r <= 30; r += 0.5) for (let a = 0; a < Math.max(1, Math.round(r * 6)); a++) {
+    const ang = (a / Math.max(1, Math.round(r * 6))) * Math.PI * 2;
+    const i = Math.round((i0 + Math.cos(ang) * r) * 2) / 2, j = Math.round((j0 + Math.sin(ang) * r) * 2) / 2;
+    if (motivoPosicion(id, i, j, otros, deco.colocados) === null) return { i, j };
+  }
+  return null;
+}
+
+/** Compra una construcción: un edificio llega ya puesto en un lugar libre y se puede mover luego. */
+async function construir(id: Construccion): Promise<void> {
+  const edificio = ES_EDIFICIO(id) ? id : null;
+  const lugar = edificio ? lugarParaEdificio(edificio) : null;
+  if (edificio && !lugar) { avisar("No queda espacio libre: mueve algo primero."); return; }
+  try {
+    const r = await desbloquearLugar(lugar ? { lugar: id, ...lugar } : { lugar: id });
+    fijarEstado(r.data, true);
+    deco = { ...deco, posiciones: { ...(r.data.posiciones ?? {}) } as Posiciones };
+    if (edificio) {
+      empezarAcomodo();
+      edificioElegido = edificio;
+      avisar(`¡${INFO_LUGAR[id].nombre} es tuyo! Arrástralo a donde lo quieras y toca Guardar.`);
+    } else {
+      hoja = null;
+      avisar(`¡${INFO_LUGAR[id].nombre} lista! ${INFO_LUGAR[id].icono}`);
+    }
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? "");
+    avisar(msg.includes("saldo") ? "No te alcanzan las monedas." : MOTIVOS[Object.keys(MOTIVOS).find((k) => msg.includes(k)) ?? ""] ?? "No se pudo comprar. Intenta de nuevo.");
+  }
+  actualizarHud(); redibujar();
 }
 
 function idsDe(cat: Categoria): string[] {
@@ -530,6 +619,7 @@ function tarjeta(id: string): string {
       : `<button type="button" class="espacio-boton" data-adoptar="${id}">Adoptar · 🪙 ${estado!.precios[id]}</button>`;
   } else if (hoja === "tienda") {
     pie = unico && tengo > 0 ? `<span class="espacio-ya">Ya es tuyo</span>`
+      : id === "baldosa" ? `<button type="button" class="espacio-boton" data-comprar="${id}">Comprar ${PAQUETE_BALDOSAS} · 🪙 ${estado!.precios[id]! * PAQUETE_BALDOSAS}</button>`
       : `<button type="button" class="espacio-boton" data-comprar="${id}">Comprar · 🪙 ${estado!.precios[id]}</button>`;
   } else if (f.categoria === "mascotas") {
     const contigo = deco.mascotas.includes(id);
@@ -589,17 +679,22 @@ function cronometro(c: CanvasRenderingContext2D, x: number, y: number, ms: numbe
 
 // ── Acomodar ────────────────────────────────────────────────────────────────
 
-/** ¿Se puede dejar ahí? Dentro de la pradera, lejos de la casa, del gimnasio y del camino. */
+/**
+ * ¿Se puede dejar ahí? Dentro de la pradera, fuera de los edificios, del río y del camino (las
+ * baldosas sí pueden ir junto al camino: con ellas se hacen senderos que salen de él).
+ */
 export function lugarValido(item: string, i: number, j: number, bloqueos: { quitados: readonly number[]; limpios: readonly number[] } = hechos()): boolean {
   const r = objetoDe(item)?.radio ?? 0.5;
+  const baldosa = item === "baldosa";
   if (i < LIMITE.min || i > LIMITE.max || j < LIMITE.min || j > LIMITE.max) return false;
   // Ni sobre la maleza que no se ha limpiado ni encima de los árboles de siempre.
   if (MALEZA.some(([mi, mj], n) => !bloqueos.limpios.includes(n) && Math.hypot(i - mi, j - mj) < RADIO_MALEZA + r * 0.6)) return false;
   if (ARBOLES.some(([ai, aj], n) => !bloqueos.quitados.includes(n) && Math.hypot(i - ai, j - aj) < 0.6 + r * 0.6)) return false;
   // Ni encima de los arbustos y helechos de adorno.
   if (VEGETACION.some((pl) => pl.tipo !== "flores" && Math.hypot(i - pl.i, j - pl.j) < 0.5 + r * 0.6)) return false;
-  for (const [i0, i1, j0, j1] of LUGARES_CAJAS) if (i > i0 - r - 0.2 && i < i1 + r + 0.2 && j > j0 - r - 0.2 && j < j1 + r + 0.2) return false;
-  for (const [ai, aj, bi, bj] of TRAMOS) {
+  if (bajoEdificio(edificiosActuales(), i, j, r + 0.2)) return false;
+  if (distAlRio(i, j) < 1.0 + r * 0.5) return false;
+  if (!baldosa) for (const [ai, aj, bi, bj] of TRAMOS) {
     const dx = bi - ai, dy = bj - aj, l2 = dx * dx + dy * dy;
     const t = Math.max(0, Math.min(1, ((i - ai) * dx + (j - aj) * dy) / l2));
     if (Math.hypot(i - (ai + t * dx), j - (aj + t * dy)) < r + 0.55) return false;
@@ -660,8 +755,26 @@ export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
     c.beginPath(); c.ellipse(x, y, v.tw * r * 0.6, v.th * r * 0.6, 0, 0, Math.PI * 2); c.stroke();
   }
   if (!acomodando) return;
+  // La huella de cada edificio (se pueden mover); el que se arrastra, verde si cabe y rojo si no.
+  const rombo = (caja: readonly [number, number, number, number]) => {
+    const [i0, i1, j0, j1] = caja, pts = [p(v, i0, j0), p(v, i1, j0), p(v, i1, j1), p(v, i0, j1)];
+    c.beginPath(); pts.forEach(([x, y], k) => (k ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath();
+  };
+  if (!sendero) for (const e of edificiosActuales()) {
+    const aqui = e.id === edificioElegido;
+    const pos = aqui && arrastreEdificio ? arrastreEdificio : e;
+    rombo(cajaEdificio(e.id, pos.i, pos.j));
+    if (aqui && arrastreEdificio) {
+      const ok = motivoPosicion(e.id, pos.i, pos.j, edificiosActuales().filter((x) => x.id !== e.id), deco.colocados) === null;
+      c.fillStyle = ok ? "rgba(126, 243, 160, 0.3)" : "rgba(255, 70, 70, 0.32)"; c.fill();
+      c.strokeStyle = ok ? "#7ef3a0" : "#ff4646"; c.lineWidth = 3; c.setLineDash([]); c.stroke();
+    } else {
+      c.strokeStyle = aqui ? "#7ef3ff" : "rgba(255, 255, 255, 0.6)"; c.lineWidth = aqui ? 3 : 1.5; c.setLineDash([6, 5]); c.stroke(); c.setLineDash([]);
+    }
+  }
   // Un aro tenue bajo cada cosa colocada, para que se vea qué se puede mover.
   for (const [k, o] of deco.colocados.entries()) {
+    if (sendero && o.item === "baldosa") continue;
     const [x, y] = p(v, o.i, o.j);
     const r = (objetoDe(o.item)?.radio ?? 0.5) + 0.2;
     const elegidoAqui = k === elegido;
@@ -672,20 +785,65 @@ export function pintarAcomodo(c: CanvasRenderingContext2D, v: Vista): void {
   }
 }
 
-function empezarAcomodo(): void { acomodando = true; limpiando = false; objetivo = null; elegido = null; hoja = null; actualizarHud(); redibujar(); }
+function empezarAcomodo(): void { acomodando = true; limpiando = false; objetivo = null; elegido = null; edificioElegido = null; arrastreEdificio = null; sendero = false; hoja = null; actualizarHud(); redibujar(); }
+
+/** Cuánto se levanta cada edificio (en cuadros de alto): tocar su pared o su techo también lo elige. */
+const ALTO_EDIFICIO: Readonly<Record<Edificio, number>> = { casa: 3.4, gimnasio: 3.4, plaza: 0.8, mansion: 5.2, zoologico: 2.5, muelle: 2.0, spa: 2.0 };
+
+/** El edificio bajo el dedo: su piso, o lo que se levanta de él (el más cercano al frente gana). */
+function edificioEn(v: Vista, x: number, y: number): { id: Edificio; i: number; j: number } | null {
+  let mejor: { id: Edificio; i: number; j: number } | null = null, orden = -Infinity;
+  for (const e of edificiosActuales()) {
+    const [i0, i1, j0, j1] = cajaEdificio(e.id, e.i, e.j);
+    const alto = ALTO_EDIFICIO[e.id] * (v.zEsc ?? v.th);
+    for (let dy = 0; dy <= alto; dy += Math.max(4, alto / 12)) {
+      const { i, j } = alPiso(v, x, y + dy);
+      if (i >= i0 && i <= i1 && j >= j0 && j <= j1) { if (e.i + e.j > orden) { orden = e.i + e.j; mejor = e; } break; }
+    }
+  }
+  return mejor;
+}
+
+/** Poner o quitar una baldosa donde se tocó (en la rejilla de un cuadro). */
+function tocarSendero(clientX: number, clientY: number): void {
+  const d = vistaDelCanvas();
+  if (!d) return;
+  const { i: fi, j: fj } = alPiso(d.v, clientX - d.r.left, clientY - d.r.top);
+  const i = Math.round(fi), j = Math.round(fj);
+  const k = deco.colocados.findIndex((c) => c.item === "baldosa" && Math.hypot(c.i - i, c.j - j) < 0.5);
+  if (k >= 0) { deco = { ...deco, colocados: deco.colocados.filter((_, n) => n !== k) }; actualizarHud(); redibujar(); return; }
+  if (cuantos("baldosa") - colocadosDe("baldosa") <= 0) { avisar("Ya no te quedan baldosas: compra más en la tienda."); return; }
+  if (!lugarValido("baldosa", i, j) || deco.colocados.some((c) => c.item !== "baldosa" && Math.hypot(c.i - i, c.j - j) < 0.8)) { avisar("Ahí no se puede poner."); return; }
+  deco = { ...deco, colocados: [...deco.colocados, { item: "baldosa", i, j }] };
+  actualizarHud(); redibujar();
+}
 
 async function guardar(): Promise<void> {
   try {
     const obrasAntes = estado?.obras.length ?? 0;
-    const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente, mascotas: deco.mascotas });
+    const r = await guardarEspacio({ colocados: deco.colocados, suelo: deco.suelo, ambiente: deco.ambiente, mascotas: deco.mascotas, posiciones: deco.posiciones });
     deco = acomodoDe(r.data);
     if (estado) fijarEstado({ ...estado, ...r.data }, true);
     const nuevas = (r.data.obras ?? []).filter((o) => o.termina > ahoraServidor()).length > obrasAntes;
     avisar(nuevas ? "¡Empezó la construcción! 🔨" : "¡Listo! Tu espacio quedó guardado.");
-  } catch { avisar("No se pudo guardar. Intenta de nuevo."); return; }
-  acomodando = false; elegido = null; arrastrando = false;
+  } catch (e) {
+    const msg = String((e as { message?: string })?.message ?? "");
+    avisar(MOTIVOS[Object.keys(MOTIVOS).find((k) => msg.includes(k)) ?? ""] ?? "No se pudo guardar. Intenta de nuevo.");
+    return;
+  }
+  acomodando = false; elegido = null; arrastrando = false; edificioElegido = null; arrastreEdificio = null; sendero = false;
   actualizarHud(); redibujar();
 }
+
+/** Por qué no se puede poner un edificio ahí, en palabras. */
+const MOTIVOS: Readonly<Record<string, string>> = {
+  encima_de_otro: "Ahí ya hay otro edificio.",
+  hay_cosas: "Ahí hay cosas tuyas: muévelas primero.",
+  sobre_el_camino: "Encima del camino no se puede.",
+  sobre_el_rio: "Encima del río no se puede.",
+  lejos_del_rio: "El muelle tiene que ir sobre el río.",
+  fuera_del_mapa: "Ahí ya se sale del mapa.",
+};
 
 function avisar(texto: string): void {
   aviso = texto; avisoHasta = performance.now() + 2600;
@@ -701,9 +859,11 @@ export function conectarTienda(): void {
   conectado = true;
   document.addEventListener("click", (ev) => {
     const el = ev.target as HTMLElement;
-    const b = el.closest<HTMLElement>("[data-tienda], [data-categoria], [data-comprar], [data-colocar], [data-usar], [data-adoptar], [data-nombrar]");
+    const b = el.closest<HTMLElement>("[data-tienda], [data-categoria], [data-comprar], [data-colocar], [data-usar], [data-adoptar], [data-nombrar], [data-construir], [data-mover-edificio]");
     if (!b || !b.closest("#espacio-pantalla")) return;
     if (b.dataset.categoria) { categoria = b.dataset.categoria as Categoria; pintarHoja(); return; }
+    if (b.dataset.construir) { b.setAttribute("disabled", ""); b.textContent = "Un momento…"; void construir(b.dataset.construir as Construccion); return; }
+    if (b.dataset.moverEdificio) { empezarAcomodo(); edificioElegido = b.dataset.moverEdificio as Edificio; avisar("Arrástralo a donde lo quieras y toca Guardar."); return; }
     if (b.dataset.comprar) { b.textContent = "Comprando…"; b.setAttribute("disabled", ""); void comprar(b.dataset.comprar); return; }
     if (b.dataset.adoptar) { adoptando = { id: b.dataset.adoptar, modo: "comprar" }; actualizarHud(); return; }
     if (b.dataset.nombrar) { adoptando = { id: b.dataset.nombrar, modo: "nombrar" }; actualizarHud(); return; }
@@ -782,7 +942,7 @@ export function conectarTienda(): void {
     if (que === "guardar") { void guardar(); return; }
     if (que === "cancelar") {
       if (estado) deco = acomodoDe(estado);
-      acomodando = false; elegido = null; arrastrando = false;
+      acomodando = false; elegido = null; arrastrando = false; edificioElegido = null; arrastreEdificio = null; sendero = false;
       actualizarHud(); redibujar();
       return;
     }
@@ -795,7 +955,7 @@ export function conectarTienda(): void {
   const enCanvas = (ev: PointerEvent) => !!(ev.target as HTMLElement).closest?.("#espacio-canvas");
   document.addEventListener("pointerdown", (ev) => {
     // (Con algo elegido, se elige otra cosa con el toque: `tocarPradera`; arrastrar mueve la cámara.)
-    if (!acomodando || !enCanvas(ev) || !ev.isPrimary) return;
+    if (!acomodando || sendero || !enCanvas(ev) || !ev.isPrimary) return;
     const d = vistaDelCanvas();
     if (!d) return;
     const x = ev.clientX - d.r.left, y = ev.clientY - d.r.top;
@@ -808,6 +968,19 @@ export function conectarTienda(): void {
       if (dd < dist && dd < d.v.tw * 1.4) { dist = dd; mejor = k; }
     });
     elegido = mejor;
+    edificioElegido = null; arrastreEdificio = null;
+    // Si no hay nada tuyo cerca del dedo, un edificio bajo el dedo.
+    if (elegido === null) {
+      const { i, j } = alPiso(d.v, x, y);
+      const e = edificioEn(d.v, x, y);
+      if (e) {
+        edificioElegido = e.id;
+        arrastreEdificio = { i: e.i, j: e.j, di: e.i - i, dj: e.j - j };
+        arrastrando = true;
+        (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
+        redibujar();
+      }
+    }
     if (elegido !== null) {
       const o = deco.colocados[elegido]!;
       arrastrando = true; antesDeArrastrar = { i: o.i, j: o.j };
@@ -817,14 +990,30 @@ export function conectarTienda(): void {
     actualizarHud();
   });
   document.addEventListener("pointermove", (ev) => {
-    if (!acomodando || !arrastrando || elegido === null) return;
+    if (!acomodando || !arrastrando) return;
     const d = vistaDelCanvas();
     if (!d) return;
+    if (edificioElegido && arrastreEdificio) {
+      const { i, j } = alPiso(d.v, ev.clientX - d.r.left, ev.clientY - d.r.top);
+      arrastreEdificio = { ...arrastreEdificio, i: Math.round((i + arrastreEdificio.di) * 2) / 2, j: Math.round((j + arrastreEdificio.dj) * 2) / 2 };
+      return;
+    }
+    if (elegido === null) return;
     const { i, j } = alPiso(d.v, ev.clientX - d.r.left, ev.clientY - d.r.top);
     const o = deco.colocados[elegido]!;
     deco.colocados[elegido] = { ...o, i: Math.round(i * 4) / 4, j: Math.round(j * 4) / 4 };
   });
   const soltar = () => {
+    if (arrastrando && edificioElegido && arrastreEdificio) {
+      const id = edificioElegido, { i, j } = arrastreEdificio;
+      const otros = edificiosActuales().filter((e) => e.id !== id);
+      const motivo = motivoPosicion(id, i, j, otros, deco.colocados);
+      if (motivo) avisar(MOTIVOS[motivo] ?? "Ahí no se puede.");
+      else deco = { ...deco, posiciones: { ...deco.posiciones, [id]: { i, j } } };
+      arrastrando = false; arrastreEdificio = null;
+      actualizarHud(); redibujar();
+      return;
+    }
     if (!arrastrando || elegido === null) return;
     const o = deco.colocados[elegido]!;
     if (!lugarValido(o.item, o.i, o.j) && antesDeArrastrar) {
@@ -838,9 +1027,12 @@ export function conectarTienda(): void {
   document.addEventListener("pointercancel", soltar);
 }
 
+/** Las baldosas se compran de a varias. */
+const PAQUETE_BALDOSAS = 10;
+
 async function comprar(item: string, nombre?: string): Promise<void> {
   try {
-    const r = await comprarEspacio(nombre ? { item, nombre } : { item });
+    const r = await comprarEspacio(nombre ? { item, nombre } : item === "baldosa" ? { item, cantidad: PAQUETE_BALDOSAS } : { item });
     fijarEstado(r.data, true);
     adoptando = null;
     recienComprado = item;
@@ -866,6 +1058,7 @@ async function nombrar(item: string, nombre: string): Promise<void> {
 
 /** Pone en la pradera algo del inventario y entra a "Acomodar" con eso elegido. */
 function colocar(item: string): void {
+  if (item === "baldosa") { empezarAcomodo(); sendero = true; avisar("Toca el pasto para poner tus baldosas."); return; }
   deco = { ...deco, colocados: [...deco.colocados, { item, ...lugarLibre(item) }] };
   empezarAcomodo();
   elegido = deco.colocados.length - 1;
@@ -911,6 +1104,7 @@ function loQueSeToco(clientX: number, clientY: number): Objetivo | null {
  * tocó un árbol o maleza, queda elegido y aparece "Quitar · 🪙". Devuelve si eligió algo.
  */
 export function tocarPradera(clientX: number, clientY: number): boolean {
+  if (sendero && acomodando && !hoja) { tocarSendero(clientX, clientY); return true; }
   if (!estado || hoja || acomodando) return false;
   const o = loQueSeToco(clientX, clientY);
   // Con algo ya elegido: se elige lo nuevo (o nada, si se tocó pasto libre).

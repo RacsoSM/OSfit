@@ -1,6 +1,7 @@
 import { FieldPath, FieldValue } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
+import { EDIFICIOS, ES_EDIFICIO, motivoPosicion, type Edificio } from "./mapaEspacio";
 
 /**
  * La tienda de Mi espacio (entrenador, 2026-11-29; backlog 2, punto 29, fase 3): comprar con
@@ -20,7 +21,8 @@ export type TipoObjeto = "objeto" | "suelo" | "ambiente" | "mascota";
  * El catálogo: precio y tipo de cada cosa (y `segundos`: lo que tarda en construirse la primera
  * vez que se coloca, para fuentes y muebles). Los nombres y dibujos están en la web.
  */
-export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjeto; segundos?: number }>> = {
+/** `paquete`: se compra de a varios (las baldosas). */
+export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjeto; segundos?: number; paquete?: boolean }>> = {
   // Árboles
   pino: { precio: 18, tipo: "objeto" }, roble: { precio: 22, tipo: "objeto" }, cerezo: { precio: 40, tipo: "objeto" },
   palmera: { precio: 35, tipo: "objeto" }, abedul: { precio: 20, tipo: "objeto" }, naranjo: { precio: 28, tipo: "objeto" },
@@ -33,6 +35,8 @@ export const CATALOGO: Readonly<Record<string, { precio: number; tipo: TipoObjet
   banca: { precio: 25, tipo: "objeto", segundos: 45 }, farol: { precio: 16, tipo: "objeto", segundos: 30 }, roca: { precio: 5, tipo: "objeto" },
   cerca: { precio: 4, tipo: "objeto", segundos: 15 }, buzon: { precio: 11, tipo: "objeto", segundos: 20 }, estatuaKettlebell: { precio: 120, tipo: "objeto", segundos: 180 },
   letreroOsfit: { precio: 45, tipo: "objeto", segundos: 60 },
+  // Baldosas de piedra para hacer senderos propios (entrenador, 2026-12-01): baratas y de a varias.
+  baldosa: { precio: 1, tipo: "objeto", paquete: true },
   // El pasto (uno a la vez)
   pastoPrimavera: { precio: 30, tipo: "suelo" }, pastoOtono: { precio: 30, tipo: "suelo" }, pastoTropical: { precio: 35, tipo: "suelo" },
   pastoNieve: { precio: 50, tipo: "suelo" }, pastoEstadio: { precio: 40, tipo: "suelo" },
@@ -57,12 +61,13 @@ export const PRECIO_QUITAR_ARBOL = 1;
 export const PRECIO_LIMPIAR_MALEZA = 2;
 /** Los 4 lugares secundarios y las 4 restauraciones de la aldea que se abren con monedas. */
 export const PRECIOS_LUGARES: Readonly<Record<string, number>> = {
+  // Al principio solo está la casa: el gimnasio se compra, barato pero no gratis (entrenador, 2026-12-01).
+  gimnasio: 40,
   mansion: 250,
   zoologico: 200,
   muelle: 150,
   spa: 180,
   casaArreglada: 70,
-  gimnasioArreglado: 90,
   plaza: 80,
   puentes: 60,
   alumbrado: 50,
@@ -124,7 +129,9 @@ export function monedasQueSuelta(azar: () => number = Math.random): number {
 export interface Suelta { tipo: "arbol" | "maleza"; n: number; cantidad: number; termina: number }
 
 /** Hasta dónde se puede colocar algo en la pradera (en cuadros) y cuántas cosas como máximo. */
-export const LIMITES = { min: -13, max: 21, colocados: 150 } as const;
+export const LIMITES = { min: -22, max: 32, colocados: 400 } as const;
+/** Cuántas de un paquete se pueden comprar de una vez. */
+export const MAX_PAQUETE = 50;
 /**
  * Los regalos al limpiar (entrenador, 2026-12-01): 5% de probabilidad, y solo objetos de la
  * pradera que cuesten menos de 50 monedas.
@@ -171,6 +178,11 @@ export interface EstadoEspacio {
   /** Las mejoras compradas de cada lugar secundario, y sus precios. */
   mejoras: Record<string, string[]>;
   preciosMejoras: Record<string, Record<string, number>>;
+  /**
+   * Dónde está cada edificio que tiene (la casa siempre; los demás, si los compró). Sin posición
+   * guardada, en su lugar de inicio.
+   */
+  posiciones: Partial<Record<Edificio, { i: number; j: number }>>;
   /** Las monedas sueltas que faltan por recoger (las que tienen `termina` futuro aún no se ven). */
   sueltas: Suelta[];
   /** La hora del servidor (ms), para que la web cuente bien los cronómetros. */
@@ -231,7 +243,36 @@ function estadoDe(monedas: Record<string, unknown> | undefined, espacio: Record<
     lugares: Array.isArray(espacio?.lugares) ? [...new Set((espacio!.lugares as unknown[]).filter((x): x is string => typeof x === "string" && x in PRECIOS_LUGARES))] : [],
     preciosLugares: { ...PRECIOS_LUGARES },
     obras, esperas, nombres, sueltas, mejoras, preciosMejoras, ahora,
+    posiciones: posicionesDe(espacio),
   };
+}
+
+/** Los edificios que tiene (la casa siempre) y dónde están. */
+function posicionesDe(espacio: Record<string, unknown> | undefined): Partial<Record<Edificio, { i: number; j: number }>> {
+  const lugares = Array.isArray(espacio?.lugares) ? (espacio!.lugares as unknown[]) : [];
+  const guardadas = (espacio?.posiciones ?? {}) as Record<string, { i?: unknown; j?: unknown }>;
+  const res: Partial<Record<Edificio, { i: number; j: number }>> = {};
+  for (const id of Object.keys(EDIFICIOS) as Edificio[]) {
+    if (id !== "casa" && !lugares.includes(id)) continue;
+    const g = guardadas[id];
+    res[id] = g && typeof g.i === "number" && typeof g.j === "number" ? { i: g.i, j: g.j } : { i: EDIFICIOS[id].inicio[0], j: EDIFICIOS[id].inicio[1] };
+  }
+  return res;
+}
+
+/** La lista de edificios con su posición, para `motivoPosicion`. */
+function listaEdificios(pos: Partial<Record<Edificio, { i: number; j: number }>>): { id: Edificio; i: number; j: number }[] {
+  return (Object.entries(pos) as [Edificio, { i: number; j: number }][]).map(([id, p]) => ({ id, ...p }));
+}
+
+/** Revisa todos los edificios juntos (entre sí y contra lo colocado); el primer motivo, o null. */
+export function motivoAcomodo(pos: Partial<Record<Edificio, { i: number; j: number }>>, colocados: readonly { i: number; j: number }[]): string | null {
+  const lista = listaEdificios(pos);
+  for (const e of lista) {
+    const m = motivoPosicion(e.id, e.i, e.j, lista, colocados);
+    if (m) return m;
+  }
+  return null;
 }
 
 /** "arbol:5" → { tipo, n }, o null si no es un árbol o una maleza que exista. */
@@ -313,12 +354,13 @@ export const miEspacio = onCall({ region: REGION }, async (request) => {
 /** Compra una cosa de la tienda: si alcanza el saldo (o son infinitas), la suma al inventario. */
 export const comprarEspacio = onCall({ region: REGION }, async (request) => {
   const id = await sesionConEspacio(request);
-  const { item, nombre: nombreCrudo } = (request.data ?? {}) as { item?: unknown; nombre?: unknown };
+  const { item, nombre: nombreCrudo, cantidad: cantCruda } = (request.data ?? {}) as { item?: unknown; nombre?: unknown; cantidad?: unknown };
   if (typeof item !== "string" || !CATALOGO[item]) throw new HttpsError("invalid-argument", "objeto_desconocido");
+  const cantidad = CATALOGO[item]!.paquete && Number.isInteger(cantCruda) && (cantCruda as number) >= 1 && (cantCruda as number) <= MAX_PAQUETE ? (cantCruda as number) : 1;
   // Las mascotas se adoptan con nombre (entrenador, 2026-11-29: "te debe pedir un nombre [...] no se podrá cambiar").
   const nombre = CATALOGO[item]!.tipo === "mascota" ? limpiarNombre(nombreCrudo) : null;
   if (CATALOGO[item]!.tipo === "mascota" && !nombre) throw new HttpsError("invalid-argument", "nombre_invalido");
-  const precio = CATALOGO[item]!.precio;
+  const precio = CATALOGO[item]!.precio * cantidad;
   const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
   return db().runTransaction(async (tx) => {
     const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
@@ -327,11 +369,11 @@ export const comprarEspacio = onCall({ region: REGION }, async (request) => {
     if (CATALOGO[item]!.tipo !== "objeto" && (antes.inventario[item] ?? 0) > 0) throw new HttpsError("already-exists", "ya_lo_tienes");
     if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
-    tx.set(refE, { inventario: { [item]: FieldValue.increment(1) }, ...(nombre ? { nombres: { [item]: nombre } } : {}), actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    tx.set(refE, { inventario: { [item]: FieldValue.increment(cantidad) }, ...(nombre ? { nombres: { [item]: nombre } } : {}), actualizado: FieldValue.serverTimestamp() }, { merge: true });
     return {
       ...antes,
       saldo: antes.infinitas ? antes.saldo : antes.saldo - precio,
-      inventario: { ...antes.inventario, [item]: (antes.inventario[item] ?? 0) + 1 },
+      inventario: { ...antes.inventario, [item]: (antes.inventario[item] ?? 0) + cantidad },
       nombres: nombre ? { ...antes.nombres, [item]: nombre } : antes.nombres,
     };
   });
@@ -347,9 +389,21 @@ export const guardarEspacio = onCall({ region: REGION }, async (request) => {
     const antes = estadoDe(undefined, e.data(), ahora);
     const ok = acomodoValido(request.data, antes.inventario);
     if (typeof ok === "string") throw new HttpsError("invalid-argument", ok);
+    // Los edificios: los que manda (si manda) sobre los que tiene; nada más se mueve lo que es suyo.
+    const pedidas = ((request.data ?? {}) as { posiciones?: unknown }).posiciones;
+    const posiciones = { ...antes.posiciones };
+    if (pedidas && typeof pedidas === "object") {
+      for (const [k, v] of Object.entries(pedidas as Record<string, unknown>)) {
+        const { i, j } = (v ?? {}) as { i?: unknown; j?: unknown };
+        if (!ES_EDIFICIO(k) || !posiciones[k] || typeof i !== "number" || typeof j !== "number") continue;
+        posiciones[k] = { i: Math.round(i * 4) / 4, j: Math.round(j * 4) / 4 };
+      }
+    }
+    const motivo = motivoAcomodo(posiciones, ok.colocados);
+    if (motivo) throw new HttpsError("invalid-argument", motivo);
     const { construidos, obras } = nuevasObras(ok.colocados, antes.colocados, (e.get("construidos") ?? {}) as Record<string, number>, antes.obras, ahora);
-    tx.set(refE, { ...ok, construidos, obras, actualizado: FieldValue.serverTimestamp() }, { merge: true });
-    return { mascotas: antes.mascotas, ...ok, obras, ahora };
+    tx.set(refE, { ...ok, posiciones, construidos, obras, actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { mascotas: antes.mascotas, ...ok, posiciones, obras, ahora };
   });
 });
 
@@ -441,18 +495,27 @@ export const nombrarMascota = onCall({ region: REGION }, async (request) => {
 /** Abre uno de los 4 lugares secundarios de la pradera (`mansion`, `zoologico`, `muelle`, `spa`) con monedas. */
 export const desbloquearLugar = onCall({ region: REGION }, async (request) => {
   const id = await sesionConEspacio(request);
-  const { lugar } = (request.data ?? {}) as { lugar?: unknown };
+  const { lugar, i, j } = (request.data ?? {}) as { lugar?: unknown; i?: unknown; j?: unknown };
   if (typeof lugar !== "string" || !(lugar in PRECIOS_LUGARES)) throw new HttpsError("invalid-argument", "lugar_desconocido");
+  // Un edificio se compra ya con su lugar en el mapa (que la web buscó libre).
+  const edificio = ES_EDIFICIO(lugar) ? lugar : null;
+  if (edificio && (typeof i !== "number" || typeof j !== "number")) throw new HttpsError("invalid-argument", "falta_posicion");
   const precio = PRECIOS_LUGARES[lugar]!;
   const refM = db().collection("monedas").doc(id), refE = db().collection("espacios").doc(id);
   return db().runTransaction(async (tx) => {
     const [m, e] = await Promise.all([tx.get(refM), tx.get(refE)]);
     const antes = estadoDe(m.data(), e.data());
     if (antes.lugares.includes(lugar)) return antes;
+    const posiciones = { ...antes.posiciones };
+    if (edificio) {
+      posiciones[edificio] = { i: Math.round((i as number) * 4) / 4, j: Math.round((j as number) * 4) / 4 };
+      const motivo = motivoAcomodo(posiciones, antes.colocados);
+      if (motivo) throw new HttpsError("failed-precondition", motivo);
+    }
     if (!antes.infinitas && antes.saldo < precio) throw new HttpsError("failed-precondition", "saldo_insuficiente");
     if (!antes.infinitas) tx.set(refM, { saldo: FieldValue.increment(-precio) }, { merge: true });
-    tx.set(refE, { lugares: FieldValue.arrayUnion(lugar), actualizado: FieldValue.serverTimestamp() }, { merge: true });
-    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, lugares: [...antes.lugares, lugar] };
+    tx.set(refE, { lugares: FieldValue.arrayUnion(lugar), ...(edificio ? { posiciones } : {}), actualizado: FieldValue.serverTimestamp() }, { merge: true });
+    return { ...antes, saldo: antes.infinitas ? antes.saldo : antes.saldo - precio, lugares: [...antes.lugares, lugar], posiciones };
   });
 });
 

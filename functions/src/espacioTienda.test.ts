@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { MEJORAS_LUGARES, mejoraPermitida, CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_MAX_REGALO, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_REGALO, PROBABILIDAD_UNA, REGALOS_LIMPIEZA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras, regaloQueSuelta } from "./espacioTienda";
+import { motivoAcomodo, MEJORAS_LUGARES, mejoraPermitida, CATALOGO, LIMITES, NUM_ARBOLES, NUM_MALEZA, PRECIOS_LUGARES, PRECIO_MAX_REGALO, PRECIO_QUITAR_ARBOL, PROBABILIDAD_DOS, PROBABILIDAD_REGALO, PROBABILIDAD_UNA, REGALOS_LIMPIEZA, acomodoValido, limpiarNombre, monedasQueSuelta, nuevasObras, regaloQueSuelta } from "./espacioTienda";
 
 describe("Tienda de Mi espacio", () => {
   it("el catálogo tiene objetos, pastos, luces y mascotas, todos con precio", () => {
@@ -53,7 +53,10 @@ describe("Tienda de Mi espacio", () => {
   });
 
   it("hay lugares secundarios y restauraciones con precio y los conteos coinciden con la pradera", () => {
-    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "gimnasioArreglado", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
+    expect(Object.keys(PRECIOS_LUGARES).sort()).toEqual(["alumbrado", "casaArreglada", "gimnasio", "mansion", "muelle", "plaza", "puentes", "spa", "zoologico"]);
+    // El gimnasio es barato, pero no gratis.
+    expect(PRECIOS_LUGARES.gimnasio).toBeGreaterThan(0);
+    expect(PRECIOS_LUGARES.gimnasio).toBeLessThan(PRECIOS_LUGARES.muelle!);
     for (const p of Object.values(PRECIOS_LUGARES)) expect(p).toBeGreaterThan(0);
     expect(NUM_ARBOLES).toBe(120);
     expect(NUM_MALEZA).toBe(142);
@@ -96,5 +99,13 @@ describe("Mejoras de los lugares", () => {
     expect(mejoraPermitida("muelle", "luces", ["muelle"], { muelle: ["pasarela"] })).toBeNull();
     expect(mejoraPermitida("muelle", "tiburon", ["muelle"], {})).toBe("mejora_desconocida");
     expect(mejoraPermitida("casa", "velero", ["casa"], {})).toBe("mejora_desconocida");
+  });
+});
+
+describe("Acomodo con edificios", () => {
+  it("revisa los edificios entre sí y contra lo colocado", () => {
+    expect(motivoAcomodo({ casa: { i: 2.8, j: 6.5 }, gimnasio: { i: 6.9, j: 2.5 } }, [])).toBeNull();
+    expect(motivoAcomodo({ casa: { i: 2.8, j: 6.5 }, gimnasio: { i: 3.5, j: 6.5 } }, [])).toBe("encima_de_otro");
+    expect(motivoAcomodo({ casa: { i: 2.8, j: 6.5 } }, [{ i: 2.8, j: 6.5 }])).toBe("hay_cosas");
   });
 });
