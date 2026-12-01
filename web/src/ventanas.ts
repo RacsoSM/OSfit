@@ -222,6 +222,9 @@ export function datosRegistro(d: DatosCliente): DatosRegistro {
     promedioMinutos: promedioMinutos(d.asistencias),
     fuerza: (sesiones) => fuerzaDelCliente({ ...d, sesiones: [...sesiones] }),
     sexo: d.cliente.sexo === "H" || d.cliente.sexo === "M" ? d.cliente.sexo : null,
+    // Para el peso sugerido de cada serie (`pesoSugerido.ts`).
+    semana: rpeDeLaSemana(d).semana,
+    esfuerzos: d.esfuerzos ?? {},
   };
 }
 

@@ -915,6 +915,10 @@ async function arrancar(): Promise<void> {
       if (!m) contenido.innerHTML = cargando();
       return m;
     };
+    // En el Arcade y sus juegos no va la barra de abajo: a media partida la tocaban sin querer
+    // y se salían del juego (entrenador, 2026-12-01). Antes de montar el juego, para que su
+    // marco (`ui/marcoJuego.ts`) se mida ya sin la barra y llegue hasta abajo.
+    document.body.classList.toggle("sin-barra", ventanaDeBarra(activa.id) === "arcade");
     const cajaJuego = document.querySelector<HTMLElement>("#juego");
     const mDiscos = juego(parteDiscos, "juego");
     if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => (await guardarPartidaDiscos(p)).data, tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "" });

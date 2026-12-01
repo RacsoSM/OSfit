@@ -5,7 +5,7 @@ import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDisc
 import { ZONAS, pintarPolvo, pintarZona } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { marcasDe, pintarEtiqueta } from "./marcasRecords";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
 
 /**
  * La pantalla de Kettlebell Bird (lógica en `../kettlebellBird.ts`), del Arcade. Como Torre de
@@ -139,7 +139,12 @@ function actualizar(): void {
     capa.hidden = estado === "jugando" || hoja;
   }
   const h = q("#kb-hoja"); if (h) h.hidden = !hoja;
-  const lista = q("#kb-lista"); if (lista) lista.innerHTML = htmlLista(tabla, errorTabla);
+  const lista = q("#kb-lista");
+  if (lista) {
+    // Solo si cambió: rehacer la lista en cada llamada costaba cuadros a media partida.
+    const html = htmlLista(tabla, errorTabla);
+    if (lista.dataset.html !== html) { lista.innerHTML = html; lista.dataset.html = html; }
+  }
   const tuyo = q("#kb-tuyo");
   if (tuyo) {
     const mio = tabla?.filas.find((f) => f.esTuyo);
@@ -228,6 +233,7 @@ function tocar(): void {
 }
 
 function ciclo(ahora: number): void {
+  registrarCuadro(ahora);
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
   reloj += dt;
@@ -288,6 +294,7 @@ function ciclo(ahora: number): void {
 
 function arrancar(): void {
   cancelAnimationFrame(cuadro);
+  reiniciarMedicion();
   ultimo = performance.now();
   cuadro = requestAnimationFrame(ciclo);
 }
@@ -308,7 +315,7 @@ let fondoKb: HTMLCanvasElement | null = null;
 function dibujar(): void {
   const canvas = q<HTMLCanvasElement>("#kb-canvas");
   if (!canvas) return;
-  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const { w: W, h: H } = medidaLienzo(canvas);
   if (W === 0 || H === 0) return;
   const dpr = densidadJuego();
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {

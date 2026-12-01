@@ -29,12 +29,12 @@ export function ajusteVigente(delDocumento: { semana: number; lunes: string } | 
   return ajustePropio ?? delDocumento ?? null;
 }
 
-const NOMBRE_FASE: Record<SemanaCiclo["fase"], string> = {
+export const NOMBRE_FASE: Record<SemanaCiclo["fase"], string> = {
   base: "Base", carga: "Carga", fuerza: "Fuerza", descarga: "Descarga",
 };
 
 /** Qué significa cada objetivo, en palabras de gimnasio. */
-const EN_PALABRAS: Record<SemanaCiclo["fase"], string> = {
+export const EN_PALABRAS: Record<SemanaCiclo["fase"], string> = {
   base: "Termina cada serie sintiendo que te quedaban unas 3 repeticiones.",
   carga: "Termina cada serie sintiendo que te quedaban unas 2 repeticiones.",
   fuerza: "La semana más pesada: termina cada serie con 1 o 2 repeticiones en reserva.",

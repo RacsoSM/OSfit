@@ -95,7 +95,11 @@ function neon(c: CanvasRenderingContext2D, texto: string, x: number, y: number, 
   c.save();
   c.font = `900 ${Math.round(tam)}px system-ui, sans-serif`;
   c.textAlign = "center"; c.textBaseline = "middle";
-  c.shadowColor = color; c.shadowBlur = 10 * prende;
+  // El halo con un trazo grueso y tenue en vez de `shadowBlur`: el fondo se pinta en cada
+  // cuadro y el desenfoque de sombra en Safari hacía que el iPhone se saltara cuadros.
+  c.lineJoin = "round"; c.strokeStyle = color; c.lineWidth = Math.max(2, tam * 0.35);
+  c.globalAlpha = 0.12 * prende;
+  c.strokeText(texto, x, y);
   c.fillStyle = color; c.globalAlpha = 0.45 * prende;
   c.fillText(texto, x, y);
   c.restore();

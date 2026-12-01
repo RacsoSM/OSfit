@@ -4,7 +4,7 @@ import {
 } from "../pesaRun";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
 import { CAM_ALTO, CAM_ATRAS, CARRIL, ORILLA, caja3d, crearVista, niebla, proyectar, quadFrente, quadPiso } from "./pesaRun3d";
 import { cosasDeEscena, lineasVelocidad, pintarBanca, pintarBarra, pintarBatido, pintarColchonetas, pintarCarro, pintarCunaDe, pintarFosa, DETALLE, pintarMaquina, pintarPasillo, textoEnFrente, type Cosa } from "./pesaRunEscena";
@@ -142,12 +142,21 @@ export function htmlCapaPesaRun(e: Estado, total: number, m: number, batidos: nu
 
 function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
 
+/**
+ * Lo único que cambia en cada cuadro de la carrera: los puntos. Antes se llamaba `actualizar`
+ * entera 60 veces por segundo, que rehacía el letrero y el marcador en cada cuadro: en algunos
+ * iPhone era justo el tirón que se veía (entrenador, 2026-12-01).
+ */
+function actualizarPuntos(): void {
+  const el = q("#pr-puntos");
+  const texto = String(estado === "inicio" ? 0 : puntos(carrera));
+  if (el && el.textContent !== texto) el.textContent = texto;
+}
+
 function actualizar(): void {
   if (!caja) return;
   const total = estado === "inicio" ? 0 : puntos(carrera);
-  const el = q("#pr-puntos");
-  const texto = String(total);
-  if (el && el.textContent !== texto) el.textContent = texto;
+  actualizarPuntos();
   const rec = q("#pr-record"); if (rec) rec.textContent = tabla && tabla.tuMejor > 0 ? String(tabla.tuMejor) : "—";
   const niv = q("#pr-nivel"); if (niv) niv.textContent = `Nivel ${nivelVisto} · ${ZONAS[nivelVisto - 1]}`;
   q("#pr-pantalla")?.classList.toggle("en-juego", estado === "jugando");
@@ -158,7 +167,12 @@ function actualizar(): void {
     capa.hidden = estado === "jugando" || hoja;
   }
   const h = q("#pr-hoja"); if (h) h.hidden = !hoja;
-  const lista = q("#pr-lista"); if (lista) lista.innerHTML = htmlLista(tabla, errorTabla);
+  const lista = q("#pr-lista");
+  if (lista) {
+    // Solo si cambió: rehacer la lista en cada llamada costaba cuadros a media partida.
+    const html = htmlLista(tabla, errorTabla);
+    if (lista.dataset.html !== html) { lista.innerHTML = html; lista.dataset.html = html; }
+  }
   const tuyo = q("#pr-tuyo");
   if (tuyo) {
     const mio = tabla?.filas.find((f) => f.esTuyo);
@@ -269,6 +283,7 @@ function polvo(x: number, z: number, n: number, fuerza: number, color = "rgba(22
 }
 
 function ciclo(ahora: number): void {
+  registrarCuadro(ahora);
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
   reloj += dt;
@@ -302,7 +317,7 @@ function ciclo(ahora: number): void {
       navigator.vibrate?.([40, 30, 60]);
       actualizar();
       terminarPartida();
-    } else actualizar();
+    } else actualizarPuntos();
   } else if (estado === "inicio") {
     avanzar(carrera, dt);
     // La portada no acelera: corre siempre a la velocidad de salida.
@@ -349,6 +364,7 @@ function pintarMeta(c: CanvasRenderingContext2D, v: ReturnType<typeof crearVista
 
 function arrancar(): void {
   cancelAnimationFrame(cuadro);
+  reiniciarMedicion();
   ultimo = performance.now();
   cuadro = requestAnimationFrame(ciclo);
 }
@@ -358,7 +374,7 @@ function arrancar(): void {
 function dibujar(): void {
   const canvas = q<HTMLCanvasElement>("#pr-canvas");
   if (!canvas) return;
-  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const { w: W, h: H } = medidaLienzo(canvas);
   if (W === 0 || H === 0) return;
   // Un poco menos que los otros juegos (1.25): la escena llena la pantalla de detalle y en
   // teléfonos lentos costaba cuadros; a esta densidad casi no se nota.

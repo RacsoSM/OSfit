@@ -961,6 +961,22 @@ body.menu-abierto { overflow: hidden; }
    (backlog 2, punto 15.3). */
 .registro-eliminar { margin-top: 40px; }
 
+/* El peso sugerido según el RPE de la semana (`notaSugerida`, entrenador, 2026-12-01). */
+.registro-sugerido {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  margin: 6px 0 8px; padding: 8px 12px; border-radius: 12px;
+  background: var(--superficie-alta);
+}
+.registro-sugerido p { margin: 0; font-size: 14px; line-height: 1.35; }
+.registro-sugerido strong { color: var(--primario); font-size: 16px; }
+.registro-sugerido-titulo { color: var(--texto-tenue); }
+.registro-sugerido-semana { display: block; font-size: 12px; color: var(--texto-tenue); }
+.registro-sugerido-usar {
+  border: 1px solid var(--primario); border-radius: 999px; background: transparent;
+  color: var(--primario); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer;
+}
+.registro-sugerido-nota { margin: 4px 2px 8px; }
+
 /* La barra de abajo: Inicio, Músculos y Registro, siempre a la vista. Fija al fondo con el
    área segura del iPhone instalado; debajo del velo del menú (z 20), que la tapa al abrirse. */
 .barra {
@@ -1004,6 +1020,9 @@ body.menu-abierto { overflow: hidden; }
 .barra[data-sexo="M"] .barra-busto-H { display: none; }
 /* Que lo último de la página no quede tapado por la barra. */
 main:has(#barra) { padding-bottom: calc(68px + env(safe-area-inset-bottom)); }
+/* En el Arcade y sus juegos la barra se quita (`sin-barra` en main.ts): la tocaban jugando. */
+body.sin-barra #barra { display: none; }
+body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 
 /* El mapa muscular: un solo cuerpo grande, directo sobre el fondo de la página, y un botón
    que lo gira. Las dos caras están una detrás de la otra y girar es rotar el contenedor:

@@ -90,7 +90,96 @@ export function pintarSeguro(pintar: () => void): void {
  * (entrenador, 2026-11-27: "en iPhone tiene un leve retraso"). Los iPhone tienen 3, y pintar el
  * lienzo entero 60 veces por segundo a esa densidad hacía que se saltaran cuadros; a 1.5 se ve
  * casi igual y es la mitad de píxeles que a 2.
+ *
+ * Y aun así, en algunos iPhone se seguía viendo trabado (entrenador, 2026-12-01: en unos va
+ * perfecto y en otros no). Por eso la densidad baja sola si el teléfono no alcanza
+ * (`registrarCuadro`): 1.5 → 1.25 → 1 → 0.8. El nivel se guarda en el teléfono, así la siguiente
+ * partida ya arranca a la densidad que ese teléfono aguanta.
  */
+const TOPES = [1.5, 1.25, 1, 0.8] as const;
+const LLAVE_CALIDAD = "osfit:calidad-juegos";
+
+function nivelGuardado(): number {
+  try {
+    const n = Number(localStorage.getItem(LLAVE_CALIDAD));
+    return Number.isInteger(n) && n >= 0 && n < TOPES.length ? n : 0;
+  } catch { return 0; }
+}
+
+let nivelCalidad = -1;
+
+function nivelActual(): number {
+  if (nivelCalidad < 0) nivelCalidad = nivelGuardado();
+  return nivelCalidad;
+}
+
 export function densidadJuego(): number {
-  return Math.min(1.5, window.devicePixelRatio || 1);
+  return Math.min(TOPES[nivelActual()], window.devicePixelRatio || 1);
+}
+
+/**
+ * Cuadros tirones: un intervalo de más de 1.5 veces el ritmo normal (la mediana de la ventana)
+ * es un cuadro que se saltó. Con la mediana y no con 16.7 ms fijos, el modo de bajo consumo del
+ * iPhone (que limita a 30 cuadros por segundo, parejos) no se confunde con un teléfono lento.
+ */
+const CUADROS_VENTANA = 120;
+/** Los primeros cuadros al abrir un juego traen la carga (imágenes, fuentes): no cuentan. */
+const CUADROS_IGNORADOS = 45;
+const PROPORCION_TIRONES = 0.08;
+
+let intervalos: number[] = [];
+let ignorar = CUADROS_IGNORADOS;
+let anterior = 0;
+
+/** Al arrancar o reanudar un juego: lo de antes (otra ventana, pausa) no se mide. */
+export function reiniciarMedicion(): void {
+  intervalos = [];
+  ignorar = CUADROS_IGNORADOS;
+  anterior = 0;
+}
+
+/** Si una ventana de cuadros salió con muchos tirones, baja un nivel la densidad. */
+export function evaluarCuadros(muestras: readonly number[]): boolean {
+  if (muestras.length === 0) return false;
+  const orden = [...muestras].sort((a, b) => a - b);
+  const mediana = orden[Math.floor(orden.length / 2)];
+  const tirones = muestras.filter((x) => x > mediana * 1.5).length;
+  return tirones / muestras.length > PROPORCION_TIRONES;
+}
+
+/** Cada juego la llama en cada cuadro con el tiempo de `requestAnimationFrame`. */
+export function registrarCuadro(ahora: number): void {
+  const intervalo = anterior > 0 ? ahora - anterior : 0;
+  anterior = ahora;
+  // Sin cuadro anterior, o una pausa larga (cambió de app, se bloqueó): no es un tirón.
+  if (intervalo <= 0 || intervalo > 250) return;
+  if (ignorar > 0) { ignorar -= 1; return; }
+  intervalos.push(intervalo);
+  if (intervalos.length < CUADROS_VENTANA) return;
+  const lento = evaluarCuadros(intervalos);
+  intervalos = [];
+  if (!lento || nivelActual() >= TOPES.length - 1) return;
+  nivelCalidad = nivelActual() + 1;
+  try { localStorage.setItem(LLAVE_CALIDAD, String(nivelCalidad)); } catch { /* sin almacenamiento, solo esta vez */ }
+  // El cambio de tamaño del lienzo cuesta un cuadro: se deja asentar antes de volver a medir.
+  ignorar = CUADROS_IGNORADOS;
+}
+
+/**
+ * El tamaño en pantalla del lienzo, sin preguntárselo al navegador en cada cuadro: leer
+ * `clientWidth` justo después de cambiar el marcador obliga a recalcular el acomodo de la página
+ * en ese mismo cuadro, y en iPhone eso se notaba como tirones. Se actualiza con un
+ * `ResizeObserver` (rotación, teclado, barra de Safari).
+ */
+const medidas = new WeakMap<HTMLCanvasElement, { w: number; h: number }>();
+
+export function medidaLienzo(canvas: HTMLCanvasElement): { w: number; h: number } {
+  let m = medidas.get(canvas);
+  if (m) return m;
+  if (typeof ResizeObserver === "undefined") return { w: canvas.clientWidth, h: canvas.clientHeight };
+  const nueva = { w: canvas.clientWidth, h: canvas.clientHeight };
+  medidas.set(canvas, nueva);
+  new ResizeObserver(() => { nueva.w = canvas.clientWidth; nueva.h = canvas.clientHeight; }).observe(canvas);
+  m = nueva;
+  return m;
 }

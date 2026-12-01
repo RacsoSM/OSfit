@@ -65,9 +65,11 @@ export function pintarEtiqueta(c: CanvasRenderingContext2D, m: Marca, unidad: st
   c.moveTo(x0 + 9, y - h / 2); c.arcTo(x0 + w, y - h / 2, x0 + w, y + h / 2, 9); c.arcTo(x0 + w, y + h / 2, x0, y + h / 2, 9);
   c.arcTo(x0, y + h / 2, x0, y - h / 2, 9); c.arcTo(x0, y - h / 2, x0 + w, y - h / 2, 9); c.closePath();
   c.fill();
-  c.strokeStyle = color; c.lineWidth = 1.5; c.shadowColor = color; c.shadowBlur = superada ? 0 : 8;
+  // El brillo, con un trazo ancho y tenue debajo en vez de `shadowBlur` (caro en Safari, y
+  // esto se pinta en cada cuadro).
+  if (!superada) { c.strokeStyle = color; c.globalAlpha = 0.3; c.lineWidth = 5; c.stroke(); c.globalAlpha = 0.95; }
+  c.strokeStyle = color; c.lineWidth = 1.5;
   c.stroke();
-  c.shadowBlur = 0;
   c.fillStyle = m.tuya ? "#ffe9a8" : "#ffd1f4";
   c.textBaseline = "middle"; c.textAlign = "left";
   c.fillText(texto, x0 + 7, y + 0.5);
@@ -81,7 +83,8 @@ export function pintarLinea(c: CanvasRenderingContext2D, m: Marca, x0: number, x
   c.strokeStyle = `${color} ${superada ? 0.25 : 0.75})`;
   c.lineWidth = 2;
   c.setLineDash([7, 6]);
-  c.shadowColor = m.tuya ? "#ffd45c" : "#ff4fd8"; c.shadowBlur = superada ? 0 : 6;
   c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke();
+  // El brillo de neón sin `shadowBlur` (caro en Safari): un trazo ancho y tenue encima.
+  if (!superada) { c.lineWidth = 6; c.strokeStyle = `${color} 0.15)`; c.stroke(); }
   c.restore();
 }

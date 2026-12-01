@@ -4,7 +4,7 @@ import {
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ruido } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
 /**
@@ -149,7 +149,12 @@ function actualizar(): void {
     capa.hidden = estado === "jugando" || hoja;
   }
   const h = q("#bj-hoja"); if (h) h.hidden = !hoja;
-  const lista = q("#bj-lista"); if (lista) lista.innerHTML = htmlLista(tabla, errorTabla);
+  const lista = q("#bj-lista");
+  if (lista) {
+    // Solo si cambió: rehacer la lista en cada llamada costaba cuadros a media partida.
+    const html = htmlLista(tabla, errorTabla);
+    if (lista.dataset.html !== html) { lista.innerHTML = html; lista.dataset.html = html; }
+  }
   const tuyo = q("#bj-tuyo");
   if (tuyo) {
     const mio = tabla?.filas.find((f) => f.esTuyo);
@@ -239,6 +244,7 @@ function polvo(x: number, h: number, color: string, n: number, fuerza: number): 
 }
 
 function ciclo(ahora: number): void {
+  registrarCuadro(ahora);
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
   reloj += dt;
@@ -299,6 +305,7 @@ function ciclo(ahora: number): void {
 
 function arrancar(): void {
   cancelAnimationFrame(cuadro);
+  reiniciarMedicion();
   ultimo = performance.now();
   cuadro = requestAnimationFrame(ciclo);
 }
@@ -589,7 +596,11 @@ function plataformaRoca(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: nu
   c.fillStyle = "rgba(255, 255, 255, 0.18)"; c.fillRect(x + w * 0.15, y, w * 0.7, 0.6 * e);
   c.fillStyle = "rgba(0, 0, 0, 0.25)";
   c.beginPath(); c.arc(x + w * 0.35, y + GROSOR * e * 0.5, 1.2 * e, 0, Math.PI * 2); c.arc(x + w * 0.65, y + GROSOR * e * 0.7, 0.8 * e, 0, Math.PI * 2); c.fill();
-  if (nivel >= 7) { c.shadowColor = "#ff4fd8"; c.shadowBlur = 8; c.strokeStyle = "rgba(255, 140, 240, 0.6)"; c.lineWidth = 1; c.stroke(); c.shadowBlur = 0; }
+  // El brillo de la galaxia, con dos trazos en vez de `shadowBlur` (caro en Safari).
+  if (nivel >= 7) {
+    c.strokeStyle = "rgba(255, 79, 216, 0.25)"; c.lineWidth = 5; c.stroke();
+    c.strokeStyle = "rgba(255, 140, 240, 0.6)"; c.lineWidth = 1; c.stroke();
+  }
 }
 
 function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
@@ -660,7 +671,7 @@ function pintarAvatar(c: CanvasRenderingContext2D, x: number, y: number, r: numb
 function dibujar(_dt: number): void {
   const canvas = q<HTMLCanvasElement>("#bj-canvas");
   if (!canvas) return;
-  const W = canvas.clientWidth, H = canvas.clientHeight;
+  const { w: W, h: H } = medidaLienzo(canvas);
   if (W === 0 || H === 0) return;
   const dpr = densidadJuego();
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
@@ -728,7 +739,10 @@ function dibujar(_dt: number): void {
   c.textAlign = "center";
   for (const l of letreros) {
     c.save(); c.font = `900 ${Math.round(5 * e)}px system-ui, sans-serif`; c.fillStyle = `rgba(255, 212, 92, ${Math.max(0, l.vida)})`;
-    c.shadowColor = "#ff3bd4"; c.shadowBlur = 10; c.fillText(l.texto, Math.min(W - 60, Math.max(60, l.x * e)), sy(l.h)); c.restore();
+    // Contorno en vez de `shadowBlur`: el desenfoque de sombra en Safari cuesta cuadros.
+    const lx = Math.min(W - 60, Math.max(60, l.x * e)), ly = sy(l.h);
+    c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = `rgba(255, 59, 212, ${Math.max(0, l.vida) * 0.7})`;
+    c.strokeText(l.texto, lx, ly); c.fillText(l.texto, lx, ly); c.restore();
   }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (destello > 0) { c.fillStyle = `rgba(255, 255, 255, ${destello * 0.5})`; c.fillRect(0, 0, W, H); }

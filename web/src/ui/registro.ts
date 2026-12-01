@@ -2,6 +2,10 @@ import type { ConfigGrupos, Ejercicio, EjercicioBanco, SerieSesion, Sesion } fro
 import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
+import type { SemanaCiclo } from "../ciclo";
+import { pesoParaRpe, redondearKg, repsObjetivo, unoRmReciente } from "../pesoSugerido";
+import { deKg, etiquetaUnidad } from "../barras";
+import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
 import { seccionesRegistro } from "../grupos";
@@ -108,6 +112,10 @@ export interface DatosRegistro {
    */
   fuerza?: (sesiones: readonly Sesion[]) => Record<string, FuerzaMusculo>;
   sexo?: "H" | "M" | null;
+  /** La semana del ciclo y su RPE objetivo (`ciclo.ts`), para el peso sugerido; null sin ciclo. */
+  semana?: SemanaCiclo | null;
+  /** Sus calificaciones de esfuerzo por id de sesión, para estimar su 1RM (`pesoSugerido.ts`). */
+  esfuerzos?: Readonly<Record<string, number>>;
 }
 
 export type Vista = "inicio" | "historial" | "elegir" | "capturar" | "resumen" | "cardio";
@@ -720,6 +728,48 @@ function vistaElegir(d: DatosRegistro): string {
 
 // ── Capturar ─────────────────────────────────────────────────────────────────
 
+// ── Peso sugerido (entrenador, 2026-12-01; la cuenta en `pesoSugerido.ts`) ─────
+
+/** Con qué se sugiere, puesto en cada pintado de Registro. */
+let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; esfuerzos: Readonly<Record<string, number>> } | null = null;
+
+/**
+ * El peso sugerido para la serie `j`, ya en la unidad en que anota ("32.5", "6" barras); null si
+ * no aplica: no es de peso, se está corrigiendo un entrenamiento viejo o nunca lo ha hecho con peso.
+ */
+export function pesoSugerido(e: EjercicioBorrador, j: number, repsEscritas: string): { valor: string; reps: number } | null {
+  if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
+  const rm = unoRmReciente(paraSugerir.sesiones, e.ejercicioId, paraSugerir.esfuerzos);
+  if (rm === null) return null;
+  const previas = ultimasSeries(paraSugerir.sesiones, e.ejercicioId);
+  const reps = repsObjetivo(repsEscritas, e.objetivo, previas?.[Math.min(j, previas.length - 1)]?.reps);
+  const kg = pesoParaRpe(rm, reps, paraSugerir.semana);
+  const u = e.unidad ?? "kg";
+  const valor = u === "kg" ? redondearKg(kg) : deKg(kg, u, e.ejercicioId);
+  return valor > 0 ? { valor: String(valor), reps } : null;
+}
+
+/**
+ * Arriba de las series: el peso sugerido para la semana y "Usar en mis series", que lo escribe
+ * en las que todavía no tienen peso (no se escribe solo: algo copiado se guardaba sin que ella lo
+ * revisara, ver `agregarEjercicio`). Si nunca lo ha hecho, qué buscar con el RPE de la semana.
+ */
+function notaSugerida(e: EjercicioBorrador, i: number): string {
+  if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return "";
+  const s = paraSugerir.semana;
+  const sug = pesoSugerido(e, 0, e.series[0]?.reps ?? "");
+  const semana = `Semana de ${NOMBRE_FASE[s.fase].toLowerCase()} · RPE ${s.rpe}`;
+  if (!sug) return `<p class="accion-nota registro-sugerido-nota">${semana}. ${EN_PALABRAS[s.fase]}</p>`;
+  const u = e.unidad ?? "kg";
+  const faltan = e.series.some((x) => x.peso.trim() === "");
+  return `
+      <div class="registro-sugerido">
+        <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.reps}
+          <span class="registro-sugerido-semana">${semana}</span></p>
+        ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
+      </div>`;
+}
+
 /** Los campos de peso y reps de una serie o de una bajada (`k`). */
 function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrador, donde: string, k?: number): string {
   const caida = k === undefined ? "" : ` data-caida="${k}"`;
@@ -731,10 +781,13 @@ function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrado
     </label>`;
   const u = e.unidad ?? "kg";
   const nombre = u === "barras" ? "barras" : u === "lb" ? "libras" : "kilos";
+  // En las series (no en las bajadas) el campo vacío muestra el peso sugerido, tenue.
+  const sug = k === undefined ? pesoSugerido(e, j, s.reps) : null;
+  const marcador = sug ? sug.valor : e.tipo === "corporal" ? "+0" : "0";
   const peso = e.tipo === "tiempo" ? "" : `
     <label class="registro-campo">
       <input inputmode="decimal" data-ej="${i}" data-serie="${j}"${caida} data-campo="peso"
-             value="${escapar(s.peso)}" placeholder="${e.tipo === "corporal" ? "+0" : "0"}" aria-label="${escapar(donde)}, ${nombre}">
+             value="${escapar(s.peso)}" placeholder="${escapar(marcador)}" aria-label="${escapar(donde)}, ${nombre}">
       <span>${u}</span>
     </label>
     <span class="registro-por" aria-hidden="true">×</span>`;
@@ -901,6 +954,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       ${e.objetivo ? `<p class="registro-objetivo">Tu rutina: ${escapar(e.objetivo)}</p>` : ""}
       ${selectorUnidad(e, i)}
       ${notaPeso(e, delBanco)}
+      ${notaSugerida(e, i)}
       ${e.tipo === "peso" ? pistaDrop() : ""}
       ${e.series.map((s, j) => filaSerie(e, i, s, j)).join("")}
       <button class="registro-mas-serie" data-agregar-serie="${i}">+ Serie</button>
@@ -921,6 +975,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         <p class="registro-biserie-nombre"><span class="registro-letra">${k === 0 ? "A" : "B"}</span>${escapar(e.nombre)}</p>
         ${notaPeso(e, delBanco)}
         ${selectorUnidad(e, i)}
+        ${notaSugerida(e, i)}
       </div>`).join("");
   const [a, c] = par.map((x) => x.e);
   const rondas = Array.from({ length: Math.max(a.series.length, c.series.length) }, (_, j) => `
@@ -1216,6 +1271,7 @@ export function cabeceraRegistro(): { titulo: string; detalle: string } | null {
 
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
+  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, esfuerzos: d.esfuerzos ?? {} } : null;
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
   if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio") && !estado.borrador) estado.vista = "inicio";
@@ -1618,6 +1674,19 @@ export function conectarRegistro(
       repintar();
       return;
     }
+    if (el.dataset.usarSugerido !== undefined) {
+      const i = Number(el.dataset.usarSugerido);
+      const e = b.ejercicios[i];
+      if (!e) return;
+      let nuevo = b;
+      e.series.forEach((x, j) => {
+        const sug = x.peso.trim() === "" ? pesoSugerido(e, j, x.reps) : null;
+        if (sug) nuevo = cambiarSerie(nuevo, i, j, "peso", sug.valor);
+      });
+      guardarBorrador(nuevo);
+      repintar();
+      return;
+    }
     if (el.dataset.agregarSerie !== undefined) {
       const i = Number(el.dataset.agregarSerie);
       const nuevo = agregarSerie(b, i);
@@ -1701,6 +1770,13 @@ export function conectarRegistro(
         ? cambiarCaida(estado.borrador, Number(ej), Number(serie), Number(caida), campo, input.value)
         : estado.borrador;
     const i = Number(ej), j = Number(serie);
+    // Al cambiar las reps, el peso sugerido de esa serie cambia con ellas (sin repintar).
+    if (campo === "reps" && caida === undefined) {
+      const e = cambiado.ejercicios[i];
+      const sug = e ? pesoSugerido(e, j, input.value) : null;
+      const campoPeso = input.closest(".registro-serie")?.querySelector<HTMLInputElement>('input[data-campo="peso"]');
+      if (sug && campoPeso) campoPeso.placeholder = sug.valor;
+    }
     const marcado = caida === undefined ? conDescanso(cambiado, i, j) : cambiado;
     // La hora de su última anotación: con la que se cierra si se olvida de terminarlo.
     guardarBorrador({ ...marcado, anotado: Date.now() });
