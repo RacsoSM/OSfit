@@ -64,6 +64,8 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
   "elevacion-lateral-unilateral-polea",
   "curl-femoral-parado-polea",
   "patada-gluteo-polea-agachado",
+  "abductor-polea",
+  "posterior-polea-unilateral",
   "hip-thrust-maquina",
   "curl-inverso-polea",
   "curl-muneca-polea",
