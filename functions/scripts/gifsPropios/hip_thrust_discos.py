@@ -2,8 +2,10 @@
 
 Es la misma figura y el mismo movimiento que `hip_thrust_maquina.py` (la de torre de pesas),
 pero la palanca se carga con discos (entrenador, 2026-12-02). Para que se vean los discos de
-los dos lados, la máquina se dibuja un poco de lado, con una proyección oblicua: una palanca
-a cada lado de la cadera, del pivote de adelante al cojín, con un cuerno de discos cada una.
+los dos lados, la máquina se dibuja vista desde arriba y adelante (proyección oblicua), como la
+foto que mandó: una palanca a cada lado de la cadera, del pivote (abajo, adelante del asiento)
+al cojín, que sigue en una agarradera; cerca del pivote sale el cuerno con los discos. Los pies
+van en una tabla en el piso.
 
 Uso, desde `functions/`:
 
@@ -26,21 +28,21 @@ HOMBRO = ((128.0, 80.0), (130.0, 80.0))  # abajo, arriba
 TORSO_ANGULO = (135.0, 178.0)             # de hombro a cadera, en grados (0 = derecha, y hacia abajo)
 TORSO = 44.0
 MUSLO, PIERNA, BRAZO, ANTEBRAZO = 36.0, 34.0, 24.0, 22.0
-TOBILLO = (52.0, 112.0)
-PUNTA = (39.0, 115.0)
-PIVOTE = (30.0, 95.0)  # donde gira la palanca del cojín, en el poste de adelante
+TOBILLO = (54.0, 141.0)
+PUNTA = (41.0, 144.0)
+PIVOTE = (86.0, 130.0)  # donde gira la palanca: abajo, adelante del asiento
 RESPALDO = ((129.0, 93.0), -24.0)  # centro y ángulo
 ASIENTO = (102.0, 124.0)
-PLATAFORMA = ((44.0, 119.0), -12.0)
+PLATAFORMA = ((48.0, 150.0), -6.0)  # la tabla de los pies, en el piso
 
 
 # Proyección oblicua: z es la profundidad (negativo = del lado de acá).
 OBLICUO = (0.28, -0.72)      # vista desde arriba y adelante: lo de acá baja, lo de allá sube
 PALANCA_Z = 15.0             # las palancas, a los lados de la cadera
 CUERNO_Z = 45.0              # hasta dónde sale el cuerno de los discos
-CUERNO_EN = 0.05             # el cuerno, cerca del pivote: sube con la cadera, lejos del cuerpo
-DESPLAZA = 14.0              # todo el dibujo se corre a la derecha para que quepan los discos
-DISCOS = ((32.0, 13.5), (38.0, 10.0))  # (z, radio), del cuerpo hacia afuera
+CUERNO_EN = 0.22             # el cuerno, en la palanca cerca del pivote: sube un poco con la cadera
+DESPLAZA = 2.0              # todo el dibujo se corre a la derecha para que quepan los discos
+DISCOS = ((30.0, 12.5), (36.0, 9.5))  # (z, radio), del cuerpo hacia afuera
 
 
 class Lienzo(pg.Lienzo):
@@ -85,11 +87,15 @@ def cuadro(t: float):
     # cada lado del cuerpo, del pivote al cojín, y en cada una un cuerno con discos.
     cuerno = (PIVOTE[0] + (cojin[0] - PIVOTE[0]) * CUERNO_EN, PIVOTE[1] + (cojin[1] - PIVOTE[1]) * CUERNO_EN)
 
+    agarre = lambda z: P((cojin[0] + arriba[0] * 9 + u[0] * 3, cojin[1] + arriba[1] * 9 + u[1] * 3), z)
+
     def lado_palanca(z, cerca):
+        """La palanca de un lado: del pivote (abajo, junto al respaldo) sube al cojín y sigue en
+        una agarradera curva; en el pivote sale el cuerno con los discos."""
         zl = z * PALANCA_Z
         c.tubo([P((PIVOTE[0], PISO), zl), P(PIVOTE, zl)], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
-        c.tubo([P(PIVOTE, zl), P(cojin, zl)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
-        c.circulo(P(PIVOTE, zl), 3.6, pg.METAL_OSCURO, pg.CONTORNO, 0.6)
+        if not cerca:
+            c.tubo([P(PIVOTE, zl), P(cojin, zl), agarre(zl)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
         c.tubo([P(cuerno, zl), P(cuerno, z * CUERNO_Z)], 2.0, pg.METAL, pg.METAL_OSCURO, 0.6)
         discos = list(DISCOS) if cerca else list(reversed(DISCOS))
         for zd, r in discos:
@@ -97,20 +103,20 @@ def cuadro(t: float):
             c.circulo(centro, r, pg.PESAS, pg.CONTORNO, 0.8)
             c.circulo(centro, r * 0.55, (110, 112, 118), pg.CONTORNO, 0.5)
             c.circulo(centro, 2.0, pg.METAL, pg.CONTORNO, 0.5)
+        c.circulo(P(PIVOTE, zl), 3.6, pg.METAL_OSCURO, pg.CONTORNO, 0.6)
 
     lado_palanca(+1, False)   # la de allá, detrás de todo
-    # Piso, asiento, respaldo y plataforma (al centro).
     # La base: un riel a cada lado y travesaños, en el piso.
     for z in (PALANCA_Z, -PALANCA_Z):
-        c.tubo([P((18, PISO), z), P((150, PISO), z)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
+        c.tubo([P((PIVOTE[0] - 2, PISO), z), P((150, PISO), z)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
     for x in (PIVOTE[0], 146):
         c.tubo([P((x, PISO), PALANCA_Z), P((x, PISO), -PALANCA_Z)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
-    c.tubo([(PIVOTE[0], 124), (PLATAFORMA[0][0] + 4, PLATAFORMA[0][1] + 2)], 2.0, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(PIVOTE[0], PISO), PLATAFORMA[0]], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)  # el brazo de la tabla
     c.tubo([(ASIENTO[0], PISO), (ASIENTO[0], ASIENTO[1])], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
     c.tubo([(ASIENTO[0] + 8, ASIENTO[1] + 2), (RESPALDO[0][0] + 2, RESPALDO[0][1] + 4), (146, PISO)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
     losa(c, ASIENTO, 26, 0, 13)
     losa(c, RESPALDO[0], 32, RESPALDO[1], 13)
-    losa(c, PLATAFORMA[0], 30, PLATAFORMA[1], 15)
+    losa(c, PLATAFORMA[0], 30, PLATAFORMA[1], 12)
 
     # --- La figura. Primero brazo y pierna de atrás, un poco corridos.
     def pierna(desp, color):
@@ -143,11 +149,14 @@ def cuadro(t: float):
     cad, rod = pierna((0, 0), pg.PIEL)
     # El cojín sobre la cadera, a lo ancho (de una palanca a la otra), la mano de adelante en
     # él y la palanca de acá, con sus discos, delante de todo.
-    c.tubo([P(cojin, PALANCA_Z), P(cojin, -PALANCA_Z)], 7.5, pg.COJIN)
-    c.circulo(P(cojin, -PALANCA_Z), 7.5, (60, 60, 66))
-    c.circulo(P(cojin, -PALANCA_Z), 2.6, pg.METAL)
-    brazo((0, 0), pg.PIEL)
+    c.tubo([P(cojin, PALANCA_Z + 3), P(cojin, -PALANCA_Z - 3)], 7.5, pg.COJIN)
+    c.circulo(P(cojin, -PALANCA_Z - 3), 7.5, (60, 60, 66))
+    c.circulo(P(cojin, -PALANCA_Z - 3), 2.6, pg.METAL)
+    # La palanca de acá, con su agarradera, y la mano de adelante en el cojín.
+    zl = -PALANCA_Z
+    c.tubo([P(PIVOTE, zl), P(cojin, zl), agarre(zl)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
     lado_palanca(-1, True)
+    brazo((0, 0), pg.PIEL)
     return c.cuadro()
 
 
