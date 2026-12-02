@@ -35,12 +35,12 @@ PLATAFORMA = ((44.0, 119.0), -12.0)
 
 
 # Proyección oblicua: z es la profundidad (negativo = del lado de acá).
-OBLICUO = (0.42, -0.28)
+OBLICUO = (0.28, -0.72)      # vista desde arriba y adelante: lo de acá baja, lo de allá sube
 PALANCA_Z = 15.0             # las palancas, a los lados de la cadera
-CUERNO_Z = 42.0              # hasta dónde sale el cuerno de los discos
-CUERNO_EN = 0.14             # el cuerno, cerca del pivote: sube con la cadera, lejos del cuerpo
+CUERNO_Z = 45.0              # hasta dónde sale el cuerno de los discos
+CUERNO_EN = 0.05             # el cuerno, cerca del pivote: sube con la cadera, lejos del cuerpo
 DESPLAZA = 14.0              # todo el dibujo se corre a la derecha para que quepan los discos
-DISCOS = ((28.0, 13.5), (34.0, 10.0))  # (z, radio), del cuerpo hacia afuera
+DISCOS = ((32.0, 13.5), (38.0, 10.0))  # (z, radio), del cuerpo hacia afuera
 
 
 class Lienzo(pg.Lienzo):
@@ -50,6 +50,19 @@ class Lienzo(pg.Lienzo):
 
 def P(p: tuple[float, float], z: float) -> tuple[float, float]:
     return p[0] + OBLICUO[0] * z, p[1] + OBLICUO[1] * z
+
+
+LEJOS = P((0.0, 0.0), 9.0)   # brazo y pierna de allá
+
+
+def losa(c, centro, largo, angulo, ancho):
+    """Un cojín plano visto desde arriba: la tapa (un paralelogramo) y el canto de acá."""
+    u = unidad(angulo)
+    a = (centro[0] - u[0] * largo / 2, centro[1] - u[1] * largo / 2)
+    b = (centro[0] + u[0] * largo / 2, centro[1] + u[1] * largo / 2)
+    tapa = [P(a, ancho), P(b, ancho), P(b, -ancho), P(a, -ancho)]
+    c.poligono(tapa, (66, 66, 72), pg.CONTORNO)
+    c.tubo([P(a, -ancho), P(b, -ancho)], 2.0, pg.COJIN)
 
 
 def unidad(a: float) -> tuple[float, float]:
@@ -87,13 +100,17 @@ def cuadro(t: float):
 
     lado_palanca(+1, False)   # la de allá, detrás de todo
     # Piso, asiento, respaldo y plataforma (al centro).
-    c.tubo([P((18, PISO), 0), P((150, PISO), 0)], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
+    # La base: un riel a cada lado y travesaños, en el piso.
+    for z in (PALANCA_Z, -PALANCA_Z):
+        c.tubo([P((18, PISO), z), P((150, PISO), z)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
+    for x in (PIVOTE[0], 146):
+        c.tubo([P((x, PISO), PALANCA_Z), P((x, PISO), -PALANCA_Z)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
     c.tubo([(PIVOTE[0], 124), (PLATAFORMA[0][0] + 4, PLATAFORMA[0][1] + 2)], 2.0, pg.METAL, pg.METAL_OSCURO, 0.6)
     c.tubo([(ASIENTO[0], PISO), (ASIENTO[0], ASIENTO[1])], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
     c.tubo([(ASIENTO[0] + 8, ASIENTO[1] + 2), (RESPALDO[0][0] + 2, RESPALDO[0][1] + 4), (146, PISO)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
-    c.caja(ASIENTO, 26, 6, 0, pg.COJIN)
-    c.caja(RESPALDO[0], 32, 8, RESPALDO[1], pg.COJIN)
-    c.caja(PLATAFORMA[0], 30, 4, PLATAFORMA[1], pg.COJIN)
+    losa(c, ASIENTO, 26, 0, 13)
+    losa(c, RESPALDO[0], 32, RESPALDO[1], 13)
+    losa(c, PLATAFORMA[0], 30, PLATAFORMA[1], 15)
 
     # --- La figura. Primero brazo y pierna de atrás, un poco corridos.
     def pierna(desp, color):
@@ -113,8 +130,8 @@ def cuadro(t: float):
         c.tubo([co, m], 3.2, color, pg.CONTORNO)
         c.circulo(m, 3.4, color, pg.CONTORNO)
 
-    brazo((3, -3), pg.PIEL_LEJOS)
-    pierna((3, -3), pg.PIEL_LEJOS)
+    brazo(LEJOS, pg.PIEL_LEJOS)
+    pierna(LEJOS, pg.PIEL_LEJOS)
     c.tubo([cadera, s], 8.5, pg.PIEL, pg.CONTORNO)
     # Glúteo, el músculo que trabaja: abajo y atrás de la cadera.
     abajo = (-arriba[0], -arriba[1])
