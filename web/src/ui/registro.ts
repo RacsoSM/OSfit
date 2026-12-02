@@ -3,7 +3,7 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { mejorSerie, pesoParaRpe, redondearKg } from "../pesoSugerido";
+import { conMancuerna, mejorSerie, pesoParaRpe, redondearKg } from "../pesoSugerido";
 import { deKg, etiquetaUnidad } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
@@ -731,7 +731,7 @@ function vistaElegir(d: DatosRegistro): string {
 // ── Peso sugerido (entrenador, 2026-12-01; la cuenta en `pesoSugerido.ts`) ─────
 
 /** Con qué se sugiere, puesto en cada pintado de Registro. */
-let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; esfuerzos: Readonly<Record<string, number>> } | null = null;
+let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[] } | null = null;
 
 /**
  * El peso sugerido del ejercicio, ya en la unidad en que anota ("32.5", "6" barras): uno solo
@@ -741,8 +741,14 @@ let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; esfuerzos: 
  */
 export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
-  const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId, paraSugerir.esfuerzos);
+  const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
   if (!mejor) return null;
+  // Con mancuernas en kg: una que exista, con las repeticiones ajustadas a ese peso.
+  const mancuerna = (e.unidad ?? "kg") === "kg" && paraSugerir.banco.find((x) => x.id === e.ejercicioId)?.pesoPorMancuerna;
+  if (mancuerna) {
+    const m = conMancuerna(mejor, paraSugerir.semana);
+    return m ? { valor: String(m.kg), reps: m.reps } : null;
+  }
   // Para las mismas repeticiones de su mejor serie, al RPE de esta semana.
   const kg = pesoParaRpe(mejor.unoRm, mejor.reps, paraSugerir.semana);
   const valor = enSuUnidad(e, kg);
@@ -1278,7 +1284,7 @@ export function cabeceraRegistro(): { titulo: string; detalle: string } | null {
 
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
-  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, esfuerzos: d.esfuerzos ?? {} } : null;
+  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco } : null;
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
   if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio") && !estado.borrador) estado.vista = "inicio";
