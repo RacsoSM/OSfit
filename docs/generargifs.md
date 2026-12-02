@@ -79,6 +79,7 @@ maniquí y una máquina hechas de formas simples, dibujadas por código con
 | Abductor en polea | `derivadoDe: "0168"` | Era aducción: se borró el cable, se dibujó del lado de adentro, se giró 11° más la pierna en la pose de arriba y el rojo pasó al glúteo medio (`abductor_polea.py`). |
 | Peso muerto unilateral con mancuerna | `derivadoDe: "1757"` | Se borró la mancuerna de atrás en la pose de abajo; en la de arriba la tapa la de adelante (`peso_muerto_unilateral_una.py`). |
 | Patada de glúteo en polea agachado | `dibujado: true` | Pictograma de perfil, manos en la torre (`patada_gluteo_agachado.py`). |
+| Patada de glúteo en polea alta | `dibujado: true` | Pictograma de perfil: la pierna empieza arriba al frente y se baja estirada contra la polea alta (`patada_polea_alta.py`). |
 | Deltoide posterior unilateral en polea | `dibujado: true` | Pictograma de espaldas; el brazo pasa por detrás del torso mientras va al frente. La cabeza de espaldas va sin nada al centro, para que no se lea como cara (`posterior_polea_unilateral.py`). |
 | Elevaciones frontales con disco | `gifOrigen: "0834"` | La versión con mancuernas (0310) quedó como su propio ejercicio. |
 | Curl bayesiano en polea | `gifArchivo`, derivado de 0190 | Paso 3: "cable one arm curl" tiene la polea enfrente. `scripts/gifsPropios/curl_bayesian.py` borra ese cable (rellenando el cuerpo que tapaba con la otra pose) y dibuja uno que sale hacia atrás, solo sobre el fondo para que quede detrás del cuerpo. El brazo no se movió hacia atrás. |
