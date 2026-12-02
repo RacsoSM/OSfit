@@ -3,8 +3,8 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg, repsEquivalentes } from "../pesoSugerido";
-import { aKg, deKg, etiquetaUnidad } from "../barras";
+import { escalonesDe, mejorSerie, recomendacion, type Escalones } from "../pesoSugerido";
+import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
@@ -739,25 +739,38 @@ let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: read
  * anota. Null si no aplica: no es de peso, se corrige un entrenamiento viejo o nunca lo ha hecho
  * con peso.
  */
-export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
+export function pesoSugerido(e: EjercicioBorrador): { valor: string; repsMin: number; repsMax: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
   const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
   if (!mejor) return null;
-  // El RPE de la semana como porcentaje del peso de su mejor serie, con las mismas repeticiones.
-  const kg = pesoSegunRpe(mejor, paraSugerir.semana);
-  // Con mancuernas en kg, la mancuerna más cercana (van de 2.5 en 2.5).
-  const mancuerna = (e.unidad ?? "kg") === "kg" && paraSugerir.banco.find((x) => x.id === e.ejercicioId)?.pesoPorMancuerna;
-  const valor = mancuerna ? aMancuerna(kg) : enSuUnidad(e, kg);
-  if (!(valor > 0)) return null;
-  // Si el peso que hay no es justo el calculado, las repeticiones se ajustan para llegar a lo mismo.
-  const kgReal = mancuerna ? valor : aKg(valor, e.unidad ?? "kg", e.ejercicioId);
-  return { valor: String(valor), reps: repsEquivalentes(kg, mejor.reps, kgReal) };
+  const u = e.unidad ?? "kg";
+  const r = recomendacion(mejor, paraSugerir.semana, escalonesPara(e.ejercicioId, u));
+  const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
+  return valor > 0 ? { valor: String(valor), repsMin: r.repsMin, repsMax: r.repsMax } : null;
 }
 
-/** Kg a la unidad en que anota ese ejercicio, redondeado a lo que se carga. */
-function enSuUnidad(e: EjercicioBorrador, kg: number): number {
-  const u = e.unidad ?? "kg";
-  return u === "kg" ? redondearKg(kg) : deKg(kg, u, e.ejercicioId);
+/**
+ * Los pesos que hay para ese ejercicio, en kg: barras de su pila, libras de 5 en 5, mancuernas y
+ * discos de 2.5 en 2.5 kg.
+ */
+function escalonesPara(id: string, u: Unidad): Escalones {
+  if (u === "barras") {
+    const kgDe = (n: number) => aKg(n, "barras", id);
+    return {
+      cerca: (kg) => kgDe(Math.max(1, deKg(kg, "barras", id))),
+      arriba: (kg) => kgDe(deKg(kg, "barras", id) + 1),
+      abajo: (kg) => { const n = deKg(kg, "barras", id); return n > 1 ? kgDe(n - 1) : null; },
+    };
+  }
+  if (u === "lb") {
+    const lb = (kg: number) => Math.round(deKg(kg, "lb", id) / 5) * 5;
+    return {
+      cerca: (kg) => lbAKg(Math.max(5, lb(kg))),
+      arriba: (kg) => lbAKg(lb(kg) + 5),
+      abajo: (kg) => (lb(kg) > 5 ? lbAKg(lb(kg) - 5) : null),
+    };
+  }
+  return escalonesDe(2.5);
 }
 
 /**
@@ -776,7 +789,7 @@ function notaSugerida(e: EjercicioBorrador, i: number): string {
   // Solo el sugerido (entrenador, 2026-12-02: sin el desglose de la mejor serie en pantalla).
   return `
       <div class="registro-sugerido">
-        <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.reps}
+        <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.repsMin} a ${sug.repsMax} reps
           <span class="registro-sugerido-semana">${semana}</span></p>
         ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
       </div>`;

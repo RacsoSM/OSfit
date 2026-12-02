@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg, repsEquivalentes } from "./pesoSugerido";
+import { REPS_TOPE, escalonesDe, mejorSerie, pesoSegunRpe, recomendacion, redondearKg } from "./pesoSugerido";
+import { aKg, deKg } from "./barras";
 
 function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
   return { id, fecha, origen: "manual", ejercicios: [{ ejercicioId, nombre: "x", series }] };
@@ -28,30 +29,35 @@ describe("mejorSerie", () => {
   });
 });
 
-describe("lo que le toca con el RPE de la semana", () => {
-  // El caso del entrenador (2026-12-02): curl inclinado con mancuernas, mejor serie 15 kg × 7.
+describe("lo que le toca con el RPE de la semana: un peso y un rango de repeticiones", () => {
+  const SEMANAS = { base: { objetivo: 7 }, carga: { objetivo: 8 }, fuerza: { objetivo: 8.5 }, descarga: { objetivo: 5.5 } };
+  // Los casos del entrenador (2026-12-02): curl inclinado con mancuernas (mejor 15 kg × 7) y
+  // extensión de tríceps con cuerda en la polea (mejor 59 kg × 6, 1RM de unos 70 kg).
   const curl = mejorSerie([sesion("a", [{ reps: 7, peso: 15 }], "curlInclinado")], "curlInclinado")!;
-  it("el RPE es el porcentaje del peso de su mejor serie: RPE 8 = 80 %", () => {
-    expect(pesoSegunRpe(curl, { objetivo: 8 })).toBeCloseTo(12);
-    expect(pesoSegunRpe(curl, { objetivo: 7 })).toBeCloseTo(10.5);
-    expect(pesoSegunRpe(curl, { objetivo: 8.5 })).toBeCloseTo(12.75);
-    expect(pesoSegunRpe(curl, { objetivo: 5.5 })).toBeCloseTo(8.25);
+  const triceps = mejorSerie([sesion("a", [{ reps: 6, peso: 59 }], "extension-triceps-cuerda")], "extension-triceps-cuerda")!;
+  const barras = { cerca: (kg: number) => aKg(Math.max(1, deKg(kg, "barras")), "barras"), arriba: (kg: number) => aKg(deKg(kg, "barras") + 1, "barras"), abajo: (kg: number) => (deKg(kg, "barras") > 1 ? aKg(deKg(kg, "barras") - 1, "barras") : null) };
+  it("el peso de partida es el RPE como porcentaje de la mejor serie: RPE 8 = 80 %", () => {
+    expect(pesoSegunRpe(curl, SEMANAS.carga)).toBeCloseTo(12);
+    expect(pesoSegunRpe(triceps, SEMANAS.carga)).toBeCloseTo(47.2);
   });
-  it("con mancuernas, la más cercana de 2.5 en 2.5", () => {
-    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 8 }))).toBe(12.5);
-    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 7 }))).toBe(10);
-    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 8.5 }))).toBe(12.5);
-    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 5.5 }))).toBe(7.5);
-    expect(aMancuerna(0.4)).toBe(2.5);
+  it("curl con mancuernas de 2.5 en 2.5", () => {
+    const r = (s: { objetivo: number }) => recomendacion(curl, s, escalonesDe(2.5));
+    expect(r(SEMANAS.carga)).toEqual({ kg: 12.5, repsMin: 9, repsMax: 12 });
+    expect(r(SEMANAS.base)).toEqual({ kg: 12.5, repsMin: 8, repsMax: 11 });
+    expect(r(SEMANAS.fuerza)).toEqual({ kg: 12.5, repsMin: 9, repsMax: 12 });
+    expect(r(SEMANAS.descarga)).toEqual({ kg: 12.5, repsMin: 6, repsMax: 9 });
   });
-  it("si la mancuerna no da justo el peso, cambian las repeticiones para llegar a lo mismo", () => {
-    const serie = (objetivo: number) => { const kg = pesoSegunRpe(curl, { objetivo }); const m = aMancuerna(kg); return [m, repsEquivalentes(kg, curl.reps, m)]; };
-    expect(serie(7)).toEqual([10, 9]); // 10.5 kg × 7 → 10 kg × 9
-    expect(serie(8)).toEqual([12.5, 6]); // 12 kg × 7 → 12.5 kg × 6
-    expect(serie(8.5)).toEqual([12.5, 8]); // 12.75 kg × 7 → 12.5 kg × 8
-    expect(serie(5.5)).toEqual([7.5, 11]); // 8.25 kg × 7 → 7.5 kg × 11
-    // Con el peso justo, las mismas repeticiones.
-    expect(repsEquivalentes(12, 7, 12)).toBe(7);
+  it("tríceps en barras de la polea: 11 barras × 7 a 10 a RPE 8", () => {
+    const r = recomendacion(triceps, SEMANAS.carga, barras);
+    expect(deKg(r.kg, "barras")).toBe(11);
+    expect([r.repsMin, r.repsMax]).toEqual([7, 10]);
+  });
+  it("nunca más de 12 repeticiones y el rango abarca 3", () => {
+    for (const s of Object.values(SEMANAS)) for (const m of [curl, triceps]) {
+      const r = recomendacion(m, s, escalonesDe(2.5));
+      expect(r.repsMax).toBeLessThanOrEqual(REPS_TOPE);
+      expect(r.repsMax - r.repsMin).toBe(3);
+    }
   });
 });
 

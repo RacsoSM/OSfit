@@ -2,25 +2,28 @@ import type { Sesion } from "./datos";
 import type { SemanaCiclo } from "./ciclo";
 
 /**
- * El peso sugerido para sus series efectivas (entrenador, 2026-12-01 y 2026-12-02).
+ * El peso sugerido para sus series efectivas, con un rango de repeticiones (entrenador,
+ * 2026-12-01 y 2026-12-02).
  *
- * 1. Su mejor serie del ejercicio en todo su historial: la de 1RM estimado más alto (Epley, la
- *    misma fórmula de `unoRm` en `fuerza.ts`, tomándola como hecha al máximo). Solo sirve para
- *    elegir cuál fue la mejor.
+ * 1. Su mejor serie del ejercicio en todo su historial: la de 1RM estimado más alto, tomándola
+ *    como hecha al máximo (Epley, la misma fórmula de `unoRm` en `fuerza.ts`).
  *
  *      1RM estimado = peso × (1 + reps / 30)
  *
- * 2. Lo que le toca esta semana: el RPE como porcentaje del peso de esa mejor serie, con las
- *    mismas repeticiones (entrenador, 2026-12-02: "el RPE 8 lo estamos tomando como el 80 % de mi
- *    esfuerzo, hagamos el cálculo en base a eso"). RPE 8 = 80 %, RPE 8–9 = 85 %, RPE 5–6 = 55 %.
+ * 2. El peso de partida: el RPE de la semana como porcentaje del peso de esa mejor serie ("el
+ *    RPE 8 lo tomamos como el 80 %"), en lo que de verdad hay (`Escalones`: mancuernas de 2.5 en
+ *    2.5, barras de la polea, discos).
  *
- *      peso sugerido = peso de la mejor serie × RPE / 10
+ *      peso = peso de la mejor serie × RPE / 10
  *
- * 3. Con mancuernas (que van de 2.5 en 2.5 kg), la mancuerna más cercana a ese peso; en las
- *    máquinas de barras, las barras más cercanas. Si el peso que hay no es el calculado, cambian
- *    las repeticiones para que la serie equivalga a la calculada (`repsEquivalentes`).
+ * 3. Las repeticiones: las que le salen con ese peso dejando en reserva lo que pide el RPE
+ *    (RIR = 10 − RPE) son el tope del rango, y el rango baja `ANCHO_RANGO` desde ahí ("10 barras
+ *    × 6 a 9"). Nunca más de `REPS_TOPE`: si salen más, sube el peso un escalón; si salen menos
+ *    de `REPS_PISO`, lo baja.
  *
- * Es uno solo para todas las series y no cambia mientras anota. Todo puro, para probarlo.
+ *      reps = 30 × (1RM / peso − 1) − RIR
+ *
+ * Es una sola recomendación para todas las series y no cambia mientras anota. Todo puro.
  */
 
 /** Arriba de estas reps la fórmula deja de servir (series de resistencia): no se usan. */
@@ -51,26 +54,53 @@ export function mejorSerie(sesiones: readonly Sesion[], ejercicioId: string): Me
   return mejor;
 }
 
-/** El peso (kg) que le toca esta semana: el RPE como porcentaje del peso de su mejor serie. */
+/** Repeticiones del rango (entrenador, 2026-12-02: "con tope de 12 repeticiones [...] un rango que abarque unas 3"). */
+export const REPS_TOPE = 12;
+export const REPS_PISO = 6;
+export const ANCHO_RANGO = 3;
+
+function rirDe(rpe: number): number {
+  return Math.min(5, Math.max(0, 10 - rpe));
+}
+
+/** El peso (kg) de partida: el RPE como porcentaje del peso de su mejor serie. */
 export function pesoSegunRpe(mejor: Pick<MejorSerie, "peso">, semana: Pick<SemanaCiclo, "objetivo">): number {
   return mejor.peso * (semana.objetivo / 10);
 }
 
-/**
- * Las repeticiones con el peso que de verdad hay (`kgReal`) para que la serie equivalga a la
- * calculada (`kgIdeal` × `reps`), con la misma fórmula de Epley (entrenador, 2026-12-02: "es
- * necesario que cambien las repeticiones para llegar a lo que se necesita"). Más peso, menos
- * repeticiones; menos peso, más. Entre 1 y 20.
- */
-export function repsEquivalentes(kgIdeal: number, reps: number, kgReal: number): number {
-  if (!(kgReal > 0)) return reps;
-  const r = Math.round(30 * ((kgIdeal * (1 + reps / 30)) / kgReal - 1));
-  return Math.min(20, Math.max(1, r));
+/** Cuántas repeticiones salen con `kg` dejando en reserva lo que pide el RPE de la semana. */
+export function repsParaRpe(unoRm: number, kg: number, semana: Pick<SemanaCiclo, "objetivo">): number {
+  return Math.floor(30 * (unoRm / kg - 1) - rirDe(semana.objetivo) + 1e-9);
 }
 
-/** La mancuerna más cercana (de 2.5 en 2.5 kg; la más ligera que hay, como mínimo). */
-export function aMancuerna(kg: number, paso = PASO_MANCUERNA): number {
-  return Math.max(paso, Math.round(kg / paso) * paso);
+/** Los pesos que de verdad hay (en kg): el más cercano, el siguiente y el anterior (null si no hay). */
+export interface Escalones { cerca(kg: number): number; arriba(kg: number): number; abajo(kg: number): number | null }
+
+/** De `paso` en `paso` kg (las mancuernas, de 2.5 en 2.5). */
+export function escalonesDe(paso: number): Escalones {
+  return {
+    cerca: (kg) => Math.max(paso, Math.round(kg / paso) * paso),
+    arriba: (kg) => kg + paso,
+    abajo: (kg) => (kg - paso >= paso ? kg - paso : null),
+  };
+}
+
+export interface Recomendacion { kg: number; repsMin: number; repsMax: number }
+
+/** El peso (en lo que hay) y el rango de repeticiones para esta semana. */
+export function recomendacion(mejor: MejorSerie, semana: Pick<SemanaCiclo, "objetivo">, esc: Escalones): Recomendacion {
+  let kg = esc.cerca(pesoSegunRpe(mejor, semana));
+  let reps = repsParaRpe(mejor.unoRm, kg, semana);
+  for (let k = 0; k < 60 && reps > REPS_TOPE; k++) { kg = esc.arriba(kg); reps = repsParaRpe(mejor.unoRm, kg, semana); }
+  for (let k = 0; k < 60 && reps < REPS_PISO; k++) {
+    const menos = esc.abajo(kg);
+    if (menos === null) break;
+    const r = repsParaRpe(mejor.unoRm, menos, semana);
+    if (r > REPS_TOPE) break;
+    kg = menos; reps = r;
+  }
+  const repsMax = Math.min(REPS_TOPE, Math.max(1, reps));
+  return { kg, repsMin: Math.max(1, repsMax - ANCHO_RANGO), repsMax };
 }
 
 /** Kg redondeados a lo que se carga en el gym: de medio en medio kilo. */
