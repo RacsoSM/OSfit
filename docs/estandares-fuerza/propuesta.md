@@ -114,8 +114,8 @@ Los porcentajes salen de un modelo: entre quienes entrenan, la fuerza se reparte
 |  | M | 45 kg | 67.5 kg | 90 kg | 112.5 kg | 135 kg | 150 kg | 165 kg | 212.5 kg |
 | Peso muerto sumo | H | 75 kg | 95 kg | 112.5 kg | 130 kg | 150 kg | 162.5 kg | 177.5 kg | 192.5 kg |
 |  | M | 30 kg | 45 kg | 60 kg | 67.5 kg | 75 kg | 82.5 kg | 90 kg | 117.5 kg |
-| Hip thrust | H · H ×1, M ×1.1454 | 55 kg | 72.5 kg | 90 kg | 107.5 kg | 125 kg | 140 kg | 152.5 kg | 190 kg |
-|  | M | 32.5 kg | 50 kg | 65 kg | 82.5 kg | 100 kg | 112.5 kg | 127.5 kg | 162.5 kg |
+| Hip thrust | H · H ×1, M ×0.8454 | 55 kg | 72.5 kg | 90 kg | 107.5 kg | 125 kg | 140 kg | 152.5 kg | 190 kg |
+|  | M | 25 kg | 37.5 kg | 50 kg | 60 kg | 72.5 kg | 82.5 kg | 92.5 kg | 120 kg |
 | Zancadas hacia atrás | H · por mancuerna | 14 kg | 19 kg | 22.5 kg | 25 kg | 27.5 kg | 32.5 kg | 35 kg | 42.5 kg |
 |  | M | 8 kg | 9 kg | 11 kg | 15 kg | 19 kg | 20 kg | 22.5 kg | 25 kg |
 | Abductores en máquina | H · máquina | 30 kg | 40 kg | 52.5 kg | 65 kg | 80 kg | 87.5 kg | 95 kg | 122.5 kg |

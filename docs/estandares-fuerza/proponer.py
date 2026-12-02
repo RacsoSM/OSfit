@@ -252,9 +252,9 @@ POLEA_DOBLE = {
 # completa; ahora toda su tabla está escalada para que una mujer como Estela (60 kg, 38) llegue a
 # Élite justo con 15 barras × 6 (290 lb, la pila de `PILAS`).
 FACTOR_POR_SEXO = {
-    # Hip thrust libre, mujeres: Élite justo con 140 kg × 6 para una mujer como Jess (63 kg),
-    # redondeado hacia abajo para que esa serie sí llegue (entrenador, 2026-12-02).
-    "hip-thrust": {"H": 1, "M": 1.1454},
+    # Hip thrust libre, mujeres: Élite en 2× su peso corporal de 1RM (entrenador, 2026-12-02;
+    # antes, el mismo día, en 140 kg × 6 para una mujer como Jess, 63 kg: ~2.7×).
+    "hip-thrust": {"H": 1, "M": 0.8454},
     "curl-femoral-acostado": {"H": 0.6, "M": 0.8},
     "prensa-maquina": {"H": round(1.3 * ESCALA_PRENSA_H, 4), "M": 1.4871},
     # Prensa horizontal a una pierna: el ×0.3224 es para ellos (Said, 8 barras × 6 a media banda
