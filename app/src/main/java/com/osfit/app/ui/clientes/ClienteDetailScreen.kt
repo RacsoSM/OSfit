@@ -90,6 +90,7 @@ fun ClienteDetailScreen(
     onVerMedallas: (String) -> Unit,
     onVerWeb: (String) -> Unit,
     onVerLogrosPersonales: (String) -> Unit,
+    onVerEntrenamientos: (String) -> Unit,
     onEditarCliente: (String) -> Unit,
     onEliminado: () -> Unit
 ) {
@@ -387,6 +388,15 @@ fun ClienteDetailScreen(
                         onClick = { tipoResumenParaFecha = TipoResumen.QUINCENAL }
                     )
                 }
+            }
+            item {
+                // Sus entrenamientos de la web, para borrar series mal anotadas (entrenador, 2026-12-02).
+                AccionCard(
+                    icono = Icons.Filled.FitnessCenter,
+                    texto = "Entrenamientos",
+                    modifier = Modifier.fillMaxWidth(),
+                    onClick = { onVerEntrenamientos(clienteId) }
+                )
             }
             videoListo?.let { listo ->
                 item {

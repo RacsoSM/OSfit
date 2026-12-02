@@ -47,6 +47,7 @@ fun OSfitNavHost(navController: NavHostController, modifier: Modifier = Modifier
                 onVerMedallas = { id -> navController.navigate(Screen.MedallasCliente.crearRuta(id)) },
                 onVerWeb = { id -> navController.navigate(Screen.WebCliente.crearRuta(id)) },
                 onVerLogrosPersonales = { id -> navController.navigate(Screen.LogrosPersonalesCliente.crearRuta(id)) },
+                onVerEntrenamientos = { id -> navController.navigate(Screen.EntrenamientosCliente.crearRuta(id)) },
                 onEditarCliente = { id -> navController.navigate(Screen.ClienteEditar.crearRuta(id)) },
                 onEliminado = { navController.popBackStack() }
             )
@@ -128,6 +129,13 @@ fun OSfitNavHost(navController: NavHostController, modifier: Modifier = Modifier
         ) { backStackEntry ->
             val clienteId = backStackEntry.arguments?.getString("clienteId") ?: return@composable
             com.osfit.app.ui.clientes.LogrosPersonalesClienteScreen(clienteId = clienteId)
+        }
+        composable(
+            route = Screen.EntrenamientosCliente.route,
+            arguments = listOf(navArgument("clienteId") { type = NavType.StringType })
+        ) { backStackEntry ->
+            val clienteId = backStackEntry.arguments?.getString("clienteId") ?: return@composable
+            com.osfit.app.ui.clientes.EntrenamientosClienteScreen(clienteId = clienteId)
         }
         composable(Screen.Avisos.route) {
             com.osfit.app.ui.avisos.AvisosScreen()
