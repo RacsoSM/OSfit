@@ -2,6 +2,7 @@ package com.osfit.app.data.repository
 
 import com.google.firebase.firestore.FirebaseFirestore
 import com.osfit.app.data.model.Rutina
+import com.osfit.app.domain.PropagacionPlantilla
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -62,6 +63,8 @@ class RutinaRepository(
      *
      * Quien tiene rutina propia queda fuera por construcción: al desprenderse se le borró
      * `plantillaOrigenId`, así que este filtro no la encuentra y sus ejercicios no se pisan.
+     *
+     * Quien eligió la casilla del lunes en Mi rutina la conserva ([PropagacionPlantilla]).
      */
     private suspend fun propagarASeguidoras(rutina: Rutina) {
         if (rutina.id.isBlank()) return
@@ -70,7 +73,10 @@ class RutinaRepository(
         // gimnasio puede crecer hasta ahí sin que nadie vuelva a mirar esta línea.
         seguidoras.documents.chunked(400).forEach { grupo ->
             val lote = db.batch()
-            grupo.forEach { doc -> lote.update(doc.reference, "rutinaAsignada", rutina) }
+            grupo.forEach { doc ->
+                val elegido = doc.getBoolean(PropagacionPlantilla.CAMPO_REINICIO_ELEGIDO)
+                lote.update(doc.reference, "rutinaAsignada", PropagacionPlantilla.copiaPara(rutina, elegido))
+            }
             lote.commit().await()
         }
     }

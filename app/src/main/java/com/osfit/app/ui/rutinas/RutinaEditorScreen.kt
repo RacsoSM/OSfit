@@ -25,6 +25,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -34,8 +37,8 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import androidx.compose.material3.MaterialTheme
 import com.osfit.app.data.model.DiaRutina
 import com.osfit.app.data.model.Ejercicio
+import com.osfit.app.domain.SelectorBanco
 import com.osfit.app.domain.etiquetaVariacion
-import com.osfit.app.ui.common.EjercicioRow
 
 @Composable
 fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
@@ -44,6 +47,9 @@ fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
     )
     val rutina by viewModel.rutina.collectAsState()
     val guardado by viewModel.guardado.collectAsState()
+    val banco by viewModel.banco.collectAsState()
+    var eligiendo by remember { mutableStateOf<Eleccion?>(null) }
+    var miRutina by remember { mutableStateOf(false) }
 
     LaunchedEffect(guardado) {
         if (guardado) onGuardado()
@@ -82,6 +88,7 @@ fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
                     )
                 }
             }
+            item { FilaMostrarEnMiRutina(rutina = rutina, onAbrir = { miRutina = true }) }
             itemsIndexed(rutina.dias) { indiceDia, dia ->
                 Card(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
                     Column(modifier = Modifier.padding(12.dp)) {
@@ -101,7 +108,9 @@ fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
                                 ejercicios = dia.ejercicios,
                                 indiceDia = indiceDia,
                                 variacion = null,
-                                viewModel = viewModel
+                                banco = banco,
+                                viewModel = viewModel,
+                                onElegir = { eligiendo = it }
                             )
                         } else {
                             dia.variaciones.forEachIndexed { posicion, variacion ->
@@ -114,7 +123,9 @@ fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
                                     ejercicios = variacion.ejercicios,
                                     indiceDia = indiceDia,
                                     variacion = posicion,
-                                    viewModel = viewModel
+                                    banco = banco,
+                                    viewModel = viewModel,
+                                    onElegir = { eligiendo = it }
                                 )
                             }
                         }
@@ -139,23 +150,63 @@ fun RutinaEditorScreen(rutinaId: String?, onGuardado: () -> Unit) {
             }
         }
     }
+
+    eligiendo?.let { e ->
+        val dia = rutina.dias.getOrNull(e.indiceDia)
+        if (dia == null) {
+            eligiendo = null
+        } else {
+            val lista = if (e.variacion == null) dia.ejercicios else dia.variaciones.getOrNull(e.variacion)?.ejercicios.orEmpty()
+            SelectorEjerciciosBanco(
+                nombreDia = dia.nombreDia,
+                estado = banco,
+                yaEnElDia = lista.map { it.nombre },
+                unoSolo = e.cambiar != null,
+                onElegir = { nombres ->
+                    if (e.cambiar != null) {
+                        nombres.firstOrNull()?.let { viewModel.cambiarEjercicio(e.indiceDia, e.cambiar, it, e.variacion) }
+                    } else {
+                        viewModel.agregarDelBanco(e.indiceDia, nombres, e.variacion)
+                    }
+                    eligiendo = null
+                },
+                onCerrar = { eligiendo = null }
+            )
+        }
+    }
+
+    if (miRutina) {
+        MostrarEnMiRutinaDialog(
+            rutina = rutina,
+            onVisible = viewModel::cambiarVisibleClientes,
+            onDescripcion = viewModel::cambiarDescripcion,
+            onEtiquetas = viewModel::cambiarEtiquetas,
+            onCerrar = { miRutina = false }
+        )
+    }
 }
+
+/** Para qué se abrió el selector del banco: agregar a una lista, o cambiar uno ([cambiar]). */
+private data class Eleccion(val indiceDia: Int, val variacion: Int?, val cambiar: Int? = null)
 
 @Composable
 private fun EjerciciosEditables(
     ejercicios: List<Ejercicio>,
     indiceDia: Int,
     variacion: Int?,
-    viewModel: RutinaEditorViewModel
+    banco: BancoEditor,
+    viewModel: RutinaEditorViewModel,
+    onElegir: (Eleccion) -> Unit
 ) {
     ejercicios.forEachIndexed { indiceEjercicio, ejercicio ->
-        EjercicioRow(
+        EjercicioBancoRow(
             ejercicio = ejercicio,
+            // Mientras carga el banco no se avisa "no está en el banco": aún no se sabe.
+            delBanco = SelectorBanco.delBanco(ejercicio.nombre, banco.banco),
+            enBanco = banco.cargando || banco.error || SelectorBanco.delBanco(ejercicio.nombre, banco.banco) != null,
             onChange = { viewModel.actualizarEjercicio(indiceDia, indiceEjercicio, it, variacion) },
+            onCambiar = { onElegir(Eleccion(indiceDia, variacion, cambiar = indiceEjercicio)) },
             onEliminar = { viewModel.eliminarEjercicio(indiceDia, indiceEjercicio, variacion) },
-            // La clienta ve `pesoONota` en su página desde el 2026-09-15, así que también se
-            // escribe acá y no sólo en la rutina propia de cada una.
-            mostrarPesoONota = true,
             onSubir = if (indiceEjercicio == 0) {
                 null
             } else {
@@ -168,9 +219,9 @@ private fun EjerciciosEditables(
             }
         )
     }
-    Button(onClick = { viewModel.agregarEjercicio(indiceDia, variacion) }) {
+    Button(onClick = { onElegir(Eleccion(indiceDia, variacion)) }) {
         Icon(Icons.Filled.Add, contentDescription = null)
-        Text("Agregar ejercicio")
+        Text("Agregar ejercicios")
     }
 }
 

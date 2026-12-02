@@ -7,6 +7,7 @@ import com.osfit.app.data.model.AvisoAutomatico
 import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.model.DiaDenormalizado
 import com.osfit.app.data.model.Rutina
+import com.osfit.app.domain.PropagacionPlantilla
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -54,7 +55,10 @@ class FirestoreClienteRepository(
                 "rutinaAsignada" to rutina,
                 "plantillaOrigenId" to rutina.id,
                 "diaActualIndex" to 0,
-                "diaAnclaFecha" to null
+                "diaAnclaFecha" to null,
+                // Lo asigna el entrenador: la casilla del lunes vuelve a ser la de la plantilla
+                // (ver `PropagacionPlantilla`).
+                PropagacionPlantilla.CAMPO_REINICIO_ELEGIDO to FieldValue.delete()
             )
         ).await()
     }

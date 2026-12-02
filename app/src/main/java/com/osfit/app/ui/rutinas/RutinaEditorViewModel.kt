@@ -6,21 +6,45 @@ import com.osfit.app.data.AppContainer
 import com.osfit.app.data.SincronizadorDiaWeb
 import com.osfit.app.data.model.DiaRutina
 import com.osfit.app.data.model.Ejercicio
+import com.osfit.app.data.model.EjercicioBanco
+import com.osfit.app.data.model.EtiquetasRutina
 import com.osfit.app.data.model.Rutina
 import com.osfit.app.data.model.VariacionDia
+import com.osfit.app.data.repository.BancoEjerciciosRepository
 import com.osfit.app.data.repository.RutinaRepository
 import com.osfit.app.domain.conVariacionNueva
 import com.osfit.app.domain.sinLaUltimaVariacion
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/** El banco y la configuración de grupos, para el selector de ejercicios. */
+data class BancoEditor(
+    val cargando: Boolean = true,
+    val banco: List<EjercicioBanco> = emptyList(),
+    val config: Map<String, List<String>>? = null,
+    val error: Boolean = false
+)
 
 class RutinaEditorViewModel(
     private val rutinaId: String?,
     private val rutinaRepository: RutinaRepository = AppContainer.rutinaRepository,
-    private val sincronizadorDiaWeb: SincronizadorDiaWeb = AppContainer.sincronizadorDiaWeb
+    private val sincronizadorDiaWeb: SincronizadorDiaWeb = AppContainer.sincronizadorDiaWeb,
+    bancoRepository: BancoEjerciciosRepository = AppContainer.bancoEjerciciosRepository
 ) : ViewModel() {
+
+    val banco: StateFlow<BancoEditor> = combine(
+        bancoRepository.observarBanco(),
+        bancoRepository.observarConfig().onStart { emit(null) }
+    ) { banco, config -> BancoEditor(cargando = false, banco = banco, config = config) }
+        .catch { emit(BancoEditor(cargando = false, error = true)) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), BancoEditor())
 
     private val _rutina = MutableStateFlow(Rutina())
     val rutina: StateFlow<Rutina> = _rutina.asStateFlow()
@@ -47,6 +71,18 @@ class RutinaEditorViewModel(
      */
     fun cambiarReinicioSemanal(valor: Boolean) {
         _rutina.value = _rutina.value.copy(reinicioSemanal = valor)
+    }
+
+    fun cambiarVisibleClientes(valor: Boolean) {
+        _rutina.value = _rutina.value.copy(visibleClientes = valor)
+    }
+
+    fun cambiarDescripcion(texto: String) {
+        _rutina.value = _rutina.value.copy(descripcion = texto)
+    }
+
+    fun cambiarEtiquetas(etiquetas: EtiquetasRutina) {
+        _rutina.value = _rutina.value.copy(etiquetas = etiquetas)
     }
 
     fun agregarDia() {
@@ -94,8 +130,24 @@ class RutinaEditorViewModel(
         _rutina.value = _rutina.value.copy(dias = dias)
     }
 
-    fun agregarEjercicio(indiceDia: Int, variacion: Int? = null) {
-        conEjercicios(indiceDia, variacion, ejerciciosDe(indiceDia, variacion) + Ejercicio())
+    /**
+     * Los elegidos en el selector, al final y en el orden en que se eligieron. Llevan el nombre
+     * del banco, que es con lo que la web los liga; series y reps quedan por llenar.
+     */
+    fun agregarDelBanco(indiceDia: Int, nombres: List<String>, variacion: Int? = null) {
+        if (nombres.isEmpty()) return
+        conEjercicios(
+            indiceDia, variacion,
+            ejerciciosDe(indiceDia, variacion) + nombres.map { Ejercicio(nombre = it) }
+        )
+    }
+
+    /** Cambia solo el ejercicio: sus series, reps y nota se quedan. */
+    fun cambiarEjercicio(indiceDia: Int, indiceEjercicio: Int, nombre: String, variacion: Int? = null) {
+        val ejercicios = ejerciciosDe(indiceDia, variacion).toMutableList()
+        if (indiceEjercicio !in ejercicios.indices) return
+        ejercicios[indiceEjercicio] = ejercicios[indiceEjercicio].copy(nombre = nombre)
+        conEjercicios(indiceDia, variacion, ejercicios)
     }
 
     fun eliminarEjercicio(indiceDia: Int, indiceEjercicio: Int, variacion: Int? = null) {

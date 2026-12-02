@@ -161,8 +161,17 @@ service cloud.firestore {
     }
 
     // Catálogos y configuración: el cliente no los necesita. Su rutina viaja embebida en su
-    // propio documento, así que `rutinas` tampoco hace falta abrirla.
-    match /rutinas/{doc} { allow read, write: if esEntrenador(); }
+    // propio documento. La excepción son las plantillas que el entrenador marcó "Mostrar en Mi
+    // rutina": esas las lee la ventana Mi rutina de la web para recomendarlas. La consulta de la
+    // web tiene que filtrar por `visibleClientes == true` o la regla la rechaza entera.
+    // Ver docs/superpowers/specs/2026-12-02-mi-rutina-design.md.
+    match /rutinas/{doc} {
+      allow read: if esEntrenador() ||
+                     (resource.data.get('visibleClientes', false) == true &&
+                      request.auth != null && request.auth.token.clienteId is string &&
+                      esCliente(request.auth.token.clienteId));
+      allow write: if esEntrenador();
+    }
     match /medallas/{doc} { allow read, write: if esEntrenador(); }
     match /logrosPersonales/{doc} { allow read, write: if esEntrenador(); }
     match /configVideo/{doc} { allow read, write: if esEntrenador(); }

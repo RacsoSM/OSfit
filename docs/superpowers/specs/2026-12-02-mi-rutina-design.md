@@ -166,9 +166,15 @@ Ninguna toca el día del ciclo (`diaActualIndex`, `diaAnclaFecha`, `ultimoDia*`)
 ### La casilla del lunes al editar una plantilla
 
 `RutinaRepository.propagarASeguidoras` (app) copia la plantilla **entera** a quien la sigue,
-incluido su `reinicioSemanal`, y borraría la elección de cada cliente. Arreglo en la app: al
-propagar, cada documento conserva el `reinicioSemanal` que ya tenía
-(`rutina.copy(reinicioSemanal = actualDelCliente)`). Con prueba.
+incluido su `reinicioSemanal`. Para no borrar lo que eligió cada clienta:
+
+- Las funciones de la web que escriben la casilla (`elegirRutina`, `cambiarReinicioSemanal`,
+  `volverARutinaAnterior`) guardan también **`reinicioSemanalElegido: boolean`** en el cliente.
+- Al propagar, si el cliente tiene `reinicioSemanalElegido`, su copia lleva ese valor; si no
+  (las que asignó el entrenador), manda la plantilla como siempre
+  (`domain/PropagacionPlantilla.kt`, con prueba).
+- Cuando el entrenador le asigna una rutina desde la app (`asignarRutina`), se borra
+  `reinicioSemanalElegido`: vuelve a mandar la plantilla.
 
 ### Rutina anterior
 
@@ -210,7 +216,8 @@ Hoy cada ejercicio se agrega escribiendo su nombre (`EjercicioRow`). Pasa a:
   (`domain/GruposEjercicio.kt` y la configuración de Grupos de ejercicios). Primero salen los
   grupos que se leen en el nombre del día ("Pierna y glúteo" → Glúteo, Cuádriceps…), como en la
   web (`gruposDelDia`). Selección múltiple con GIF; los que ya están en el día se marcan.
-  Diseño: **A (lista por grupo)** o **B (pestañas y cuadrícula)**, por elegir.
+  Diseño elegido: **A, lista por grupo** (entrenador, 2026-12-02), en
+  `ui/rutinas/SelectorEjerciciosBanco.kt`; las secciones salen de `domain/SelectorBanco.kt`.
 - Cada ejercicio del día se ve como fila con GIF, nombre (del banco, ya no se escribe) y
   series × reps y peso o nota editables. El menú ⋮ trae **Cambiar ejercicio** (el selector con
   uno solo), **Subir**, **Bajar** y **Quitar**.
