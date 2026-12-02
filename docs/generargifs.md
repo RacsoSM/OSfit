@@ -74,6 +74,7 @@ maniquí y una máquina hechas de formas simples, dibujadas por código con
 | Ejercicio | Resultado | Cómo |
 |---|---|---|
 | Extensión de tríceps trasnuca sentado unilateral con mancuerna | `gifOrigen: "1738"` | Paso 2: "dumbbell seated reverse grip one arm overhead tricep extension". Solo cambia el agarre, que no se distingue. Se movió aquí el alias "copa unilateral con mancuerna", que antes caía en la copa a dos manos. |
+| Curl en polea alta a una mano | `gifOrigen: "0986"` | Paso 2: "band one arm overhead biceps curl". La liga se ve igual que los cables del dataset (línea oscura que se desvanece). Se probó también en pictograma; el entrenador prefirió esta. |
 | Curl bayesiano en polea | `gifArchivo`, derivado de 0190 | Paso 3: "cable one arm curl" tiene la polea enfrente. `scripts/gifsPropios/curl_bayesian.py` borra ese cable (rellenando el cuerpo que tapaba con la otra pose) y dibuja uno que sale hacia atrás, solo sobre el fondo para que quede detrás del cuerpo. El brazo no se movió hacia atrás. |
 | Hip thrust en máquina | `gifArchivo`, dibujado | Paso 6: ni el puente de glúteo en el piso (1409) ni el hip thrust con barra en banco (0058) quedaban como la máquina (respaldo, asiento, plataforma alta para los pies, cojín en la cadera, torre de pesas). `scripts/gifsPropios/hip_thrust_maquina.py`, en estilo pictograma, de perfil como la foto del entrenador. Se le pasaron los alias "hip thrust en maquina" y "hip thrust maquina", que caían en `hip-thrust`. |
 | Prensa en máquina | `gifArchivo`, derivado de 2611 | Paso 3: lo que sigue. |
