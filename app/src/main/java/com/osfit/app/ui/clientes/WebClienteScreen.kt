@@ -22,6 +22,7 @@ import androidx.compose.material.icons.filled.Store
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Palette
+import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.VideoLibrary
 import androidx.compose.material3.Card
@@ -148,6 +149,14 @@ class WebClienteViewModel(
         }
     }
 
+    /** El interruptor dice "Avisar": prendido es `sinAvisoPago = false`. */
+    fun cambiarAvisoPago(avisar: Boolean) {
+        _cliente.value = _cliente.value?.copy(sinAvisoPago = !avisar)
+        viewModelScope.launch {
+            runCatching { clienteRepository.actualizarSinAvisoPago(clienteId, !avisar) }
+        }
+    }
+
     fun cambiarNotificacionesWeb(habilitada: Boolean) {
         _cliente.value = _cliente.value?.copy(notificacionesWeb = habilitada)
         viewModelScope.launch {
@@ -230,6 +239,14 @@ fun WebClienteScreen(
                     dispositivos = dispositivos,
                     habilitado = cliente != null,
                     onCambiar = viewModel::cambiarNotificacionesWeb
+                )
+            }
+            item {
+                FilaAvisoPago(
+                    avisar = cliente?.sinAvisoPago != true,
+                    notificacionesPrendidas = cliente?.notificacionesWeb == true,
+                    habilitado = cliente != null,
+                    onCambiar = viewModel::cambiarAvisoPago
                 )
             }
             item {
@@ -396,6 +413,45 @@ private fun FilaFacturacion(
  * Para quien entrena por su cuenta, sin venir al gimnasio: la web no le muestra "Hoy no voy a
  * poder ir", que no tiene sentido si no hay a dónde faltar.
  */
+/**
+ * El aviso "Tu pago de $X fue acreditado" que le llega al registrarle un pago. Prendido por
+ * defecto; apagarlo no cambia nada del pago, solo que no le avisa. Con Notificaciones apagado
+ * no se puede mover: esa llave manda sobre todo.
+ */
+@Composable
+private fun FilaAvisoPago(
+    avisar: Boolean,
+    notificacionesPrendidas: Boolean,
+    habilitado: Boolean,
+    onCambiar: (Boolean) -> Unit
+) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Icon(Icons.Filled.Payments, contentDescription = null)
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Avisar pagos registrados", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    when {
+                        !notificacionesPrendidas -> "Prende Notificaciones para poder avisarle."
+                        avisar -> "Al registrarle un pago le llega \"Tu pago fue acreditado\"."
+                        else -> "Sus pagos se registran sin avisarle."
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
+            Switch(
+                checked = avisar,
+                onCheckedChange = onCambiar,
+                enabled = habilitado && notificacionesPrendidas
+            )
+        }
+    }
+}
+
 @Composable
 private fun FilaADistancia(
     aDistancia: Boolean,

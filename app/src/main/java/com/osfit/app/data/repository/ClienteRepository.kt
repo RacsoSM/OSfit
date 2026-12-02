@@ -48,6 +48,8 @@ interface ClienteRepository {
     suspend fun actualizarSede(clienteId: String, sede: String?)
     suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean)
     suspend fun actualizarNotificacionesWeb(clienteId: String, habilitada: Boolean)
+    /** Apaga (true) o regresa (false) el aviso de "pago acreditado" de esta clienta. */
+    suspend fun actualizarSinAvisoPago(clienteId: String, sinAviso: Boolean)
     /** Prende o apaga un aviso automático; solo toca esa llave del mapa. */
     suspend fun actualizarAvisoAutomatico(clienteId: String, aviso: AvisoAutomatico, activo: Boolean)
     suspend fun actualizarCancion(clienteId: String, archivo: String?, ruta: String?, inicioSegundos: Int?)

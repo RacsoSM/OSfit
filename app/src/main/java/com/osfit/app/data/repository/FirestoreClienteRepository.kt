@@ -124,6 +124,10 @@ class FirestoreClienteRepository(
         coleccion.document(clienteId).update("sede", sede ?: FieldValue.delete()).await()
     }
 
+    override suspend fun actualizarSinAvisoPago(clienteId: String, sinAviso: Boolean) {
+        coleccion.document(clienteId).update("sinAvisoPago", sinAviso).await()
+    }
+
     override suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean) {
         coleccion.document(clienteId).update("sinAccesoAmigos", sinAcceso).await()
     }
