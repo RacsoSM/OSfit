@@ -1,79 +1,144 @@
-"""Genera el GIF de "Tijeras" (abdomen), en estilo pictograma (ver `pictograma.py`).
+"""Genera el GIF de "Tijeras" (abdomen), derivado de 2799.
 
-El dataset solo trae "flutter kicks" (0459) boca abajo en un banco, para glúteo; las tijeras
-de abdomen son boca arriba: acostado en la colchoneta, la cabeza y los hombros apenas
-despegados, las manos bajo la cadera, y las piernas estiradas suben y bajan alternadas sin
-tocar el piso.
+El dataset no trae las tijeras de abdomen. El más parecido es 2799, "barbell sitted alternate
+leg raise" (© Gym visual): sentado, el torso inclinado hacia atrás y las piernas estiradas
+subiendo y bajando alternadas (pose 0 una arriba, pose 6 la otra), con una barra sostenida
+arriba. Este script le quita la barra, pose por pose (ver `docs/generargifs.md`, paso 3,
+"derivar"):
 
-De perfil, la cabeza a la derecha. La pose 0 tiene la pierna de adelante arriba y la de atrás
-abajo; la pose 1, al revés.
+  1. borra los dos discos y la barra (están sobre el fondo, así que queda blanco), salvo el
+     puño de adelante, que la agarra;
+  2. la mano de atrás quedaba escondida detrás del disco: se le pone una copia del puño de
+     adelante al final de su antebrazo.
+
+Arriba del cuerpo las dos poses son idénticas, así que los recortes valen para ambas.
 
 Uso, desde `functions/`:
 
     python3 -I scripts/gifsPropios/tijeras.py [--revision]
 
-Deja `scripts/salida/propios/tijeras-abdomen.gif` (ignorada por git). Requiere Pillow.
+Deja `scripts/salida/propios/tijeras-abdomen.gif` (ignorada por git). Requiere Pillow y numpy.
 """
-import math
+import io
 import sys
+import urllib.request
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
-import pictograma as pg  # noqa: E402
+import numpy as np
+from PIL import Image
 
+# GEMELO: `DATASET` en `scripts/bancoEjercicios.mjs`.
+URL_ORIGEN = (
+    "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/"
+    "7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/2799-{}.gif"
+)
 SALIDA = Path(__file__).resolve().parent.parent / "salida" / "propios"
 ARCHIVO = "tijeras-abdomen.gif"
 
-PISO = 118.0         # la cara de arriba de la colchoneta
-CADERA = (84.0, 110.0)
-HOMBRO = (126.0, 106.0)
-LARGO_PIERNA = 68.0
-ALTO, BAJO = 34.0, 10.0  # grados sobre el piso de cada pierna
+DISCOS = [((28.0, 41.0), 21.5), ((80.0, 41.0), 18.0)]  # centro y radio (con su orilla)
+BARRA = (8, 70, 37, 45)                                 # x0, x1, y0, y1
+PUNO = (64, 34, 77, 53)        # el puño de adelante: x0, y0, x1, y1
+PUNO_ATRAS = (-37, 13)
+BARRA_EN_PUNO = (39, 42)  # filas de la barra dentro del puño         # dónde va su copia, corrida desde el original
 
 
-def unidad(a: float) -> tuple[float, float]:
-    return math.cos(math.radians(a)), math.sin(math.radians(a))
+def nombre_en_dataset() -> str:
+    cache = Path(__file__).resolve().parent.parent / "salida" / "candidatos"
+    for a in cache.glob("2799-*.gif"):
+        return a.stem.split("-", 1)[1]
+    import json
+    with urllib.request.urlopen(URL_ORIGEN.rsplit("/videos/", 1)[0] + "/data/exercises.json") as r:
+        e = next(x for x in json.load(r) if x["id"] == "2799")
+    return Path(e["gif_url"]).stem.split("-", 1)[1]
 
 
-def cuadro(t: float):
-    c = pg.Lienzo()
-    c.caja((100, PISO + 3), 140, 6, 0, pg.COJIN)
+def poses() -> dict[int, np.ndarray]:
+    with urllib.request.urlopen(URL_ORIGEN.format(nombre_en_dataset())) as r:
+        gif = Image.open(io.BytesIO(r.read()))
+    res = {}
+    for k in (0, 6):
+        gif.seek(k)
+        res[k] = np.asarray(gif.convert("RGB")).astype(float)
+    return res
 
-    def pierna(angulo, desp, color):
-        cad = (CADERA[0] + desp[0], CADERA[1] + desp[1])
-        d = unidad(180 + angulo)  # hacia la izquierda y arriba
-        rod = (cad[0] + d[0] * LARGO_PIERNA * 0.52, cad[1] + d[1] * LARGO_PIERNA * 0.52)
-        tob = (cad[0] + d[0] * LARGO_PIERNA, cad[1] + d[1] * LARGO_PIERNA)
-        pie = (tob[0] - 2, tob[1] - 7)  # la punta hacia arriba
-        c.tubo([rod, tob], 4.4, color, pg.CONTORNO)
-        c.tubo([tob, pie], 2.8, color, pg.CONTORNO)
-        c.tubo([cad, rod], 6.0, color, pg.CONTORNO)
 
-    adelante = ALTO + (BAJO - ALTO) * t
-    atras = BAJO + (ALTO - BAJO) * t
-    pierna(atras, (3, -3), pg.PIEL_LEJOS)
-    # Brazo de atrás, a lo largo del cuerpo, la mano bajo la cadera.
-    c.tubo([(HOMBRO[0] + 3, HOMBRO[1] - 1), (106, 115), (88, 116)], 3.4, pg.PIEL_LEJOS, pg.CONTORNO)
-    c.tubo([CADERA, HOMBRO], 8.5, pg.PIEL, pg.CONTORNO)
-    # El abdomen, el que trabaja: la mitad de arriba del tronco, cerca de la cadera.
-    c.tubo([(CADERA[0] + 6, CADERA[1] - 4.5), (HOMBRO[0] - 14, HOMBRO[1] - 5)], 4.0, pg.MUSCULO)
-    # Cabeza apenas despegada del piso.
-    cabeza = (HOMBRO[0] + 11, HOMBRO[1] - 6)
-    c.tubo([HOMBRO, cabeza], 3.6, pg.PIEL, pg.CONTORNO)
-    c.circulo(cabeza, 8.0, pg.PIEL, pg.CONTORNO)
-    pierna(adelante, (0, 0), pg.PIEL)
-    c.tubo([HOMBRO, (106, 115), (88, 117)], 3.6, pg.PIEL, pg.CONTORNO)
-    c.circulo((87, 117), 3.2, pg.PIEL, pg.CONTORNO)
-    return c.cuadro()
+def mascara_puno(im: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    """El puño de adelante: sus píxeles claros (piel) y un contorno de un píxel alrededor.
+
+    El contorno original no se puede separar del disco (los dos son gris oscuro), así que se
+    le pone uno propio, gris medio, como las orillas finas de Gym visual.
+    """
+    x0, y0, x1, y1 = PUNO
+    caja = np.zeros(im.shape[:2], bool); caja[y0:y1, x0:x1] = True
+    gris = im.mean(axis=2)
+    piel = caja & (gris > 105) & (gris < 246)
+    # Cierre (crecer y encoger un píxel): tapa los brillos blancos de adentro del puño.
+    def crecer(m):
+        r = m.copy()
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                r |= np.roll(np.roll(m, dy, 0), dx, 1)
+        return r
+    piel = caja & ~crecer(~crecer(piel))
+    fy0, fy1 = BARRA_EN_PUNO
+    piel[fy0:fy1 + 1, x0:x1] |= piel[fy0 - 2, x0:x1] & piel[fy1 + 2, x0:x1]  # la ranura de la barra
+    borde = np.zeros_like(piel)
+    for dy in (-1, 0, 1):
+        for dx in (-1, 0, 1):
+            borde |= np.roll(np.roll(piel, dy, 0), dx, 1)
+    return piel, borde & ~piel
+
+
+def quitar_barra(im: np.ndarray) -> np.ndarray:
+    yy, xx = np.mgrid[0:180, 0:180]
+    objeto = np.zeros(im.shape[:2], bool)
+    for (cx, cy), r in DISCOS:
+        objeto |= (xx - cx) ** 2 + (yy - cy) ** 2 <= r * r
+    x0, x1, y0, y1 = BARRA
+    objeto |= (xx >= x0) & (xx <= x1) & (yy >= y0) & (yy <= y1)
+    piel, borde = mascara_puno(im)
+    puno = piel | borde
+    im = im.copy()
+    fy0, fy1 = BARRA_EN_PUNO
+    tono = np.median(im[piel & ((np.arange(180)[:, None] < fy0) | (np.arange(180)[:, None] > fy1))], axis=0)
+    ranura = piel.copy(); ranura[:fy0] = False; ranura[fy1 + 1:] = False
+    im[ranura & (im.mean(axis=2) < 150)] = tono
+    im[borde] = (96, 96, 100)
+    res = im.copy()
+    borrar = objeto & ~puno & (yy < 60)
+    res[borrar] = 255
+    # Los antebrazos abajo del disco izquierdo sí son cuerpo: se recuperan del original.
+    columnas = ((xx >= 26) & (xx <= 40)) | ((xx >= 56) & (xx <= 72))
+    antebrazo = objeto & columnas & (yy >= 54) & (im.mean(axis=2) > 90)
+    res[antebrazo] = im[antebrazo]
+    # El puño de atrás: copia del de adelante.
+    dx, dy = PUNO_ATRAS
+    ys, xs = np.nonzero(puno)
+    res[ys + dy, xs + dx] = im[ys, xs]
+    return res
+
+
+def animar(a: Image.Image, b: Image.Image) -> tuple[list[Image.Image], list[int]]:
+    cuadros, tiempos = [a], [1000]
+    for n in range(1, 6):
+        cuadros.append(Image.blend(a, b, n / 6)); tiempos.append(100)
+    cuadros.append(b); tiempos.append(1000)
+    for n in range(1, 6):
+        cuadros.append(Image.blend(b, a, n / 6)); tiempos.append(100)
+    return cuadros, tiempos
 
 
 def main() -> None:
-    cuadros, tiempos = pg.animar(cuadro, pasos=6, quieto_abajo=180, quieto_arriba=180, paso_ms=60)
+    hechas = {k: Image.fromarray(np.clip(quitar_barra(im), 0, 255).astype(np.uint8)) for k, im in poses().items()}
+    cuadros, tiempos = animar(hechas[0], hechas[6])
     SALIDA.mkdir(parents=True, exist_ok=True)
-    pg.guardar(cuadros, tiempos, SALIDA / ARCHIVO)
+    cuadros[0].save(SALIDA / ARCHIVO, save_all=True, append_images=cuadros[1:], duration=tiempos, loop=0, disposal=2)
     print(f"Listo: {SALIDA / ARCHIVO}")
     if "--revision" in sys.argv:
-        pg.hoja(cuadros, SALIDA / "tijeras-revision.png", 540)
+        hoja = Image.new("RGB", (2 * 540 + 20, 540), "white")
+        for col, k in enumerate((0, 6)):
+            hoja.paste(hechas[k].resize((540, 540), Image.LANCZOS), (col * 560, 0))
+        hoja.save(SALIDA / "tijeras-revision.png")
         print(f"Revisión: {SALIDA / 'tijeras-revision.png'}")
 
 
