@@ -7,22 +7,24 @@ Hoy el cliente ve la rutina que el entrenador le asignó desde la app, pero no p
 
 1. Ve su rutina actual completa (días y ejercicios).
 2. Contesta un cuestionario corto (objetivo, experiencia, días por semana…) y recibe una
-   **recomendación** de un catálogo de rutinas que prepara el entrenador.
-3. Puede **cambiarse** a otra rutina del catálogo o **armar su propia rutina** eligiendo cada
+   **recomendación** entre las rutinas que el entrenador arma en su app y marca para Mi rutina.
+3. Puede **cambiarse** a otra de esas rutinas o **armar su propia rutina** eligiendo cada
    día y cada ejercicio del banco.
 
 **Decisiones tomadas (entrenador, 2026-12-02):**
 
-- **La app del entrenador no se toca.** El entrenador no ve nada de esto; solo le llegan las
-  notificaciones cuando alguien cambia o modifica su rutina.
-- **El catálogo de rutinas recomendadas lo carga el desarrollador:** el entrenador las manda
-  (días, ejercicios, series, reps y sus datos) y se guardan en archivos del repo que un script
-  sube a Firestore, igual que el banco de ejercicios. No depende de las plantillas de la app.
+- **El entrenador arma las rutinas en su app** (editor de rutinas de siempre). En el mismo
+  editor marca **"Mostrar en Mi rutina"** y llena sus datos para recomendarla (objetivo, nivel,
+  zona, molestias, duración). Fuera de eso no ve nada de Mi rutina: ni respuestas ni pantallas;
+  solo le llegan las notificaciones cuando alguien cambia o modifica su rutina.
+- **El editor de rutinas de la app cambia su forma de agregar ejercicios:** en vez de escribir
+  el nombre, se eligen del banco con **buscador y acomodados por grupo muscular**, igual que en
+  la web (ver "Cambios en la app").
 - **El cambio se aplica al instante**, sin aprobación, y **no hay límite de cambios.**
 - **Cambiar de rutina no regresa al Día 1.** El día del ciclo se conserva.
 - **Casilla por rutina "Reiniciar los lunes al Día 1"**, que elige el cliente cada vez que
   escoge o arma una rutina. Es el `reinicioSemanal` que ya existe en `Rutina`.
-- **No puede editar las rutinas del catálogo** ni las plantillas del entrenador.
+- **No puede editar las rutinas del entrenador.**
 - **"Armar la mía" siempre empieza desde cero.** Las rutinas propias son solo una lista de
   ejercicios por día, sin variaciones.
 - **Se guarda la rutina anterior** y hay un botón para regresar a ella.
@@ -45,7 +47,7 @@ Hoy el cliente ve la rutina que el entrenador le asignó desde la app, pero no p
 | Rutina embebida | `cliente.rutinaAsignada` (`web/src/datos.ts`) | Lo que leen Inicio, Registro, avance de día, Resumen mensual y la app. Mi rutina escribe aquí y nada más cambia |
 | Plantilla vs. propia | `cliente.plantillaOrigenId` | Con valor sigue una plantilla de la app; vacío es propia |
 | Reinicio semanal | `Rutina.reinicioSemanal`, `web/src/dia.ts`, `RutinaProgressCalculator.kt` | La casilla del lunes ya funciona en la web y en la app |
-| Banco de ejercicios | `EjercicioBanco`, `buscarEjercicio.ts`, `configGrupos`, `cargarBancoEjercicios.mjs` | Elegir ejercicios con GIF; modelo para el script del catálogo |
+| Banco de ejercicios | `EjercicioBanco`, `buscarEjercicio.ts`, `configGrupos`, `cargarBancoEjercicios.mjs` | Elegir ejercicios con GIF, en la web y en el selector nuevo de la app |
 | Filas con GIF | `listaEjerciciosResumen` en `web/src/ui/registro.ts` | Los ejercicios en pequeño de "Armar la mía" |
 | Push al entrenador | `functions/src/avisarFalta.ts` (`TEMA_ENTRENADOR`) | Mismo patrón para avisar el cambio |
 
@@ -106,40 +108,35 @@ su navegador** (`localStorage`) para prellenar la próxima vez; no van a Firesto
 
 ## Datos
 
-### Catálogo de rutinas recomendadas
+### Rutinas que se muestran en Mi rutina
 
-Un archivo por rutina en `docs/rutinas-recomendadas/<id>.json`:
+En `rutinas/{id}` (las plantillas de la app) se agregan campos que el entrenador llena en el
+editor, en la pantalla "Mostrar en Mi rutina":
 
-```jsonc
-{
-  "id": "gluteo-4-dias",
-  "nombre": "Glúteo 4 días",
-  "descripcion": "Enfocada en pierna y glúteo, con un día de tren superior.",
-  "objetivos": ["musculo", "tonificar"],        // grasa | musculo | fuerza | tonificar | salud
-  "nivel": "intermedio",                         // principiante | intermedio | avanzado
-  "zona": "pierna",                              // pierna | superior | parejo
-  "evita": ["rodilla"],                          // rodilla | hombro | espalda
-  "minutos": 60,
-  "reinicioSemanal": true,                       // cómo llega marcada la casilla
-  "dias": [
-    { "nombreDia": "Pierna y glúteo",
-      "ejercicios": [ { "nombre": "Hip thrust", "series": 4, "repeticiones": "10-12", "pesoONota": "" } ] }
-  ]
-}
+```ts
+visibleClientes?: boolean;          // "Mostrar en Mi rutina"
+descripcion?: string;               // una línea para la tarjeta
+etiquetas?: {
+  objetivos: ("grasa" | "musculo" | "fuerza" | "tonificar" | "salud")[];
+  nivel: "principiante" | "intermedio" | "avanzado";
+  zona: "pierna" | "superior" | "parejo";
+  evita: ("rodilla" | "hombro" | "espalda")[];   // no se recomienda a quien tenga esa molestia
+  minutos?: number;
+};
 ```
 
-`functions/scripts/cargarRutinasRecomendadas.mjs` (como `cargarBancoEjercicios.mjs`):
+El `reinicioSemanal` de la plantilla es el **valor inicial** de la casilla del lunes al
+elegirla; cada cliente lo cambia para sí. Los días por semana salen de `dias.length`.
 
-- Valida cada archivo y que **cada ejercicio exista en el banco** (por nombre o alias, con
-  `buscarEjercicio`), para que todos tengan GIF. Si uno no existe, falla y dice cuál.
-- Escribe `rutinasRecomendadas/{id}`. Un archivo borrado → su documento se borra.
-- Actualiza a quienes siguen esa rutina (ver "Quién sigue una rutina del catálogo") con la
-  versión nueva, **conservando su `reinicioSemanal`** y sin tocar su día.
+Reglas: el cliente puede **leer** las plantillas con `visibleClientes == true` (la consulta de
+la web filtra por ese campo). Escribir sigue siendo solo del entrenador.
 
-Reglas: cualquier cliente con sesión puede **leer** `rutinasRecomendadas`; nadie escribe desde
-la web ni la app (solo el script, con credenciales de administrador).
-
-Los días por semana salen de `dias.length`.
+```
+match /rutinas/{doc} {
+  allow read: if esEntrenador() || (esCliente() && resource.data.visibleClientes == true);
+  allow write: if esEntrenador();
+}
+```
 
 ### Recomendación (`web/src/recomendarRutina.ts`, función pura con pruebas)
 
@@ -150,47 +147,33 @@ Los días por semana salen de `dias.length`.
 4. Orden por puntaje; empate → la de más días. Devuelve la mejor y hasta 2 alternativas, cada
    una con sus razones (para las 3 líneas de "por qué").
 
-### Quién sigue una rutina del catálogo
-
-Al elegir una del catálogo se escribe `rutinaAsignada` = copia con `id` = id del catálogo,
-`plantillaOrigenId = ""` y el campo nuevo `rutinaRecomendadaId = <id>`.
-
-`plantillaOrigenId` vacío hace que la app la trate como rutina propia: `propagarASeguidoras`
-(app) nunca la toca, y por eso no hace falta cambiar la app. Se considera "del catálogo" solo
-si `rutinaRecomendadaId` coincide con `rutinaAsignada.id`; si el entrenador le asigna otra
-cosa desde la app, ya no coincide y la web deja de mostrarla como del coach.
-
 ### Escritura: Cloud Functions
 
 El cliente no escribe su documento directo. Funciones callable nuevas:
 
-- **`elegirRutina({ recomendadaId, reinicioSemanal })`**: lee `rutinasRecomendadas/{id}`,
-  escribe la copia como arriba. Conserva `pesoPorEjercicio`.
+- **`elegirRutina({ plantillaId, reinicioSemanal })`**: verifica que la plantilla exista y sea
+  `visibleClientes`; escribe `rutinaAsignada` = copia con el `reinicioSemanal` del cliente y
+  `plantillaOrigenId = plantillaId`. Como sigue la plantilla, cuando el entrenador la edite le
+  llega el cambio (`propagarASeguidoras`). Conserva `pesoPorEjercicio`.
 - **`guardarRutinaPropia({ rutina })`**: valida forma y tamaños (1–7 días, ≤ 20 ejercicios por
-  día, textos ≤ 60 caracteres, series 1–10, **sin `variaciones`**), escribe `rutinaAsignada`
-  con id `propia-<n>`, `plantillaOrigenId = ""` y borra `rutinaRecomendadaId`.
+  día, textos ≤ 60 caracteres, series 1–10, **sin `variaciones`**, cada ejercicio del banco),
+  escribe `rutinaAsignada` con id `propia-<n>` y `plantillaOrigenId = ""`.
 - **`cambiarReinicioSemanal({ valor })`**: solo la casilla, sobre la rutina que tenga.
 - **`volverARutinaAnterior()`**: intercambia `rutinaAsignada` ↔ `rutinaAnterior`.
 
 Ninguna toca el día del ciclo (`diaActualIndex`, `diaAnclaFecha`, `ultimoDia*`).
 
-### La casilla del lunes con una plantilla de la app
+### La casilla del lunes al editar una plantilla
 
-Si el cliente sigue una **plantilla de la app** (`plantillaOrigenId` con valor) y cambia la
-casilla en Mi rutina, cuando el entrenador edite esa plantilla `propagarASeguidoras` le pisaría
-la elección con la de la plantilla. Como la app no se toca, lo resuelve un trigger:
-
-- `cambiarReinicioSemanal` guarda también `reinicioSemanalElegido: boolean` en el cliente.
-- **`respetarReinicioSemanal`** (`onDocumentUpdated("clientes/{id}")`): si
-  `reinicioSemanalElegido` existe y difiere de `rutinaAsignada.reinicioSemanal`, lo vuelve a
-  poner. Solo escribe cuando difieren, así que no se repite en bucle.
-- Elegir del catálogo, armar la propia o regresar a la anterior actualizan
-  `reinicioSemanalElegido` con lo que se marcó en ese momento.
+`RutinaRepository.propagarASeguidoras` (app) copia la plantilla **entera** a quien la sigue,
+incluido su `reinicioSemanal`, y borraría la elección de cada cliente. Arreglo en la app: al
+propagar, cada documento conserva el `reinicioSemanal` que ya tenía
+(`rutina.copy(reinicioSemanal = actualDelCliente)`). Con prueba.
 
 ### Rutina anterior
 
 ```ts
-rutinaAnterior?: { rutina: Rutina; plantillaOrigenId: string; rutinaRecomendadaId?: string } | null;
+rutinaAnterior?: { rutina: Rutina; plantillaOrigenId: string } | null;
 ```
 
 - `elegirRutina` y `guardarRutinaPropia`, **cuando cambian a otra rutina**, guardan la actual
@@ -198,10 +181,10 @@ rutinaAnterior?: { rutina: Rutina; plantillaOrigenId: string; rutinaRecomendadaI
   **no** la toca.
 - Solo se guarda **una** anterior (la inmediata).
 - `volverARutinaAnterior` intercambia las dos, así que se puede ir y regresar. Si la anterior
-  era del catálogo y sigue existiendo, se restaura con su versión **actual**; si era una
-  plantilla de la app, se restaura con `plantillaOrigenId` y la app la vuelve a tratar como
-  seguidora. En ambos casos se conserva la casilla que tenía.
-- No toca el día del ciclo.
+  era una plantilla que sigue existiendo, se restaura con su versión **actual** y vuelve a
+  seguirla; si ya no existe, se restaura la copia guardada como propia. En ambos casos se
+  conserva la casilla que tenía.
+- No toca el día del ciclo. `propagarASeguidoras` no toca `rutinaAnterior`.
 
 ### Notificaciones al entrenador
 
@@ -209,12 +192,41 @@ Después de escribir, cada función manda el push a `TEMA_ENTRENADOR` (con `try/
 `notificarAlEntrenador` en `avisarFalta.ts`: si el push falla, el cambio queda guardado igual).
 Un push por cada **Guardar** / **Usar esta rutina** / **Regresar**, nunca por cada tecla.
 
-- Catálogo: **"Ana cambió de rutina"** · "Ahora sigue Glúteo 4 días."
+- Cambio a una rutina del entrenador: **"Ana cambió de rutina"** · "Ahora sigue Glúteo 4 días."
 - Propia nueva: **"Ana armó su propia rutina"** · "Pierna, Empuje, Jalón · 3 días."
 - Edición de la propia o de la casilla: **"Ana modificó su rutina"** · "Mi rutina de 4 días."
 - Regreso: **"Ana regresó a su rutina anterior"** · "Ahora sigue Fuerza 3 días."
 
-Textos aprobados por el entrenador (2026-12-02). Nada más llega a la app.
+Textos aprobados por el entrenador (2026-12-02).
+
+## Cambios en la app
+
+### Editor de rutinas: agregar ejercicios del banco
+
+Hoy cada ejercicio se agrega escribiendo su nombre (`EjercicioRow`). Pasa a:
+
+- **Agregar ejercicios** abre el selector del banco: **buscador** (sin acentos ni mayúsculas,
+  también por alias, como `buscarEjercicio`) y los ejercicios **acomodados por grupo muscular**
+  (`domain/GruposEjercicio.kt` y la configuración de Grupos de ejercicios). Primero salen los
+  grupos que se leen en el nombre del día ("Pierna y glúteo" → Glúteo, Cuádriceps…), como en la
+  web (`gruposDelDia`). Selección múltiple con GIF; los que ya están en el día se marcan.
+  Diseño: **A (lista por grupo)** o **B (pestañas y cuadrícula)**, por elegir.
+- Cada ejercicio del día se ve como fila con GIF, nombre (del banco, ya no se escribe) y
+  series × reps y peso o nota editables. El menú ⋮ trae **Cambiar ejercicio** (el selector con
+  uno solo), **Subir**, **Bajar** y **Quitar**.
+- Los ejercicios viejos escritos a mano siguen funcionando; si su nombre no está en el banco,
+  se ven sin GIF y se pueden cambiar con **Cambiar ejercicio**.
+- Variaciones y "Reiniciar el ciclo cada lunes" quedan como están.
+- Se guarda el nombre del banco en `Ejercicio.nombre`, como hoy: la web ya liga por nombre.
+
+### Mostrar en Mi rutina
+
+Una fila en el editor ("Mostrar en Mi rutina · Sí · Intermedio · …") abre la pantalla con el
+interruptor, la descripción y las etiquetas (diseño "App · Mostrar en Mi rutina").
+
+### Propagación
+
+`propagarASeguidoras` respeta el `reinicioSemanal` de cada cliente (arriba).
 
 ## El día del ciclo al cambiar
 
@@ -224,11 +236,9 @@ Día 1", el lunes siguiente arranca en el Día 1.
 
 ## Fases
 
-1. **Catálogo:** formato de los archivos, `cargarRutinasRecomendadas.mjs` con validación contra
-   el banco, reglas de `rutinasRecomendadas`. Se carga con las rutinas que mande el entrenador.
+1. **App:** selector del banco por grupo en el editor de rutinas, pantalla "Mostrar en Mi
+   rutina" con etiquetas, arreglo de la propagación y reglas de `rutinas`.
 2. **Web + functions:** ventana Mi rutina, cuestionario (con colores sólidos hasta tener las
    imágenes), `recomendarRutina.ts`, confirmaciones, `elegirRutina`, `cambiarReinicioSemanal`,
-   `volverARutinaAnterior`, `respetarReinicioSemanal` y los push.
+   `volverARutinaAnterior` y los push.
 3. **Web + functions:** Armar la mía con la hoja del banco y `guardarRutinaPropia` con push.
-
-La app del entrenador no cambia en ninguna fase.
