@@ -1,145 +1,125 @@
-"""Genera el GIF de "Hip thrust en máquina".
+"""Genera el GIF de "Hip thrust en máquina", en estilo pictograma (ver `pictograma.py`).
 
-El dataset no trae el hip thrust en máquina. El más parecido es 0058, "barbell lying lifting
-(on hip)" (© Gym visual): hip thrust con barra, la espalda apoyada en un banco y los pies en el
-piso. Este script lo convierte en una máquina de hip thrust de discos, pose por pose (ver
-`docs/generargifs.md`, paso 3, "derivar"):
+El dataset no trae nada parecido a esta máquina (respaldo, asiento, plataforma alta para los
+pies, cojín sobre la cadera y torre de pesas); derivarla de 0058 o 1409 no convenció al
+entrenador (2026-12-02), así que se dibuja desde cero, de perfil, como la foto que mandó.
 
-  1. detrás del cuerpo (solo sobre el fondo), las palancas en metal gris claro, de cada disco a
-     un pivote en el piso, el riel que las une y la plataforma inclinada de los pies;
-  2. sobre la cadera, entre las manos, el rodillo acolchado negro.
-
-El banco queda como el respaldo de la máquina, y los discos y los extremos de la barra como los
-cuernos donde se cargan. Antes se derivaba de 1409 (puente de glúteo en el piso), pero el
-entrenador quería la máquina con respaldo y plataforma para los pies (2026-12-02).
+La figura tiene la cabeza a la derecha y los pies a la izquierda. Por pose se dan el ángulo del
+torso y el hombro (que gira sobre el respaldo); tobillos fijos en la plataforma. Rodillas y
+codos salen solos.
 
 Uso, desde `functions/`:
 
-    python3 -I scripts/gifsPropios/hip_thrust_maquina.py             # baja 0058 del dataset
+    python3 -I scripts/gifsPropios/hip_thrust_maquina.py             # el GIF
     python3 -I scripts/gifsPropios/hip_thrust_maquina.py --revision  # además, hoja ampliada
 
-Deja `scripts/salida/propios/hip-thrust-maquina.gif` (ignorada por git). Requiere Pillow y
-numpy.
+Deja `scripts/salida/propios/hip-thrust-maquina.gif` (ignorada por git). Requiere Pillow.
 """
-import io
+import math
 import sys
-import urllib.request
 from pathlib import Path
 
-import numpy as np
-from PIL import Image, ImageDraw
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import pictograma as pg  # noqa: E402
 
-# GEMELO: `DATASET` en `scripts/bancoEjercicios.mjs`.
-URL_ORIGEN = (
-    "https://raw.githubusercontent.com/hasaneyldrm/exercises-dataset/"
-    "7455efae41b330c265e7cd4b78dfa848e7ce5ebd/videos/0058-SNFfUff.gif"
-)
 SALIDA = Path(__file__).resolve().parent.parent / "salida" / "propios"
 ARCHIVO = "hip-thrust-maquina.gif"
 
-# La barra de cada pose: y = m·x + c (ajustada a ojo sobre una cuadrícula).
-BARRA = {0: (0.387, 54.0), 6: (0.348, 39.8)}
-RODILLO = (62.0, 96.0)  # x de sus extremos, sobre la cadera y entre las manos
-GRUESO_RODILLO = 6.0    # radio, px
-DISCOS = {0: [(23, 65), (113, 100)], 6: [(30, 52), (125, 80)]}  # centro de cada disco
-PIVOTES = [(9, 116), (122, 124)]  # en el piso, uno por palanca
-PLATAFORMA = [(10, 132), (36, 121), (70, 139), (44, 151)]  # bajo los pies
-POSTE = [(40, 140), (44, 160), (30, 160)]  # de la plataforma al riel
-
-METAL = [(236, 236, 238), (205, 206, 210), (150, 151, 156)]  # luz, cuerpo, sombra
-COJIN = [(70, 70, 74), (34, 34, 37), (14, 14, 16)]
-
-
-def poses() -> dict[int, np.ndarray]:
-    with urllib.request.urlopen(URL_ORIGEN) as r:
-        gif = Image.open(io.BytesIO(r.read()))
-    res = {}
-    for k in (0, 6):
-        gif.seek(k)
-        res[k] = np.asarray(gif.convert("RGB")).astype(float)
-    return res
+PISO = 160.0
+HOMBRO = ((128.0, 80.0), (130.0, 80.0))  # abajo, arriba
+TORSO_ANGULO = (135.0, 178.0)             # de hombro a cadera, en grados (0 = derecha, y hacia abajo)
+TORSO = 44.0
+MUSLO, PIERNA, BRAZO, ANTEBRAZO = 36.0, 34.0, 24.0, 22.0
+TOBILLO = (52.0, 112.0)
+PUNTA = (39.0, 115.0)
+PIVOTE = (30.0, 95.0)  # donde gira la palanca del cojín, en el poste de adelante
+RESPALDO = ((129.0, 93.0), -24.0)  # centro y ángulo
+ASIENTO = (102.0, 124.0)
+PLATAFORMA = ((44.0, 119.0), -12.0)
+TORRE = (96.0, 124.0)  # x de sus dos postes
 
 
-def capa(dibujar) -> tuple[np.ndarray, np.ndarray]:
-    """Dibuja a ×4 con `dibujar(dc, da, s)` y devuelve (color, alfa) a 180×180, suavizado."""
-    s = 4
-    col = Image.new("RGB", (180 * s, 180 * s), (255, 255, 255))
-    alfa = Image.new("L", (180 * s, 180 * s), 0)
-    dibujar(ImageDraw.Draw(col), ImageDraw.Draw(alfa), s)
-    col = np.asarray(col.resize((180, 180), Image.LANCZOS)).astype(float)
-    a = np.asarray(alfa.resize((180, 180), Image.LANCZOS)).astype(float)[..., None] / 255
-    return col, a
+def unidad(a: float) -> tuple[float, float]:
+    return math.cos(math.radians(a)), math.sin(math.radians(a))
 
 
-def tubo(dc, da, s, p0, p1, radio, colores):
-    """Un tubo con su sombra, su cuerpo y su brillo (como el metal de Gym visual)."""
-    for r, color in ((radio, colores[2]), (radio * 0.78, colores[1]), (radio * 0.32, colores[0])):
-        dc.line([tuple(np.array(p0) * s), tuple(np.array(p1) * s)], fill=color, width=max(1, int(2 * r * s)))
-        if color is colores[2]:
-            da.line([tuple(np.array(p0) * s), tuple(np.array(p1) * s)], fill=255, width=max(1, int(2 * r * s)))
-        for q in (p0, p1):
-            x, y = np.array(q) * s
-            dc.ellipse([x - r * s, y - r * s, x + r * s, y + r * s], fill=color)
-            if color is colores[2]:
-                da.ellipse([x - r * s, y - r * s, x + r * s, y + r * s], fill=255)
+def cuadro(t: float):
+    c = pg.Lienzo()
+    s = pg.mezcla(*HOMBRO, t)
+    ang = TORSO_ANGULO[0] + (TORSO_ANGULO[1] - TORSO_ANGULO[0]) * t
+    dx, dy = unidad(ang)
+    cadera = (s[0] + TORSO * dx, s[1] + TORSO * dy)
+    u = (-dx, -dy)              # de cadera a hombro
+    arriba = (u[1], -u[0])       # el frente del cuerpo
+    cojin = (cadera[0] + arriba[0] * 11 + u[0] * 2, cadera[1] + arriba[1] * 11 + u[1] * 2)
+    mano = (cojin[0] + arriba[0] * 1 - u[0] * 1, cojin[1] + arriba[1] * 1 - u[1] * 1)
 
+    # --- La máquina, detrás. Torre de pesas: las de arriba suben con la cadera.
+    x0, x1 = TORRE
+    c.tubo([(x0, PISO), (x0, 22)], 2.2, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(x1, PISO), (x1, 22)], 2.2, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(x0 - 3, 20), (x1 + 3, 20)], 3.0, pg.METAL, pg.METAL_OSCURO, 0.6)
+    sube = 14 * t
+    for n in range(8):
+        y = PISO - 5 - n * 4.2 - (sube if n >= 5 else 0)
+        c.caja(((x0 + x1) / 2, y), x1 - x0 - 6, 3.4, 0, pg.PESAS, pg.CONTORNO)
+    # Piso, poste de adelante (pivote y plataforma), asiento y respaldo.
+    c.tubo([(22, PISO), (150, PISO)], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(PIVOTE[0], PISO), PIVOTE], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(PIVOTE[0], 124), (PLATAFORMA[0][0] + 4, PLATAFORMA[0][1] + 2)], 2.0, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(ASIENTO[0], PISO), (ASIENTO[0], ASIENTO[1])], 2.6, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.tubo([(ASIENTO[0] + 8, ASIENTO[1] + 2), (RESPALDO[0][0] + 2, RESPALDO[0][1] + 4), (146, PISO)], 2.4, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.caja(ASIENTO, 26, 6, 0, pg.COJIN)
+    c.caja(RESPALDO[0], 32, 8, RESPALDO[1], pg.COJIN)
+    # La palanca, del pivote al cojín (del lado de atrás de las piernas).
+    c.tubo([PIVOTE, cojin], 2.2, pg.METAL, pg.METAL_OSCURO, 0.6)
+    c.circulo(PIVOTE, 3.6, pg.METAL_OSCURO, pg.CONTORNO, 0.6)
+    c.caja(PLATAFORMA[0], 30, 4, PLATAFORMA[1], pg.COJIN)
 
-def poligono(dc, da, s, puntos, color):
-    dc.polygon([(x * s, y * s) for x, y in puntos], fill=color)
-    da.polygon([(x * s, y * s) for x, y in puntos], fill=255)
+    # --- La figura. Primero brazo y pierna de atrás, un poco corridos.
+    def pierna(desp, color):
+        cad = (cadera[0] + desp[0], cadera[1] + desp[1])
+        tob = (TOBILLO[0] + desp[0], TOBILLO[1] + desp[1])
+        rod = pg.codo(cad, tob, MUSLO, PIERNA, +1)
+        c.tubo([cad, rod], 6.0, color, pg.CONTORNO)
+        c.tubo([rod, tob], 4.4, color, pg.CONTORNO)
+        c.tubo([tob, (PUNTA[0] + desp[0], PUNTA[1] + desp[1])], 2.8, color, pg.CONTORNO)
+        return cad, rod
 
+    def brazo(desp, color):
+        hom = (s[0] + desp[0], s[1] + desp[1])
+        m = (mano[0] + desp[0], mano[1] + desp[1])
+        co = pg.codo(hom, m, BRAZO, ANTEBRAZO, -1)
+        c.tubo([hom, co], 3.8, color, pg.CONTORNO)
+        c.tubo([co, m], 3.2, color, pg.CONTORNO)
+        c.circulo(m, 3.4, color, pg.CONTORNO)
 
-def detras(k: int, im: np.ndarray) -> np.ndarray:
-    """Palancas, riel y plataforma: solo se pintan donde hay fondo, así quedan detrás."""
-    def dib(dc, da, s):
-        for disco, pivote in zip(DISCOS[k], PIVOTES):
-            tubo(dc, da, s, disco, pivote, 2.4, METAL)
-        tubo(dc, da, s, PIVOTES[0], PIVOTES[1], 2.0, METAL)
-        tubo(dc, da, s, POSTE[0], POSTE[1], 2.2, METAL)
-        tubo(dc, da, s, POSTE[1], POSTE[2], 2.0, METAL)
-        tubo(dc, da, s, PIVOTES[0], POSTE[2], 2.0, METAL)
-        for x, y in PIVOTES:
-            dc.ellipse([(x - 4) * s, (y - 4) * s, (x + 4) * s, (y + 4) * s], fill=METAL[2])
-            da.ellipse([(x - 4) * s, (y - 4) * s, (x + 4) * s, (y + 4) * s], fill=255)
-        poligono(dc, da, s, [(x, y + 3) for x, y in PLATAFORMA], METAL[2])  # su canto
-        poligono(dc, da, s, PLATAFORMA, COJIN[0])
-    col, a = capa(dib)
-    a = a * (im.min(axis=2, keepdims=True) > 228)
-    return im * (1 - a) + col * a
-
-
-def rodillo(k: int, im: np.ndarray) -> np.ndarray:
-    """El rodillo acolchado sobre la barra, en la cadera: por encima de todo."""
-    m, c = BARRA[k]
-    x0, x1 = RODILLO
-    col, a = capa(lambda dc, da, s: tubo(dc, da, s, (x0, m * x0 + c), (x1, m * x1 + c), GRUESO_RODILLO, COJIN))
-    return im * (1 - a) + col * a
-
-
-def animar(a: Image.Image, b: Image.Image) -> tuple[list[Image.Image], list[int]]:
-    cuadros, tiempos = [a], [1000]
-    for n in range(1, 6):
-        cuadros.append(Image.blend(a, b, n / 6)); tiempos.append(100)
-    cuadros.append(b); tiempos.append(1000)
-    for n in range(1, 6):
-        cuadros.append(Image.blend(b, a, n / 6)); tiempos.append(100)
-    return cuadros, tiempos
+    brazo((3, -3), pg.PIEL_LEJOS)
+    pierna((3, -3), pg.PIEL_LEJOS)
+    c.tubo([cadera, s], 8.5, pg.PIEL, pg.CONTORNO)
+    # Glúteo, el músculo que trabaja: abajo y atrás de la cadera.
+    abajo = (-arriba[0], -arriba[1])
+    c.circulo((cadera[0] + abajo[0] * 3 - u[0] * 1, cadera[1] + abajo[1] * 3 - u[1] * 1), 7.2, pg.MUSCULO, pg.CONTORNO)
+    cabeza = (s[0] + 12 * unidad(math.degrees(math.atan2(u[1], u[0])) - 28)[0],
+              s[1] + 12 * unidad(math.degrees(math.atan2(u[1], u[0])) - 28)[1])
+    c.tubo([s, cabeza], 3.6, pg.PIEL, pg.CONTORNO)
+    c.circulo(cabeza, 8.0, pg.PIEL, pg.CONTORNO)
+    cad, rod = pierna((0, 0), pg.PIEL)
+    # El cojín sobre la cadera, y la mano de adelante en su agarradera.
+    c.circulo(cojin, 8.5, pg.COJIN)
+    c.circulo(cojin, 5.0, (60, 60, 66))
+    c.circulo(cojin, 2.6, pg.METAL)
+    brazo((0, 0), pg.PIEL)
+    return c.cuadro()
 
 
 def main() -> None:
-    hechas = {}
-    for k, im in poses().items():
-        im = rodillo(k, detras(k, im))
-        hechas[k] = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8))
-    cuadros, tiempos = animar(hechas[0], hechas[6])
+    cuadros, tiempos = pg.animar(cuadro)
     SALIDA.mkdir(parents=True, exist_ok=True)
-    cuadros[0].save(SALIDA / ARCHIVO, save_all=True, append_images=cuadros[1:], duration=tiempos, loop=0, disposal=2)
+    pg.guardar(cuadros, tiempos, SALIDA / ARCHIVO)
     print(f"Listo: {SALIDA / ARCHIVO}")
     if "--revision" in sys.argv:
-        hoja = Image.new("RGB", (2 * 540 + 20, 540), "white")
-        for col, k in enumerate((0, 6)):
-            hoja.paste(hechas[k].resize((540, 540), Image.LANCZOS), (col * 560, 0))
-        hoja.save(SALIDA / "hip-thrust-revision.png")
+        pg.hoja(cuadros, SALIDA / "hip-thrust-revision.png", 540)
         print(f"Revisión: {SALIDA / 'hip-thrust-revision.png'}")
 
 
