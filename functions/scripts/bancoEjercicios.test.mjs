@@ -59,6 +59,16 @@ describe("validarSemilla", () => {
       .toEqual(["press-banca: derivadoDe 9999 no está en el dataset"]);
   });
 
+  it("acepta un GIF dibujado desde cero, sin derivadoDe ni atribución a Gym visual", () => {
+    const dibujado = ejercicio({ gifOrigen: undefined, gifArchivo: "press-banca.gif", dibujado: true });
+    expect(validarSemilla([dibujado], new Set(["0001"]))).toEqual([]);
+    expect(validarSemilla([{ ...dibujado, derivadoDe: "0001" }], new Set(["0001"])))
+      .toEqual(["press-banca: lleva derivadoDe o dibujado, no los dos"]);
+    const doc = documentoDe(dibujado, true);
+    expect(doc.atribucion).toBeNull();
+    expect(doc).not.toHaveProperty("dibujado");
+  });
+
   it("no deja gifOrigen y gifArchivo juntos, ni un archivo que no sea .gif", () => {
     expect(validarSemilla([ejercicio({ gifArchivo: "press-banca.gif", derivadoDe: "0025" })]))
       .toEqual(["press-banca: lleva gifOrigen o gifArchivo, no los dos"]);

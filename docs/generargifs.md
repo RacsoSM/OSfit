@@ -38,14 +38,36 @@ que los demás, así que se intenta en este orden y se para en el primero que si
    Image.FLIP_LEFT_RIGHT)` en cada cuadro. Ojo: el muñeco queda zurdo y la luz llega del otro
    lado; se nota poco.
 
-6. **Último recurso: dibujarlo.** Se intentó una vez (la prensa) y se veía esquemático al
-   lado de los renders; solo si el entrenador lo acepta para ese ejercicio. Si se hace,
-   mismo tamaño (180×180, fondo blanco), dos poses de 1 s y 5 cuadros de fundido de 0.1 s.
+6. **Si nada del dataset se parece: dibujarlo en estilo pictograma.** El entrenador lo
+   aprobó (2026-12-02, "usa otro estilo que sea más fácil para ti de dibujar [...] lo
+   usaremos para estos [ejercicios] donde no hay alguna referencia parecida") después de que
+   el hip thrust en máquina derivado de 1409 y de 0058 no le convenció. Ver "Estilo
+   pictograma", abajo. La entrada lleva `gifArchivo` + `"dibujado": true` (sin `derivadoDe`
+   y sin atribución a Gym visual).
 
 En todos los casos: la entrada va a `functions/semilla/ejercicios.json` (con `gifOrigen`, o
-`gifArchivo` + `derivadoDe` si es propio), se revisa que sus alias no choquen con los de
+`gifArchivo` + `derivadoDe` si es derivado, o `gifArchivo` + `"dibujado": true`), se revisa que sus alias no choquen con los de
 otro ejercicio, se prueba con `node scripts/cargarBancoEjercicios.mjs --prueba <id>` (deja el
 `.webp` en `scripts/salida/` para verlo) y, aprobado, se carga sin `--prueba`.
+
+### Estilo pictograma
+
+Para lo que no tiene nada parecido en el dataset. No imita a Gym visual: es una figura tipo
+maniquí y una máquina hechas de formas simples, dibujadas por código con
+`scripts/gifsPropios/pictograma.py`.
+
+- **Cuadro:** 180×180, fondo blanco, todo dibujado a ×4 y reducido (orillas suaves).
+- **Figura:** de perfil; cuerpo gris claro con contorno oscuro; brazo y pierna del lado de
+  atrás un poco más oscuros y corridos (3, −3) px; el músculo que trabaja en rojo
+  (`MUSCULO`). Medidas de referencia: torso 44 px, muslo 36, pierna 34, brazo 24,
+  antebrazo 22, cabeza de radio 8.
+- **Máquina:** tubos de metal gris claro, cojines negros, pesas gris oscuro; lo que está
+  detrás de la figura se dibuja antes que ella.
+- **Movimiento:** por pose se dan pocos puntos (hombro, cadera o ángulo del torso, tobillos,
+  manos) y `codo()` calcula rodillas y codos. `animar()` interpola: pose de abajo 0.5 s,
+  9 cuadros de 70 ms con arranque y frenado suaves, pose de arriba 0.7 s, y de regreso.
+- **Script por ejercicio:** una función `cuadro(t)` (t de 0 a 1) que arma el `Lienzo`; ver
+  `hip_thrust_maquina.py` como plantilla. `--revision` deja las dos poses ampliadas.
 
 ### Ejemplos
 
@@ -53,6 +75,7 @@ otro ejercicio, se prueba con `node scripts/cargarBancoEjercicios.mjs --prueba <
 |---|---|---|
 | Extensión de tríceps trasnuca sentado unilateral con mancuerna | `gifOrigen: "1738"` | Paso 2: "dumbbell seated reverse grip one arm overhead tricep extension". Solo cambia el agarre, que no se distingue. Se movió aquí el alias "copa unilateral con mancuerna", que antes caía en la copa a dos manos. |
 | Curl bayesiano en polea | `gifArchivo`, derivado de 0190 | Paso 3: "cable one arm curl" tiene la polea enfrente. `scripts/gifsPropios/curl_bayesian.py` borra ese cable (rellenando el cuerpo que tapaba con la otra pose) y dibuja uno que sale hacia atrás, solo sobre el fondo para que quede detrás del cuerpo. El brazo no se movió hacia atrás. |
+| Hip thrust en máquina | `gifArchivo`, dibujado | Paso 6: ni el puente de glúteo en el piso (1409) ni el hip thrust con barra en banco (0058) quedaban como la máquina (respaldo, asiento, plataforma alta para los pies, cojín en la cadera, torre de pesas). `scripts/gifsPropios/hip_thrust_maquina.py`, en estilo pictograma, de perfil como la foto del entrenador. Se le pasaron los alias "hip thrust en maquina" y "hip thrust maquina", que caían en `hip-thrust`. |
 | Prensa en máquina | `gifArchivo`, derivado de 2611 | Paso 3: lo que sigue. |
 
 Cómo se hizo el GIF de **Prensa en máquina** (`prensa-maquina`), y cómo repetirlo para otro
