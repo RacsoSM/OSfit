@@ -21,8 +21,10 @@ Las rutinas recomendables las escribe el entrenador en la app, como hoy.
   ciclo al cambiar").
 - **Casilla por rutina "Reiniciar los lunes al Día 1"**, que elige el cliente cada vez que
   escoge o arma una rutina. Es el `reinicioSemanal` que ya existe en `Rutina`.
-- **No puede editar las plantillas del entrenador.** Puede tomarlas tal cual o armar una propia
-  desde cero (o partiendo de una copia, ver preguntas abiertas).
+- **No puede editar las plantillas del entrenador.** Puede tomarlas tal cual o armar una propia.
+- **"Armar la mía" siempre empieza desde cero**, nunca de una copia de una plantilla.
+- **Las rutinas propias son solo una lista de ejercicios por día**, sin variaciones.
+- **Se guarda la rutina anterior** y hay un botón para regresar a ella.
 - **El entrenador no ve las respuestas del cuestionario.**
 - **Cada vez que alguien cambia o modifica su rutina, le llega un push al entrenador.**
 
@@ -45,6 +47,7 @@ Las rutinas recomendables las escribe el entrenador en la app, como hoy.
   **"Reiniciar los lunes al Día 1"** (se puede cambiar aquí mismo; cuenta como modificación).
 - Sus días plegables, con GIF y series × reps de cada ejercicio.
 - Botones: **Buscar otra rutina** (cuestionario), **Armar la mía** y, si es propia, **Editar**.
+- Si hay rutina anterior: **"Regresar a <nombre de la anterior>"**, con confirmación.
 
 ### Estado B: cuestionario (una pregunta por pantalla, botones grandes)
 
@@ -78,7 +81,8 @@ cuestionario la próxima vez. No van a Firestore, así que el entrenador no las 
 3. Avisos suaves, no bloqueantes: día sin ejercicios, más de 12 ejercicios en un día.
 4. Casilla **"Reiniciar los lunes al Día 1"** y **Guardar**.
 
-Las rutinas propias no tienen variaciones (`variaciones`): solo `ejercicios`.
+Siempre empieza vacía (nunca de una copia de plantilla). Las rutinas propias no tienen
+variaciones (`variaciones`): solo `ejercicios`; `guardarRutinaPropia` rechaza `variaciones`.
 
 ## Datos
 
@@ -131,6 +135,8 @@ callable nuevas:
 - **`guardarRutinaPropia({ rutina })`**: valida forma y tamaños (1–7 días, ≤ 20 ejercicios por
   día, textos ≤ 60 caracteres, series 1–10), escribe `rutinaAsignada` con id nuevo y
   `plantillaOrigenId = ""`. También la usa la casilla del lunes cuando la rutina es propia.
+- **`volverARutinaAnterior()`**: intercambia `rutinaAsignada` ↔ `rutinaAnterior` (ver
+  "Rutina anterior").
 - Cambiar solo la casilla con una plantilla: **`elegirRutina`** con la misma plantilla.
 
 Ninguna de las dos toca el día del ciclo (`diaActualIndex`, `diaAnclaFecha`, `ultimoDia*`).
@@ -141,6 +147,29 @@ Después de escribir, cada función manda el push al entrenador (con `try/catch`
 - Cambio de plantilla: **"Ana cambió de rutina"** · "Ahora sigue Glúteo 4 días."
 - Rutina propia nueva: **"Ana armó su propia rutina"** · "Pierna/Empuje/Jalón, 3 días."
 - Edición de la propia o de la casilla: **"Ana modificó su rutina"** · "Mi rutina de 4 días."
+- Regreso: **"Ana regresó a su rutina anterior"** · "Ahora sigue Glúteo 4 días."
+
+Textos aprobados por el entrenador (2026-12-02).
+
+### Rutina anterior
+
+Campo nuevo en el cliente:
+
+```ts
+rutinaAnterior?: { rutina: Rutina; plantillaOrigenId: string } | null;
+```
+
+- `elegirRutina` y `guardarRutinaPropia`, **cuando cambian a otra rutina** (otra plantilla o
+  una propia nueva), guardan la actual en `rutinaAnterior` antes de escribir la nueva. Editar
+  la propia o cambiar solo la casilla del lunes **no** la toca: es la misma rutina.
+- Solo se guarda **una** anterior (la inmediata).
+- `volverARutinaAnterior` intercambia las dos, así que se puede ir y regresar. Si la anterior
+  era una plantilla que todavía existe y es `visibleClientes`, se restaura con la versión
+  **actual** de la plantilla (conservando su `reinicioSemanal`). Si ya no existe o se ocultó, se
+  restaura la copia guardada como **propia** (`plantillaOrigenId = ""`), para que no siga una
+  plantilla que el entrenador retiró.
+- No toca el día del ciclo.
+- `propagarASeguidoras` no toca `rutinaAnterior`; la anterior se actualiza al regresar.
 
 Un push por cada **Guardar** / **Usar esta rutina**, nunca por cada tecla.
 
@@ -173,13 +202,5 @@ si el entrenador reasigna la misma plantilla. Con prueba en `RutinaRepository`.
 1. **App:** etiquetas + "Mostrar en Mi rutina" en el editor; arreglo de la propagación; reglas
    de `rutinas`.
 2. **Web + functions:** ventana Mi rutina (estado A), cuestionario, `recomendarRutina.ts`,
-   `elegirRutina` con push.
+   `elegirRutina`, rutina anterior y `volverARutinaAnterior`, con push.
 3. **Web + functions:** editor de rutina propia sobre el banco, `guardarRutinaPropia` con push.
-
-## Preguntas abiertas
-
-- ¿"Armar la mía" puede **partir de una copia** de una plantilla (queda como propia, la
-  plantilla no se toca) o siempre desde cero?
-- ¿Las rutinas propias pueden tener **variaciones** por día, o solo una lista de ejercicios?
-- ¿Se guarda la **rutina anterior** para poder regresar a ella con un botón, o no hace falta?
-- ¿Algún texto distinto para los títulos de los push?
