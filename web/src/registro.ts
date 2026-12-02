@@ -2,6 +2,7 @@ import type { Ejercicio, EjercicioBanco, SerieSesion, Sesion } from "./datos";
 import { claveBanco, type IndiceBanco } from "./banco";
 import { lunesDe } from "./dia";
 import { aKg, deKg, etiquetaUnidad, unidadPorDefecto, type Unidad, type UnidadLibre } from "./barras";
+import { INDOOR, textoIndoor } from "./indoor";
 
 /**
  * El borrador de Registro: lo que la clienta va anotando en el gym, ejercicio por ejercicio,
@@ -29,6 +30,9 @@ export interface SerieBorrador {
   /** Solo en cardio, donde `reps` son los minutos (ver la spec de cardio). */
   inclinacion?: string;
   velocidad?: string;
+  /** Solo en Indoor: la coach (su id) y el cansancio del 1 al 10. */
+  coach?: string;
+  cansancio?: string;
   /**
    * El cronómetro de descanso (Ajustes, entrenador, 2026-10-31): cuándo quedó completa (ms), para
    * contarla una sola vez, y cuánto descansó antes de ella (ms, ver `descanso.ts`). Viven solo en
@@ -119,7 +123,8 @@ const MAX_SERIES = 20;
 const SERIE_CARDIO: SerieBorrador = { reps: "", peso: "", inclinacion: "", velocidad: "" };
 
 /** "25 min · inclinación 8 · 5.5 km/h": una anotación de cardio, para el historial. */
-export function textoCardio(s: { reps: number; inclinacion?: number; velocidad?: number }, ejercicioId?: string): string {
+export function textoCardio(s: { reps: number; inclinacion?: number; velocidad?: number; coach?: string; cansancio?: number }, ejercicioId?: string): string {
+  if (ejercicioId === INDOOR) return textoIndoor(s);
   return [
     `${s.reps} min`,
     s.inclinacion !== undefined ? `inclinación ${s.inclinacion}` : null,
@@ -181,6 +186,17 @@ export function agregarEjercicio(
       { ejercicioId: e.id, nombre: e.nombre, tipo: e.tipo, gifRuta: e.gifRuta ?? null, series, unidad },
     ],
   };
+}
+
+/**
+ * Agrega (o reemplaza, si ya estaba) la clase de Indoor con lo que eligió: minutos, coach y
+ * cansancio. Es una sola anotación, como el resto del cardio.
+ */
+export function agregarIndoor(b: Borrador, e: EjercicioBanco, minutos: number, coach: string, cansancio: number): Borrador {
+  const serie: SerieBorrador = { reps: String(minutos), peso: "", coach, cansancio: String(cansancio) };
+  const ya = b.ejercicios.findIndex((x) => x.ejercicioId === e.id);
+  if (ya >= 0) return { ...b, ejercicios: b.ejercicios.map((x, k) => (k === ya ? { ...x, series: [serie] } : x)) };
+  return { ...b, ejercicios: [...b.ejercicios, { ejercicioId: e.id, nombre: e.nombre, tipo: e.tipo, gifRuta: e.gifRuta ?? null, series: [serie], unidad: "kg" }] };
 }
 
 /** "4 × 10-12 · 30 kg": lo que dice la rutina de un ejercicio, en una línea. */
@@ -250,6 +266,11 @@ export function borradorDeSesion(s: Sesion, banco: readonly EjercicioBanco[]): B
           ...(x.caidas?.length
             ? { caidas: x.caidas.map((c) => ({ reps: String(c.reps), peso: c.peso === null ? "" : String(c.peso) })) }
             : {}),
+          // El cardio conserva lo que marcó la máquina; Indoor, su coach y su cansancio.
+          ...(x.inclinacion !== undefined ? { inclinacion: String(x.inclinacion) } : {}),
+          ...(x.velocidad !== undefined ? { velocidad: String(x.velocidad) } : {}),
+          ...(x.coach !== undefined ? { coach: x.coach } : {}),
+          ...(x.cansancio !== undefined ? { cansancio: String(x.cansancio) } : {}),
         })),
         ...(e.biserie ? { biserie: e.biserie } : {}),
       };
@@ -494,6 +515,12 @@ export function paraEnviar(b: Borrador): { ok: true; datos: Envio } | { ok: fals
       if (minutos === null) return { ok: false, error: `${e.nombre}: faltan los minutos.` };
       if (!Number.isInteger(minutos) || minutos < 1) return { ok: false, error: `${e.nombre}: los minutos van en número entero.` };
       const serie: SerieSesion = { reps: minutos, peso: null };
+      if (e.ejercicioId === INDOOR) {
+        const cansancio = numero(s.cansancio ?? "");
+        if (!s.coach || cansancio === null) return { ok: false, error: `${e.nombre}: falta la coach o qué tanto te cansaste.` };
+        ejercicios.push({ ejercicioId: e.ejercicioId, series: [{ ...serie, coach: s.coach, cansancio }] });
+        continue;
+      }
       for (const [campo, nombre] of [["inclinacion", "la inclinación"], ["velocidad", "la velocidad"]] as const) {
         if (vacio(s[campo])) continue;
         const n = numero(s[campo] ?? "");
@@ -592,7 +619,7 @@ export function resumenSeries(e: EjercicioBorrador): string {
     const s = e.series[0];
     if (!s || s.reps.trim() === "") return "Sin anotar";
     const n = (t?: string) => (t && t.trim() !== "" ? Number(t.trim().replace(",", ".")) : undefined);
-    return textoCardio({ reps: Number(s.reps.trim()), inclinacion: n(s.inclinacion), velocidad: n(s.velocidad) }, e.ejercicioId);
+    return textoCardio({ reps: Number(s.reps.trim()), inclinacion: n(s.inclinacion), velocidad: n(s.velocidad), coach: s.coach, cansancio: n(s.cansancio) }, e.ejercicioId);
   }
   const llenas = e.series.filter((s) => s.reps.trim() !== "" || s.peso.trim() !== "");
   if (llenas.length === 0) return "Sin anotar";

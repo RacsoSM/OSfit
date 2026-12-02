@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { EjercicioBanco, Sesion } from "./datos";
 import {
+  agregarIndoor,
   MAX_CAIDAS,
   textoCardio,
   cierreAutomatico,
@@ -676,5 +677,26 @@ describe("cardio", () => {
     const sesiones: Sesion[] = [{ id: "s", fecha: "2026-10-20", origen: "manual", ejercicios: [{ ejercicioId: "caminadora", nombre: "Caminadora", series: [{ reps: 25, peso: null }] }] }];
     expect(resumenSemana(sesiones, "2026-10-20", [caminadora]).minutosCardio).toBe(25);
     expect(resumenSemana(sesiones, "2026-10-20").minutosCardio).toBe(0);
+  });
+});
+
+describe("Indoor", () => {
+  const indoor = { id: "indoor", nombre: "Indoor", tipo: "cardio" as const, musculos: {}, gifRuta: null };
+  it("se agrega con minutos, coach y cansancio, y se manda así", () => {
+    const b = agregarIndoor(nuevoBorrador("abcdefgh12", "2026-12-02"), indoor, 45, "damary", 7);
+    expect(resumenSeries(b.ejercicios[0]!)).toBe("45 min con Coach Damary · cansancio 7/10");
+    const r = paraEnviar(b);
+    expect(r.ok && r.datos.ejercicios[0]).toEqual({ ejercicioId: "indoor", series: [{ reps: 45, peso: null, coach: "damary", cansancio: 7 }] });
+  });
+  it("volver a agregarlo reemplaza la anotación, no la duplica", () => {
+    let b = agregarIndoor(nuevoBorrador("abcdefgh12", "2026-12-02"), indoor, 45, "alma", 5);
+    b = agregarIndoor(b, indoor, 60, "scarleth", 8);
+    expect(b.ejercicios).toHaveLength(1);
+    expect(b.ejercicios[0]!.series).toEqual([{ reps: "60", peso: "", coach: "scarleth", cansancio: "8" }]);
+  });
+  it("al corregir un entrenamiento guardado conserva la coach y el cansancio", () => {
+    const b = borradorDeSesion({ id: "x", fecha: "2026-12-02", origen: "manual", ejercicios: [{ ejercicioId: "indoor", nombre: "Indoor", series: [{ reps: 45, peso: null, coach: "alma", cansancio: 6 }] }] }, [indoor]);
+    const r = paraEnviar(b);
+    expect(r.ok && r.datos.ejercicios[0]!.series[0]).toEqual({ reps: 45, peso: null, coach: "alma", cansancio: 6 });
   });
 });

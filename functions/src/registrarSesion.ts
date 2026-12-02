@@ -24,6 +24,9 @@ export interface Serie {
   /** Solo en cardio (`reps` son los minutos): lo que marcó la máquina, si lo anotó. */
   inclinacion?: number;
   velocidad?: number;
+  /** Solo en Indoor (clase de bici con coach): con quién y qué tanto se cansó, del 1 al 10. */
+  coach?: string;
+  cansancio?: number;
 }
 /** `biserie`: los dos ejercicios de una biserie llevan la misma marca y van seguidos. */
 export interface EjercicioSesion { ejercicioId: string; nombre: string; series: Serie[]; biserie?: string; }
@@ -41,6 +44,12 @@ const MAX_MINUTOS = 300;
 const MAX_INCLINACION = 30;
 const MAX_VELOCIDAD = 40;
 const BISERIE_VALIDA = /^b[0-9]{1,3}$/;
+/**
+ * Indoor (entrenador, 2026-12-02): la clase de bici con coach. Su anotación lleva los minutos,
+ * la coach y el cansancio del 1 al 10, los dos obligatorios.
+ */
+export const INDOOR = "indoor";
+export const COACHES_INDOOR = ["alma", "damary", "scarleth"] as const;
 
 /**
  * El id lo genera el borrador del navegador y se usa como id del documento. Así, si la
@@ -75,9 +84,16 @@ function opcional(v: unknown, max: number): number | undefined | null {
  * Una serie con sus bajadas, si trae. En los de tiempo y cardio no hay dropset; en cardio van
  * además la inclinación y la velocidad, opcionales.
  */
-function serieValida(s: unknown, tipo: DelBanco["tipo"]): Serie | null {
+function serieValida(s: unknown, tipo: DelBanco["tipo"], indoor = false): Serie | null {
   const serie = marcaValida(s, tipo);
   if (!serie) return null;
+  if (indoor) {
+    const { coach, cansancio, caidas } = s as { coach?: unknown; cansancio?: unknown; caidas?: unknown };
+    if (typeof coach !== "string" || !(COACHES_INDOOR as readonly string[]).includes(coach)) return null;
+    if (typeof cansancio !== "number" || !Number.isInteger(cansancio) || cansancio < 1 || cansancio > 10) return null;
+    if (Array.isArray(caidas) && caidas.length > 0) return null;
+    return { ...serie, coach, cansancio };
+  }
   if (tipo === "cardio") {
     const { inclinacion, velocidad } = s as { inclinacion?: unknown; velocidad?: unknown };
     const i = opcional(inclinacion, MAX_INCLINACION), v = opcional(velocidad, MAX_VELOCIDAD);
@@ -123,7 +139,7 @@ export function sesionValida(data: unknown, banco: ReadonlyMap<string, DelBanco>
     if (delBanco.tipo === "cardio" && series.length !== 1) return "serie_invalida";
     const validas: Serie[] = [];
     for (const s of series) {
-      const v = serieValida(s, delBanco.tipo);
+      const v = serieValida(s, delBanco.tipo, ejercicioId === INDOOR && delBanco.tipo === "cardio");
       if (!v) return "serie_invalida";
       validas.push(v);
     }

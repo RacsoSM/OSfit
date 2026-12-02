@@ -414,6 +414,9 @@ export interface SerieSesion {
   /** Solo en cardio (`reps` son los minutos): lo que marcó la máquina. Opcionales. */
   inclinacion?: number;
   velocidad?: number;
+  /** Solo en Indoor (`indoor.ts`): con qué coach y qué tanto se cansó, del 1 al 10. */
+  coach?: string;
+  cansancio?: number;
 }
 
 /**

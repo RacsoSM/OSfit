@@ -138,5 +138,6 @@
   { "id": "caminadora", "nombre": "Caminadora", "alias": ["caminadora inclinada", "cinta", "cinta de correr", "treadmill", "correr en caminadora", "caminar en caminadora"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "gluteo": 0.5, "pantorrilla": 0.5 }, "gifOrigen": "3666" },
   { "id": "escaladora", "nombre": "Escaladora", "alias": ["escaladora de escalones", "escalera", "stepmill", "stair climber", "maquina de escalones"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "gluteo": 0.5, "pantorrilla": 0.5 }, "gifOrigen": "2311" },
   { "id": "eliptica", "nombre": "Elíptica", "alias": ["eliptica", "elipticas", "elliptical", "maquina eliptica"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "gluteo": 0.5 }, "gifOrigen": "2141" },
-  { "id": "bicicleta", "nombre": "Bicicleta", "alias": ["bicicleta fija", "bicicleta estatica", "bici", "spinning", "bike"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "pantorrilla": 0.5 }, "gifOrigen": "0798" }
+  { "id": "bicicleta", "nombre": "Bicicleta", "alias": ["bicicleta fija", "bicicleta estatica", "bici", "spinning", "bike"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "pantorrilla": 0.5 }, "gifOrigen": "0798" },
+  { "id": "indoor", "nombre": "Indoor", "alias": ["indoor cycling", "clase de bici", "clase de indoor", "cycling"], "tipo": "cardio", "grupo": "cardio", "musculos": { "cuadriceps": 0.5, "pantorrilla": 0.5 }, "gifOrigen": "0798" }
 ]

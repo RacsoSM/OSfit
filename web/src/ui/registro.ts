@@ -3,6 +3,7 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
+import { COACHES, DURACIONES, INDOOR } from "../indoor";
 import { escalonesDe, mejorSerie, recomendacion, serieExagerada, type Escalones } from "../pesoSugerido";
 import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
@@ -15,6 +16,7 @@ import {
   agregarBiserie,
   agregarCaida,
   agregarEjercicio,
+  agregarIndoor,
   agregarRonda,
   agregarSerie,
   borradorDeSesion,
@@ -118,7 +120,7 @@ export interface DatosRegistro {
   esfuerzos?: Readonly<Record<string, number>>;
 }
 
-export type Vista = "inicio" | "historial" | "elegir" | "capturar" | "resumen" | "cardio";
+export type Vista = "inicio" | "historial" | "elegir" | "capturar" | "resumen" | "cardio" | "indoor";
 
 interface Estado {
   vista: Vista;
@@ -157,6 +159,8 @@ interface Estado {
   seleccion: string[];
   /** La serie cuyo número se tocó ("ej:serie"): debajo sale "↓ Agregar bajada". */
   menuSerie: string | null;
+  /** Lo que va eligiendo en Indoor: coach, minutos (45, 60 u "otro" con lo escrito) y cansancio. */
+  indoor: { coach: string | null; duracion: number | "otro"; otro: string; cansancio: number | null };
 }
 
 const LLAVE_BORRADOR = "osfit:registro-borrador";
@@ -207,9 +211,10 @@ const estado: Estado = {
   modoElegir: "uno",
   seleccion: [],
   menuSerie: null,
+  indoor: { coach: null, duracion: 45, otro: "", cansancio: null },
 };
 
-const VISTAS: readonly Vista[] = ["inicio", "historial", "elegir", "capturar", "resumen", "cardio"];
+const VISTAS: readonly Vista[] = ["inicio", "historial", "elegir", "capturar", "resumen", "cardio", "indoor"];
 
 /**
  * La pantalla que dice el historial, al hacer "atrás" (`alRetrocederSub` de `navegacion.ts`).
@@ -970,6 +975,20 @@ function navUnidades(us: readonly number[][], ua: number): string {
  * al siguiente. Es el único con campos: los demás solo muestran su resumen.
  */
 function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: EjercicioBanco): string {
+  // Indoor no tiene campos: lo que eligió y "Cambiar", que regresa a su pantalla.
+  if (e.ejercicioId === INDOOR) {
+    return `
+    <div class="tarjeta registro-ejercicio activo" data-indice="${i}">
+      <div class="registro-activo-gif">
+        ${medioGrande(e, delBanco)}
+        <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
+      </div>
+      <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
+      <p class="registro-objetivo">${escapar(resumenSeries(e))}</p>
+      <button class="boton secundario" data-accion="indoor">Cambiar</button>
+      ${nav}
+    </div>`;
+  }
   if (e.tipo === "cardio") {
     const s = e.series[0] ?? { reps: "", peso: "" };
     const campo = (c: "reps" | "inclinacion" | "velocidad", valor: string | undefined) =>
@@ -1130,7 +1149,13 @@ function camposCardio(id: string, minutos: string, inclinacion: string, velocida
 }
 
 function vistaCardio(d: DatosRegistro): string {
-  const tarjetas = maquinasCardio(d).map((m) => `
+  // Indoor (la clase de bici con coach) no se agrega de un toque: abre su pantalla.
+  const tarjetas = maquinasCardio(d).map((m) => m.id === INDOOR ? `
+      <button class="cardio-maquina cardio-indoor" data-accion="indoor">
+        ${gif(m.gifRuta, "cardio-maquina-gif", 160)}
+        <span class="cardio-indoor-etiqueta">Clase</span>
+        <span>${escapar(m.nombre)}</span>
+      </button>` : `
       <button class="cardio-maquina" data-agregar="${escapar(m.id)}">
         ${gif(m.gifRuta, "cardio-maquina-gif", 160)}
         <span>${escapar(m.nombre)}</span>
@@ -1140,6 +1165,66 @@ function vistaCardio(d: DatosRegistro): string {
     <p class="confirmar-titulo cardio-titulo">¿En qué hiciste cardio?</p>
     <div class="cardio-maquinas">${tarjetas}</div>
     <p class="accion-nota">Se agrega a tu entrenamiento como un ejercicio más: ahí anotas los minutos, la inclinación y la velocidad.</p>`;
+}
+
+/** La silueta de una entrenadora: la misma imagen genérica para las tres coaches. */
+const SILUETA_COACH = `<svg class="indoor-coach-foto" viewBox="0 0 120 120" aria-hidden="true">
+  <defs><linearGradient id="silueta-f" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9c6ff"/><stop offset="1" stop-color="#9f7bff"/></linearGradient>
+  <linearGradient id="silueta-s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#efe7ff"/></linearGradient></defs>
+  <rect width="120" height="120" fill="url(#silueta-f)"/>
+  <path d="M72 30 Q92 32 90 58 Q88 70 80 74 Q86 60 80 46 Z" fill="url(#silueta-s)" opacity=".95"/>
+  <circle cx="60" cy="48" r="20" fill="url(#silueta-s)"/>
+  <path d="M22 120 Q24 88 60 84 Q96 88 98 120 Z" fill="url(#silueta-s)"/>
+  <path d="M44 86 Q40 102 42 120 M76 86 Q80 102 78 120" stroke="#9f7bff" stroke-opacity=".35" stroke-width="3" fill="none"/>
+  <rect x="41" y="36" width="38" height="5" rx="2.5" fill="#9f7bff" opacity=".55"/>
+</svg>`;
+
+/**
+ * Indoor (entrenador, 2026-12-02): con qué coach, cuánto duró (45, 60 u otro) y qué tanto se
+ * cansó, del 1 al 10. "Agregar" se activa con las tres.
+ */
+function vistaIndoor(d: DatosRegistro): string {
+  const e = d.banco.find((x) => x.id === INDOOR);
+  const s = estado.indoor;
+  const coaches = COACHES.map((c) => {
+    const el = s.coach === c.id;
+    return `<button type="button" class="indoor-coach${el ? " elegida" : ""}" data-indoor-coach="${c.id}" aria-pressed="${el}">
+        ${SILUETA_COACH}<span><b>${escapar(c.nombre)}</b><small>Indoor</small></span><span class="indoor-marca" aria-hidden="true">${el ? "✓" : ""}</span>
+      </button>`;
+  }).join("");
+  const tiempos = [...DURACIONES.map((m) => {
+    const el = s.duracion === m;
+    return `<button type="button" class="indoor-tiempo${el ? " elegido" : ""}" data-indoor-duracion="${m}" aria-pressed="${el}">${m}<small>min</small></button>`;
+  }), `<button type="button" class="indoor-tiempo${s.duracion === "otro" ? " elegido" : ""}" data-indoor-duracion="otro" aria-pressed="${s.duracion === "otro"}">Otro<small>${s.duracion === "otro" && s.otro.trim() ? `${escapar(s.otro.trim())} min` : "escribe"}</small></button>`].join("");
+  const otro = s.duracion === "otro" ? `
+    <label class="indoor-otro"><input id="indoor-otro" inputmode="numeric" value="${escapar(s.otro)}" placeholder="0" aria-label="Minutos"><span>minutos</span></label>` : "";
+  const cansancio = COLORES_ESFUERZO.map((c, k) => {
+    const n = k + 1, el = s.cansancio === n;
+    return `<button type="button" class="esfuerzo-num${el ? " elegido" : ""}" data-indoor-cansancio="${n}" style="--c:${c}" aria-pressed="${el}" aria-label="${n} de 10">${n}</button>`;
+  }).join("");
+  return `
+    ${botonAtras(estado.borrador?.edicion ? `data-accion="volver"` : `data-accion="cardio"`)}
+    <div class="indoor-cabeza">${gif(e?.gifRuta, "indoor-cabeza-gif", 56)}<div><p class="confirmar-titulo">Indoor</p><p class="accion-nota">Clase de bici con coach</p></div></div>
+    <p class="confirmar-titulo indoor-pregunta">¿Con qué coach lo hiciste?</p>
+    ${coaches}
+    <p class="confirmar-titulo indoor-pregunta indoor-separada">¿Cuánto duró?</p>
+    <div class="indoor-tiempos">${tiempos}</div>
+    ${otro}
+    <p class="confirmar-titulo indoor-pregunta indoor-separada">¿Qué tanto te cansaste hoy?</p>
+    <div class="tarjeta esfuerzo">
+      <div class="esfuerzo-escala" role="group" aria-label="Del 1, muy ligero, al 10, al máximo">${cansancio}</div>
+      <div class="esfuerzo-extremos" aria-hidden="true"><span>Muy ligero</span><span>Al máximo</span></div>
+    </div>
+    ${estado.error ? `<p class="aviso-error">${escapar(estado.error)}</p>` : ""}
+    <button class="boton" data-accion="indoor-agregar">Agregar a mi entrenamiento</button>`;
+}
+
+/** Los minutos elegidos en Indoor, o null si "otro" no es un número entero válido. */
+function minutosIndoor(): number | null {
+  const s = estado.indoor;
+  if (s.duracion !== "otro") return s.duracion;
+  const n = Number(s.otro.trim());
+  return Number.isInteger(n) && n >= 1 && n <= 300 ? n : null;
 }
 
 function vistaCapturar(d: DatosRegistro): string {
@@ -1315,13 +1400,14 @@ export function ventanaRegistro(d: DatosRegistro): string {
   paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco } : null;
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
-  if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio") && !estado.borrador) estado.vista = "inicio";
+  if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio" || estado.vista === "indoor") && !estado.borrador) estado.vista = "inicio";
   if (estado.vista === "resumen" && !estado.resumen) estado.vista = "inicio";
   const cuerpo = estado.vista === "resumen" && estado.resumen ? vistaResumen(estado.resumen, d.sexo === "M" ? "M" : "H")
     : estado.vista === "elegir" ? vistaElegir(d)
     : estado.vista === "capturar" ? vistaCapturar(d)
     : estado.vista === "historial" ? vistaHistorial(d)
     : estado.vista === "cardio" ? vistaCardio(d)
+    : estado.vista === "indoor" ? vistaIndoor(d)
     : vistaInicio(d);
   return `<div id="registro" class="registro">${cuerpo}</div>`;
 }
@@ -1455,7 +1541,42 @@ export function conectarRegistro(
     }
     const accion = el.dataset.accion;
     if (accion === "cardio" && b && !b.edicion) {
-      ir("cardio", "adelante");
+      ir("cardio", estado.vista === "indoor" ? "volver" : "adelante");
+      return;
+    }
+    if (accion === "indoor" && b) {
+      // Si ya estaba en el entrenamiento, abre con lo que tenía para cambiarlo.
+      const ya = b.ejercicios.find((x) => x.ejercicioId === INDOOR)?.series[0];
+      const min = ya ? Number(ya.reps) : 45;
+      estado.indoor = ya
+        ? { coach: ya.coach ?? null, duracion: (DURACIONES as readonly number[]).includes(min) ? (min as 45 | 60) : "otro", otro: (DURACIONES as readonly number[]).includes(min) ? "" : String(min), cansancio: ya.cansancio ? Number(ya.cansancio) : null }
+        : { coach: null, duracion: 45, otro: "", cansancio: null };
+      ir("indoor", "adelante");
+      return;
+    }
+    if (el.dataset.indoorCoach) { estado.indoor.coach = el.dataset.indoorCoach; estado.error = null; repintar(); return; }
+    if (el.dataset.indoorDuracion) {
+      const v = el.dataset.indoorDuracion;
+      estado.indoor.duracion = v === "otro" ? "otro" : Number(v);
+      estado.error = null;
+      repintar();
+      if (v === "otro") document.querySelector<HTMLInputElement>("#indoor-otro")?.focus();
+      return;
+    }
+    if (el.dataset.indoorCansancio) { estado.indoor.cansancio = Number(el.dataset.indoorCansancio); estado.error = null; repintar(); return; }
+    if (accion === "indoor-agregar" && b) {
+      const e = d.banco.find((x) => x.id === INDOOR);
+      const min = minutosIndoor(), { coach, cansancio } = estado.indoor;
+      if (!e) return;
+      if (!coach) { estado.error = "Elige con qué coach lo hiciste."; repintar(); return; }
+      if (min === null) { estado.error = "Escribe cuántos minutos duró (un número entero)."; repintar(); return; }
+      if (cansancio === null) { estado.error = "Elige qué tanto te cansaste, del 1 al 10."; repintar(); return; }
+      guardarBorrador(agregarIndoor(b, e, min, coach, cansancio));
+      const k = estado.borrador?.ejercicios.findIndex((x) => x.ejercicioId === INDOOR) ?? -1;
+      estado.enfocar = k; estado.activo = k; estado.avanzando = true; estado.lateral = false;
+      estado.vista = "capturar"; estado.error = null;
+      acciones.navegar?.("capturar", "volver");
+      repintar();
       return;
     }
     if (accion === "iniciar") {
@@ -1798,6 +1919,13 @@ export function conectarRegistro(
       estado.menuSerie = null;
       repintar();
     }
+  });
+
+  // Los minutos de "Otro" en Indoor: se guardan sin repintar (cerraría el teclado).
+  raiz.querySelector<HTMLInputElement>("#indoor-otro")?.addEventListener("input", (ev) => {
+    estado.indoor.otro = (ev.target as HTMLInputElement).value;
+    const etiqueta = raiz.querySelector<HTMLElement>('[data-indoor-duracion="otro"] small');
+    if (etiqueta) etiqueta.textContent = estado.indoor.otro.trim() ? `${estado.indoor.otro.trim()} min` : "escribe";
   });
 
   raiz.addEventListener("input", (ev) => {

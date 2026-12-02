@@ -4,6 +4,8 @@ import { fechaValida, idSesion, inicioValido, origenValido, sesionValida, termin
 const banco = new Map<string, DelBanco>([
   ["press-banca", { nombre: "Press de banca", tipo: "peso" }],
   ["dominadas", { nombre: "Dominadas", tipo: "corporal" }],
+  ["indoor", { nombre: "Indoor", tipo: "cardio" }],
+  ["bicicleta", { nombre: "Bicicleta", tipo: "cardio" }],
   ["plancha", { nombre: "Plancha", tipo: "tiempo" }],
   ["caminadora", { nombre: "Caminadora", tipo: "cardio" }],
 ]);
@@ -219,3 +221,25 @@ describe("sesionValida con cardio", () => {
   });
 });
 
+
+describe("Indoor: clase de bici con coach", () => {
+  const ID2 = "sesion-indoor-1";
+  const con = (serie: Record<string, unknown>, ejercicioId = "indoor") => sesionValida({ id: ID2, ejercicios: [{ ejercicioId, series: [serie] }] }, banco);
+  it("guarda los minutos, la coach y el cansancio", () => {
+    const r = con({ reps: 45, peso: null, coach: "damary", cansancio: 7 });
+    expect(typeof r).toBe("object");
+    if (typeof r === "object") expect(r.ejercicios[0]!.series[0]).toEqual({ reps: 45, peso: null, coach: "damary", cansancio: 7 });
+  });
+  it("la coach y el cansancio son obligatorios y válidos", () => {
+    expect(con({ reps: 45, peso: null, cansancio: 7 })).toBe("serie_invalida");
+    expect(con({ reps: 45, peso: null, coach: "otra", cansancio: 7 })).toBe("serie_invalida");
+    expect(con({ reps: 45, peso: null, coach: "alma" })).toBe("serie_invalida");
+    expect(con({ reps: 45, peso: null, coach: "alma", cansancio: 11 })).toBe("serie_invalida");
+    expect(con({ reps: 45, peso: null, coach: "alma", cansancio: 6.5 })).toBe("serie_invalida");
+  });
+  it("en otras máquinas de cardio no se guarda la coach", () => {
+    const r = con({ reps: 20, peso: null, coach: "alma", cansancio: 5 }, "bicicleta");
+    expect(typeof r).toBe("object");
+    if (typeof r === "object") expect(r.ejercicios[0]!.series[0]).toEqual({ reps: 20, peso: null });
+  });
+});

@@ -1950,6 +1950,37 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 .cardio-maquina:active { border-color: var(--primario); }
 .cardio-maquina:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
 .cardio-maquina-gif { width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #fff; object-fit: cover; }
+/* Indoor (entrenador, 2026-12-02): la clase de bici con coach. */
+.cardio-indoor { position: relative; border-color: color-mix(in srgb, var(--primario) 55%, transparent); }
+.cardio-indoor-etiqueta { position: absolute; top: 14px; right: 14px; padding: 3px 8px; border-radius: 999px; background: var(--primario); color: var(--sobre-primario); font-size: 11px; font-weight: 800; }
+.indoor-cabeza { display: flex; align-items: center; gap: 12px; margin: 4px 2px 14px; }
+.indoor-cabeza .confirmar-titulo { font-size: 22px; }
+.indoor-cabeza .accion-nota { margin: 2px 0 0; }
+.indoor-cabeza-gif { width: 56px; height: 56px; border-radius: 12px; background: #fff; object-fit: cover; flex: none; }
+.indoor-pregunta { margin: 0 2px 10px; }
+.indoor-separada { margin-top: 30px; }
+.indoor-coach {
+  display: flex; align-items: center; gap: 14px; width: 100%; padding: 10px 12px; margin-bottom: 10px;
+  border: 2px solid transparent; border-radius: 16px; background: var(--superficie); color: var(--texto);
+  font: inherit; text-align: left; cursor: pointer;
+}
+.indoor-coach.elegida { border-color: var(--primario); }
+.indoor-coach:focus-visible, .indoor-tiempo:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
+.indoor-coach-foto { width: 60px; height: 60px; border-radius: 50%; flex: none; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); }
+.indoor-coach b { display: block; font-size: 17px; }
+.indoor-coach small { color: var(--texto-tenue); font-size: 13px; }
+.indoor-marca { margin-left: auto; width: 26px; height: 26px; flex: none; border-radius: 50%; border: 2px solid var(--superficie-alta); display: grid; place-items: center; font-size: 15px; font-weight: 900; }
+.indoor-coach.elegida .indoor-marca { background: var(--primario); border-color: var(--primario); color: var(--sobre-primario); }
+.indoor-tiempos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 8px; }
+.indoor-tiempo {
+  padding: 12px 6px; border: 2px solid transparent; border-radius: 14px; background: var(--superficie);
+  color: var(--texto); font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+}
+.indoor-tiempo small { display: block; font-size: 12px; font-weight: 600; color: var(--texto-tenue); }
+.indoor-tiempo.elegido { border-color: var(--primario); background: color-mix(in srgb, var(--primario) 18%, var(--superficie)); }
+.indoor-otro { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 8px; border: 2px solid var(--primario); border-radius: 14px; background: var(--superficie); }
+.indoor-otro input { width: 80px; padding: 8px; border: 0; border-radius: 10px; background: var(--superficie-alta); color: var(--texto); font: inherit; font-size: 18px; font-weight: 800; text-align: center; }
+.indoor-otro span { color: var(--texto-tenue); }
 .cardio-campos { margin-top: 4px; }
 .cardio-campo {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;
