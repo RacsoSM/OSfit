@@ -52,6 +52,7 @@ otro ejercicio, se prueba con `node scripts/cargarBancoEjercicios.mjs --prueba <
 | Ejercicio | Resultado | Cómo |
 |---|---|---|
 | Extensión de tríceps trasnuca sentado unilateral con mancuerna | `gifOrigen: "1738"` | Paso 2: "dumbbell seated reverse grip one arm overhead tricep extension". Solo cambia el agarre, que no se distingue. Se movió aquí el alias "copa unilateral con mancuerna", que antes caía en la copa a dos manos. |
+| Curl bayesiano en polea | `gifArchivo`, derivado de 0190 | Paso 3: "cable one arm curl" tiene la polea enfrente. `scripts/gifsPropios/curl_bayesian.py` borra ese cable (rellenando el cuerpo que tapaba con la otra pose) y dibuja uno que sale hacia atrás, solo sobre el fondo para que quede detrás del cuerpo. El brazo no se movió hacia atrás. |
 | Prensa en máquina | `gifArchivo`, derivado de 2611 | Paso 3: lo que sigue. |
 
 Cómo se hizo el GIF de **Prensa en máquina** (`prensa-maquina`), y cómo repetirlo para otro

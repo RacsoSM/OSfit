@@ -58,6 +58,7 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
   "face-pull",
   "curl-predicador-maquina",
   "curl-polea",
+  "curl-bayesiano-polea",
   "curl-inverso-polea",
   "curl-muneca-polea",
   "extension-triceps-polea",
