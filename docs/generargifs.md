@@ -1,5 +1,59 @@
 # Generar GIF propios para el banco de ejercicios
 
+## Procedimiento para un ejercicio sin GIF (2026-12-02)
+
+Todos los GIF del banco son animaciones de Gym visual (vía el dataset, ver abajo): mismo
+muñeco, misma cámara, músculos que trabajan en rojo. Un ejercicio nuevo tiene que verse igual
+que los demás, así que se intenta en este orden y se para en el primero que sirva:
+
+1. **Buscar en el dataset.** Muchas veces ya está, con otro nombre en inglés.
+
+   ```bash
+   cd functions
+   python3 -I scripts/gifsPropios/candidatos.py triceps overhead
+   python3 -I scripts/gifsPropios/candidatos.py "one arm" dumbbell --max 20
+   ```
+
+   Lista las animaciones cuyo nombre trae todas las palabras (sin importar la "s" final:
+   el dataset escribe "tricep" y "triceps") y deja en `scripts/salida/candidatos/` una hoja
+   con sus dos poses ampliadas para elegir a ojo. Conviene probar varias combinaciones: el
+   equipo (`dumbbell`, `cable`, `barbell`, `lever` = máquina), la postura (`seated`,
+   `standing`, `lying`, `incline`) y el lado (`one arm`, `single`).
+
+2. **Si una coincide** en equipo, postura, lado y movimiento, se usa tal cual: la entrada de
+   la semilla lleva `"gifOrigen": "<id>"`. Las diferencias que no se distinguen a 180 px
+   (el agarre exacto, la altura del asiento) no justifican editar.
+
+3. **Si una se parece pero cambia algo visible** (una pierna en vez de dos, otra máquina en
+   el fondo, otro ángulo del brazo), se **deriva**: se editan sus dos poses y se rehace el
+   fundido. Es el caso de la prensa, abajo. Las ediciones que salen bien: borrar o duplicar
+   una extremidad, cambiar una pieza de la máquina por otra del mismo dataset, mover un
+   segmento rígido (antebrazo, mancuerna) rotándolo sobre su articulación. Las que no:
+   cambiar la cámara o la postura de todo el cuerpo.
+
+4. **Si dos animaciones juntas lo cubren** (el cuerpo de una y el banco o la máquina de
+   otra, a la misma escala), se **componen** con el mismo método de capas del paso 3.
+
+5. **Espejo.** Si existe solo del lado contrario y el lado importa, `Image.transpose(
+   Image.FLIP_LEFT_RIGHT)` en cada cuadro. Ojo: el muñeco queda zurdo y la luz llega del otro
+   lado; se nota poco.
+
+6. **Último recurso: dibujarlo.** Se intentó una vez (la prensa) y se veía esquemático al
+   lado de los renders; solo si el entrenador lo acepta para ese ejercicio. Si se hace,
+   mismo tamaño (180×180, fondo blanco), dos poses de 1 s y 5 cuadros de fundido de 0.1 s.
+
+En todos los casos: la entrada va a `functions/semilla/ejercicios.json` (con `gifOrigen`, o
+`gifArchivo` + `derivadoDe` si es propio), se revisa que sus alias no choquen con los de
+otro ejercicio, se prueba con `node scripts/cargarBancoEjercicios.mjs --prueba <id>` (deja el
+`.webp` en `scripts/salida/` para verlo) y, aprobado, se carga sin `--prueba`.
+
+### Ejemplos
+
+| Ejercicio | Resultado | Cómo |
+|---|---|---|
+| Extensión de tríceps trasnuca sentado unilateral con mancuerna | `gifOrigen: "1738"` | Paso 2: "dumbbell seated reverse grip one arm overhead tricep extension". Solo cambia el agarre, que no se distingue. Se movió aquí el alias "copa unilateral con mancuerna", que antes caía en la copa a dos manos. |
+| Prensa en máquina | `gifArchivo`, derivado de 2611 | Paso 3: lo que sigue. |
+
 Cómo se hizo el GIF de **Prensa en máquina** (`prensa-maquina`), y cómo repetirlo para otro
 ejercicio que el dataset no trae. Hecho el 2026-10-17.
 
