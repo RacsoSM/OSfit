@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { conMancuerna, mejorSerie, pesoParaRpe, redondearKg } from "./pesoSugerido";
+import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg } from "./pesoSugerido";
 
 function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
   return { id, fecha, origen: "manual", ejercicios: [{ ejercicioId, nombre: "x", series }] };
@@ -31,17 +31,18 @@ describe("mejorSerie", () => {
 describe("lo que le toca con el RPE de la semana", () => {
   // El caso del entrenador (2026-12-02): curl inclinado con mancuernas, mejor serie 15 kg × 7.
   const curl = mejorSerie([sesion("a", [{ reps: 7, peso: 15 }], "curlInclinado")], "curlInclinado")!;
-  it("a RPE 8 ya no sugiere su propio récord", () => {
-    expect(pesoParaRpe(curl.unoRm, curl.reps, { objetivo: 8 })).toBeLessThan(15);
-    expect(redondearKg(pesoParaRpe(curl.unoRm, curl.reps, { objetivo: 8 }))).toBe(14);
+  it("el RPE es el porcentaje del peso de su mejor serie: RPE 8 = 80 %", () => {
+    expect(pesoSegunRpe(curl, { objetivo: 8 })).toBeCloseTo(12);
+    expect(pesoSegunRpe(curl, { objetivo: 7 })).toBeCloseTo(10.5);
+    expect(pesoSegunRpe(curl, { objetivo: 8.5 })).toBeCloseTo(12.75);
+    expect(pesoSegunRpe(curl, { objetivo: 5.5 })).toBeCloseTo(8.25);
   });
-  it("con mancuernas de 2.5 en 2.5: una que exista y las repeticiones que tocan", () => {
-    expect(conMancuerna(curl, { objetivo: 8 })).toEqual({ kg: 15, reps: 5 });
-    expect(conMancuerna(curl, { objetivo: 5.5 })).toEqual({ kg: 12.5, reps: 9 });
-    for (const objetivo of [7, 8, 8.5, 5.5]) expect(conMancuerna(curl, { objetivo })!.kg % 2.5).toBe(0);
-  });
-  it("más ligero en la descarga que en la de fuerza", () => {
-    expect(pesoParaRpe(curl.unoRm, 7, { objetivo: 5.5 })).toBeLessThan(pesoParaRpe(curl.unoRm, 7, { objetivo: 8.5 }));
+  it("con mancuernas, la más cercana de 2.5 en 2.5", () => {
+    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 8 }))).toBe(12.5);
+    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 7 }))).toBe(10);
+    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 8.5 }))).toBe(12.5);
+    expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 5.5 }))).toBe(7.5);
+    expect(aMancuerna(0.4)).toBe(2.5);
   });
 });
 

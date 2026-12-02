@@ -3,7 +3,7 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { conMancuerna, mejorSerie, pesoParaRpe, redondearKg } from "../pesoSugerido";
+import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg } from "../pesoSugerido";
 import { deKg, etiquetaUnidad } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
@@ -743,15 +743,11 @@ export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: numbe
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
   const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
   if (!mejor) return null;
-  // Con mancuernas en kg: una que exista, con las repeticiones ajustadas a ese peso.
+  // El RPE de la semana como porcentaje del peso de su mejor serie, con las mismas repeticiones.
+  const kg = pesoSegunRpe(mejor, paraSugerir.semana);
+  // Con mancuernas en kg, la mancuerna más cercana (van de 2.5 en 2.5).
   const mancuerna = (e.unidad ?? "kg") === "kg" && paraSugerir.banco.find((x) => x.id === e.ejercicioId)?.pesoPorMancuerna;
-  if (mancuerna) {
-    const m = conMancuerna(mejor, paraSugerir.semana);
-    return m ? { valor: String(m.kg), reps: m.reps } : null;
-  }
-  // Para las mismas repeticiones de su mejor serie, al RPE de esta semana.
-  const kg = pesoParaRpe(mejor.unoRm, mejor.reps, paraSugerir.semana);
-  const valor = enSuUnidad(e, kg);
+  const valor = mancuerna ? aMancuerna(kg) : enSuUnidad(e, kg);
   return valor > 0 ? { valor: String(valor), reps: mejor.reps } : null;
 }
 
