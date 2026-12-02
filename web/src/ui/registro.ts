@@ -3,7 +3,7 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { mejorSerie, pesoParaRpe, redondearKg, type MejorSerie } from "../pesoSugerido";
+import { mejorSerie, pesoParaRpe, redondearKg } from "../pesoSugerido";
 import { deKg, etiquetaUnidad } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
@@ -739,27 +739,20 @@ let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; esfuerzos: 
  * anota. Null si no aplica: no es de peso, se corrige un entrenamiento viejo o nunca lo ha hecho
  * con peso.
  */
-export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: number; mejor: MejorSerie } | null {
+export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
   const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId, paraSugerir.esfuerzos);
   if (!mejor) return null;
   // Para las mismas repeticiones de su mejor serie, al RPE de esta semana.
   const kg = pesoParaRpe(mejor.unoRm, mejor.reps, paraSugerir.semana);
   const valor = enSuUnidad(e, kg);
-  return valor > 0 ? { valor: String(valor), reps: mejor.reps, mejor } : null;
+  return valor > 0 ? { valor: String(valor), reps: mejor.reps } : null;
 }
 
 /** Kg a la unidad en que anota ese ejercicio, redondeado a lo que se carga. */
 function enSuUnidad(e: EjercicioBorrador, kg: number): number {
   const u = e.unidad ?? "kg";
   return u === "kg" ? redondearKg(kg) : deKg(kg, u, e.ejercicioId);
-}
-
-const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-/** "2026-11-12" → "12 nov". */
-function diaCorto(fecha: string): string {
-  const [, m, d] = fecha.split("-").map(Number);
-  return m && d ? `${d} ${MESES[m - 1]}` : fecha;
 }
 
 /**
@@ -775,13 +768,10 @@ function notaSugerida(e: EjercicioBorrador, i: number): string {
   if (!sug) return `<p class="accion-nota registro-sugerido-nota">${semana}. ${EN_PALABRAS[s.fase]}</p>`;
   const u = e.unidad ?? "kg";
   const faltan = e.series.some((x) => x.peso.trim() === "");
-  // El desglose: de su mejor serie a lo que le toca con el RPE de esta semana.
-  const m = sug.mejor, pesoMejor = String(enSuUnidad(e, m.peso));
-  const desglose = `Tu mejor serie: ${escapar(pesoMejor)} ${etiquetaUnidad(u, pesoMejor)} × ${m.reps}${m.rpe !== null ? ` a RPE ${m.rpe}` : ""} (${diaCorto(m.fecha)}). Esta semana, a RPE ${s.rpe}, te toca:`;
+  // Solo el sugerido (entrenador, 2026-12-02: sin el desglose de la mejor serie en pantalla).
   return `
       <div class="registro-sugerido">
-        <p><span class="registro-sugerido-semana">${desglose}</span>
-          <span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.reps}
+        <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.reps}
           <span class="registro-sugerido-semana">${semana}</span></p>
         ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
       </div>`;
