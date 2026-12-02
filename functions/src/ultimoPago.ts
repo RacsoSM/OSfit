@@ -10,7 +10,9 @@ import { REGION_FIRESTORE } from "./enviarNotificacion";
  * app registra, edita o borra uno, aquí se copia a su documento SOLO eso, como `ultimoPago`.
  *
  * Además, al registrarse un pago nuevo le llega una notificación (entrenador, 2026-11-26): "Tu
- * pago de $700 correspondiente a 1 mes fue acreditado con éxito, ¡muchas gracias!".
+ * pago de $700 correspondiente a 1 mes fue acreditado con éxito, ¡muchas gracias!". El
+ * entrenador puede apagarla clienta por clienta (`sinAvisoPago`, entrenador, 2026-12-02): el
+ * pago se registra igual y `ultimoPago` se actualiza igual; solo no sale el aviso.
  */
 
 export interface UltimoPago {
@@ -75,6 +77,15 @@ export function textoPagoAcreditado(p: UltimoPago): string {
 }
 
 /**
+ * Si al registrarle un pago le llega el aviso. Prendido salvo que el entrenador lo haya apagado
+ * con `sinAvisoPago`; además, como todo aviso, solo sale si tiene Notificaciones prendido (eso
+ * lo revisa `enviarNotificacion`).
+ */
+export function quiereAvisoPago(cliente: Record<string, unknown> | undefined): boolean {
+  return cliente?.sinAvisoPago !== true;
+}
+
+/**
  * Deja la notificación en `notificaciones/` como cualquier aviso automático: la manda
  * `enviarNotificacion` (a quien tenga las notificaciones prendidas) y queda en su buzón. El id
  * es del pago, así que si el trigger corre dos veces no llega doble. Con Facturación prendida,
@@ -83,6 +94,7 @@ export function textoPagoAcreditado(p: UltimoPago): string {
 async function avisarPago(clienteId: string, pagoId: string, pago: UltimoPago): Promise<void> {
   const id = `pago_${clienteId}_${pagoId}`;
   const cliente = await db().collection("clientes").doc(clienteId).get();
+  if (!quiereAvisoPago(cliente.data())) return;
   try {
     await db().collection("notificaciones").doc(id).create({
       id,

@@ -10,7 +10,7 @@ import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
 import { seccionesRegistro } from "../grupos";
-import { coincide, textoBusqueda } from "../buscarEjercicio";
+import { coincide, gruposPorEjercicio, textoBusqueda } from "../buscarEjercicio";
 import {
   MAX_CAIDAS,
   agregarBiserie,
@@ -601,14 +601,14 @@ function vistaHistorial(d: DatosRegistro): string {
  * Una tarjeta del grid. Lo que ya está en el entrenamiento sale en gris y deshabilitado: ya lo
  * eligió, y sus series se capturan en la pantalla del entrenamiento.
  */
-function opcion(e: EjercicioBanco): string {
+function opcion(e: EjercicioBanco, grupos: readonly string[] = []): string {
   const ya = estado.borrador?.ejercicios.some((x) => x.ejercicioId === e.id) ?? false;
   // En modo biserie, tocar marca (A o B) en vez de agregar.
   const biserie = estado.modoElegir === "biserie";
   const k = biserie ? estado.seleccion.indexOf(e.id) : -1;
   const letra = k === 0 ? "A" : k === 1 ? "B" : null;
   const accion = biserie ? `data-biserie-elegir="${escapar(e.id)}" aria-pressed="${letra !== null}"` : `data-agregar="${escapar(e.id)}"`;
-  const texto = textoBusqueda(e);
+  const texto = textoBusqueda(e, grupos);
   return `
     <button class="registro-opcion${ya ? " agregado" : ""}${letra ? " marcada" : ""}" ${accion}
             ${ya ? `disabled aria-label="${escapar(e.nombre)}, ya está en tu entrenamiento"` : ""}
@@ -708,6 +708,8 @@ function vistaElegir(d: DatosRegistro): string {
       <p class="accion-nota">Cargando ejercicios…</p>`;
   }
   const secciones = seccionesRegistro(d.dia?.nombreDia ?? null, d.banco, d.config);
+  const porEjercicio = gruposPorEjercicio(secciones);
+  const texto = (e: EjercicioBanco) => textoBusqueda(e, porEjercicio.get(e.id));
   const hayDelDia = secciones.some((x) => x.delDia);
   let separado = false;
   const cuerpo = secciones.map((x, i) => {
@@ -721,14 +723,14 @@ function vistaElegir(d: DatosRegistro): string {
     const banda = i === 0 ? barraElegir(x.titulo, x.delDia)
       : `<p class="registro-grupo${x.delDia ? " del-dia" : ""}">${escapar(x.titulo)}</p>`;
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
-    const hay = x.ejercicios.some((e) => coincide(textoBusqueda(e), busqueda));
+    const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
     return `${antes}
       <div class="registro-seccion"${hay ? "" : " hidden"}>
         ${banda}
-        <div class="registro-grid">${x.ejercicios.map(opcion).join("")}</div>
+        <div class="registro-grid">${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
       </div>`;
   }).join("");
-  const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(textoBusqueda(e), busqueda)));
+  const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(texto(e), busqueda)));
   const buscador = `
     <label class="registro-buscar">
       <span class="registro-buscar-icono" aria-hidden="true">${ICONO_BUSCAR}</span>

@@ -1,16 +1,42 @@
 import { claveBanco } from "./banco";
 import type { EjercicioBanco } from "./datos";
+import { palabrasDeGrupo, type Seccion } from "./grupos";
 
 /**
  * La búsqueda de la pantalla "elegir" de Registro (entrenador, 2026-10-31). Sin acentos ni
  * mayúsculas (`claveBanco`, como el ligado de la rutina), sobre el nombre y los alias del banco,
  * y cada palabra de lo que escribe tiene que aparecer en alguna parte: "curl manc" encuentra
  * "Curl con mancuernas", "jalon" encuentra "Jalón al pecho".
+ *
+ * También busca por grupo muscular (entrenador, 2026-12-02): "triceps" trae todos los ejercicios
+ * del grupo Tríceps, aunque su nombre no lo diga (un "Press francés").
  */
 
-/** El texto en que se busca: nombre y alias, ya normalizados. Va en `data-buscar` de cada opción. */
-export function textoBusqueda(e: Pick<EjercicioBanco, "nombre" | "alias">): string {
-  return [e.nombre, ...(e.alias ?? [])].map(claveBanco).join(" | ");
+/**
+ * El texto en que se busca: nombre, alias y las palabras de sus grupos (`palabrasDeGrupo`), ya
+ * normalizados. Va en `data-buscar` de cada opción.
+ */
+export function textoBusqueda(e: Pick<EjercicioBanco, "nombre" | "alias">, grupos: readonly string[] = []): string {
+  return [e.nombre, ...(e.alias ?? []), ...grupos.flatMap(palabrasDeGrupo)].map(claveBanco).join(" | ");
+}
+
+/**
+ * En qué grupos sale cada ejercicio: las secciones de Registro donde aparece, o sea la lista que
+ * armó el entrenador para cada grupo (si la armó; si no, el grupo del banco). Lo que quedó en
+ * "Otros" usa su grupo de origen del banco (`EjercicioBanco.grupo`), si trae.
+ */
+export function gruposPorEjercicio(secciones: readonly Seccion[]): Map<string, string[]> {
+  const m = new Map<string, string[]>();
+  for (const s of secciones) {
+    for (const e of s.ejercicios) {
+      const g = s.grupo ?? e.grupo;
+      if (!g) continue;
+      const lista = m.get(e.id) ?? [];
+      if (!lista.includes(g)) lista.push(g);
+      m.set(e.id, lista);
+    }
+  }
+  return m;
 }
 
 /** Si un texto de `textoBusqueda` coincide con lo escrito. Vacío coincide con todo. */

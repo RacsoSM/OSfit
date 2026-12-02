@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Timestamp } from "firebase-admin/firestore";
-import { fechaMazatlan, periodoEnPalabras, textoPagoAcreditado, ultimoPagoDe } from "./ultimoPago";
+import { fechaMazatlan, periodoEnPalabras, quiereAvisoPago, textoPagoAcreditado, ultimoPagoDe } from "./ultimoPago";
 
 describe("ultimoPago", () => {
   it("la fecha en Mazatlán", () => {
@@ -41,5 +41,14 @@ describe("ultimoPago", () => {
       .toBe("Tu pago de $250 correspondiente a 1 semana fue acreditado con éxito, ¡muchas gracias!");
     expect(textoPagoAcreditado({ fecha: "2026-11-20", monto: 0, vence: null }))
       .toBe("Tu pago fue acreditado con éxito, ¡muchas gracias!");
+  });
+});
+
+describe("quiereAvisoPago", () => {
+  it("avisa salvo que el entrenador lo haya apagado", () => {
+    expect(quiereAvisoPago({})).toBe(true);
+    expect(quiereAvisoPago(undefined)).toBe(true);
+    expect(quiereAvisoPago({ sinAvisoPago: false })).toBe(true);
+    expect(quiereAvisoPago({ sinAvisoPago: true })).toBe(false);
   });
 });

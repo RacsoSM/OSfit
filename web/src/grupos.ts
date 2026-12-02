@@ -62,6 +62,18 @@ const EXPANSIONES: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * Las palabras con que se encuentra un grupo en el buscador de Registro: su nombre ("triceps")
+ * y las que el nombre del día también entiende ("gemelos" para pantorrilla, "abs" para abdomen,
+ * "brazo" para bíceps, tríceps y antebrazo). Sin acentos ni mayúsculas, como `claveBanco`.
+ */
+export function palabrasDeGrupo(grupo: string): string[] {
+  const nombre = GRUPOS.find((g) => g.id === grupo)?.nombre;
+  const sinonimos = Object.keys(PALABRAS).filter((p) => PALABRAS[p] === grupo);
+  const generales = Object.keys(EXPANSIONES).filter((p) => EXPANSIONES[p].includes(grupo));
+  return [...new Set([...(nombre ? [claveBanco(nombre)] : []), grupo, ...sinonimos, ...generales])];
+}
+
+/**
  * Los grupos de un día, leídos de su nombre, en el orden en que aparecen.
  *
  * Lo que se nombra directo va primero y lo que sale de una palabra general después: en
@@ -103,6 +115,8 @@ export function listaDeGrupo(
 
 export interface Seccion {
   titulo: string;
+  /** Id del grupo (`GRUPOS`); null en "Otros". */
+  grupo: string | null;
   /** Es uno de los grupos que le tocan hoy. */
   delDia: boolean;
   ejercicios: EjercicioBanco[];
@@ -122,6 +136,7 @@ export function seccionesRegistro(
   const orden = [...delDia, ...GRUPOS.map((g) => g.id).filter((g) => !delDia.includes(g))];
   const secciones: Seccion[] = orden.map((id) => ({
     titulo: GRUPOS.find((g) => g.id === id)?.nombre ?? id,
+    grupo: id,
     delDia: delDia.includes(id),
     ejercicios: listaDeGrupo(id, config, banco),
   }));
@@ -129,6 +144,6 @@ export function seccionesRegistro(
   const otros = banco
     .filter((e) => !usados.has(e.id))
     .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
-  secciones.push({ titulo: "Otros", delDia: false, ejercicios: otros });
+  secciones.push({ titulo: "Otros", grupo: null, delDia: false, ejercicios: otros });
   return secciones.filter((s) => s.ejercicios.length > 0);
 }

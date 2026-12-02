@@ -97,6 +97,9 @@ data class Cliente(
     // Qué avisos automáticos le llegan, por llave de [AvisoAutomatico]. Ausente = apagado. Solo
     // salen además con [notificacionesWeb] prendido: esa llave sigue mandando sobre todo.
     val avisosAutomaticos: Map<String, Boolean> = emptyMap(),
+    // El entrenador le apagó el aviso "Tu pago fue acreditado" que sale al registrarle un pago
+    // (función `alCambiarPago`). Apagado por defecto: le llega. El pago se registra igual.
+    val sinAvisoPago: Boolean = false,
     // Entrena por su cuenta, sin venir al gimnasio. Apagado por defecto. Con él la web no le
     // muestra "Hoy no voy a poder ir" y la función `avisarFalta` lo rechaza.
     val entrenaADistancia: Boolean = false,

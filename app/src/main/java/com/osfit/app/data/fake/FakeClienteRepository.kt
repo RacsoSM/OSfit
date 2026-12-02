@@ -220,6 +220,10 @@ class FakeClienteRepository : ClienteRepository {
         actualizarCliente(clienteId) { it.copy(sede = sede) }
     }
 
+    override suspend fun actualizarSinAvisoPago(clienteId: String, sinAviso: Boolean) {
+        actualizarCliente(clienteId) { it.copy(sinAvisoPago = sinAviso) }
+    }
+
     override suspend fun actualizarSinAccesoAmigos(clienteId: String, sinAcceso: Boolean) {
         actualizarCliente(clienteId) { it.copy(sinAccesoAmigos = sinAcceso) }
     }
