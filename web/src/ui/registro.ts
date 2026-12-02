@@ -734,15 +734,17 @@ function vistaElegir(d: DatosRegistro): string {
 let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; esfuerzos: Readonly<Record<string, number>> } | null = null;
 
 /**
- * El peso sugerido para la serie `j`, ya en la unidad en que anota ("32.5", "6" barras); null si
- * no aplica: no es de peso, se está corrigiendo un entrenamiento viejo o nunca lo ha hecho con peso.
+ * El peso sugerido del ejercicio, ya en la unidad en que anota ("32.5", "6" barras): uno solo
+ * para todas sus series, sacado del historial (ver `repsObjetivo`), así no cambia mientras
+ * anota. Null si no aplica: no es de peso, se corrige un entrenamiento viejo o nunca lo ha hecho
+ * con peso.
  */
-export function pesoSugerido(e: EjercicioBorrador, j: number, repsEscritas: string): { valor: string; reps: number } | null {
+export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
   const rm = unoRmReciente(paraSugerir.sesiones, e.ejercicioId, paraSugerir.esfuerzos);
   if (rm === null) return null;
   const previas = ultimasSeries(paraSugerir.sesiones, e.ejercicioId);
-  const reps = repsObjetivo(repsEscritas, e.objetivo, previas?.[Math.min(j, previas.length - 1)]?.reps);
+  const reps = repsObjetivo(previas?.[0]?.reps, e.objetivo);
   const kg = pesoParaRpe(rm, reps, paraSugerir.semana);
   const u = e.unidad ?? "kg";
   const valor = u === "kg" ? redondearKg(kg) : deKg(kg, u, e.ejercicioId);
@@ -757,7 +759,7 @@ export function pesoSugerido(e: EjercicioBorrador, j: number, repsEscritas: stri
 function notaSugerida(e: EjercicioBorrador, i: number): string {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return "";
   const s = paraSugerir.semana;
-  const sug = pesoSugerido(e, 0, e.series[0]?.reps ?? "");
+  const sug = pesoSugerido(e);
   const semana = `Semana de ${NOMBRE_FASE[s.fase].toLowerCase()} · RPE ${s.rpe}`;
   if (!sug) return `<p class="accion-nota registro-sugerido-nota">${semana}. ${EN_PALABRAS[s.fase]}</p>`;
   const u = e.unidad ?? "kg";
@@ -782,7 +784,7 @@ function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrado
   const u = e.unidad ?? "kg";
   const nombre = u === "barras" ? "barras" : u === "lb" ? "libras" : "kilos";
   // En las series (no en las bajadas) el campo vacío muestra el peso sugerido, tenue.
-  const sug = k === undefined ? pesoSugerido(e, j, s.reps) : null;
+  const sug = k === undefined ? pesoSugerido(e) : null;
   const marcador = sug ? sug.valor : e.tipo === "corporal" ? "+0" : "0";
   const peso = e.tipo === "tiempo" ? "" : `
     <label class="registro-campo">
@@ -1680,7 +1682,7 @@ export function conectarRegistro(
       if (!e) return;
       let nuevo = b;
       e.series.forEach((x, j) => {
-        const sug = x.peso.trim() === "" ? pesoSugerido(e, j, x.reps) : null;
+        const sug = x.peso.trim() === "" ? pesoSugerido(e) : null;
         if (sug) nuevo = cambiarSerie(nuevo, i, j, "peso", sug.valor);
       });
       guardarBorrador(nuevo);
@@ -1770,13 +1772,6 @@ export function conectarRegistro(
         ? cambiarCaida(estado.borrador, Number(ej), Number(serie), Number(caida), campo, input.value)
         : estado.borrador;
     const i = Number(ej), j = Number(serie);
-    // Al cambiar las reps, el peso sugerido de esa serie cambia con ellas (sin repintar).
-    if (campo === "reps" && caida === undefined) {
-      const e = cambiado.ejercicios[i];
-      const sug = e ? pesoSugerido(e, j, input.value) : null;
-      const campoPeso = input.closest(".registro-serie")?.querySelector<HTMLInputElement>('input[data-campo="peso"]');
-      if (sug && campoPeso) campoPeso.placeholder = sug.valor;
-    }
     const marcado = caida === undefined ? conDescanso(cambiado, i, j) : cambiado;
     // La hora de su última anotación: con la que se cierra si se olvida de terminarlo.
     guardarBorrador({ ...marcado, anotado: Date.now() });

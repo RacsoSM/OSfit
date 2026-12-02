@@ -67,16 +67,16 @@ export function pesoParaRpe(unoRm: number, reps: number, semana: Pick<SemanaCicl
 }
 
 /**
- * Las reps a las que va la serie: las que ya escribió; si no, las de su rutina ("4 × 10-12": la
- * primera cifra, para que el peso alcance para el rango completo); si no, las que hizo la vez
- * pasada en esa misma serie; si no, `REPS_POR_DEFECTO`.
+ * Las reps para las que se sugiere el peso, de su historial (entrenador, 2026-12-02: "que lo tome
+ * de mi registro de historial pero que no esté cambiando a medida que hago mis series"): las de
+ * la primera serie de la última vez que hizo el ejercicio; si no hay, las de su rutina ("4 ×
+ * 10-12": la primera cifra); si no, `REPS_POR_DEFECTO`. Lo que va escribiendo no cuenta: el
+ * peso sugerido es uno solo para todas las series y no se mueve mientras entrena.
  */
-export function repsObjetivo(escritas: string, objetivoRutina: string | undefined, previas: number | undefined): number {
-  const n = Number(escritas.trim().replace(",", "."));
-  if (escritas.trim() !== "" && Number.isFinite(n) && n >= 1) return n;
+export function repsObjetivo(previas: number | undefined, objetivoRutina: string | undefined): number {
+  if (previas !== undefined && previas >= 1) return previas;
   const m = /×\s*(\d+)/.exec(objetivoRutina ?? "");
   if (m) return Number(m[1]);
-  if (previas !== undefined && previas >= 1) return previas;
   return REPS_POR_DEFECTO;
 }
 

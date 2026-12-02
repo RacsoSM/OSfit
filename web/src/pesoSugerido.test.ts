@@ -50,10 +50,9 @@ describe("pesoParaRpe", () => {
 
 describe("repsObjetivo", () => {
   it("prefiere lo escrito, luego la rutina, luego la vez pasada", () => {
-    expect(repsObjetivo("8", "4 × 10-12", 12)).toBe(8);
-    expect(repsObjetivo("", "4 × 10-12 · 30 kg", 12)).toBe(10);
-    expect(repsObjetivo("", undefined, 12)).toBe(12);
-    expect(repsObjetivo("", undefined, undefined)).toBe(10);
+    expect(repsObjetivo(12, "4 × 10-12")).toBe(12);
+    expect(repsObjetivo(undefined, "4 × 10-12 · 30 kg")).toBe(10);
+    expect(repsObjetivo(undefined, undefined)).toBe(10);
   });
 });
 
