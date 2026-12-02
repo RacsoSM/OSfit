@@ -83,15 +83,19 @@ def cuadro(t: float):
     c.tubo([(X, 87), (X, 70)], 0.5, pg.CONTORNO)  # la columna, para que se lea de espaldas
     # El deltoide posterior, el que trabaja.
     c.circulo((HOMBRO_D[0] + 1, HOMBRO_D[1] + 1), 5.6, pg.MUSCULO, pg.CONTORNO, 0.6)
-    c.tubo([(X, 56), (X, 46)], 4.0, pg.PIEL, pg.CONTORNO)
-    c.circulo((X, 40), 9.0, pg.PIEL, pg.CONTORNO)
-    c.circulo((X, 37), 7.6, (150, 150, 156))  # el pelo de atrás de la cabeza
+    # La cabeza de espaldas: orejas a los lados, la nuca con pelo y el cuello por encima, sin
+    # nada al centro que se lea como cara.
+    c.tubo([(X, 57), (X, 46)], 4.0, pg.PIEL, pg.CONTORNO)
+    for lado in (-1, 1):
+        c.circulo((X + lado * 8.6, 41.5), 2.3, pg.PIEL, pg.CONTORNO, 0.8)
+    c.circulo((X, 40), 9.0, (128, 128, 134), pg.CONTORNO)
     # Brazo izquierdo, relajado a un lado.
     c.tubo([HOMBRO_I, (X - 22, 84.0)], 3.8, pg.PIEL, pg.CONTORNO)
     c.tubo([(X - 22, 84.0), (X - 22, 104.0)], 3.2, pg.PIEL, pg.CONTORNO)
     c.circulo((X - 22, 106.0), 3.3, pg.PIEL, pg.CONTORNO)
     if not adelante:
         brazo_derecho()
+        c.circulo((HOMBRO_D[0] + 1, HOMBRO_D[1] + 1), 5.6, pg.MUSCULO, pg.CONTORNO, 0.6)
     else:
         c.circulo(HOMBRO_D, 4.2, pg.PIEL)  # tapa el arranque del brazo, que va al frente
         c.circulo((HOMBRO_D[0] + 1, HOMBRO_D[1] + 1), 5.6, pg.MUSCULO, pg.CONTORNO, 0.6)

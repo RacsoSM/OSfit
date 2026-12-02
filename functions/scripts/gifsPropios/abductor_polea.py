@@ -5,7 +5,8 @@ es el mismo movimiento de la pierna, de pie y de frente, pero con el cable del l
 (la pierna cierra contra él). Este script lo convierte en abducción, pose por pose (ver
 `docs/generargifs.md`, paso 3, "derivar"):
 
-  1. borra el cable, que sale hacia la izquierda sobre el fondo;
+  1. borra el cable, que sale hacia la izquierda sobre el fondo, y en la pose de arriba gira
+     la pierna unos grados más hacia afuera, sobre la cadera, para que suba más;
   2. dibuja otro, de la tobillera hacia la polea del lado de adentro, solo sobre el fondo:
      así cruza por detrás de la pierna de apoyo y la pierna abre contra él;
   3. quita el rojo del aductor (lo deja en gris, como la piel) y marca en rojo el glúteo medio,
@@ -37,6 +38,13 @@ TOBILLERA = {0: (87.0, 142.0), 6: (105.0, 151.0)}  # de donde sale el cable
 CABLE_VIEJO = {0: [(0, 79, 118, 146, 256), (79, 84, 134, 142, 245)],
                6: [(0, 90, 115, 155, 256), (90, 98, 142, 150, 245), (98, 101, 145, 149, 245), (101, 104, 145, 149, 110)]}
 POLEA = (176.0, 160.0)
+# Pose de arriba: la pierna sube más (entrenador, 2026-12-02: "que suba un poco más"). Se gira
+# como pieza rígida sobre la cadera; la separa de la de apoyo la línea x = SEPARA + (y − 95)·INCLINA.
+CADERA = (90.0, 90.0)
+GIRO_EXTRA = 11.0  # grados, hacia afuera
+SEPARA = 99.5
+INCLINA = 0.1
+DESDE_Y = 96       # arriba de esto la cadera se queda como está
 GLUTEO_MEDIO = {0: ((92.5, 86.0), (6.0, 10.0)), 6: ((94.0, 86.0), (5.5, 10.0))}  # centro, semiejes
 GRIS_CABLE = np.array([62, 62, 66], dtype=float)
 ROJO = np.array([214, 92, 80], dtype=float)
@@ -64,11 +72,30 @@ def borrar_cable(k: int, im: np.ndarray) -> np.ndarray:
     return res
 
 
+def girar(p: tuple[float, float], grados: float) -> tuple[float, float]:
+    """Gira un punto sobre la cadera; positivo = hacia afuera (en pantalla, horario)."""
+    a = np.radians(grados)
+    dx, dy = p[0] - CADERA[0], p[1] - CADERA[1]
+    return CADERA[0] + dx * np.cos(a) - dy * np.sin(a), CADERA[1] + dx * np.sin(a) + dy * np.cos(a)
+
+
+def subir_pierna(im: np.ndarray) -> np.ndarray:
+    """La pierna que trabaja (pose de arriba), girada `GIRO_EXTRA` más hacia afuera."""
+    yy, xx = np.mgrid[0:180, 0:180]
+    pierna = (xx < SEPARA + (yy - 95) * INCLINA) & (yy >= 84) & (im.min(axis=2) < 250)
+    capa = Image.fromarray(np.dstack([im, pierna * 255.0]).astype(np.uint8), "RGBA")
+    girada = np.asarray(capa.rotate(-GIRO_EXTRA, resample=Image.BICUBIC, center=CADERA)).astype(float)
+    res = im.copy()
+    res[pierna & (yy >= DESDE_Y)] = 255
+    a = girada[..., 3:] / 255
+    return res * (1 - a) + girada[..., :3] * a
+
+
 def cable(k: int, im: np.ndarray) -> np.ndarray:
     s = 4
     lienzo = Image.new("L", (180 * s, 180 * s), 0)
     d = ImageDraw.Draw(lienzo)
-    (x0, y0), (x1, y1) = TOBILLERA[k], POLEA
+    (x0, y0), (x1, y1) = (girar(TOBILLERA[0], GIRO_EXTRA) if k == 0 else TOBILLERA[k]), POLEA
     pasos = 60
     for n in range(pasos):
         t0, t1 = n / pasos, (n + 1) / pasos
@@ -111,7 +138,10 @@ def animar(a: Image.Image, b: Image.Image) -> tuple[list[Image.Image], list[int]
 def main() -> None:
     hechas = {}
     for k, im in poses().items():
-        im = musculos(k, cable(k, borrar_cable(k, im)))
+        im = borrar_cable(k, im)
+        if k == 0:
+            im = subir_pierna(im)
+        im = musculos(k, cable(k, im))
         hechas[k] = Image.fromarray(np.clip(im, 0, 255).astype(np.uint8))
     cuadros, tiempos = animar(hechas[0], hechas[6])
     SALIDA.mkdir(parents=True, exist_ok=True)
