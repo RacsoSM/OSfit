@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg } from "./pesoSugerido";
+import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg, repsEquivalentes } from "./pesoSugerido";
 
 function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
   return { id, fecha, origen: "manual", ejercicios: [{ ejercicioId, nombre: "x", series }] };
@@ -43,6 +43,15 @@ describe("lo que le toca con el RPE de la semana", () => {
     expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 8.5 }))).toBe(12.5);
     expect(aMancuerna(pesoSegunRpe(curl, { objetivo: 5.5 }))).toBe(7.5);
     expect(aMancuerna(0.4)).toBe(2.5);
+  });
+  it("si la mancuerna no da justo el peso, cambian las repeticiones para llegar a lo mismo", () => {
+    const serie = (objetivo: number) => { const kg = pesoSegunRpe(curl, { objetivo }); const m = aMancuerna(kg); return [m, repsEquivalentes(kg, curl.reps, m)]; };
+    expect(serie(7)).toEqual([10, 9]); // 10.5 kg × 7 → 10 kg × 9
+    expect(serie(8)).toEqual([12.5, 6]); // 12 kg × 7 → 12.5 kg × 6
+    expect(serie(8.5)).toEqual([12.5, 8]); // 12.75 kg × 7 → 12.5 kg × 8
+    expect(serie(5.5)).toEqual([7.5, 11]); // 8.25 kg × 7 → 7.5 kg × 11
+    // Con el peso justo, las mismas repeticiones.
+    expect(repsEquivalentes(12, 7, 12)).toBe(7);
   });
 });
 

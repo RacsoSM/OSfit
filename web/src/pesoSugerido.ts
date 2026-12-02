@@ -16,7 +16,9 @@ import type { SemanaCiclo } from "./ciclo";
  *
  *      peso sugerido = peso de la mejor serie × RPE / 10
  *
- * 3. Con mancuernas (que van de 2.5 en 2.5 kg), la mancuerna más cercana a ese peso.
+ * 3. Con mancuernas (que van de 2.5 en 2.5 kg), la mancuerna más cercana a ese peso; en las
+ *    máquinas de barras, las barras más cercanas. Si el peso que hay no es el calculado, cambian
+ *    las repeticiones para que la serie equivalga a la calculada (`repsEquivalentes`).
  *
  * Es uno solo para todas las series y no cambia mientras anota. Todo puro, para probarlo.
  */
@@ -52,6 +54,18 @@ export function mejorSerie(sesiones: readonly Sesion[], ejercicioId: string): Me
 /** El peso (kg) que le toca esta semana: el RPE como porcentaje del peso de su mejor serie. */
 export function pesoSegunRpe(mejor: Pick<MejorSerie, "peso">, semana: Pick<SemanaCiclo, "objetivo">): number {
   return mejor.peso * (semana.objetivo / 10);
+}
+
+/**
+ * Las repeticiones con el peso que de verdad hay (`kgReal`) para que la serie equivalga a la
+ * calculada (`kgIdeal` × `reps`), con la misma fórmula de Epley (entrenador, 2026-12-02: "es
+ * necesario que cambien las repeticiones para llegar a lo que se necesita"). Más peso, menos
+ * repeticiones; menos peso, más. Entre 1 y 20.
+ */
+export function repsEquivalentes(kgIdeal: number, reps: number, kgReal: number): number {
+  if (!(kgReal > 0)) return reps;
+  const r = Math.round(30 * ((kgIdeal * (1 + reps / 30)) / kgReal - 1));
+  return Math.min(20, Math.max(1, r));
 }
 
 /** La mancuerna más cercana (de 2.5 en 2.5 kg; la más ligera que hay, como mínimo). */

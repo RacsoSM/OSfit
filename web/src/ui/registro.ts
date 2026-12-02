@@ -3,8 +3,8 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg } from "../pesoSugerido";
-import { deKg, etiquetaUnidad } from "../barras";
+import { aMancuerna, mejorSerie, pesoSegunRpe, redondearKg, repsEquivalentes } from "../pesoSugerido";
+import { aKg, deKg, etiquetaUnidad } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
@@ -748,7 +748,10 @@ export function pesoSugerido(e: EjercicioBorrador): { valor: string; reps: numbe
   // Con mancuernas en kg, la mancuerna más cercana (van de 2.5 en 2.5).
   const mancuerna = (e.unidad ?? "kg") === "kg" && paraSugerir.banco.find((x) => x.id === e.ejercicioId)?.pesoPorMancuerna;
   const valor = mancuerna ? aMancuerna(kg) : enSuUnidad(e, kg);
-  return valor > 0 ? { valor: String(valor), reps: mejor.reps } : null;
+  if (!(valor > 0)) return null;
+  // Si el peso que hay no es justo el calculado, las repeticiones se ajustan para llegar a lo mismo.
+  const kgReal = mancuerna ? valor : aKg(valor, e.unidad ?? "kg", e.ejercicioId);
+  return { valor: String(valor), reps: repsEquivalentes(kg, mejor.reps, kgReal) };
 }
 
 /** Kg a la unidad en que anota ese ejercicio, redondeado a lo que se carga. */
