@@ -103,6 +103,21 @@ export function recomendacion(mejor: MejorSerie, semana: Pick<SemanaCiclo, "obje
   return { kg, repsMin: Math.max(1, repsMax - ANCHO_RANGO), repsMax };
 }
 
+/**
+ * Una serie que se sale de lo creíble (entrenador, 2026-12-02: "si en una serie superan +20 % de
+ * su repetición máxima, que les mande una alerta"): con más de `MIN_ENTRENOS_ALERTA`
+ * entrenamientos registrados, su 1RM estimado (Epley) pasa en más de 20 % al mejor que ha hecho
+ * en ese ejercicio. Con pocos entrenamientos su máximo todavía no dice nada.
+ */
+export const MIN_ENTRENOS_ALERTA = 3;
+export const MARGEN_ALERTA = 1.2;
+export function serieExagerada(sesiones: readonly Sesion[], ejercicioId: string, kg: number, reps: number): boolean {
+  if (sesiones.length <= MIN_ENTRENOS_ALERTA || !(kg > 0) || !(reps >= 1)) return false;
+  const mejor = mejorSerie(sesiones, ejercicioId);
+  if (!mejor) return false;
+  return kg * (1 + Math.min(reps, REPS_MAX_ESTIMACION) / 30) > mejor.unoRm * MARGEN_ALERTA;
+}
+
 /** Kg redondeados a lo que se carga en el gym: de medio en medio kilo. */
 export function redondearKg(kg: number): number {
   return Math.round(kg * 2) / 2;

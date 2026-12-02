@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { REPS_TOPE, escalonesDe, mejorSerie, pesoSegunRpe, recomendacion, redondearKg } from "./pesoSugerido";
+import { serieExagerada, REPS_TOPE, escalonesDe, mejorSerie, pesoSegunRpe, recomendacion, redondearKg } from "./pesoSugerido";
 import { aKg, deKg } from "./barras";
 
 function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
@@ -64,4 +64,18 @@ describe("lo que le toca con el RPE de la semana: un peso y un rango de repetici
 it("redondea de medio en medio kilo", () => {
   expect(redondearKg(32.3)).toBe(32.5);
   expect(redondearKg(32.2)).toBe(32);
+});
+
+describe("serie exagerada (más de 20 % sobre su máximo)", () => {
+  const cuatro = [10, 11, 12, 13].map((d) => sesion(`s${d}`, [{ reps: 6, peso: 59 }], "extension-triceps-cuerda", `2026-11-${d}`));
+  it("con más de 3 entrenamientos, avisa si su 1RM pasa en más de 20 % al mejor", () => {
+    // Mejor: 59 × 6 = 70.8; el 20 % de más es 84.96.
+    expect(serieExagerada(cuatro, "extension-triceps-cuerda", 90, 6)).toBe(true);
+    expect(serieExagerada(cuatro, "extension-triceps-cuerda", 70, 6)).toBe(false);
+    expect(serieExagerada(cuatro, "extension-triceps-cuerda", 59, 20)).toBe(true);
+  });
+  it("con 3 entrenamientos o menos, o sin historial del ejercicio, no avisa", () => {
+    expect(serieExagerada(cuatro.slice(0, 3), "extension-triceps-cuerda", 200, 6)).toBe(false);
+    expect(serieExagerada(cuatro, "sentadilla", 200, 6)).toBe(false);
+  });
 });

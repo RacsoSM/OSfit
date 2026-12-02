@@ -3,7 +3,7 @@ import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
 import type { SemanaCiclo } from "../ciclo";
-import { escalonesDe, mejorSerie, recomendacion, type Escalones } from "../pesoSugerido";
+import { escalonesDe, mejorSerie, recomendacion, serieExagerada, type Escalones } from "../pesoSugerido";
 import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
@@ -360,6 +360,22 @@ export function avisoReps(reps: number): string {
       <div class="reps-aviso tarjeta" role="alertdialog" aria-modal="true" aria-labelledby="reps-titulo">
         <p class="reps-titulo" id="reps-titulo">¿Estás seguro que hiciste ${reps} reps?</p>
         <p class="reps-texto">No es que desconfíe de ti o algo, pero son muchas.</p>
+        <button type="button" class="boton secundario" data-reps="corregir">No, me equivoqué</button>
+        <button type="button" class="boton" data-reps="seguir">Sí, continuar</button>
+      </div>
+    </div>`;
+}
+
+/**
+ * El aviso cuando una serie pasa en más de 20 % su máximo (entrenador, 2026-12-02), con el mismo
+ * velo que el de las reps y sus palabras: "¿seguro? No es que no te crea, pero es muy pesado".
+ */
+export function avisoPeso(texto: string): string {
+  return `
+    <div class="reps-velo" id="reps-velo">
+      <div class="reps-aviso tarjeta" role="alertdialog" aria-modal="true" aria-labelledby="peso-titulo">
+        <p class="reps-titulo" id="peso-titulo">¿Seguro que hiciste ${escapar(texto)}?</p>
+        <p class="reps-texto">No es que no te crea, pero es muy pesado.</p>
         <button type="button" class="boton secundario" data-reps="corregir">No, me equivoqué</button>
         <button type="button" class="boton" data-reps="seguir">Sí, continuar</button>
       </div>
@@ -1853,6 +1869,37 @@ export function conectarRegistro(
           `#registro input[data-ej="${ej}"][data-serie="${serie}"]${caida === undefined ? ":not([data-caida])" : `[data-caida="${caida}"]`}[data-campo="reps"]`
         )
         ?.focus();
+    });
+  });
+
+  /**
+   * Una serie muy por encima de su máximo (`serieExagerada`): al soltar el peso o las reps, si ya
+   * están los dos, pregunta si de verdad fue así. "No, me equivoqué" la regresa al peso para
+   * corregirlo. No se pregunta al corregir un entrenamiento ya guardado.
+   */
+  raiz.addEventListener("focusout", (ev) => {
+    const input = ev.target as HTMLElement;
+    if (!(input instanceof HTMLInputElement) || (input.dataset.campo !== "peso" && input.dataset.campo !== "reps")) return;
+    if (input.dataset.caida !== undefined || document.querySelector("#reps-velo") || estado.borrador?.edicion) return;
+    const i = Number(input.dataset.ej), j = Number(input.dataset.serie);
+    const e = estado.borrador?.ejercicios[i], s = e?.series[j];
+    if (!e || !s || e.tipo !== "peso") return;
+    const peso = Number(s.peso.trim().replace(",", ".")), reps = Number(s.reps.trim());
+    if (!(peso > 0) || !(reps >= 1)) return;
+    const u = e.unidad ?? "kg";
+    const kg = aKg(peso, u, e.ejercicioId);
+    const clave = `peso:${i}:${j}:${peso}:${reps}`;
+    if (repsConfirmadas.has(clave) || !serieExagerada(d.sesiones ?? [], e.ejercicioId, kg, reps)) return;
+    document.body.insertAdjacentHTML("beforeend", avisoPeso(`${peso} ${etiquetaUnidad(u, String(peso))} × ${reps}`));
+    const velo = document.querySelector<HTMLElement>("#reps-velo");
+    if (!velo) return;
+    velo.querySelector<HTMLElement>('[data-reps="seguir"]')?.focus();
+    velo.addEventListener("click", (ev2) => {
+      const boton = (ev2.target as HTMLElement).closest<HTMLElement>("[data-reps]");
+      if (!boton) return;
+      velo.remove();
+      if (boton.dataset.reps === "seguir") { repsConfirmadas.add(clave); return; }
+      document.querySelector<HTMLInputElement>(`#registro input[data-ej="${i}"][data-serie="${j}"]:not([data-caida])[data-campo="peso"]`)?.focus();
     });
   });
 
