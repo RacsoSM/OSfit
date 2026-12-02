@@ -443,7 +443,17 @@ function horario(s: Sesion): string {
   return `${inicio} – ${fin}${minutos > 0 ? ` · ${minutos} min` : ""}`;
 }
 
-function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[]): string {
+/**
+ * El RPE que calificó al terminar ("¿Qué tan pesado estuvo?"), como pastilla del color de su
+ * escala (entrenador, 2026-12-02: "que en el historial aparezca el RPE de cada entrenamiento").
+ */
+function pastillaRpeSesion(rpe: number | undefined): string {
+  if (rpe === undefined || !(rpe >= 1 && rpe <= 10)) return "";
+  const c = COLORES_ESFUERZO[Math.round(rpe) - 1]!;
+  return `<span class="registro-hist-rpe" style="--c:${c}" aria-label="Qué tan pesado estuvo: ${rpe} de 10">RPE ${rpe}</span>`;
+}
+
+function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe?: number): string {
   const filas = s.ejercicios.map((e, i) => {
     const delBanco = banco.find((x) => x.id === e.ejercicioId)?.tipo;
     const tipo = delBanco === "tiempo" || delBanco === "cardio" ? delBanco : "otro";
@@ -461,7 +471,7 @@ function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[]): string {
   const off = estado.borrando === s.id ? "disabled" : "";
   return `
     <div class="tarjeta">
-      <p class="tarjeta-titulo">${escapar(enPalabras(s.fecha))}</p>
+      <p class="tarjeta-titulo registro-hist-titulo">${escapar(enPalabras(s.fecha))}${pastillaRpeSesion(rpe)}</p>
       <p class="registro-hist-horario">${escapar(cuando ? `${cuando} · ${cuantos}` : cuantos)}</p>
       <ul class="registro-hist">${filas}</ul>
       <div class="registro-hist-acciones">
@@ -575,7 +585,7 @@ function vistaHistorial(d: DatosRegistro): string {
     ? `<p class="accion-nota" style="text-align:center">Cargando tu historial…</p>`
     : d.sesiones.length === 0
       ? `<p class="accion-nota" style="text-align:center">Todavía no tienes entrenamientos guardados.</p>`
-      : d.sesiones.map((s) => tarjetaSesion(s, d.banco)).join("");
+      : d.sesiones.map((s) => tarjetaSesion(s, d.banco, d.esfuerzos?.[s.id])).join("");
   const aviso = estado.aviso ? `<p class="aviso-ok">${escapar(estado.aviso)}</p>` : "";
   const error = estado.error ? `<p class="aviso-error" style="margin:0 0 12px">${escapar(estado.error)}</p>` : "";
   return `

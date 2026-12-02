@@ -21,8 +21,8 @@ export function nombreCoach(id: string | undefined): string | null {
   return COACHES.find((c) => c.id === id)?.nombre ?? null;
 }
 
-/** "45 min con Coach Damary · cansancio 7/10". */
+/** "45 min con Coach Damary · RPE 7" (el cansancio del 1 al 10 es su RPE de la clase). */
 export function textoIndoor(s: { reps: number; coach?: string; cansancio?: number }): string {
   const coach = nombreCoach(s.coach);
-  return [`${s.reps} min${coach ? ` con ${coach}` : ""}`, s.cansancio !== undefined ? `cansancio ${s.cansancio}/10` : null].filter(Boolean).join(" · ");
+  return [`${s.reps} min${coach ? ` con ${coach}` : ""}`, s.cansancio !== undefined ? `RPE ${s.cansancio}` : null].filter(Boolean).join(" · ");
 }

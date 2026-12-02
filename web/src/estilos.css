@@ -1981,6 +1981,9 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 .indoor-otro { display: flex; align-items: center; gap: 10px; padding: 10px 14px; margin-bottom: 8px; border: 2px solid var(--primario); border-radius: 14px; background: var(--superficie); }
 .indoor-otro input { width: 80px; padding: 8px; border: 0; border-radius: 10px; background: var(--superficie-alta); color: var(--texto); font: inherit; font-size: 18px; font-weight: 800; text-align: center; }
 .indoor-otro span { color: var(--texto-tenue); }
+/* El RPE de cada entrenamiento en el historial (entrenador, 2026-12-02). */
+.registro-hist-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.registro-hist-rpe { flex: none; padding: 3px 10px; border-radius: 999px; background: var(--c); color: #fff; font-size: 12px; font-weight: 800; }
 .cardio-campos { margin-top: 4px; }
 .cardio-campo {
   display: flex; align-items: center; justify-content: space-between; gap: 12px;

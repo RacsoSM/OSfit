@@ -684,7 +684,7 @@ describe("Indoor", () => {
   const indoor = { id: "indoor", nombre: "Indoor", tipo: "cardio" as const, musculos: {}, gifRuta: null };
   it("se agrega con minutos, coach y cansancio, y se manda así", () => {
     const b = agregarIndoor(nuevoBorrador("abcdefgh12", "2026-12-02"), indoor, 45, "damary", 7);
-    expect(resumenSeries(b.ejercicios[0]!)).toBe("45 min con Coach Damary · cansancio 7/10");
+    expect(resumenSeries(b.ejercicios[0]!)).toBe("45 min con Coach Damary · RPE 7");
     const r = paraEnviar(b);
     expect(r.ok && r.datos.ejercicios[0]).toEqual({ ejercicioId: "indoor", series: [{ reps: 45, peso: null, coach: "damary", cansancio: 7 }] });
   });
