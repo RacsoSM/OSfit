@@ -126,10 +126,12 @@ PESO = {
     "peso-muerto-rumano-mancuernas": ("muerto", 0.33, "por mancuerna"),
     "peso-muerto-piernas-rigidas-mancuernas": ("muerto", 0.32, "por mancuerna"),
     "swing-kettlebell": ("muerto", 0.20, "una pesa rusa"),
-    # Toda la tabla escalada para que un hombre como Said (73 kg, 22) con 54 kg × 8 quede al
-    # inicio de Avanzado (entrenador, 2026-10-28). Con la tabla de barra (×1.00) todos salían en
-    # Principiante o Ascenso con lo que se hace en el gym, aunque su patada les diera Avanzado.
-    "hip-thrust": ("hipthrust", 0.4401, ""),
+    # Recalibrado (entrenador, 2026-12-02): el ×0.4401 de antes se ajustó con series que eran de
+    # máquina (ahora `hip-thrust-maquina` y `hip-thrust-maquina-discos`) y dejaba Élite en
+    # ~1.2× el peso corporal. Ahora es la libre de verdad, con barra: un hombre como Said (73 kg,
+    # 22) con 140 kg × 6 queda a media banda de Avanzado. Las mujeres van aparte
+    # (`FACTOR_POR_SEXO`).
+    "hip-thrust": ("hipthrust", 0.9618, ""),
     # En el gym se hace con una mancuerna en cada mano y se anota el peso de una. Toda la tabla
     # escalada para que una mujer como Estela (60 kg, 38) con 30 kg × 30 quede al inicio de
     # Fuerte (entrenador, 2026-10-28). Antes ×1.00 era la de máquina: todos salían en Principiante.
@@ -250,6 +252,9 @@ POLEA_DOBLE = {
 # completa; ahora toda su tabla está escalada para que una mujer como Estela (60 kg, 38) llegue a
 # Élite justo con 15 barras × 6 (290 lb, la pila de `PILAS`).
 FACTOR_POR_SEXO = {
+    # Hip thrust libre, mujeres: Élite justo con 140 kg × 6 para una mujer como Jess (63 kg),
+    # redondeado hacia abajo para que esa serie sí llegue (entrenador, 2026-12-02).
+    "hip-thrust": {"H": 1, "M": 1.1454},
     "curl-femoral-acostado": {"H": 0.6, "M": 0.8},
     "prensa-maquina": {"H": round(1.3 * ESCALA_PRENSA_H, 4), "M": 1.4871},
     # Prensa horizontal a una pierna: el ×0.3224 es para ellos (Said, 8 barras × 6 a media banda
