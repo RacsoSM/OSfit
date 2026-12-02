@@ -1,35 +1,30 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { pesoParaRpe, redondearKg, repsObjetivo, unoRmReciente } from "./pesoSugerido";
+import { mejorSerie, pesoParaRpe, redondearKg } from "./pesoSugerido";
 
-function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla"): Sesion {
-  return { id, fecha: "2026-11-30", origen: "manual", ejercicios: [{ ejercicioId, nombre: "x", series }] };
+function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
+  return { id, fecha, origen: "manual", ejercicios: [{ ejercicioId, nombre: "x", series }] };
 }
 
-describe("unoRmReciente", () => {
-  it("usa Epley contando las reps en reserva de la calificación de ese día", () => {
-    // 60 kg × 10 a RPE 7 (3 en reserva): 60 × (1 + 13/30) = 86.
-    expect(unoRmReciente([sesion("a", [{ reps: 10, peso: 60 }])], "sentadilla", { a: 7 })).toBeCloseTo(86);
+describe("mejorSerie", () => {
+  it("es la de 1RM estimado más alto, contando las reps en reserva de la calificación de ese día", () => {
+    // A RPE 7 (3 en reserva): 60 × 10 = 86 gana a 65 × 5 = 82.3.
+    const m = mejorSerie([sesion("a", [{ reps: 10, peso: 60 }, { reps: 5, peso: 65 }])], "sentadilla", { a: 7 });
+    expect(m).toMatchObject({ peso: 60, reps: 10, rpe: 7 });
+    expect(m!.unoRm).toBeCloseTo(86);
   });
-
-  it("sin calificación supone 2 en reserva", () => {
-    expect(unoRmReciente([sesion("a", [{ reps: 8, peso: 30 }])], "sentadilla")).toBeCloseTo(30 * (1 + 10 / 30));
-  });
-
-  it("toma la mejor serie de las últimas 3 sesiones con el ejercicio, no las viejas", () => {
+  it("busca en todo el historial, no solo en lo último", () => {
     const sesiones = [
-      sesion("1", [{ reps: 10, peso: 40 }]),
-      sesion("2", [{ reps: 10, peso: 45 }]),
+      sesion("1", [{ reps: 10, peso: 40 }], "sentadilla", "2026-11-30"),
       sesion("otra", [{ reps: 10, peso: 999 }], "press"),
-      sesion("3", [{ reps: 10, peso: 42 }]),
-      sesion("4", [{ reps: 10, peso: 100 }]),
+      sesion("2", [{ reps: 10, peso: 42 }], "sentadilla", "2026-11-20"),
+      sesion("3", [{ reps: 8, peso: 50 }], "sentadilla", "2026-10-01"),
     ];
-    expect(unoRmReciente(sesiones, "sentadilla")).toBeCloseTo(45 * (1 + 12 / 30));
+    expect(mejorSerie(sesiones, "sentadilla")).toMatchObject({ peso: 50, reps: 8, rpe: null, fecha: "2026-10-01" });
   });
-
   it("null si nunca lo hizo con peso", () => {
-    expect(unoRmReciente([sesion("a", [{ reps: 10, peso: null }])], "sentadilla")).toBeNull();
-    expect(unoRmReciente([], "sentadilla")).toBeNull();
+    expect(mejorSerie([sesion("a", [{ reps: 10, peso: null }])], "sentadilla")).toBeNull();
+    expect(mejorSerie([], "sentadilla")).toBeNull();
   });
 });
 
@@ -43,16 +38,8 @@ describe("pesoParaRpe", () => {
   });
 
   it("con las mismas reps y RPE que la vez pasada da el mismo peso", () => {
-    const rm = unoRmReciente([sesion("a", [{ reps: 10, peso: 50 }])], "sentadilla", { a: 8 })!;
-    expect(pesoParaRpe(rm, 10, { objetivo: 8 })).toBeCloseTo(50);
-  });
-});
-
-describe("repsObjetivo", () => {
-  it("prefiere lo escrito, luego la rutina, luego la vez pasada", () => {
-    expect(repsObjetivo(12, "4 × 10-12")).toBe(12);
-    expect(repsObjetivo(undefined, "4 × 10-12 · 30 kg")).toBe(10);
-    expect(repsObjetivo(undefined, undefined)).toBe(10);
+    const m = mejorSerie([sesion("a", [{ reps: 10, peso: 50 }])], "sentadilla", { a: 8 })!;
+    expect(pesoParaRpe(m.unoRm, m.reps, { objetivo: 8 })).toBeCloseTo(50);
   });
 });
 
