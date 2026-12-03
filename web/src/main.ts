@@ -113,6 +113,7 @@ import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
 import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
+import { conectarMuestrario } from "./ui/muestrarioBotones";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
 import { conectarRpe } from "./ui/rpe";
@@ -1049,6 +1050,10 @@ async function arrancar(): Promise<void> {
     }
     if (activa.id === "facturacion") {
       conectarFacturacion();
+      return;
+    }
+    if (activa.id === "muestrarioBotones") {
+      conectarMuestrario();
       return;
     }
     if (activa.id === "miRutina") {

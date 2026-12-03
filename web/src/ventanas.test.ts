@@ -35,9 +35,9 @@ describe("el registro de ventanas", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("va Inicio, Notificaciones, Músculos, Registro, Amigos, Mi rutina, Estadísticas, Resumen mensual, Ranking, Medallas, Logros, Videos y Ajustes al final", () => {
+  it("va Inicio, Notificaciones, Músculos, Registro, Amigos, Mi rutina, Muestrario de botones, Estadísticas, Resumen mensual, Ranking, Medallas, Logros, Videos y Ajustes al final", () => {
     expect(VENTANAS.map((v) => v.id)).toEqual(
-      ["inicio", "notificaciones", "musculos", "registro", "comparar", "miRutina", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "medallas", "logros", "videos", "ajustes"]
+      ["inicio", "notificaciones", "musculos", "registro", "comparar", "miRutina", "muestrarioBotones", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "medallas", "logros", "videos", "ajustes"]
     );
   });
 
@@ -240,6 +240,8 @@ describe("Mi espacio, solo para pruebas", () => {
     expect(puedeVer(miRutina, {})).toBe(false);
     expect(puedeVer(miRutina, { pruebasEspacio: true })).toBe(false);
     expect(puedeVer(miRutina, { pruebasMiRutina: true })).toBe(true);
+    expect(puedeVer(ventana("muestrarioBotones"), {})).toBe(false);
+    expect(puedeVer(ventana("muestrarioBotones"), { pruebasMiRutina: true })).toBe(true);
   });
 
   it("solo la ve quien tiene pruebasEspacio en su perfil", () => {
@@ -248,6 +250,6 @@ describe("Mi espacio, solo para pruebas", () => {
     expect(puedeVer(espacio, { pruebasEspacio: false })).toBe(false);
     expect(puedeVer(espacio, { pruebasEspacio: true })).toBe(true);
     // Las demás ventanas no piden nada.
-    expect(VENTANAS.filter((v) => v.id !== "espacio" && v.id !== "miRutina").every((v) => puedeVer(v, {}))).toBe(true);
+    expect(VENTANAS.filter((v) => !["espacio", "miRutina", "muestrarioBotones"].includes(v.id)).every((v) => puedeVer(v, {}))).toBe(true);
   });
 });

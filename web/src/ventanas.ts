@@ -27,6 +27,7 @@ import { tarjetaSinDatos } from "./ui/tarjetaSinDatos";
 import type { DatosEstadisticas } from "./ui/estadisticas";
 import { ventanaSugerencias } from "./ui/sugerencias";
 import { ventanaMiRutina } from "./ui/miRutina";
+import { ventanaMuestrario } from "./ui/muestrarioBotones";
 import type { PlantillaVisible } from "./recomendarRutina";
 import type { DatosResumenMensual, MesDeLista } from "./ui/resumenMensual";
 import { cargando, parteArcade, parteComparar, parteEspacio, parteEstadisticas, parteResumen } from "./perezoso";
@@ -52,7 +53,7 @@ import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./
  */
 
 export type IdVentana =
-  | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "estadisticas"
+  | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "muestrarioBotones" | "estadisticas"
   | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "espacio";
 
 /** Todo lo que los listeners de Firestore tienen a mano en cada repintado. */
@@ -360,6 +361,12 @@ export const VENTANAS: readonly Ventana[] = [
       cliente: d.cliente, indiceHoy: indiceDeHoy(d.cliente, d.hoy), indiceBanco: d.indiceBanco,
       plantillas: d.plantillasVisibles ?? null, banco: d.banco, configGrupos: d.configGrupos,
     }),
+  },
+  // Prueba (entrenador, 2026-12-03): las 10 propuestas de botones para tocarlas y escoger.
+  // Se borra cuando se escoja una (`ui/muestrarioBotones.ts`).
+  {
+    id: "muestrarioBotones", titulo: "Muestrario de botones", icono: "🎛️", grupo: "principal", soloCon: "pruebasMiRutina",
+    pintar: () => ventanaMuestrario(),
   },
   {
     id: "estadisticas", titulo: "Estadísticas", icono: "📈", grupo: "principal",
