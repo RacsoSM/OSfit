@@ -22,12 +22,12 @@ const plantilla = (id: string, nombre: string, n: number): PlantillaVisible =>
 beforeEach(() => reiniciarMiRutina());
 
 describe("ventanaMiRutina — su rutina", () => {
-  it("muestra el nombre, si es del coach, la casilla del lunes y los días cerrados", () => {
+  it("muestra el nombre, si es del coach (sin la casilla del lunes) y los días cerrados", () => {
     const html = ventanaMiRutina(datos());
     expect(html).toContain("Glúteo 3 días");
     expect(html).toContain("Rutina del coach");
-    expect(html).toMatch(/id="mr-reinicio"[^>]*checked/);
-    expect(html).toContain("(no recomendado)");
+    expect(html).not.toContain("mr-reinicio");
+    expect(html).not.toContain("(no recomendado)");
     expect(html).toContain("Hoy");
     expect(html).not.toContain("Hip thrust");
     expect(html).not.toContain("mr-dia abierto");
@@ -41,10 +41,10 @@ describe("ventanaMiRutina — su rutina", () => {
     expect(html).toContain("✨ Nuevo");
   });
 
-  it("con rutina trae el lápiz de editar y Armar la mía; sin rutina, solo Armar", () => {
+  it("con rutina trae el lápiz de editar y Armar mi rutina; sin rutina, solo Armar", () => {
     const html = ventanaMiRutina(datos());
     expect(html).toContain('id="mr-editar" aria-label="Editar rutina"');
-    expect(html).toContain('id="mr-armar">Armar la mía');
+    expect(html).toContain('id="mr-armar">Armar mi rutina');
     expect(ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: null }) }))).not.toContain("mr-editar");
   });
 
@@ -99,32 +99,13 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
   });
 });
 
-describe("ventanaMiRutina — todas las rutinas", () => {
-  const conNivel = (id: string, nombre: string, nivel: string, evita: string[] = []): PlantillaVisible =>
-    ({ ...plantilla(id, nombre, 2), etiquetas: { objetivos: ["musculo"], nivel, evita, minutos: 45 } });
-
-  it("el botón sale solo con pruebasMiRutina", () => {
-    expect(ventanaMiRutina(datos())).not.toContain('id="mr-catalogo"');
-    expect(ventanaMiRutina(datos({ cliente: cliente({ pruebasMiRutina: true }) }))).toContain('id="mr-catalogo"');
-  });
-
-  it("las lista por nivel y en orden de nombre", () => {
-    _ponerMiRutina("catalogo", {});
-    const html = ventanaMiRutina(datos({ plantillas: [
-      conNivel("b1", "B1 · Otra", "intermedio"), conNivel("a10", "A10 · X", "principiante"), conNivel("a2", "A2 · Y", "principiante"),
-    ] }));
-    expect(html).toContain("Todas las rutinas · 3");
-    expect(html.indexOf("Principiante")).toBeLessThan(html.indexOf("Intermedio"));
-    expect(html.indexOf('data-mr-cat="a2"')).toBeLessThan(html.indexOf('data-mr-cat="a10"'));
-  });
-
-  it("abre una con sus días y se puede usar", () => {
-    _ponerMiRutina("catalogo", {}, 0, "c1");
-    const html = ventanaMiRutina(datos({ plantillas: [conNivel("c1", "C1 · Fuerza", "avanzado", ["espalda"])] }));
-    expect(html).toContain("C1 · Fuerza");
-    expect(html).toContain("espalda baja");
-    expect(html.match(/data-mr-dia=/g)).toHaveLength(2);
-    expect(html).toContain('data-mr-usar="c1"');
+describe("ventanaMiRutina — carrusel de días", () => {
+  const dias = (n: number): Rutina => ({ ...rutina, dias: Array.from({ length: n }, (_, i) => ({ nombreDia: `D${i + 1}`, ejercicios: [] })) });
+  it("con 5 días van en lista; con 6, en carrusel de 3 por página", () => {
+    expect(ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(5) }) }))).not.toContain("mr-carrusel");
+    const html = ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(6) }) }));
+    expect(html.match(/class="mr-pagina"/g)).toHaveLength(2);
+    expect(html.match(/data-mr-dia=/g)).toHaveLength(6);
   });
 });
 

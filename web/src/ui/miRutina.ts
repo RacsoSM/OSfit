@@ -1,7 +1,7 @@
 import type { Cliente, ConfigGrupos, DiaRutina, EjercicioBanco, Ejercicio, Rutina } from "../datos";
 import { claveBanco, urlGif, type IndiceBanco } from "../banco";
 import {
-  TEXTO_NIVEL, TEXTO_OBJETIVO, TEXTO_ZONA, recomendarRutina,
+  TEXTO_NIVEL, recomendarRutina,
   type Molestia, type PlantillaVisible, type Recomendada, type Respuestas,
 } from "../recomendarRutina";
 import { escapar } from "./tarjetaDia";
@@ -23,7 +23,7 @@ export interface DatosMiRutina {
   indiceBanco: IndiceBanco;
   /** Las plantillas de Mi rutina; null mientras llegan. */
   plantillas: readonly PlantillaVisible[] | null;
-  /** Para "Armar la mía". */
+  /** Para "Armar mi rutina". */
   banco: readonly EjercicioBanco[];
   configGrupos: ConfigGrupos | null;
 }
@@ -80,7 +80,7 @@ export const PREGUNTAS: readonly Pregunta[] = [
 /** Solo en su navegador: el entrenador no ve las respuestas (decisión del 2026-12-02). */
 const LLAVE_RESPUESTAS = "osfit:miRutina:respuestas";
 
-type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar" | "catalogo";
+type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar";
 
 let pantalla: Pantalla = "rutina";
 let paso = 0;
@@ -89,16 +89,14 @@ let respuestas: Partial<Respuestas> = {};
 let abiertos: Set<number> | null = null;
 /** La plantilla que se está viendo en la recomendación; null = la recomendada. */
 let viendo: string | null = null;
-/** En "Todas las rutinas": la que tiene abierta; null = la lista. */
-let delCatalogo: string | null = null;
 /** La hoja "¿Usar esta rutina?" abierta, con su casilla. */
 let hoja: { plantillaId: string; reinicio: boolean } | null = null;
 let dialogoRegresar = false;
 let enviando = false;
 let error: string | null = null;
 let aviso: string | null = null;
-/** La casilla del lunes mientras el servidor la guarda: así no parpadea al valor viejo. */
-let reinicioPendiente: boolean | null = null;
+/** La página del carrusel de días (rutinas de 6 días o más); se conserva al repintar. */
+let paginaDias = 0;
 
 /** Al salir de la ventana: la próxima vez abre en su rutina. */
 export function reiniciarMiRutina(): void {
@@ -107,8 +105,8 @@ export function reiniciarMiRutina(): void {
   abiertos = null;
   cerrarArmado();
   viendo = null;
-  delCatalogo = null;
   hoja = null;
+  paginaDias = 0;
   dialogoRegresar = false;
   error = null;
   aviso = null;
@@ -156,7 +154,30 @@ function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco):
     </li>`).join("")}</ul>`;
 }
 
+/** Desde cuántos días van en carrusel, y cuántos por página. */
+export const DIAS_PARA_CARRUSEL = 6;
+const DIAS_POR_PAGINA = 3;
+
+/**
+ * Los días. Con 6 o más no caben y "Armar mi rutina" quedaría abajo de la pantalla
+ * (entrenador, 2026-12-03): van en un carrusel de 3 por página.
+ */
 function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string {
+  const tarjetas = tarjetasDias(rutina, indiceHoy, indice);
+  if (tarjetas.length < DIAS_PARA_CARRUSEL) return tarjetas.join("");
+  const paginas: string[][] = [];
+  for (let i = 0; i < tarjetas.length; i += DIAS_POR_PAGINA) paginas.push(tarjetas.slice(i, i + DIAS_POR_PAGINA));
+  paginaDias = Math.min(paginaDias, paginas.length - 1);
+  return `
+    <div class="mr-carrusel" id="mr-carrusel">
+      ${paginas.map((p, i) => `<div class="mr-pagina" aria-label="Días ${i * DIAS_POR_PAGINA + 1} a ${i * DIAS_POR_PAGINA + p.length}">${p.join("")}</div>`).join("")}
+    </div>
+    <div class="mr-puntos-carrusel" aria-hidden="true">
+      ${paginas.map((_, i) => `<span class="${i === paginaDias ? "activo" : ""}"></span>`).join("")}
+    </div>`;
+}
+
+function tarjetasDias(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string[] {
   // Todos empiezan cerrados; se abren los que ella toque.
   abiertos ??= new Set();
   const abiertosAhora = abiertos;
@@ -176,15 +197,7 @@ function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceB
         </button>
         ${abierto ? `<div class="mr-dia-cuerpo">${filasEjercicios(ejercicios, indice)}</div>` : ""}
       </div>`;
-  }).join("");
-}
-
-function casilla(id: string, marcada: boolean, deshabilitada = false): string {
-  return `
-    <label class="mr-casilla">
-      <input type="checkbox" id="${id}" ${marcada ? "checked" : ""} ${deshabilitada ? "disabled" : ""}>
-      <span>Reiniciar los lunes al Día 1 <small>(no recomendado)</small></span>
-    </label>`;
+  });
 }
 
 function vistaRutina(d: DatosMiRutina): string {
@@ -192,14 +205,12 @@ function vistaRutina(d: DatosMiRutina): string {
   const rutina = cliente.rutinaAsignada;
   const anterior = cliente.rutinaAnterior?.rutina ?? null;
   const delCoach = (cliente.plantillaOrigenId ?? "") !== "";
-  const reinicio = reinicioPendiente ?? rutina?.reinicioSemanal === true;
   const cabeza = rutina && rutina.dias.length > 0
     ? `
       <div class="tarjeta mr-actual">
         <button type="button" class="boton-lapiz mr-lapiz" id="mr-editar" aria-label="Editar rutina" title="Editar rutina">${LAPIZ}</button>
         <p class="mr-etiqueta">${delCoach ? "Rutina del coach" : "Rutina propia"} · ${rutina.dias.length} día${rutina.dias.length === 1 ? "" : "s"}</p>
         <p class="mr-nombre">${escapar(rutina.nombre || "Mi rutina")}</p>
-        ${casilla("mr-reinicio", reinicio, enviando)}
       </div>
       ${diasPlegables(rutina, d.indiceHoy, d.indiceBanco)}`
     : `
@@ -226,8 +237,7 @@ function vistaRutina(d: DatosMiRutina): string {
       ${cabeza}
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
-        <button type="button" class="boton secundario" id="mr-armar">Armar la mía</button>
-        ${cliente.pruebasMiRutina ? `<button type="button" class="boton secundario" id="mr-catalogo">Ver todas las rutinas</button>` : ""}
+        <button type="button" class="boton secundario" id="mr-armar">Armar mi rutina</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
     </div>
@@ -315,7 +325,7 @@ function vistaRecomendacion(d: DatosMiRutina): string {
           <p>Aún no hay una rutina para eso.</p>
           <p class="mr-nota">Puedes armar la tuya, día por día.</p>
         </div>
-        <button type="button" class="boton" id="mr-armar">Armar la mía</button>
+        <button type="button" class="boton" id="mr-armar">Armar mi rutina</button>
         <button type="button" class="boton secundario" id="mr-otra-vez">Cambiar mis respuestas</button>
       </div>`;
   }
@@ -364,7 +374,6 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
       <div class="mr-hoja" role="dialog" aria-modal="true" aria-labelledby="mr-hoja-titulo">
         <div class="hoja-asa"></div>
         <p class="cd-titulo" id="mr-hoja-titulo">¿Usar ${escapar(p.nombre || "esta rutina")}?</p>
-        ${casilla("mr-hoja-reinicio", hoja.reinicio, enviando)}
         <ul class="mr-puntos">
           <li>Sigues en el día en el que vas.</li>
           ${tieneRutina ? "<li>Tu rutina actual queda guardada y puedes regresar a ella.</li>" : ""}
@@ -379,67 +388,7 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
     </div>`;
 }
 
-const ORDEN_NIVEL = ["principiante", "intermedio", "avanzado"];
-const MOLESTIA_TEXTO: Record<string, string> = { rodilla: "rodilla", hombro: "hombro", espalda: "espalda baja" };
-
-/**
- * "Todas las rutinas" (entrenador, 2026-12-03): para revisar las plantillas de Mi rutina tal
- * como las verá la clienta. Solo con `pruebasMiRutina`; abre cualquiera con sus días.
- */
-function vistaCatalogo(d: DatosMiRutina): string {
-  const cabeza = (titulo: string) => `
-    <div class="mr-avance">
-      <button type="button" class="mr-icono" id="mr-cat-atras" aria-label="Atrás">‹</button>
-      <div class="mr-avance-texto"><small>${escapar(titulo)}</small></div>
-      <button type="button" class="mr-icono" id="mr-cerrar" aria-label="Cerrar">✕</button>
-    </div>`;
-  if (d.plantillas === null) return `<div class="mi-rutina">${cabeza("Todas las rutinas")}<div class="tarjeta vacio"><p>Buscando rutinas…</p></div></div>`;
-  const p = delCatalogo ? d.plantillas.find((x) => x.id === delCatalogo) ?? null : null;
-  if (p) {
-    const e = p.etiquetas ?? {};
-    const objetivos = (e.objetivos ?? []).map((o) => TEXTO_OBJETIVO[o as keyof typeof TEXTO_OBJETIVO]).filter(Boolean);
-    const esLaActual = d.cliente.plantillaOrigenId === p.id;
-    return `
-      <div class="mi-rutina">
-        ${cabeza("Todas las rutinas")}
-        <div class="tarjeta mr-recomendada">
-          <p class="mr-etiqueta">${escapar(objetivos.join(" · ") || "Rutina")}</p>
-          <p class="mr-nombre">${escapar(p.nombre || "Rutina")}</p>
-          ${p.descripcion ? `<p class="mr-descripcion">${escapar(p.descripcion)}</p>` : ""}
-          <p class="mr-datos">${escapar([datosDe(p), TEXTO_ZONA[e.zona as keyof typeof TEXTO_ZONA]].filter(Boolean).join(" · "))}</p>
-          <p class="mr-datos">${(e.evita ?? []).length > 0 ? `No se recomienda con molestia de: ${escapar((e.evita ?? []).map((m) => MOLESTIA_TEXTO[m] ?? m).join(", "))}` : "Apta para cualquier molestia"}</p>
-          <button type="button" class="boton" data-mr-usar="${escapar(p.id)}" ${esLaActual ? "disabled" : ""}>
-            ${esLaActual ? "Es tu rutina actual" : "Usar esta rutina"}
-          </button>
-        </div>
-        ${diasPlegables(p, null, d.indiceBanco)}
-      </div>
-      ${hoja ? hojaUsar(d, d.plantillas.find((x) => x.id === hoja?.plantillaId) ?? null) : ""}`;
-  }
-  const ordenadas = [...d.plantillas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
-  const grupos = [...ORDEN_NIVEL, ""].map((n) => ({
-    titulo: n ? TEXTO_NIVEL[n as keyof typeof TEXTO_NIVEL] : "Sin nivel",
-    lista: ordenadas.filter((x) => (ORDEN_NIVEL.includes(x.etiquetas?.nivel ?? "") ? x.etiquetas?.nivel : "") === n),
-  })).filter((g) => g.lista.length > 0);
-  return `
-    <div class="mi-rutina">
-      ${cabeza(`Todas las rutinas · ${d.plantillas.length}`)}
-      ${grupos.length === 0 ? `<div class="tarjeta vacio"><p>Todavía no hay rutinas en Mi rutina.</p></div>` : ""}
-      ${grupos.map((g) => `
-        <p class="accion-subtitulo">${escapar(g.titulo)}</p>
-        ${g.lista.map((x) => `
-          <div class="tarjeta mr-alternativa">
-            <span class="mr-alternativa-texto">
-              <b>${escapar(x.nombre || "Rutina")}</b>
-              <small>${escapar(datosDe(x))}</small>
-            </span>
-            <button type="button" class="boton secundario" data-mr-cat="${escapar(x.id)}">Ver</button>
-          </div>`).join("")}`).join("")}
-    </div>`;
-}
-
 export function ventanaMiRutina(d: DatosMiRutina): string {
-  if (pantalla === "catalogo") return vistaCatalogo(d);
   if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
   if (pantalla === "recomendacion") return vistaRecomendacion(d);
@@ -456,7 +405,6 @@ export function mensajeDeError(e: unknown): string {
 
 export interface AccionesMiRutina {
   elegir: (plantillaId: string, reinicio: boolean) => Promise<unknown>;
-  cambiarReinicio: (valor: boolean) => Promise<unknown>;
   regresar: () => Promise<{ nombre: string }>;
   guardarPropia: (envio: EnvioRutinaPropia) => Promise<{ nombre: string }>;
   /** Para "Editar mi rutina": la que tiene, y el banco para ligar sus ejercicios. */
@@ -491,7 +439,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     const { rutina, plantillaOrigenId, indiceBanco, banco } = a.datosArmar();
     // Para editar hace falta el banco: sin él ningún ejercicio liga y la copia saldría vacía.
     if (editar && banco.length === 0) { error = "Espera un momento, estamos cargando los ejercicios."; repintar(); return; }
-    // "Armar la mía" empieza desde cero; "Editar rutina", con la que tiene (suya o del coach).
+    // "Armar mi rutina" empieza desde cero; "Editar rutina", con la que tiene (suya o del coach).
     empezarArmado(editar ? rutina : null, indiceBanco, editar && !esPropiaDeElla(rutina, plantillaOrigenId));
     pantalla = "armar";
     aviso = null;
@@ -517,22 +465,24 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     repintar();
   }
 
+  const carrusel = $("#mr-carrusel");
+  if (carrusel) {
+    carrusel.scrollLeft = paginaDias * carrusel.clientWidth;
+    const puntos = todos(".mr-puntos-carrusel span");
+    carrusel.addEventListener("scroll", () => {
+      const n = Math.round(carrusel.scrollLeft / Math.max(1, carrusel.clientWidth));
+      if (n === paginaDias) return;
+      paginaDias = n;
+      puntos.forEach((x, k) => x.classList.toggle("activo", k === n));
+    }, { passive: true });
+  }
+
   todos("[data-mr-dia]").forEach((b) => b.addEventListener("click", () => {
     const i = Number(b.dataset.mrDia);
     abiertos ??= new Set();
     if (abiertos.has(i)) abiertos.delete(i); else abiertos.add(i);
     repintar();
   }));
-
-  $<HTMLInputElement>("#mr-reinicio")?.addEventListener("change", (ev) => {
-    const valor = (ev.target as HTMLInputElement).checked;
-    reinicioPendiente = valor;
-    aviso = null;
-    void correr(async () => {
-      try { await a.cambiarReinicio(valor); } finally { reinicioPendiente = null; }
-      return valor ? "Listo: cada lunes empiezas en el Día 1." : "Listo: tu rutina ya no se reinicia los lunes.";
-    });
-  });
 
   $("#mr-buscar")?.addEventListener("click", () => {
     respuestas = leerRespuestas(typeof localStorage === "undefined" ? null : localStorage);
@@ -541,30 +491,6 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     aviso = null;
     error = null;
     a.pedirPlantillas();
-    repintar();
-    window.scrollTo(0, 0);
-  });
-
-  // Todas las rutinas.
-  $("#mr-catalogo")?.addEventListener("click", () => {
-    pantalla = "catalogo";
-    delCatalogo = null;
-    aviso = null;
-    error = null;
-    a.pedirPlantillas();
-    repintar();
-    window.scrollTo(0, 0);
-  });
-  todos("[data-mr-cat]").forEach((b) => b.addEventListener("click", () => {
-    delCatalogo = b.dataset.mrCat ?? null;
-    abiertos = new Set();
-    repintar();
-    window.scrollTo(0, 0);
-  }));
-  $("#mr-cat-atras")?.addEventListener("click", () => {
-    if (delCatalogo) delCatalogo = null; else pantalla = "rutina";
-    abiertos = null;
-    hoja = null;
     repintar();
     window.scrollTo(0, 0);
   });
@@ -617,7 +543,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     else pantalla = "rutina";
     repintar();
   });
-  $("#mr-cerrar")?.addEventListener("click", () => { pantalla = "rutina"; hoja = null; delCatalogo = null; abiertos = null; repintar(); window.scrollTo(0, 0); });
+  $("#mr-cerrar")?.addEventListener("click", () => { pantalla = "rutina"; hoja = null; abiertos = null; repintar(); window.scrollTo(0, 0); });
   $("#mr-otra-vez")?.addEventListener("click", () => { pantalla = "cuestionario"; paso = 0; repintar(); window.scrollTo(0, 0); });
 
   // Recomendación.
@@ -632,9 +558,6 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     error = null;
     repintar();
   }));
-  $<HTMLInputElement>("#mr-hoja-reinicio")?.addEventListener("change", (ev) => {
-    if (hoja) hoja.reinicio = (ev.target as HTMLInputElement).checked;
-  });
   $("#mr-hoja-no")?.addEventListener("click", () => { hoja = null; error = null; repintar(); });
   $("#mr-hoja-si")?.addEventListener("click", () => {
     const elegida = hoja;
@@ -644,8 +567,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
       await a.elegir(elegida.plantillaId, elegida.reinicio);
       hoja = null;
       pantalla = "rutina";
-      delCatalogo = null;
-      abiertos = null;
+          abiertos = null;
       window.scrollTo(0, 0);
       return `Listo, ahora sigues ${nombre}.`;
     });
@@ -653,9 +575,8 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
 }
 
 /** Para los tests: entrar directo a una pantalla con respuestas dadas. */
-export function _ponerMiRutina(p: Pantalla, r: Partial<Respuestas>, n = 0, catalogo: string | null = null): void {
+export function _ponerMiRutina(p: Pantalla, r: Partial<Respuestas>, n = 0): void {
   pantalla = p;
-  delCatalogo = catalogo;
   respuestas = r;
   paso = n;
 }

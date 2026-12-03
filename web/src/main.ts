@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
-  elegirRutina, cambiarReinicioSemanal, volverARutinaAnterior, guardarRutinaPropia,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
@@ -1054,7 +1054,6 @@ async function arrancar(): Promise<void> {
     if (activa.id === "miRutina") {
       conectarMiRutina(pintar, {
         elegir: (plantillaId, reinicioSemanal) => elegirRutina({ plantillaId, reinicioSemanal }),
-        cambiarReinicio: (valor) => cambiarReinicioSemanal({ valor }),
         regresar: async () => (await volverARutinaAnterior({})).data,
         guardarPropia: async (envio) => (await guardarRutinaPropia(envio)).data,
         datosArmar: () => ({ rutina: cliente?.rutinaAsignada ?? null, plantillaOrigenId: cliente?.plantillaOrigenId, indiceBanco: indice, banco }),

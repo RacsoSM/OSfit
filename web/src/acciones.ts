@@ -214,11 +214,10 @@ export const desbloquearLugar = llamable<{ lugar: string; i?: number; j?: number
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[]; posiciones?: EstadoEspacio["posiciones"] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora" | "posiciones">>("guardarEspacio");
 
 /**
- * Mi rutina: usar una plantilla del entrenador, cambiar la casilla del lunes o regresar a la
- * anterior. El servidor revisa que la plantilla esté en Mi rutina y le avisa al entrenador.
+ * Mi rutina: usar una plantilla del entrenador o regresar a la anterior. (La casilla del lunes
+ * ya solo se cambia al editar la rutina, con `guardarRutinaPropia`.) El servidor revisa que la plantilla esté en Mi rutina y le avisa al entrenador.
  */
 export const elegirRutina = llamable<{ plantillaId: string; reinicioSemanal: boolean }, { ok: true }>("elegirRutina");
-export const cambiarReinicioSemanal = llamable<{ valor: boolean }, { ok: true; valor: boolean }>("cambiarReinicioSemanal");
 export const volverARutinaAnterior = llamable<Record<string, never>, { ok: true; nombre: string }>("volverARutinaAnterior");
 
 /** "Armar la mía" o "Editar mi rutina". El servidor pone los nombres desde el banco. */
