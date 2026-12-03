@@ -3277,6 +3277,13 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-descubre-texto b { font-size: 20px; font-weight: 800; line-height: 1.2; }
 .mr-descubre-chico { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .mr-descubre-flecha { flex: none; font-size: 30px; line-height: 1; }
+/* Encajada junto al ☰: Mi rutina no lleva título, así que la tarjeta sube al renglón de la
+   cabecera (44 px) y le deja su esquina al ☰ (36 px visibles + 10 de aire), y a la campana o a
+   "Sin datos" cuando salen. */
+.mr-descubre.mr-encajada { width: auto; margin-top: -44px; margin-right: 46px; padding: 16px; }
+body:has(#abrir-avisos:not([hidden])) .mr-descubre.mr-encajada { margin-right: 94px; }
+body:has(#pastilla-sin-datos:not([hidden])) .mr-descubre.mr-encajada { margin-right: 150px; }
+body:has(#abrir-avisos:not([hidden])):has(#pastilla-sin-datos:not([hidden])) .mr-descubre.mr-encajada { margin-right: 198px; }
 
 /* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */
 .mr-dia { padding: 0; overflow: hidden; }
