@@ -4,7 +4,7 @@ import { cabecera, marcarVentanaActiva, numeroCampana, panelMenu } from "./menuL
 
 /** Los textos de las opciones, en el orden en que se pintaron. */
 function opciones(html: string): string[] {
-  return [...html.matchAll(/class="menu-texto">([^<]*)</g)].map((m) => m[1]);
+  return [...html.matchAll(/class="menu-texto">([^<]*)</g)].map((m) => m[1].trim());
 }
 
 describe("panelMenu", () => {
@@ -42,6 +42,7 @@ describe("panelMenu", () => {
     expect(html.indexOf("Tu progreso")).toBeLessThan(html.indexOf("Estadísticas"));
     // Mi rutina va primero en Tu progreso, con su ícono.
     const conMiRutina = panelMenu(VENTANAS.filter((v) => puedeVer(v, { pruebasMiRutina: true })), "Ana");
+    expect(conMiRutina).toContain(`Mi rutina <span class="menu-nuevo">Nuevo</span>`);
     expect(conMiRutina).toMatch(/<button type="button" class="menu-opcion" data-ventana="miRutina">\s*<svg class="menu-icono"/);
     expect(conMiRutina.indexOf("Tu progreso")).toBeLessThan(conMiRutina.indexOf('data-ventana="miRutina"'));
     expect(conMiRutina.indexOf('data-ventana="miRutina"')).toBeLessThan(conMiRutina.indexOf("Estadísticas"));

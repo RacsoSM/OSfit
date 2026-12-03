@@ -158,12 +158,15 @@ const GRUPOS_MENU: readonly { titulo: string | null; ids: readonly IdVentana[] }
   { titulo: "Diversión", ids: ["arcade", "espacio"] },
 ];
 
+/** Las que llevan "Nuevo" junto al nombre; se quitan cuando el entrenador lo pida. */
+const NUEVAS: ReadonlySet<string> = new Set(["miRutina"]);
+
 function opcion(v: Ventana): string {
   if (v.id === "arcade") return opcionArcade(v);
   return `
         <button type="button" class="menu-opcion" data-ventana="${v.id}">
           ${icono(v.id)}
-          <span class="menu-texto">${escapar(v.titulo)}</span>
+          <span class="menu-texto">${escapar(v.titulo)}${NUEVAS.has(v.id) ? ` <span class="menu-nuevo">Nuevo</span>` : ""}</span>
           ${v.proximamente ? `<span class="menu-pronto">Pronto</span>` : ""}
         </button>`;
 }

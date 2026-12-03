@@ -694,6 +694,11 @@ body.menu-abierto { overflow: hidden; }
 }
 .menu-opcion.activa { background: var(--superficie-alta); color: var(--primario); font-weight: 700; }
 .menu-texto { flex: 1; }
+/* "Nuevo" junto al nombre (Mi rutina, 2026-12-03): más chico, en mayúsculas y del color principal. */
+.menu-nuevo {
+  margin-left: 6px; font-size: 11px; font-weight: 800; font-style: italic; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--primario); vertical-align: 2px;
+}
 
 /* El renglón de Arcade en el menú: neón, con su marcianito y "INSERT COIN" parpadeando
    (entrenador, 2026-11-25, propuesta A). Se ve igual en todos los estilos de la app: por eso
