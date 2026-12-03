@@ -33,9 +33,9 @@ describe("ventanaMiRutina — su rutina", () => {
     expect(html).not.toContain("mr-dia abierto");
   });
 
-  it("la invitación al cuestionario va siempre arriba, encajada junto al ☰ y una sola vez", () => {
+  it("la invitación al cuestionario va siempre arriba, debajo del título, y una sola vez", () => {
     const html = ventanaMiRutina(datos());
-    expect(html).toContain('class="mr-descubre mr-encajada" id="mr-buscar"');
+    expect(html).toContain('class="mr-descubre" id="mr-buscar"');
     expect(html.match(/id="mr-buscar"/g)).toHaveLength(1);
     expect(html.indexOf("mr-descubre")).toBeLessThan(html.indexOf("mr-actual"));
     expect(html).toContain("✨ Nuevo");
