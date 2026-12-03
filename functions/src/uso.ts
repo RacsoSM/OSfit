@@ -5,7 +5,7 @@ import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, TORRE_DISCOS, type Juego } from ".
 
 /**
  * El registro de uso para el administrador (entrenador, 2026-12-03): cuántas veces entra cada
- * cliente al Arcade y a Mi rutina, y cuántos intentos lleva en cada juego.
+ * cliente a la app (eso ya lo contaba `registrarEntrada`), al Arcade y a Mi rutina, y cuántos intentos lleva en cada juego.
  *
  * Las entradas van en `uso/{clienteId}` (`arcade` y `miRutina`, cada una con `veces` y
  * `ultima`); solo las escribe `registrarVisita` y nadie las lee desde la web (las reglas no
@@ -46,6 +46,8 @@ export interface Visitas { veces: number; ultima: number | null }
 export interface FilaUso {
   id: string;
   nombre: string;
+  /** Las veces que abrió la app (`entradas` y `ultimoAcceso` de su `accesosWeb`, de `registrarEntrada`). */
+  app: Visitas;
   arcade: Visitas;
   miRutina: Visitas;
   /** Intentos por juego, con la `clave` del juego. */
@@ -84,12 +86,13 @@ export function armarDatos(
   nombres: ReadonlyMap<string, string>,
   uso: readonly { id: string; data: DocumentData }[],
   partidas: ReadonlyMap<string, readonly { id: string; data: DocumentData }[]>,
+  accesos: readonly DocumentData[] = [],
 ): DatosAdministrador {
   const filas = new Map<string, FilaUso>();
   const fila = (id: string, nombre: unknown): FilaUso => {
     let f = filas.get(id);
     if (!f) {
-      f = { id, nombre: "", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {}, porDia: {} };
+      f = { id, nombre: "", app: { veces: 0, ultima: null }, arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {}, porDia: {} };
       filas.set(id, f);
     }
     if (!f.nombre) f.nombre = nombres.get(id) || (typeof nombre === "string" ? nombre.trim() : "");
@@ -100,6 +103,10 @@ export function armarDatos(
     f.arcade = visitas(u.data.arcade);
     f.miRutina = visitas(u.data.miRutina);
     f.porDia = porDia(u.data.diario);
+  }
+  for (const a of accesos) {
+    if (typeof a.clienteId !== "string" || a.clienteId === "" || numero(a.entradas) === 0) continue;
+    fila(a.clienteId, "").app = visitas({ veces: a.entradas, ultima: a.ultimoAcceso });
   }
   for (const [clave, docs] of partidas) {
     for (const d of docs) {
@@ -120,12 +127,13 @@ export const datosAdministrador = onCall({ region: REGION }, async (request) => 
   if ((await firestore.collection("clientes").doc(clienteId).get()).get("esAdministrador") !== true) {
     throw new HttpsError("permission-denied", "sin_administrador");
   }
-  const [clientes, uso, ...juegos] = await Promise.all([
+  const [clientes, uso, accesos, ...juegos] = await Promise.all([
     firestore.collection("clientes").select("nombre").get(),
     firestore.collection("uso").get(),
+    firestore.collection("accesosWeb").select("clienteId", "entradas", "ultimoAcceso").get(),
     ...JUEGOS.map((j) => firestore.collection(j.coleccion).select("nombre", "partidas").get()),
   ]);
   const nombres = new Map(clientes.docs.map((d) => [d.id, ((d.get("nombre") as string | undefined) ?? "").trim()]));
   const partidas = new Map(JUEGOS.map((j, i) => [j.clave, juegos[i].docs.map((d) => ({ id: d.id, data: d.data() }))]));
-  return armarDatos(nombres, uso.docs.map((d) => ({ id: d.id, data: d.data() })), partidas);
+  return armarDatos(nombres, uso.docs.map((d) => ({ id: d.id, data: d.data() })), partidas, accesos.docs.map((d) => d.data()));
 });

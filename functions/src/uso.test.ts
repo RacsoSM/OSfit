@@ -24,8 +24,8 @@ describe("armarDatos", () => {
     );
     expect(datos.juegos.map((j) => j.clave)).toEqual(["torreDiscos", "kettlebellBird", "boxJump", "pesaRun"]);
     expect(datos.filas).toEqual([
-      { id: "a", nombre: "Ana", arcade: { veces: 3, ultima: 1000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 5 }, porDia: {} },
-      { id: "b", nombre: "Beto", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 2 }, porDia: {} },
+      { id: "a", nombre: "Ana", app: { veces: 0, ultima: null }, arcade: { veces: 3, ultima: 1000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 5 }, porDia: {} },
+      { id: "b", nombre: "Beto", app: { veces: 0, ultima: null }, arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 2 }, porDia: {} },
     ]);
   });
 
@@ -38,5 +38,11 @@ describe("armarDatos", () => {
   it("los intentos por fecha, sin lo que no es fecha ni número", () => {
     const datos = armarDatos(new Map([["a", "Ana"]]), [{ id: "a", data: { diario: { "2026-12-03": { torreDiscos: 4, pesaRun: 0 }, otra: { x: 1 } } } }], new Map());
     expect(datos.filas[0].porDia).toEqual({ "2026-12-03": { torreDiscos: 4 } });
+  });
+
+  it("las entradas a la app salen de accesosWeb", () => {
+    const datos = armarDatos(new Map([["a", "Ana"]]), [], new Map(), [{ clienteId: "a", entradas: 12, ultimoAcceso: ts(9) }, { clienteId: "z", entradas: 0 }]);
+    expect(datos.filas).toHaveLength(1);
+    expect(datos.filas[0].app).toEqual({ veces: 12, ultima: 9 });
   });
 });

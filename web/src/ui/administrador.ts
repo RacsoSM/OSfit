@@ -3,7 +3,7 @@ import { escapar } from "./tarjetaDia";
 
 /**
  * Administrador (entrenador, 2026-12-03): solo para quien tiene `esAdministrador` en su perfil.
- * Cuántas veces entra cada quien al Arcade y en qué juego lleva más intentos, y quién ha entrado
+ * Cuántas veces entra cada quien a la app y al Arcade y en qué juego lleva más intentos, y quién ha entrado
  * a Mi rutina, y cuánto jugó cada quien por fecha. Los datos los junta `datosAdministrador` en functions; se piden al entrar y con
  * "Actualizar".
  */
@@ -92,6 +92,7 @@ export function ventanaAdministrador(): string {
   const { juegos, filas } = estado.datos;
   const arcade = filas.filter((f) => f.arcade.veces > 0 || totalIntentos(f) > 0)
     .sort((a, b) => b.arcade.veces - a.arcade.veces || totalIntentos(b) - totalIntentos(a));
+  const app = filas.filter((f) => f.app.veces > 0).sort((a, b) => b.app.veces - a.app.veces || a.nombre.localeCompare(b.nombre, "es"));
   const miRutina = filas.filter((f) => f.miRutina.veces > 0)
     .sort((a, b) => (b.miRutina.ultima ?? 0) - (a.miRutina.ultima ?? 0));
   const porJuego = juegos.map((j) => {
@@ -103,11 +104,24 @@ export function ventanaAdministrador(): string {
   return `
     <div class="administrador">
       <div class="tarjeta adm-resumen">
+        ${dato(filas.reduce((s, f) => s + f.app.veces, 0), "entradas a la app")}
         ${dato(filas.reduce((s, f) => s + f.arcade.veces, 0), "entradas al Arcade")}
         ${dato(filas.reduce((s, f) => s + totalIntentos(f), 0), "intentos en juegos")}
         ${dato(miRutina.length, miRutina.length === 1 ? "persona en Mi rutina" : "personas en Mi rutina")}
       </div>
-      <p class="adm-nota">Las entradas se cuentan desde el 3 de diciembre de 2026; los intentos, desde que existe cada juego.</p>
+      <p class="adm-nota">Las entradas a la app se cuentan desde octubre de 2026; las del Arcade y Mi rutina y los intentos por fecha, desde el 3 de diciembre; los intentos por juego, desde que existe cada juego.</p>
+
+      <p class="accion-subtitulo">Entradas a la app</p>
+      <div class="tarjeta adm-lista">
+        ${app.length === 0 ? `<p class="adm-vacio">Nadie ha entrado todavía.</p>` : app.map((f) => `
+          <div class="adm-fila">
+            <div class="adm-fila-texto">
+              <b>${escapar(f.nombre)}</b>
+              <small>Última entrada: ${escapar(cuando(f.app.ultima))}</small>
+            </div>
+            <span class="adm-numero">${f.app.veces}<small>${f.app.veces === 1 ? "entrada" : "entradas"}</small></span>
+          </div>`).join("")}
+      </div>
 
       <p class="accion-subtitulo">Arcade por persona</p>
       <div class="tarjeta adm-lista">

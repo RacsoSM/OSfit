@@ -230,6 +230,8 @@ export interface VisitasUso { veces: number; ultima: number | null }
 export interface FilaUso {
   id: string;
   nombre: string;
+  /** Las veces que abrió la app y la última. */
+  app: VisitasUso;
   arcade: VisitasUso;
   miRutina: VisitasUso;
   intentos: Record<string, number>;
