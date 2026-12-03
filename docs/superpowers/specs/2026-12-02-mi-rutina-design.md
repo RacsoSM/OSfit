@@ -70,7 +70,7 @@ una, ocupa el renglón entero). La elegida lleva borde del color de su paleta y 
 1. ¿Cuál es tu objetivo? Bajar grasa · Ganar músculo · Fuerza · Tonificar · Salud general
 2. ¿Cuánto llevas entrenando? Apenas empiezo · Menos de 6 meses · 6 a 24 meses · Más de 2 años
 3. ¿Cuántos días a la semana vienes? 2 · 3 · 4 · 5 · 6
-4. ¿Cuánto tiempo tienes por sesión? 45 · 60 · 90 min
+4. ¿Cuánto tiempo tienes por sesión? 45 · 60 · 90 min · 2 h o más (cuenta como sin límite)
 5. ¿Qué zona te interesa más? Pierna y glúteo · Tren superior · Todo parejo
 6. ¿Alguna molestia? Rodilla · Hombro · Espalda baja · Ninguna (varias)
 

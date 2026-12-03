@@ -81,9 +81,9 @@ function puntuar(p: PlantillaVisible, r: Respuestas): Recomendada {
     puntaje += 2;
     razones.push(`${r.dias} días, los que vienes`);
   }
-  if (e.minutos && e.minutos <= r.minutos) {
+  if (e.minutos && (r.minutos >= 120 || e.minutos <= r.minutos)) {
     puntaje += 1;
-    razones.push(`Cabe en tus ${r.minutos} min`);
+    razones.push(r.minutos >= 120 ? "Cabe en tus 2 horas o más" : `Cabe en tus ${r.minutos} min`);
   }
   return { plantilla: p, puntaje, razones };
 }

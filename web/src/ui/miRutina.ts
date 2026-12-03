@@ -62,6 +62,7 @@ export const PREGUNTAS: readonly Pregunta[] = [
     { id: "45", texto: "45 min", color: "#0369a1" },
     { id: "60", texto: "60 min", color: "#4338ca" },
     { id: "90", texto: "90 min", color: "#7e22ce" },
+    { id: "120", texto: "2 h o más", color: "#9d174d" },
   ] },
   { id: "zona", titulo: "¿Qué zona te interesa más?", opciones: [
     { id: "pierna", texto: "Pierna y glúteo", color: "#be185d" },

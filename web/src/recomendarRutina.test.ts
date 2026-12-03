@@ -58,6 +58,11 @@ describe("recomendarRutina", () => {
     expect(r.alternativas[0]!.plantilla.dias.length).toBe(2);
   });
 
+  it("con 2 horas o más le cabe cualquier duración", () => {
+    const r = recomendarRutina([plantilla("larguisima", 4, { minutos: 150 })], { ...respuestas, minutos: 120 });
+    expect(r.mejor?.razones).toContain("Cabe en tus 2 horas o más");
+  });
+
   it("las que duran más de lo que tiene no suman por minutos", () => {
     const r = recomendarRutina([plantilla("larga", 4, { minutos: 90 })], respuestas);
     expect(r.mejor?.puntaje).toBe(2);

@@ -149,9 +149,9 @@ toalla se ven vacíos. Sin personas.
 14. **`dias-6.webp`**, sobre "6 días", **tarjeta ancha**: las 6 toallas, con la luz de la
     ventana algo más intensa. Las 6 tienen que caber en la franja central horizontal.
 
-### Pregunta 4: "¿Cuánto tiempo tienes por sesión?" (3; la última va ancha)
+### Pregunta 4: "¿Cuánto tiempo tienes por sesión?" (4, en cuadrícula de 2 × 2; ninguna va ancha)
 
-Las tres son **el mismo reloj de pared**, redondo y con marco de madera, en una pared crema con
+Las cuatro son **el mismo reloj de pared**, redondo y con marco de madera, en una pared crema con
 una repisa de madera debajo. Sin números ni manecillas legibles: dentro del reloj, un gajo de
 color terracota llena una parte de la carátula, como una gráfica de pastel, y eso marca el tiempo.
 
@@ -159,9 +159,18 @@ color terracota llena una parte de la carátula, como una gráfica de pastel, y 
     una taza de café humeante. Luz fresca de mañana.
 16. **`minutos-60.webp`**, sobre "60 min". El gajo llena la carátula completa. En la repisa,
     una botella de agua. Luz de media mañana.
-17. **`minutos-90.webp`**, sobre "90 min", **tarjeta ancha**. Dos relojes iguales lado a
-    lado: el primero lleno y el segundo con medio gajo. En la repisa, una toalla doblada y una
+17. **`minutos-90.webp`**, sobre "90 min" (cuadrada). Dos relojes iguales lado a lado: el
+    primero lleno y el segundo con medio gajo. En la repisa, una toalla doblada y una
     libretita. Luz dorada de atardecer. Los dos relojes, en la franja central.
+17b. **`minutos-120.webp`**, sobre "2 h o más" (cuadrada, 600 × 600). Dos relojes iguales lado a
+    lado, **los dos con el gajo completo**, del mismo tamaño y a la misma altura que en
+    `minutos-90`. Para decir "o más", un **tercer reloj asoma cortado por el borde derecho** del
+    cuadro (se ve solo un tercio, también lleno), como si la fila siguiera. En la repisa, una
+    maleta deportiva cerrada, una botella de agua grande y unos audífonos de diadema. Luz de
+    final de tarde que ya se va: el rayo dorado de la ventana es más bajo y más largo que en
+    `minutos-90`, y aparece una lámpara de pared pequeña encendida, con luz cálida. Nada de
+    texto, números ni signos como "+". El tercio de abajo, despejado (ahí va el texto de la
+    tarjeta).
 
 ### Pregunta 5: "¿Qué zona te interesa más?" (3; la última va ancha)
 
@@ -198,7 +207,7 @@ dolor, rayos, marcas rojas ni manos apretando una zona adolorida.
 - [ ] Son 24 archivos, con los nombres exactos, en 600 × 600 px y de 60 KB o menos.
 - [ ] Ninguna lleva texto, número ni logo.
 - [ ] El tercio de abajo de cada una está despejado.
-- [ ] Las 4 anchas (`objetivo-salud`, `dias-6`, `minutos-90` y `zona-parejo`) se leen bien
+- [ ] Las 3 anchas (`objetivo-salud`, `dias-6` y `zona-parejo`) se leen bien
       recortadas al centro en 2.1 : 1.
 - [ ] Ana, Lucía, Sofi y el Coach se reconocen igual en todas.
 - [ ] Todas usan solo la paleta, la misma luz y el mismo trazo.
