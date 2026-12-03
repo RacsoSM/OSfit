@@ -113,7 +113,6 @@ import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
 import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
-import { conectarMuestrario } from "./ui/muestrarioBotones";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
 import { conectarRpe } from "./ui/rpe";
@@ -1052,10 +1051,6 @@ async function arrancar(): Promise<void> {
       conectarFacturacion();
       return;
     }
-    if (activa.id === "muestrarioBotones") {
-      conectarMuestrario();
-      return;
-    }
     if (activa.id === "miRutina") {
       conectarMiRutina(pintar, {
         elegir: (plantillaId, reinicioSemanal) => elegirRutina({ plantillaId, reinicioSemanal }),
@@ -1325,8 +1320,6 @@ async function arrancar(): Promise<void> {
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no
     // parpadea de morado al color de la clienta.
     aplicarPaleta(c?.paletaWeb, document.documentElement);
-    // Prueba de botones "táctiles" (propuesta I, 2026-12-03): solo en las cuentas de prueba.
-    document.body.classList.toggle("estilo-tactil", c?.pruebasMiRutina === true);
     if (c) {
       const { aplicar, subir } = decidirEstiloDeLaCuenta(
         c.estiloWeb, estiloDeLaCuenta, delServidor && !yaContestoElServidor, estilo

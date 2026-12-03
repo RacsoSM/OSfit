@@ -3426,158 +3426,63 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .arm-mover-dia { gap: 0; }
 .arm-mover-dia button { background: transparent; color: var(--texto-tenue); }
 
-/* ---------- Prueba: botones táctiles (propuesta I, 2026-12-03) ----------
-   Solo con `body.estilo-tactil` (las cuentas con `pruebasMiRutina`). Cada botón lleva un canto
-   abajo, un tono más oscuro de su color, y al tocarlo se hunde. Si se adopta para todas, se
-   quita el prefijo `.estilo-tactil` y se borran los estilos viejos de arriba. */
-.estilo-tactil .boton {
-  border-radius: 16px; font-weight: 800; padding: 14px;
-  box-shadow: 0 4px 0 color-mix(in srgb, var(--primario) 55%, black);
-  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
-  -webkit-tap-highlight-color: transparent;
+/* ---------- Botones de cristal líquido (entrenador, 2026-12-03; propuesta E del muestrario) ----------
+   Al estilo de iOS 26: cápsulas con un brillo finito en el borde de arriba; el principal lleva
+   el color del tema con un halo, el secundario es translúcido y los de ícono son círculos.
+   Al tocarlos crecen un poco y brillan. Solo en el estilo de siempre (`:root` sin
+   `data-estilo`): Sakura, Pixel, Cómic, etc. pintan sus propios botones. Va al final del
+   archivo para ganarles a las reglas de cada botón sin subir su especificidad. */
+:root:not([data-estilo]) {
+  --cristal-brillo: inset 0 1px 1px rgba(255, 255, 255, 0.24), inset 0 0 0 1px rgba(255, 255, 255, 0.08);
+  --cristal-fondo: rgba(255, 255, 255, 0.08);
+  --cristal-toque: transform 0.14s ease-out, filter 0.14s ease-out, background-color 0.14s ease-out;
 }
-.estilo-tactil .boton.secundario { background: color-mix(in srgb, var(--superficie-alta) 88%, white); box-shadow: 0 4px 0 color-mix(in srgb, var(--superficie-alta) 70%, black); }
-.estilo-tactil .boton:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
-.estilo-tactil .boton:disabled { box-shadow: none; transform: translateY(4px); }
-.estilo-tactil .boton + .boton { margin-top: 12px; }
-.estilo-tactil .boton-texto { font-weight: 800; letter-spacing: 0.04em; }
-.estilo-tactil .boton-texto:active { opacity: 0.6; }
-.estilo-tactil .mr-icono,
-.estilo-tactil .hoja-cerrar,
-.estilo-tactil .boton-lapiz {
-  border-radius: 14px; background: var(--superficie-alta); color: var(--texto);
-  box-shadow: 0 3px 0 color-mix(in srgb, var(--superficie-alta) 45%, black);
-  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton) {
+  border-radius: 99px; padding: 15px 18px; font-weight: 650;
+  background: color-mix(in srgb, var(--primario) 88%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -1px 1px rgba(0, 0, 0, 0.15),
+              0 8px 24px color-mix(in srgb, var(--primario) 22%, transparent);
+  transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent;
 }
-.estilo-tactil .mr-icono:active,
-.estilo-tactil .hoja-cerrar:active,
-.estilo-tactil .boton-lapiz:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
-.estilo-tactil .mr-descubre { box-shadow: 0 5px 0 color-mix(in srgb, var(--primario) 50%, black); transition: transform 0.08s, box-shadow 0.08s; }
-.estilo-tactil .mr-descubre:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }
-
-/* ---------- Muestrario de botones (`ui/muestrarioBotones.ts`, prueba del 2026-12-03) ----------
-   Las 10 propuestas, cada una con su efecto al tocar. Se borra cuando se escoja una. */
-.mb-muestrario { display: flex; flex-direction: column; gap: 14px; }
-.mb-intro { margin: 0; font-size: 14px; color: var(--texto-tenue); }
-.mb-propuesta { margin: 0; position: relative; overflow: hidden; }
-.mb-titulo { margin: 0; font-size: 18px; font-weight: 800; }
-.mb-que { margin: 2px 0 14px; font-size: 13px; color: var(--texto-tenue); line-height: 1.4; }
-.mb-b {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px;
-  border: 0; font: inherit; font-size: 15px; cursor: pointer; -webkit-tap-highlight-color: transparent;
-  transition: transform 0.1s ease-out, box-shadow 0.1s ease-out, border-radius 0.18s ease-out, filter 0.1s, background 0.1s;
+:root:not([data-estilo]) .boton.secundario:not(.ruleta-caja .boton) {
+  background: var(--cristal-fondo); color: var(--texto); box-shadow: var(--cristal-brillo);
+  -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
 }
-.mb-b:disabled { opacity: 0.4; cursor: default; }
-.mb-iconos { display: flex; gap: 10px; margin-top: 12px; }
-.mb-i {
-  display: inline-flex; align-items: center; justify-content: center; padding: 0; border: 0; cursor: pointer;
-  -webkit-tap-highlight-color: transparent; transition: transform 0.1s ease-out, box-shadow 0.1s ease-out, border-radius 0.18s ease-out, filter 0.1s;
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton):disabled { box-shadow: var(--cristal-brillo); }
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton):not(:disabled):active { transform: scale(1.03); filter: brightness(1.12); }
+:root:not([data-estilo]) .boton + .boton { margin-top: 10px; }
+:root:not([data-estilo]) .registro-boton-iniciar { padding: 18px; }
+
+/* De texto: sin fondo, pero al tocarlos aparece la cápsula. */
+:root:not([data-estilo]) .boton-texto { border-radius: 99px; transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent; }
+:root:not([data-estilo]) .boton-texto:not(:disabled):active { background-color: var(--cristal-fondo); }
+
+/* De ícono: círculos de cristal (☰, campana, cerrar, lápiz, atrás del cuestionario). */
+:root:not([data-estilo]) :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz) {
+  border-radius: 50%; background: var(--cristal-fondo); color: var(--texto); box-shadow: var(--cristal-brillo);
+  transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent;
 }
-.mb-svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+:root:not([data-estilo]) :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):active {
+  transform: scale(1.08); filter: brightness(1.2);
+}
 
-/* A · Tonal */
-.mb-A .mb-p { height: 50px; border-radius: 14px; background: var(--primario); color: var(--sobre-primario); font-weight: 650; }
-.mb-A .mb-s { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--primario) 14%, transparent); color: var(--primario); font-weight: 650; }
-.mb-A .mb-t { height: 40px; background: none; color: var(--primario); font-weight: 600; font-size: 14px; }
-.mb-A .mb-i { width: 42px; height: 42px; border-radius: 12px; background: color-mix(in srgb, var(--primario) 12%, transparent); color: var(--primario); }
-.mb-A .mb-d { height: 50px; border-radius: 14px; background: color-mix(in srgb, var(--rojo) 16%, transparent); color: var(--rojo); font-weight: 650; }
-.mb-A .mb-b:not(:disabled):active, .mb-A .mb-i:active { transform: scale(0.97); filter: brightness(0.88); }
+/* Pestañas (Racha actual / Histórica): carril de cristal y la elegida en cápsula de color. */
+:root:not([data-estilo]) .segmentos { border-radius: 99px; background: var(--cristal-fondo); box-shadow: var(--cristal-brillo); }
+:root:not([data-estilo]) .segmento { border-radius: 99px; transition: var(--cristal-toque); }
+:root:not([data-estilo]) .segmento.activo {
+  background: color-mix(in srgb, var(--primario) 88%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
+}
 
-/* B · Contorno fino */
-.mb-B .mb-p { height: 48px; border-radius: 99px; background: var(--primario); color: var(--sobre-primario); font-weight: 600; }
-.mb-B .mb-s { height: 48px; border-radius: 99px; background: transparent; border: 1px solid rgba(255, 255, 255, 0.16); color: var(--texto); font-weight: 600; }
-.mb-B .mb-t { height: 40px; background: none; color: var(--texto-tenue); font-size: 14px; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: rgba(255, 255, 255, 0.25); }
-.mb-B .mb-i { width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(255, 255, 255, 0.14); background: transparent; color: var(--texto); }
-.mb-B .mb-d { height: 48px; border-radius: 99px; background: transparent; border: 1px solid color-mix(in srgb, var(--rojo) 55%, transparent); color: var(--rojo); font-weight: 600; }
-.mb-B .mb-b:not(:disabled):active, .mb-B .mb-i:active { transform: scale(0.96); background-color: rgba(255, 255, 255, 0.06); }
-.mb-B .mb-p:not(:disabled):active { background-color: var(--primario); filter: brightness(0.9); }
-
-/* C · Píldora con flecha */
-.mb-C .mb-p, .mb-C .mb-s { height: 54px; border-radius: 99px; justify-content: space-between; padding: 0 8px 0 22px; font-weight: 700; }
-.mb-C .mb-p { background: var(--primario); color: var(--sobre-primario); box-shadow: 0 6px 20px color-mix(in srgb, var(--primario) 28%, transparent); }
-.mb-C .mb-p:disabled { justify-content: center; padding: 0; }
-.mb-C .mb-s { background: var(--superficie-alta); color: var(--texto); font-weight: 600; }
-.mb-bola { width: 38px; height: 38px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.14); transition: transform 0.15s ease-out; }
-.mb-C .mb-s .mb-bola { background: rgba(255, 255, 255, 0.06); color: var(--texto-tenue); }
-.mb-C .mb-t { height: 40px; background: none; color: var(--texto); font-weight: 600; font-size: 14px; }
-.mb-C .mb-i { width: 44px; height: 44px; border-radius: 50%; background: var(--superficie-alta); color: var(--texto); }
-.mb-C .mb-d { height: 54px; border-radius: 99px; background: var(--superficie-alta); color: var(--rojo); font-weight: 600; }
-.mb-C .mb-b:not(:disabled):active .mb-bola { transform: translateX(5px); }
-.mb-C .mb-b:not(:disabled):active, .mb-C .mb-i:active { transform: scale(0.98); }
-
-/* D · Cristal */
-.mb-D { background: radial-gradient(120% 60% at 0% 0%, color-mix(in srgb, var(--primario) 18%, transparent), transparent 60%), var(--superficie); }
-.mb-D .mb-p { height: 50px; border-radius: 16px; background: var(--primario); color: var(--sobre-primario); font-weight: 650; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 1px 0 rgba(0, 0, 0, 0.4); }
-.mb-D .mb-s { height: 50px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.1); color: var(--texto); font-weight: 600; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08); }
-.mb-D .mb-t { height: 40px; background: none; color: var(--primario); font-weight: 600; font-size: 14px; }
-.mb-D .mb-i { width: 42px; height: 42px; border-radius: 13px; border: 1px solid rgba(255, 255, 255, 0.1); background: rgba(255, 255, 255, 0.05); color: var(--texto); }
-.mb-D .mb-d { height: 50px; border-radius: 16px; background: color-mix(in srgb, var(--rojo) 8%, transparent); border: 1px solid color-mix(in srgb, var(--rojo) 30%, transparent); color: var(--rojo); font-weight: 600; }
-.mb-D .mb-b:not(:disabled):active, .mb-D .mb-i:active { filter: brightness(0.85); transform: scale(0.98); }
-
-/* E · Cristal líquido */
-.mb-E { background: radial-gradient(90% 50% at 100% 0%, color-mix(in srgb, var(--primario) 30%, transparent), transparent 60%), radial-gradient(70% 40% at 0% 100%, rgba(255, 120, 80, 0.18), transparent 60%), var(--superficie); }
-.mb-E .mb-p { height: 52px; border-radius: 99px; background: color-mix(in srgb, var(--primario) 85%, transparent); color: var(--sobre-primario); font-weight: 650; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.6), inset 0 -1px 1px rgba(0, 0, 0, 0.15), 0 8px 24px color-mix(in srgb, var(--primario) 25%, transparent); }
-.mb-E .mb-s { height: 52px; border-radius: 99px; background: rgba(255, 255, 255, 0.08); color: var(--texto); font-weight: 600; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.mb-E .mb-t { height: 40px; background: none; color: var(--primario); font-weight: 600; font-size: 14px; }
-.mb-E .mb-i { width: 44px; height: 44px; border-radius: 50%; background: rgba(255, 255, 255, 0.08); color: var(--texto); box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.25), inset 0 0 0 1px rgba(255, 255, 255, 0.08); }
-.mb-E .mb-i.mb-dest { background: color-mix(in srgb, var(--primario) 85%, transparent); color: var(--sobre-primario); }
-.mb-E .mb-d { height: 52px; border-radius: 99px; background: color-mix(in srgb, var(--rojo) 14%, transparent); color: var(--rojo); font-weight: 600; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.15); }
-.mb-E .mb-b:not(:disabled):active, .mb-E .mb-i:active { transform: scale(1.04); filter: brightness(1.12); }
-
-/* F · Expresivo */
-.mb-F .mb-p { height: 56px; border-radius: 99px; background: var(--primario); color: var(--sobre-primario); font-weight: 700; font-size: 16px; }
-.mb-F .mb-s { height: 56px; border-radius: 99px; background: color-mix(in srgb, var(--primario) 22%, var(--superficie)); color: color-mix(in srgb, var(--primario) 60%, white); font-weight: 700; font-size: 16px; }
-.mb-F .mb-t { height: 44px; border-radius: 99px; background: none; color: var(--primario); font-weight: 700; }
-.mb-F .mb-i { width: 48px; height: 48px; border-radius: 16px; background: color-mix(in srgb, var(--primario) 22%, var(--superficie)); color: color-mix(in srgb, var(--primario) 60%, white); }
-.mb-F .mb-i.mb-dest { width: 64px; border-radius: 20px; background: var(--primario); color: var(--sobre-primario); }
-.mb-F .mb-d { height: 56px; border-radius: 99px; background: color-mix(in srgb, var(--rojo) 22%, var(--superficie)); color: color-mix(in srgb, var(--rojo) 50%, white); font-weight: 700; }
-.mb-F .mb-b:not(:disabled):active { border-radius: 14px; }
-.mb-F .mb-t:active { background: color-mix(in srgb, var(--primario) 12%, transparent); }
-.mb-F .mb-i:active { border-radius: 50%; }
-
-/* G · Deportivo */
-.mb-G .mb-p, .mb-G .mb-s, .mb-G .mb-d { height: 56px; border-radius: 99px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 13px; }
-.mb-G .mb-p { background: #fff; color: #0b0b0b; }
-.mb-G .mb-s { background: #2a2a2d; color: #fff; }
-.mb-G .mb-t { height: 40px; background: none; color: #fff; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; }
-.mb-G .mb-i { width: 46px; height: 46px; border-radius: 50%; background: #2a2a2d; color: #fff; }
-.mb-G .mb-i.mb-dest { background: var(--primario); color: var(--sobre-primario); }
-.mb-G .mb-d { background: none; border: 1.5px solid #3a3a3c; color: var(--rojo); }
-.mb-G .mb-b:not(:disabled):active, .mb-G .mb-i:active { transform: scale(0.95); }
-.mb-G .mb-p:not(:disabled):active { background: var(--primario); color: var(--sobre-primario); }
-
-/* H · Monocromo */
-.mb-H .mb-p, .mb-H .mb-s, .mb-H .mb-d { height: 50px; border-radius: 12px; padding: 0 16px; }
-.mb-H .mb-p { background: #ececec; color: #111; font-weight: 600; justify-content: space-between; }
-.mb-H .mb-p:disabled { background: #6a6a6a; justify-content: center; }
-.mb-punto { width: 8px; height: 8px; border-radius: 50%; background: var(--primario); box-shadow: 0 0 10px var(--primario); transition: transform 0.15s; }
-.mb-H .mb-s { background: transparent; color: var(--texto); font-weight: 500; justify-content: space-between; border: 1px solid #2f2f32; }
-.mb-tenue { opacity: 0.6; }
-.mb-H .mb-t { height: 40px; background: none; color: var(--texto-tenue); font-weight: 500; font-size: 13px; }
-.mb-H .mb-i { width: 42px; height: 42px; border-radius: 10px; background: transparent; border: 1px solid #2f2f32; color: var(--texto-tenue); }
-.mb-H .mb-d { background: transparent; color: var(--rojo); font-weight: 500; border: 1px solid #2f2f32; }
-.mb-H .mb-p:not(:disabled):active { background: #d6d6d6; }
-.mb-H .mb-p:not(:disabled):active .mb-punto { transform: scale(1.8); }
-.mb-H .mb-s:active, .mb-H .mb-d:active, .mb-H .mb-i:active { background: rgba(255, 255, 255, 0.05); border-color: #4a4a4e; color: var(--texto); }
-
-/* I · Táctil */
-.mb-I .mb-p, .mb-I .mb-s, .mb-I .mb-d { height: 52px; border-radius: 16px; font-weight: 800; margin-top: 14px; }
-.mb-I .mb-p { background: var(--primario); color: var(--sobre-primario); box-shadow: 0 4px 0 color-mix(in srgb, var(--primario) 55%, black); }
-.mb-I .mb-s { background: color-mix(in srgb, var(--superficie-alta) 88%, white); color: var(--texto); box-shadow: 0 4px 0 color-mix(in srgb, var(--superficie-alta) 70%, black); }
-.mb-I .mb-t { height: 40px; background: none; color: var(--primario); font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; }
-.mb-I .mb-i { width: 46px; height: 46px; border-radius: 14px; background: color-mix(in srgb, var(--superficie-alta) 88%, white); color: var(--texto); box-shadow: 0 3px 0 color-mix(in srgb, var(--superficie-alta) 70%, black); }
-.mb-I .mb-d { background: color-mix(in srgb, var(--rojo) 22%, var(--superficie)); color: var(--rojo); box-shadow: 0 4px 0 color-mix(in srgb, var(--rojo) 25%, black); }
-.mb-I .mb-p:disabled { box-shadow: none; transform: translateY(4px); }
-.mb-I .mb-b:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
-.mb-I .mb-t:active { transform: none; opacity: 0.6; }
-.mb-I .mb-i:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
-
-/* J · Borde degradado */
-.mb-J .mb-p, .mb-J .mb-s, .mb-J .mb-d { height: 50px; border-radius: 14px; }
-.mb-J .mb-p { background: linear-gradient(135deg, var(--primario), color-mix(in srgb, var(--primario) 50%, #a78bfa)); color: var(--sobre-primario); font-weight: 700; }
-.mb-J .mb-s, .mb-J .mb-i, .mb-J .mb-d { border: 1px solid transparent; }
-.mb-J .mb-s { color: var(--texto); font-weight: 600; background: linear-gradient(var(--superficie), var(--superficie)) padding-box, linear-gradient(135deg, var(--primario), rgba(255, 255, 255, 0.08) 60%, color-mix(in srgb, var(--primario) 50%, #a78bfa)) border-box; }
-.mb-J .mb-t { height: 40px; font-weight: 700; font-size: 14px; background: linear-gradient(90deg, var(--primario), #a78bfa); -webkit-background-clip: text; background-clip: text; color: transparent; }
-.mb-J .mb-i { width: 42px; height: 42px; border-radius: 12px; color: var(--texto); background: linear-gradient(var(--superficie), var(--superficie)) padding-box, linear-gradient(135deg, var(--primario), rgba(255, 255, 255, 0.06)) border-box; }
-.mb-J .mb-d { color: var(--rojo); font-weight: 600; background: linear-gradient(var(--superficie), var(--superficie)) padding-box, linear-gradient(135deg, var(--rojo), rgba(255, 255, 255, 0.06)) border-box; }
-.mb-J .mb-b:not(:disabled):active, .mb-J .mb-i:active { box-shadow: 0 0 18px color-mix(in srgb, var(--primario) 45%, transparent); transform: scale(0.98); }
+/* Botones chicos de acción: cápsulas teñidas del color del tema. */
+:root:not([data-estilo]) :is(.registro-sugerido-usar, .registro-mas-serie) {
+  border: 0; border-radius: 99px; background: color-mix(in srgb, var(--primario) 14%, transparent);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 0 0 1px color-mix(in srgb, var(--primario) 22%, transparent);
+  transition: var(--cristal-toque);
+}
+:root:not([data-estilo]) :is(.registro-sugerido-usar, .registro-mas-serie):active { transform: scale(1.03); filter: brightness(1.15); }
+:root:not([data-estilo]) .aviso-version-actualizar { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3); }
+:root:not([data-estilo]) .rh-boton { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35); transition: var(--cristal-toque); }
+:root:not([data-estilo]) .rh-boton:active { transform: scale(1.03); filter: brightness(1.1); }
+:root:not([data-estilo]) .mr-descubre { border-radius: 24px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 28px color-mix(in srgb, var(--primario) 30%, transparent); transition: var(--cristal-toque); }
+:root:not([data-estilo]) .mr-descubre:active { transform: scale(1.02); filter: brightness(1.08); }
