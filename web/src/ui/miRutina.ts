@@ -95,8 +95,8 @@ let dialogoRegresar = false;
 let enviando = false;
 let error: string | null = null;
 let aviso: string | null = null;
-/** La página del carrusel de días (rutinas de 6 días o más); se conserva al repintar. */
-let paginaDias = 0;
+/** Cuánto bajó en la caja de días (rutinas de 6 días o más); se conserva al repintar. */
+let desplazamientoDias = 0;
 
 /** Al salir de la ventana: la próxima vez abre en su rutina. */
 export function reiniciarMiRutina(): void {
@@ -106,7 +106,7 @@ export function reiniciarMiRutina(): void {
   cerrarArmado();
   viendo = null;
   hoja = null;
-  paginaDias = 0;
+  desplazamientoDias = 0;
   dialogoRegresar = false;
   error = null;
   aviso = null;
@@ -154,27 +154,17 @@ function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco):
     </li>`).join("")}</ul>`;
 }
 
-/** Desde cuántos días van en carrusel, y cuántos por página. */
+/** Desde cuántos días la lista se desliza dentro de su caja. */
 export const DIAS_PARA_CARRUSEL = 6;
-const DIAS_POR_PAGINA = 3;
 
 /**
  * Los días. Con 6 o más no caben y "Armar mi rutina" quedaría abajo de la pantalla
- * (entrenador, 2026-12-03): van en un carrusel de 3 por página.
+ * (entrenador, 2026-12-03): van en una caja que se desliza hacia abajo, con unos 3 a la vista.
  */
 function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string {
   const tarjetas = tarjetasDias(rutina, indiceHoy, indice);
   if (tarjetas.length < DIAS_PARA_CARRUSEL) return tarjetas.join("");
-  const paginas: string[][] = [];
-  for (let i = 0; i < tarjetas.length; i += DIAS_POR_PAGINA) paginas.push(tarjetas.slice(i, i + DIAS_POR_PAGINA));
-  paginaDias = Math.min(paginaDias, paginas.length - 1);
-  return `
-    <div class="mr-carrusel" id="mr-carrusel">
-      ${paginas.map((p, i) => `<div class="mr-pagina" aria-label="Días ${i * DIAS_POR_PAGINA + 1} a ${i * DIAS_POR_PAGINA + p.length}">${p.join("")}</div>`).join("")}
-    </div>
-    <div class="mr-puntos-carrusel" aria-hidden="true">
-      ${paginas.map((_, i) => `<span class="${i === paginaDias ? "activo" : ""}"></span>`).join("")}
-    </div>`;
+  return `<div class="mr-carrusel" id="mr-carrusel" tabindex="0" aria-label="Días de la rutina">${tarjetas.join("")}</div>`;
 }
 
 function tarjetasDias(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string[] {
@@ -467,14 +457,11 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
 
   const carrusel = $("#mr-carrusel");
   if (carrusel) {
-    carrusel.scrollLeft = paginaDias * carrusel.clientWidth;
-    const puntos = todos(".mr-puntos-carrusel span");
-    carrusel.addEventListener("scroll", () => {
-      const n = Math.round(carrusel.scrollLeft / Math.max(1, carrusel.clientWidth));
-      if (n === paginaDias) return;
-      paginaDias = n;
-      puntos.forEach((x, k) => x.classList.toggle("activo", k === n));
-    }, { passive: true });
+    // El desvanecido de abajo avisa que hay más días; al llegar al último se quita.
+    const marcarFinal = () => carrusel.classList.toggle("al-final", carrusel.scrollTop + carrusel.clientHeight >= carrusel.scrollHeight - 2);
+    carrusel.scrollTop = desplazamientoDias;
+    marcarFinal();
+    carrusel.addEventListener("scroll", () => { desplazamientoDias = carrusel.scrollTop; marcarFinal(); }, { passive: true });
   }
 
   todos("[data-mr-dia]").forEach((b) => b.addEventListener("click", () => {

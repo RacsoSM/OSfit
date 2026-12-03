@@ -101,10 +101,10 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
 
 describe("ventanaMiRutina — carrusel de días", () => {
   const dias = (n: number): Rutina => ({ ...rutina, dias: Array.from({ length: n }, (_, i) => ({ nombreDia: `D${i + 1}`, ejercicios: [] })) });
-  it("con 5 días van en lista; con 6, en carrusel de 3 por página", () => {
+  it("con 5 días van en lista; con 6, en una caja que se desliza hacia abajo", () => {
     expect(ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(5) }) }))).not.toContain("mr-carrusel");
     const html = ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(6) }) }));
-    expect(html.match(/class="mr-pagina"/g)).toHaveLength(2);
+    expect(html).toContain('id="mr-carrusel"');
     expect(html.match(/data-mr-dia=/g)).toHaveLength(6);
   });
 });

@@ -3297,14 +3297,18 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-dia.abierto .mr-flecha { transform: rotate(90deg); }
 .mr-dia-cuerpo { padding: 0 16px 10px; }
 .mr-acciones { display: flex; flex-direction: column; margin-top: 4px; }
-/* Rutinas de 6 días o más: carrusel de 3 días por página, para que "Armar mi rutina" se vea sin bajar. */
-.mr-carrusel { display: flex; align-items: flex-start; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; gap: 0; margin: 0 -2px; }
+/* Rutinas de 6 días o más: la lista se desliza hacia abajo dentro de su caja, con unos 3 días y
+   medio a la vista, para que "Armar mi rutina" se vea sin bajar la página. */
+.mr-carrusel {
+  display: flex; flex-direction: column; gap: 10px;
+  max-height: 290px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-snap-type: y proximity; scrollbar-width: none; border-radius: 16px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
+}
 .mr-carrusel::-webkit-scrollbar { display: none; }
-.mr-pagina { flex: 0 0 100%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 10px; padding: 0 2px; box-sizing: border-box; }
-.mr-pagina .tarjeta { margin: 0; }
-.mr-puntos-carrusel { display: flex; justify-content: center; gap: 6px; margin-top: -2px; }
-.mr-puntos-carrusel span { width: 6px; height: 6px; border-radius: 3px; background: var(--texto-tenue); opacity: 0.4; transition: width 0.2s, opacity 0.2s; }
-.mr-puntos-carrusel span.activo { width: 18px; opacity: 1; background: var(--primario); }
+.mr-carrusel.al-final { -webkit-mask-image: none; mask-image: none; }
+.mr-carrusel .tarjeta { margin: 0; flex: none; scroll-snap-align: start; }
 
 /* El cuestionario: tarjetas grandes de 2 en 2 con la imagen cubriéndolas y el texto sobre un
    velo oscuro. Si sobra una, ocupa el renglón entero. */
