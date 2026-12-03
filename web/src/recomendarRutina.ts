@@ -29,6 +29,13 @@ export interface EtiquetasRutina {
   zona?: string;
   evita?: string[];
   minutos?: number;
+  /**
+   * De las principales (sesión larga, split clásico; entrenador, 2026-12-03): le sirven a
+   * cualquier objetivo, tiempo y zona, y llevan un bono para salir primero.
+   */
+  principal?: boolean;
+  /** La que más se les recomienda a las mujeres (B13, Pierna ×3). */
+  mujeres?: boolean;
 }
 
 export interface PlantillaVisible extends Rutina {
@@ -58,11 +65,24 @@ export function nivelDeExperiencia(e: Experiencia): Nivel {
   return "principiante";
 }
 
-function puntuar(p: PlantillaVisible, r: Respuestas): Recomendada {
+/** Lo que suma ser de las principales: con él, una principal de tu nivel y tus días va primero. */
+export const BONO_PRINCIPAL = 3;
+/** Lo que suma la de mujeres (B13) si quien contesta es mujer. */
+export const BONO_MUJERES = 2;
+
+function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undefined): Recomendada {
   const e = p.etiquetas ?? {};
   const razones: string[] = [];
   let puntaje = 0;
-  if (e.objetivos?.includes(r.objetivo)) {
+  if (e.principal) {
+    puntaje += BONO_PRINCIPAL;
+    razones.push("Una de nuestras rutinas principales");
+  }
+  if (e.mujeres && sexo === "M") puntaje += BONO_MUJERES;
+  if (e.principal) {
+    // El objetivo no la filtra: es equilibrada y sirve para cualquiera.
+    puntaje += 3;
+  } else if (e.objetivos?.includes(r.objetivo)) {
     puntaje += 3;
     razones.push(`Pensada para ${TEXTO_OBJETIVO[r.objetivo].toLowerCase()}`);
   }
@@ -71,17 +91,29 @@ function puntuar(p: PlantillaVisible, r: Respuestas): Recomendada {
   if (distancia >= 0) {
     const d = Math.abs(distancia - NIVELES.indexOf(nivel));
     if (d === 0) { puntaje += 2; razones.push(`Para tu nivel: ${TEXTO_NIVEL[nivel].toLowerCase()}`); }
-    else if (d === 1) puntaje += 1;
+    else if (e.principal) {
+      // Una principal de otro nivel: no suma, y resta si es más pesada que su nivel o está a
+      // dos de distancia. Así a una principiante que viene 5 días le sale su Upper/Lower de 4,
+      // y a un avanzado que viene 3, la intermedia antes que la de principiante.
+      const masPesada = distancia > NIVELES.indexOf(nivel);
+      puntaje -= (masPesada ? 1 : 0) + (d === 2 ? 1 : 0);
+    } else if (d === 1) puntaje += 1;
   }
   if (e.zona === r.zona) {
     puntaje += 2;
     razones.push(r.zona === "parejo" ? "Trabaja todo el cuerpo parejo" : `Enfocada en ${TEXTO_ZONA[r.zona].toLowerCase()}`);
+  } else if (e.principal) {
+    // Tampoco la zona: suma algo, pero menos que una que sí va enfocada a lo que eligió.
+    puntaje += 1;
   }
   if (p.dias.length === r.dias) {
     puntaje += 2;
     razones.push(`${r.dias} días, los que vienes`);
   }
-  if (e.minutos && (r.minutos >= 120 || e.minutos <= r.minutos)) {
+  if (e.principal) {
+    // Ni el tiempo: es de sesión larga y se puede recortar.
+    puntaje += 1;
+  } else if (e.minutos && (r.minutos >= 120 || e.minutos <= r.minutos)) {
     puntaje += 1;
     razones.push(r.minutos >= 120 ? "Cabe en tus 2 horas o más" : `Cabe en tus ${r.minutos} min`);
   }
@@ -92,11 +124,13 @@ function puntuar(p: PlantillaVisible, r: Respuestas): Recomendada {
 export function recomendarRutina(
   plantillas: readonly PlantillaVisible[],
   r: Respuestas,
+  /** El de su perfil ("H" | "M"): solo para el bono de la de mujeres. */
+  sexo?: string | null,
 ): { mejor: Recomendada | null; alternativas: Recomendada[] } {
   const posibles = plantillas
     .filter((p) => p.dias.length > 0 && p.dias.length <= r.dias)
     .filter((p) => !(p.etiquetas?.evita ?? []).some((m) => (r.molestias as string[]).includes(m)))
-    .map((p) => puntuar(p, r))
+    .map((p) => puntuar(p, r, sexo))
     // Empate → la de más días: aprovecha los que sí puede venir.
     .sort((a, b) => b.puntaje - a.puntaje || b.plantilla.dias.length - a.plantilla.dias.length);
   return { mejor: posibles[0] ?? null, alternativas: posibles.slice(1, 3) };

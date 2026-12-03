@@ -336,7 +336,7 @@ function datosDe(p: PlantillaVisible): string {
 function vistaRecomendacion(d: DatosMiRutina): string {
   if (!completas(respuestas)) { pantalla = "cuestionario"; return vistaCuestionario(); }
   if (d.plantillas === null) return `<div class="tarjeta vacio"><p>Buscando rutinas…</p></div>`;
-  const { mejor, alternativas } = recomendarRutina(d.plantillas, respuestas);
+  const { mejor, alternativas } = recomendarRutina(d.plantillas, respuestas, d.cliente.sexo);
   // Sin flecha de atrás ni ☰ (entrenador, 2026-12-03): la ✕ toma el lugar del ☰ y se queda
   // fija en la pantalla aunque baje. El ☰ y la campana se esconden con `mr-sin-menu`.
   const cabeza = `

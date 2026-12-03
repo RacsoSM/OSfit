@@ -72,3 +72,33 @@ describe("recomendarRutina", () => {
     expect(recomendarRutina([plantilla("vacia", 0, {})], respuestas).mejor).toBeNull();
   });
 });
+
+describe("recomendarRutina — principales", () => {
+  const principal = (id: string, n: number, extra: PlantillaVisible["etiquetas"] = {}) =>
+    plantilla(id, n, { objetivos: [], nivel: "intermedio", zona: "parejo", minutos: 90, principal: true, ...extra });
+
+  it("una principal de su nivel y sus días gana aunque no coincida objetivo, tiempo ni zona", () => {
+    const r = recomendarRutina([
+      plantilla("gluteo", 4, { objetivos: ["musculo"], nivel: "intermedio", zona: "pierna", minutos: 60 }),
+      principal("upper", 4),
+    ], respuestas);
+    expect(r.mejor?.plantilla.id).toBe("upper");
+    expect(r.mejor?.razones[0]).toBe("Una de nuestras rutinas principales");
+  });
+
+  it("entre principales, la de pierna gana a quien eligió pierna; la pareja, a quien eligió parejo", () => {
+    const todas = [principal("pierna3", 5, { zona: "pierna", mujeres: true }), principal("ppl-ul", 5)];
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "pierna" }, "H").mejor?.plantilla.id).toBe("pierna3");
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "H").mejor?.plantilla.id).toBe("ppl-ul");
+  });
+
+  it("a una mujer le sale primero la de mujeres aunque eligiera parejo", () => {
+    const todas = [principal("pierna3", 5, { zona: "pierna", mujeres: true }), principal("ppl-ul", 5)];
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "M").mejor?.plantilla.id).toBe("pierna3");
+  });
+
+  it("los días y las molestias siguen mandando", () => {
+    const todas = [principal("seis", 6), principal("rodilla", 4, { evita: ["rodilla"] })];
+    expect(recomendarRutina(todas, { ...respuestas, molestias: ["rodilla"] }).mejor).toBeNull();
+  });
+});

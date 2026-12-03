@@ -1,6 +1,7 @@
 /**
- * Carga las 20 rutinas de Mi rutina: `docs/rutinas-mi-rutina.md` → plantillas `rutinas/mr-A1`…
- * `rutinas/mr-C7`, con "Mostrar en Mi rutina" y sus etiquetas para la recomendación.
+ * Carga las rutinas de Mi rutina: `docs/rutinas-mi-rutina.md` → plantillas `rutinas/mr-A1`,
+ * `rutinas/mr-B10`…, con "Mostrar en Mi rutina" y sus etiquetas para la recomendación (las
+ * "principales" llevan `principal`, y la que más se les recomienda a las mujeres, `mujeres`).
  *
  * Uso, desde `functions/`:
  *
@@ -20,25 +21,39 @@ const NIVELES = { principiante: "principiante", intermedio: "intermedio", avanza
 const ZONAS = { parejo: "parejo", pierna: "pierna", superior: "superior" };
 const MOLESTIAS = { rodilla: "rodilla", hombro: "hombro", espalda: "espalda" };
 
+const TODOS = ["grasa", "musculo", "fuerza", "tonificar", "salud"];
 const lista = (texto, mapa) => texto.split(",").map((x) => x.trim().toLowerCase()).filter((x) => x && x !== "—")
   .map((x) => { if (!(x in mapa)) throw new Error(`Valor desconocido: ${x}`); return mapa[x]; });
 
 /** "10 ×lado" → "10 por lado": la web ya pone "3 series × …". */
 const reps = (r) => r.replace(/\s*×lado/, " por lado");
 
+/** Cuántas rutinas trae la tabla del resumen. */
+function totalDelResumen(md) {
+  return md.split("\n").filter((l) => /^\| [ABC]\d+ \|/.test(l)).length;
+}
+
 export function leerRutinas(md) {
   const lineas = md.split("\n");
   const resumen = new Map();
   for (const l of lineas) {
-    const m = l.match(/^\| ([ABC]\d) \| ([^|]+) \| (\d) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (\d+) \| ([^|]+) \|$/);
-    if (m) resumen.set(m[1], { nivel: lista(m[2], NIVELES)[0], dias: Number(m[3]), objetivos: lista(m[5], OBJETIVOS), zona: lista(m[6], ZONAS)[0], minutos: Number(m[7]), evita: lista(m[8], MOLESTIAS) });
+    const m = l.match(/^\| ([ABC]\d+) \| ([^|]+) \| (\d) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (\d+) \| ([^|]+) \| ([^|]+) \|$/);
+    if (m) {
+      const prioridad = m[9].trim();
+      resumen.set(m[1], {
+        nivel: lista(m[2], NIVELES)[0], dias: Number(m[3]),
+        objetivos: m[5].trim() === "Todos" ? TODOS : lista(m[5], OBJETIVOS),
+        zona: lista(m[6], ZONAS)[0], minutos: Number(m[7]), evita: lista(m[8], MOLESTIAS),
+        principal: prioridad.startsWith("Principal"), mujeres: prioridad.includes("mujeres"),
+      });
+    }
   }
   const rutinas = [];
   let actual = null;
   let dia = null;
   let enDescripcion = false;
   for (const l of lineas) {
-    const h = l.match(/^### ([ABC]\d) · (.+?) \(\d días\)$/);
+    const h = l.match(/^### ([ABC]\d+) · (.+?) \(\d días\)$/);
     if (h) {
       actual = { codigo: h[1], titulo: h[2], descripcion: [], dias: [] };
       rutinas.push(actual);
@@ -77,7 +92,10 @@ export function leerRutinas(md) {
       reinicioSemanal: false,
       visibleClientes: true,
       descripcion: texto,
-      etiquetas: { objetivos: s.objetivos, nivel: s.nivel, zona: s.zona, evita: s.evita, minutos: s.minutos },
+      etiquetas: {
+        objetivos: s.objetivos, nivel: s.nivel, zona: s.zona, evita: s.evita, minutos: s.minutos,
+        ...(s.principal ? { principal: true } : {}), ...(s.mujeres ? { mujeres: true } : {}),
+      },
     };
   });
 }
@@ -88,7 +106,7 @@ async function main() {
   const semilla = JSON.parse(readFileSync(new URL("../semilla/ejercicios.json", import.meta.url), "utf8"));
   const nombres = new Set((Array.isArray(semilla) ? semilla : Object.values(semilla)).map((x) => x.nombre));
   console.log(`${rutinas.length} rutinas, ${rutinas.reduce((n, r) => n + r.dias.reduce((m, d) => m + d.ejercicios.length, 0), 0)} ejercicios.`);
-  if (rutinas.length !== 20) throw new Error("Se esperaban 20 rutinas");
+  if (rutinas.length !== totalDelResumen(md)) throw new Error("No cuadran las rutinas con el resumen");
   if (process.argv.includes("--prueba")) {
     for (const r of rutinas) console.log(r.id, r.nombre, "|", r.descripcion, "|", JSON.stringify(r.etiquetas));
     console.log(`(semilla con ${nombres.size} nombres; el banco de Firestore manda al cargar)`);
