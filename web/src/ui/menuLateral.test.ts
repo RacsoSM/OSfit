@@ -13,7 +13,7 @@ describe("panelMenu", () => {
 
   it("lista las ventanas del registro en orden, sin las ocultas (Videos, 2026-10-17; Medallas y Logros, 2026-10-21)", () => {
     expect(opciones(html)).toEqual(
-      ["Inicio", "Estadísticas", "Resumen mensual", "Ranking", "Pagos", "Quejas y sugerencias", "Arcade", "Ajustes"]
+      ["Inicio", "Mi rutina", "Estadísticas", "Resumen mensual", "Ranking", "Pagos", "Quejas y sugerencias", "Arcade", "Ajustes"]
     );
   });
 
@@ -40,7 +40,7 @@ describe("panelMenu", () => {
   it("agrupa con encabezados e íconos, y Arcade sigue siendo el renglón neón", () => {
     for (const g of ["Tu progreso", "Tu cuenta", "Diversión"]) expect(html).toContain(`<p class="menu-grupo">${g}</p>`);
     expect(html.indexOf("Tu progreso")).toBeLessThan(html.indexOf("Estadísticas"));
-    // Mi rutina (para quien la puede ver) va primero en Tu progreso, con su ícono.
+    // Mi rutina va primero en Tu progreso, con su ícono.
     const conMiRutina = panelMenu(VENTANAS.filter((v) => puedeVer(v, { pruebasMiRutina: true })), "Ana");
     expect(conMiRutina).toMatch(/<button type="button" class="menu-opcion" data-ventana="miRutina">\s*<svg class="menu-icono"/);
     expect(conMiRutina.indexOf("Tu progreso")).toBeLessThan(conMiRutina.indexOf('data-ventana="miRutina"'));

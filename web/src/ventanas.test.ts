@@ -235,11 +235,8 @@ describe("datosResumenMensual", () => {
 });
 
 describe("Mi espacio, solo para pruebas", () => {
-  it("Mi rutina solo la ve quien tiene pruebasMiRutina en su perfil", () => {
-    const miRutina = ventana("miRutina");
-    expect(puedeVer(miRutina, {})).toBe(false);
-    expect(puedeVer(miRutina, { pruebasEspacio: true })).toBe(false);
-    expect(puedeVer(miRutina, { pruebasMiRutina: true })).toBe(true);
+  it("Mi rutina ya la ve todo el mundo", () => {
+    expect(puedeVer(ventana("miRutina"), {})).toBe(true);
   });
 
   it("solo la ve quien tiene pruebasEspacio en su perfil", () => {

@@ -356,10 +356,10 @@ export const VENTANAS: readonly Ventana[] = [
     id: "comparar", titulo: "Amigos", icono: "👥", grupo: "sub",
     pintar: (d) => parteComparar.ya()?.ventanaComparar(d.comparacion ?? { estado: "cargando" }, d.cliente.sexo, d.mapas, d.cliente) ?? cargando(),
   },
-  // Mi rutina (entrenador, 2026-12-02), justo arriba de Estadísticas: ver, cambiar o regresar
+  // Mi rutina (entrenador, 2026-12-02; para todos desde 2026-12-03), justo arriba de Estadísticas: ver, cambiar o regresar
   // de rutina (`ui/miRutina.ts`).
   {
-    id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal", soloCon: "pruebasMiRutina",
+    id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal",
     pintar: (d) => ventanaMiRutina({
       cliente: d.cliente, indiceHoy: indiceDeHoy(d.cliente, d.hoy), indiceBanco: d.indiceBanco,
       plantillas: d.plantillasVisibles ?? null, banco: d.banco, configGrupos: d.configGrupos,

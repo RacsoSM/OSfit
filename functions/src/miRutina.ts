@@ -103,15 +103,6 @@ async function avisarAlEntrenador(clienteId: string, nombre: string, tipo: TipoA
   }
 }
 
-/**
- * Mientras se prueba (entrenador, 2026-12-03), solo quien tiene `pruebasMiRutina` en su perfil:
- * la web esconde la ventana, y esto evita que alguien la use llamando la función a mano.
- * Quitarlo es borrar esta revisión y el `soloCon` de la ventana.
- */
-function exigirPruebas(datos: DocumentData | undefined): void {
-  if (datos?.pruebasMiRutina !== true) throw new HttpsError("permission-denied", "sin_mi_rutina");
-}
-
 function nombreDe(datos: DocumentData | undefined): string {
   return (datos?.nombre as string | undefined)?.trim() || "Una clienta";
 }
@@ -140,7 +131,6 @@ export const elegirRutina = onCall({ region: REGION }, async (request) => {
       throw new HttpsError("not-found", "plantilla_no_disponible");
     }
     const cliente = await tx.get(refCliente);
-    exigirPruebas(cliente.data());
     const actual = (cliente.get("rutinaAsignada") as RutinaGuardada | null | undefined) ?? null;
     const origenActual = (cliente.get("plantillaOrigenId") as string | undefined) ?? "";
     const nueva = copiaDePlantilla(plantillaId, plantilla.data() ?? {}, reinicio);
@@ -170,7 +160,6 @@ export const cambiarReinicioSemanal = onCall({ region: REGION }, async (request)
   const refCliente = firestore.collection("clientes").doc(clienteId);
   const resultado = await firestore.runTransaction(async (tx) => {
     const cliente = await tx.get(refCliente);
-    exigirPruebas(cliente.data());
     const actual = cliente.get("rutinaAsignada") as RutinaGuardada | null | undefined;
     if (!actual) throw new HttpsError("failed-precondition", "sin_rutina");
     // Con punto: solo ese campo de la rutina embebida, sin reescribir sus días.
@@ -191,7 +180,6 @@ export const volverARutinaAnterior = onCall({ region: REGION }, async (request) 
   const refCliente = firestore.collection("clientes").doc(clienteId);
   const resultado = await firestore.runTransaction(async (tx) => {
     const cliente = await tx.get(refCliente);
-    exigirPruebas(cliente.data());
     const anterior = cliente.get("rutinaAnterior") as RutinaAnterior | null | undefined;
     if (!anterior?.rutina) throw new HttpsError("failed-precondition", "sin_anterior");
     const origen = anterior.plantillaOrigenId ?? "";
@@ -331,7 +319,6 @@ export const guardarRutinaPropia = onCall({ region: REGION }, async (request) =>
   const refCliente = firestore.collection("clientes").doc(clienteId);
   const resultado = await firestore.runTransaction(async (tx) => {
     const cliente = await tx.get(refCliente);
-    exigirPruebas(cliente.data());
     const actual = (cliente.get("rutinaAsignada") as RutinaGuardada | null | undefined) ?? null;
     const origenActual = (cliente.get("plantillaOrigenId") as string | undefined) ?? "";
     const editando = data?.editar === true && origenActual === "" && (actual?.id ?? "").startsWith(PREFIJO_PROPIA);
