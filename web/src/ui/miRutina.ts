@@ -1,7 +1,7 @@
 import type { Cliente, ConfigGrupos, DiaRutina, EjercicioBanco, Ejercicio, Rutina } from "../datos";
 import { claveBanco, urlGif, type IndiceBanco } from "../banco";
 import {
-  TEXTO_NIVEL, recomendarRutina,
+  TEXTO_NIVEL, TEXTO_OBJETIVO, TEXTO_ZONA, recomendarRutina,
   type Molestia, type PlantillaVisible, type Recomendada, type Respuestas,
 } from "../recomendarRutina";
 import { escapar } from "./tarjetaDia";
@@ -80,7 +80,7 @@ export const PREGUNTAS: readonly Pregunta[] = [
 /** Solo en su navegador: el entrenador no ve las respuestas (decisión del 2026-12-02). */
 const LLAVE_RESPUESTAS = "osfit:miRutina:respuestas";
 
-type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar";
+type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar" | "catalogo";
 
 let pantalla: Pantalla = "rutina";
 let paso = 0;
@@ -89,6 +89,8 @@ let respuestas: Partial<Respuestas> = {};
 let abiertos: Set<number> | null = null;
 /** La plantilla que se está viendo en la recomendación; null = la recomendada. */
 let viendo: string | null = null;
+/** En "Todas las rutinas": la que tiene abierta; null = la lista. */
+let delCatalogo: string | null = null;
 /** La hoja "¿Usar esta rutina?" abierta, con su casilla. */
 let hoja: { plantillaId: string; reinicio: boolean } | null = null;
 let dialogoRegresar = false;
@@ -105,6 +107,7 @@ export function reiniciarMiRutina(): void {
   abiertos = null;
   cerrarArmado();
   viendo = null;
+  delCatalogo = null;
   hoja = null;
   dialogoRegresar = false;
   error = null;
@@ -148,7 +151,7 @@ function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco):
       ${gif(indice.get(claveBanco(e.nombre ?? ""))?.gifRuta)}
       <span class="resumen-ej-texto">
         <span class="resumen-ej-nombre">${escapar(e.nombre ?? "")}</span>
-        <span class="resumen-ej-series">${escapar(`${e.series ?? ""} series × ${e.repeticiones ?? ""}`)}</span>
+        <span class="resumen-ej-series">${escapar(`${e.series ?? ""} serie${e.series === 1 ? "" : "s"} × ${e.repeticiones ?? ""}`)}</span>
       </span>
     </li>`).join("")}</ul>`;
 }
@@ -224,6 +227,7 @@ function vistaRutina(d: DatosMiRutina): string {
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
         <button type="button" class="boton secundario" id="mr-armar">Armar la mía</button>
+        ${cliente.pruebasMiRutina ? `<button type="button" class="boton secundario" id="mr-catalogo">Ver todas las rutinas</button>` : ""}
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
     </div>
@@ -375,7 +379,67 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
     </div>`;
 }
 
+const ORDEN_NIVEL = ["principiante", "intermedio", "avanzado"];
+const MOLESTIA_TEXTO: Record<string, string> = { rodilla: "rodilla", hombro: "hombro", espalda: "espalda baja" };
+
+/**
+ * "Todas las rutinas" (entrenador, 2026-12-03): para revisar las plantillas de Mi rutina tal
+ * como las verá la clienta. Solo con `pruebasMiRutina`; abre cualquiera con sus días.
+ */
+function vistaCatalogo(d: DatosMiRutina): string {
+  const cabeza = (titulo: string) => `
+    <div class="mr-avance">
+      <button type="button" class="mr-icono" id="mr-cat-atras" aria-label="Atrás">‹</button>
+      <div class="mr-avance-texto"><small>${escapar(titulo)}</small></div>
+      <button type="button" class="mr-icono" id="mr-cerrar" aria-label="Cerrar">✕</button>
+    </div>`;
+  if (d.plantillas === null) return `<div class="mi-rutina">${cabeza("Todas las rutinas")}<div class="tarjeta vacio"><p>Buscando rutinas…</p></div></div>`;
+  const p = delCatalogo ? d.plantillas.find((x) => x.id === delCatalogo) ?? null : null;
+  if (p) {
+    const e = p.etiquetas ?? {};
+    const objetivos = (e.objetivos ?? []).map((o) => TEXTO_OBJETIVO[o as keyof typeof TEXTO_OBJETIVO]).filter(Boolean);
+    const esLaActual = d.cliente.plantillaOrigenId === p.id;
+    return `
+      <div class="mi-rutina">
+        ${cabeza("Todas las rutinas")}
+        <div class="tarjeta mr-recomendada">
+          <p class="mr-etiqueta">${escapar(objetivos.join(" · ") || "Rutina")}</p>
+          <p class="mr-nombre">${escapar(p.nombre || "Rutina")}</p>
+          ${p.descripcion ? `<p class="mr-descripcion">${escapar(p.descripcion)}</p>` : ""}
+          <p class="mr-datos">${escapar([datosDe(p), TEXTO_ZONA[e.zona as keyof typeof TEXTO_ZONA]].filter(Boolean).join(" · "))}</p>
+          <p class="mr-datos">${(e.evita ?? []).length > 0 ? `No se recomienda con molestia de: ${escapar((e.evita ?? []).map((m) => MOLESTIA_TEXTO[m] ?? m).join(", "))}` : "Apta para cualquier molestia"}</p>
+          <button type="button" class="boton" data-mr-usar="${escapar(p.id)}" ${esLaActual ? "disabled" : ""}>
+            ${esLaActual ? "Es tu rutina actual" : "Usar esta rutina"}
+          </button>
+        </div>
+        ${diasPlegables(p, null, d.indiceBanco)}
+      </div>
+      ${hoja ? hojaUsar(d, d.plantillas.find((x) => x.id === hoja?.plantillaId) ?? null) : ""}`;
+  }
+  const ordenadas = [...d.plantillas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es", { numeric: true }));
+  const grupos = [...ORDEN_NIVEL, ""].map((n) => ({
+    titulo: n ? TEXTO_NIVEL[n as keyof typeof TEXTO_NIVEL] : "Sin nivel",
+    lista: ordenadas.filter((x) => (ORDEN_NIVEL.includes(x.etiquetas?.nivel ?? "") ? x.etiquetas?.nivel : "") === n),
+  })).filter((g) => g.lista.length > 0);
+  return `
+    <div class="mi-rutina">
+      ${cabeza(`Todas las rutinas · ${d.plantillas.length}`)}
+      ${grupos.length === 0 ? `<div class="tarjeta vacio"><p>Todavía no hay rutinas en Mi rutina.</p></div>` : ""}
+      ${grupos.map((g) => `
+        <p class="accion-subtitulo">${escapar(g.titulo)}</p>
+        ${g.lista.map((x) => `
+          <div class="tarjeta mr-alternativa">
+            <span class="mr-alternativa-texto">
+              <b>${escapar(x.nombre || "Rutina")}</b>
+              <small>${escapar(datosDe(x))}</small>
+            </span>
+            <button type="button" class="boton secundario" data-mr-cat="${escapar(x.id)}">Ver</button>
+          </div>`).join("")}`).join("")}
+    </div>`;
+}
+
 export function ventanaMiRutina(d: DatosMiRutina): string {
+  if (pantalla === "catalogo") return vistaCatalogo(d);
   if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
   if (pantalla === "recomendacion") return vistaRecomendacion(d);
@@ -481,6 +545,30 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     window.scrollTo(0, 0);
   });
 
+  // Todas las rutinas.
+  $("#mr-catalogo")?.addEventListener("click", () => {
+    pantalla = "catalogo";
+    delCatalogo = null;
+    aviso = null;
+    error = null;
+    a.pedirPlantillas();
+    repintar();
+    window.scrollTo(0, 0);
+  });
+  todos("[data-mr-cat]").forEach((b) => b.addEventListener("click", () => {
+    delCatalogo = b.dataset.mrCat ?? null;
+    abiertos = new Set();
+    repintar();
+    window.scrollTo(0, 0);
+  }));
+  $("#mr-cat-atras")?.addEventListener("click", () => {
+    if (delCatalogo) delCatalogo = null; else pantalla = "rutina";
+    abiertos = null;
+    hoja = null;
+    repintar();
+    window.scrollTo(0, 0);
+  });
+
   $("#mr-regresar")?.addEventListener("click", () => { dialogoRegresar = true; error = null; repintar(); });
   $("#mr-regresar-no")?.addEventListener("click", () => { dialogoRegresar = false; repintar(); });
   $("#mr-regresar-si")?.addEventListener("click", () => {
@@ -529,7 +617,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     else pantalla = "rutina";
     repintar();
   });
-  $("#mr-cerrar")?.addEventListener("click", () => { pantalla = "rutina"; hoja = null; repintar(); window.scrollTo(0, 0); });
+  $("#mr-cerrar")?.addEventListener("click", () => { pantalla = "rutina"; hoja = null; delCatalogo = null; abiertos = null; repintar(); window.scrollTo(0, 0); });
   $("#mr-otra-vez")?.addEventListener("click", () => { pantalla = "cuestionario"; paso = 0; repintar(); window.scrollTo(0, 0); });
 
   // Recomendación.
@@ -556,6 +644,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
       await a.elegir(elegida.plantillaId, elegida.reinicio);
       hoja = null;
       pantalla = "rutina";
+      delCatalogo = null;
       abiertos = null;
       window.scrollTo(0, 0);
       return `Listo, ahora sigues ${nombre}.`;
@@ -564,8 +653,9 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
 }
 
 /** Para los tests: entrar directo a una pantalla con respuestas dadas. */
-export function _ponerMiRutina(p: Pantalla, r: Partial<Respuestas>, n = 0): void {
+export function _ponerMiRutina(p: Pantalla, r: Partial<Respuestas>, n = 0, catalogo: string | null = null): void {
   pantalla = p;
+  delCatalogo = catalogo;
   respuestas = r;
   paso = n;
 }

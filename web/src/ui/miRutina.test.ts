@@ -99,6 +99,35 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
   });
 });
 
+describe("ventanaMiRutina — todas las rutinas", () => {
+  const conNivel = (id: string, nombre: string, nivel: string, evita: string[] = []): PlantillaVisible =>
+    ({ ...plantilla(id, nombre, 2), etiquetas: { objetivos: ["musculo"], nivel, evita, minutos: 45 } });
+
+  it("el botón sale solo con pruebasMiRutina", () => {
+    expect(ventanaMiRutina(datos())).not.toContain('id="mr-catalogo"');
+    expect(ventanaMiRutina(datos({ cliente: cliente({ pruebasMiRutina: true }) }))).toContain('id="mr-catalogo"');
+  });
+
+  it("las lista por nivel y en orden de nombre", () => {
+    _ponerMiRutina("catalogo", {});
+    const html = ventanaMiRutina(datos({ plantillas: [
+      conNivel("b1", "B1 · Otra", "intermedio"), conNivel("a10", "A10 · X", "principiante"), conNivel("a2", "A2 · Y", "principiante"),
+    ] }));
+    expect(html).toContain("Todas las rutinas · 3");
+    expect(html.indexOf("Principiante")).toBeLessThan(html.indexOf("Intermedio"));
+    expect(html.indexOf('data-mr-cat="a2"')).toBeLessThan(html.indexOf('data-mr-cat="a10"'));
+  });
+
+  it("abre una con sus días y se puede usar", () => {
+    _ponerMiRutina("catalogo", {}, 0, "c1");
+    const html = ventanaMiRutina(datos({ plantillas: [conNivel("c1", "C1 · Fuerza", "avanzado", ["espalda"])] }));
+    expect(html).toContain("C1 · Fuerza");
+    expect(html).toContain("espalda baja");
+    expect(html.match(/data-mr-dia=/g)).toHaveLength(2);
+    expect(html).toContain('data-mr-usar="c1"');
+  });
+});
+
 describe("ayudas", () => {
   it("con variaciones muestra la primera que tenga ejercicios", () => {
     const e = { nombre: "Sentadilla", series: 3, repeticiones: "8", pesoONota: "" };
