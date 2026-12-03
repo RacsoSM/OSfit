@@ -3274,7 +3274,11 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-descubre-flecha { flex: none; font-size: 30px; line-height: 1; }
 
 /* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */
-.mr-dia { padding: 0; overflow: hidden; }
+/* La rutina y sus días son una sola tarjeta: el nombre arriba y los días como renglones con una
+   línea fina entre ellos; el de hoy va con un fondo del color principal. */
+.mr-dia { overflow: hidden; border-top: 1px solid color-mix(in srgb, var(--texto) 9%, transparent); }
+.mr-dia.hoy { background: color-mix(in srgb, var(--primario) 12%, transparent); }
+.mr-dia.hoy .mr-dia-numero { background: var(--primario); color: var(--sobre-primario); }
 .mr-dia-cabeza {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px;
   border: 0; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer;
@@ -3295,15 +3299,15 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 /* Rutinas de 6 días o más: la lista se desliza hacia abajo dentro de su caja, con unos 5 días
    a la vista, para que "Armar mi rutina" se vea sin bajar la página. */
 .mr-carrusel {
-  display: flex; flex-direction: column; gap: 10px;
-  max-height: 420px; overflow-y: auto; overscroll-behavior: contain;
-  scroll-snap-type: y proximity; scrollbar-width: none; border-radius: 16px;
+  display: flex; flex-direction: column;
+  max-height: 396px; overflow-y: auto; overscroll-behavior: contain;
+  scroll-snap-type: y proximity; scrollbar-width: none;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
 }
 .mr-carrusel::-webkit-scrollbar { display: none; }
 .mr-carrusel.al-final { -webkit-mask-image: none; mask-image: none; }
-.mr-carrusel .tarjeta { margin: 0; flex: none; scroll-snap-align: start; }
+.mr-carrusel .mr-dia { flex: none; scroll-snap-align: start; }
 
 /* El cuestionario: tarjetas grandes de 2 en 2 con la imagen cubriéndolas y el texto sobre un
    velo oscuro. Si sobra una, ocupa el renglón entero. */
@@ -3414,7 +3418,8 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
   padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--texto-tenue); cursor: pointer;
 }
 .boton-lapiz:hover, .boton-lapiz:active { background: var(--superficie-alta); color: var(--texto); }
-.mr-actual { position: relative; }
+.mr-actual { padding: 0; overflow: hidden; }
+.mr-actual-cabeza { position: relative; padding: 14px 16px; }
 .mr-lapiz { position: absolute; top: 10px; right: 10px; }
 .mr-actual .mr-nombre { padding-right: 34px; }
 .arm-aviso { margin: 6px 0; font-size: 14px; color: var(--ambar); }

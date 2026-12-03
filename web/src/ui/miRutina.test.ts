@@ -129,6 +129,14 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
 });
 
 describe("ventanaMiRutina — carrusel de días", () => {
+  it("los días van dentro de la tarjeta de la rutina, con el de hoy marcado", () => {
+    const html = ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(3) }), indiceHoy: 1 }));
+    const tarjeta = html.slice(html.indexOf("tarjeta mr-actual"), html.indexOf("mr-acciones"));
+    expect(tarjeta.match(/data-mr-dia=/g)).toHaveLength(3);
+    expect(html).toContain('class="mr-dia hoy"');
+    expect(html).not.toContain("tarjeta mr-dia");
+  });
+
   const dias = (n: number): Rutina => ({ ...rutina, dias: Array.from({ length: n }, (_, i) => ({ nombreDia: `D${i + 1}`, ejercicios: [] })) });
   it("con 5 días van en lista; con 6, en una caja que se desliza hacia abajo", () => {
     expect(ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: dias(5) }) }))).not.toContain("mr-carrusel");

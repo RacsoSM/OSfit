@@ -165,13 +165,14 @@ function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco):
 export const DIAS_PARA_CARRUSEL = 6;
 
 /**
- * Los días. Con 6 o más no caben y "Armar mi rutina" quedaría abajo de la pantalla
+ * Los días, como renglones dentro de la misma tarjeta que el nombre de la rutina (propuesta A
+ * de `docs/propuestas/rutina-unida.html`, entrenador, 2026-12-03). Con 6 o más no caben y "Armar mi rutina" quedaría abajo de la pantalla
  * (entrenador, 2026-12-03): van en una caja que se desliza hacia abajo, con unos 5 a la vista.
  */
 function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string {
   const tarjetas = tarjetasDias(rutina, indiceHoy, indice);
-  if (tarjetas.length < DIAS_PARA_CARRUSEL) return tarjetas.join("");
-  return `<div class="mr-carrusel" id="mr-carrusel" tabindex="0" aria-label="Días de la rutina">${tarjetas.join("")}</div>`;
+  if (tarjetas.length < DIAS_PARA_CARRUSEL) return `<div class="mr-dias-unidos">${tarjetas.join("")}</div>`;
+  return `<div class="mr-dias-unidos mr-carrusel" id="mr-carrusel" tabindex="0" aria-label="Días de la rutina">${tarjetas.join("")}</div>`;
 }
 
 function tarjetasDias(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string[] {
@@ -182,7 +183,7 @@ function tarjetasDias(rutina: Rutina, indiceHoy: number | null, indice: IndiceBa
     const abierto = abiertosAhora.has(i);
     const ejercicios = ejerciciosDelDia(dia);
     return `
-      <div class="tarjeta mr-dia${abierto ? " abierto" : ""}">
+      <div class="mr-dia${abierto ? " abierto" : ""}${i === indiceHoy ? " hoy" : ""}">
         <button type="button" class="mr-dia-cabeza" data-mr-dia="${i}" aria-expanded="${abierto}">
           <span class="mr-dia-numero">${i + 1}</span>
           <span class="mr-dia-texto">
@@ -205,11 +206,13 @@ function vistaRutina(d: DatosMiRutina): string {
   const cabeza = rutina && rutina.dias.length > 0
     ? `
       <div class="tarjeta mr-actual">
-        <button type="button" class="boton-lapiz mr-lapiz" id="mr-editar" aria-label="Editar rutina" title="Editar rutina">${LAPIZ}</button>
-        <p class="mr-etiqueta">${delCoach ? "Rutina del coach" : "Rutina propia"} · ${rutina.dias.length} día${rutina.dias.length === 1 ? "" : "s"}</p>
-        <p class="mr-nombre">${escapar(rutina.nombre || "Mi rutina")}</p>
-      </div>
-      ${diasPlegables(rutina, d.indiceHoy, d.indiceBanco)}`
+        <div class="mr-actual-cabeza">
+          <button type="button" class="boton-lapiz mr-lapiz" id="mr-editar" aria-label="Editar rutina" title="Editar rutina">${LAPIZ}</button>
+          <p class="mr-etiqueta">${delCoach ? "Rutina del coach" : "Rutina propia"} · ${rutina.dias.length} día${rutina.dias.length === 1 ? "" : "s"}</p>
+          <p class="mr-nombre">${escapar(rutina.nombre || "Mi rutina")}</p>
+        </div>
+        ${diasPlegables(rutina, d.indiceHoy, d.indiceBanco)}
+      </div>`
     : `
       <div class="tarjeta vacio">
         <div class="vacio-emoji">📋</div>
