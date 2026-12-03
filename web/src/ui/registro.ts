@@ -1317,7 +1317,7 @@ export function listaEjerciciosResumen(filas: readonly FilaEjercicio[]): string 
       <p class="tarjeta-titulo">Tus ejercicios</p>
       <ul class="resumen-lista">
         ${filas.map((f) => `
-          <li class="resumen-ej">
+          <li class="resumen-ej${f.etiqueta?.tipo === "record" ? " record" : ""}">
             ${gif(f.gifRuta, "resumen-ej-gif", 46)}
             <span class="resumen-ej-texto">
               <span class="resumen-ej-nombre">${escapar(f.nombre)}</span>

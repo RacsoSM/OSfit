@@ -373,6 +373,15 @@ describe("resumen al terminar", () => {
     expect(ventanaRegistro(datos())).toContain('class="registro con-premio"');
     expect(ventanaRegistro(datos())).not.toContain("con-premio");
   });
+  it("un récord pinta su renglón entero de dorado", () => {
+    const filas = [
+      { ejercicioId: "a", nombre: "Press", gifRuta: null, series: "80×8", etiqueta: { tipo: "record" as const, texto: "Récord" } },
+      { ejercicioId: "b", nombre: "Remo", gifRuta: null, series: "60×10", etiqueta: null },
+    ];
+    ponerEstadoRegistro({ vista: "resumen", borrador: null, resumen: { ...resumen, filas } });
+    const html = ventanaRegistro(datos());
+    expect(html.match(/class="resumen-ej record"/g)).toHaveLength(1);
+  });
   it("sin internet avisa que se guardó en el teléfono", () => {
     ponerEstadoRegistro({ vista: "resumen", borrador: null, resumen: { ...resumen, enTelefono: true, subidas: [] } });
     const html = ventanaRegistro(datos());
