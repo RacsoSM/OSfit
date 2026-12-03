@@ -3297,11 +3297,11 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-dia.abierto .mr-flecha { transform: rotate(90deg); }
 .mr-dia-cuerpo { padding: 0 16px 10px; }
 .mr-acciones { display: flex; flex-direction: column; margin-top: 4px; }
-/* Rutinas de 6 días o más: la lista se desliza hacia abajo dentro de su caja, con unos 3 días y
-   medio a la vista, para que "Armar mi rutina" se vea sin bajar la página. */
+/* Rutinas de 6 días o más: la lista se desliza hacia abajo dentro de su caja, con unos 5 días
+   a la vista, para que "Armar mi rutina" se vea sin bajar la página. */
 .mr-carrusel {
   display: flex; flex-direction: column; gap: 10px;
-  max-height: 290px; overflow-y: auto; overscroll-behavior: contain;
+  max-height: 420px; overflow-y: auto; overscroll-behavior: contain;
   scroll-snap-type: y proximity; scrollbar-width: none; border-radius: 16px;
   -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);
   mask-image: linear-gradient(to bottom, #000 calc(100% - 28px), transparent);

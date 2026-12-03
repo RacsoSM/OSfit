@@ -159,7 +159,7 @@ export const DIAS_PARA_CARRUSEL = 6;
 
 /**
  * Los días. Con 6 o más no caben y "Armar mi rutina" quedaría abajo de la pantalla
- * (entrenador, 2026-12-03): van en una caja que se desliza hacia abajo, con unos 3 a la vista.
+ * (entrenador, 2026-12-03): van en una caja que se desliza hacia abajo, con unos 5 a la vista.
  */
 function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string {
   const tarjetas = tarjetasDias(rutina, indiceHoy, indice);
