@@ -81,7 +81,7 @@ import { conectarAccionFalta } from "./ui/accionFalta";
 import { moverMes } from "./ui/calendario";
 import { tarjetaVideos, ultimosRangoDescendente, firmaVideos, MAXIMO_VIDEOS } from "./ui/tarjetaVideos";
 import {
-  BARRA, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
+  BARRA, MS_ESPERA_ESTADISTICAS, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
 } from "./ventanas";
 import {
   cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
@@ -113,6 +113,7 @@ import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
 import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
+import { cancelarEspera, empezarEspera } from "./ui/orbita";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
 import { conectarRpe } from "./ui/rpe";
@@ -870,6 +871,9 @@ async function arrancar(): Promise<void> {
     if (ventanaPintada === "sugerencias" && activa.id !== "sugerencias") reiniciarSugerencias();
     // Al salir de Mi rutina, la próxima vez abre en su rutina y no a media pregunta.
     if (ventanaPintada === "miRutina" && activa.id !== "miRutina") reiniciarMiRutina();
+    // Estadísticas abre con unos segundos de órbita (entrenador, 2026-12-03); al salir se olvida.
+    if (activa.id === "estadisticas" && ventanaPintada !== "estadisticas") empezarEspera("estadisticas", MS_ESPERA_ESTADISTICAS, pintar);
+    if (ventanaPintada === "estadisticas" && activa.id !== "estadisticas") cancelarEspera("estadisticas");
     if (activa.id === "miRutina") pedirPlantillas();
     // Al salir de Notificaciones se olvida el aviso marcado.
     if (ventanaPintada === "notificaciones" && activa.id !== "notificaciones") resaltarAviso(null);

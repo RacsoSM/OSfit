@@ -1,6 +1,7 @@
 import type {
   Asistencia, Cliente, ConfigFacturacion, ConfigGrupos, EjercicioBanco, EntradaBuzon, LogroPersonalOtorgado, MedallaOtorgada, ResumenMensualGuardado, Sesion,
 } from "./datos";
+import { enEspera, vistaEspera } from "./ui/orbita";
 import { ventanaBuzon } from "./ui/buzon";
 import { ventanaFacturacion } from "./ui/facturacion";
 import type { IdEstilo } from "./estilo";
@@ -329,6 +330,9 @@ export function fuerzaDelCliente(
   return fuerzaPorMusculo(d.sesiones, d.banco, sexo, pesoFuerza, d.hoy, edadEn(anioNacimiento, d.hoy));
 }
 
+/** Cuánto dura la órbita al entrar a Estadísticas (entrenador, 2026-12-03). */
+export const MS_ESPERA_ESTADISTICAS = 3000;
+
 export const VENTANAS: readonly Ventana[] = [
   { id: "inicio", titulo: "Inicio", icono: "🏠", grupo: "principal", pintar: inicio },
   // Los avisos de los coaches, con su fecha. Se entra por la campana de la cabecera de Inicio
@@ -363,7 +367,9 @@ export const VENTANAS: readonly Ventana[] = [
   },
   {
     id: "estadisticas", titulo: "Estadísticas", icono: "📈", grupo: "principal",
-    pintar: (d) => parteEstadisticas.ya()?.ventanaEstadisticas(datosEstadisticas(d)) ?? cargando(),
+    pintar: (d) => enEspera("estadisticas")
+      ? vistaEspera("estadisticas", "Analizando tu progreso")
+      : parteEstadisticas.ya()?.ventanaEstadisticas(datosEstadisticas(d)) ?? cargando(),
   },
   // Sin emoji (entrenador, 2026-10-28): el menú pinta solo el título, e `icono` va vacío porque
   // el tipo lo pide y solo se usa en "Muy pronto".

@@ -1,4 +1,5 @@
 import type { ConfigGrupos, Ejercicio, EjercicioBanco, SerieSesion, Sesion } from "../datos";
+import { empezarEspera, enEspera, vistaEspera } from "./orbita";
 import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
@@ -1407,6 +1408,9 @@ export function cabeceraRegistro(): { titulo: string; detalle: string } | null {
   };
 }
 
+/** Cuánto dura la órbita antes del resumen de un entrenamiento recién terminado. */
+export const MS_ESPERA_RESUMEN = 3500;
+
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
   paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco } : null;
@@ -1414,7 +1418,8 @@ export function ventanaRegistro(d: DatosRegistro): string {
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
   if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio" || estado.vista === "indoor") && !estado.borrador) estado.vista = "inicio";
   if (estado.vista === "resumen" && !estado.resumen) estado.vista = "inicio";
-  const cuerpo = estado.vista === "resumen" && estado.resumen ? vistaResumen(estado.resumen, d.sexo === "M" ? "M" : "H")
+  const cuerpo = estado.vista === "resumen" && estado.resumen && enEspera("registro") ? vistaEspera("registro", "Analizando tu entrenamiento")
+    : estado.vista === "resumen" && estado.resumen ? vistaResumen(estado.resumen, d.sexo === "M" ? "M" : "H")
     : estado.vista === "elegir" ? vistaElegir(d)
     : estado.vista === "capturar" ? vistaCapturar(d)
     : estado.vista === "historial" ? vistaHistorial(d)
@@ -1666,6 +1671,8 @@ export function conectarRegistro(
           esfuerzo: null,
         };
       };
+      /** Antes del resumen, unos segundos de órbita (entrenador, 2026-12-03). Solo al terminar uno nuevo. */
+      const conEspera = (): void => empezarEspera("registro", MS_ESPERA_RESUMEN, repintar);
       /** Sin internet: se queda en el teléfono y se manda solo cuando vuelva la señal. */
       const enTelefono = (): void => {
         acciones.encolar?.(datos);
@@ -1673,6 +1680,7 @@ export function conectarRegistro(
         resumir(true);
         guardarBorrador(null);
         estado.guardado = "en-telefono";
+        conEspera();
         ir("resumen", "reemplazar");
         if (modoSinDatos()) mostrarTerminadoSinDatos(acciones.apagarSinDatos);
       };
@@ -1687,6 +1695,7 @@ export function conectarRegistro(
         resumir(false);
         guardarBorrador(null);
         estado.guardado = "enviado";
+        conEspera();
         ir("resumen", "reemplazar");
         acciones.enviarAhora();
         return;
@@ -1706,6 +1715,7 @@ export function conectarRegistro(
           } else {
             resumir(false);
             estado.guardado = "enviado";
+            conEspera();
             ir("resumen", "reemplazar");
           }
         },

@@ -5,6 +5,7 @@ import {
   type Molestia, type PlantillaVisible, type Recomendada, type Respuestas,
 } from "../recomendarRutina";
 import { escapar } from "./tarjetaDia";
+import { cancelarEspera, empezarEspera, vistaEspera } from "./orbita";
 import { cerrarArmado, conectarArmar, empezarArmado, esPropiaDeElla, vistaArmar, LAPIZ, type EnvioRutinaPropia } from "./armarRutina";
 
 /**
@@ -114,7 +115,7 @@ export function reiniciarMiRutina(): void {
   dialogoRegresar = false;
   error = null;
   aviso = null;
-  turnoPensando += 1;
+  cancelarEspera("miRutina");
   if (typeof document !== "undefined") document.body.classList.remove("mr-sin-menu");
 }
 
@@ -428,25 +429,6 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
 
 /** Cuánto dura "Pensando tu rutina ideal" antes de la recomendación (entrenador, 2026-12-03). */
 export const MS_PENSANDO = 8000;
-/** Para no encimar dos esperas si toca dos veces o sale y vuelve. */
-let turnoPensando = 0;
-/** Cuándo empezó: al repintar (llegan las plantillas) la barra y la órbita siguen donde iban. */
-let inicioPensando = 0;
-
-/** La espera con la órbita (propuesta D de `docs/propuestas/pensando-rutina.html`). */
-function vistaPensando(): string {
-  return `
-    <div class="mi-rutina mr-pensando" role="status" aria-live="polite"
-         style="--mr-t: -${Math.max(0, Date.now() - inicioPensando)}ms">
-      <div class="mr-orbita" aria-hidden="true">
-        <span class="mr-orbita-centro"></span>
-        <span class="mr-orbita-giro"><i></i></span>
-        <span class="mr-orbita-giro dos"><i></i></span>
-      </div>
-      <p class="mr-pensando-texto">Pensando tu rutina ideal</p>
-      <span class="mr-pensando-barra" aria-hidden="true"><span></span></span>
-    </div>`;
-}
 
 export function ventanaMiRutina(d: DatosMiRutina): string {
   if (pantalla === "recomendacion") {
@@ -454,7 +436,7 @@ export function ventanaMiRutina(d: DatosMiRutina): string {
     animarVista = false;
     return html;
   }
-  if (pantalla === "pensando") return vistaPensando();
+  if (pantalla === "pensando") return `<div class="mi-rutina">${vistaEspera("miRutina", "Pensando tu rutina ideal")}</div>`;
   if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
   return vistaRutina(d);
@@ -600,14 +582,12 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     pantalla = "pensando";
     viendo = null;
     a.pedirPlantillas();
-    const turno = ++turnoPensando;
-    inicioPensando = Date.now();
-    setTimeout(() => {
-      if (pantalla !== "pensando" || turno !== turnoPensando) return;
+    empezarEspera("miRutina", MS_PENSANDO, () => {
+      if (pantalla !== "pensando") return;
       pantalla = "recomendacion";
       repintar();
       window.scrollTo(0, 0);
-    }, MS_PENSANDO);
+    });
     repintar();
     window.scrollTo(0, 0);
   });

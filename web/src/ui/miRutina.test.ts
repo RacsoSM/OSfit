@@ -100,7 +100,7 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     _ponerMiRutina("pensando", respuestas);
     const html = ventanaMiRutina(datos());
     expect(html).toContain("Pensando tu rutina ideal");
-    expect(html).toContain("mr-orbita");
+    expect(html).toContain("orbita");
   });
 
   it("los días de la recomendación están cerrados y no traen GIFs", () => {
