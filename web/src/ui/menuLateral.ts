@@ -128,6 +128,8 @@ function opcionArcade(v: Ventana): string {
 /** Los íconos de línea de cada ventana (diseño C del entrenador, 2026-11-27). */
 const TRAZOS: Partial<Record<IdVentana, string>> = {
   inicio: `<path d="M3 11l9-7 9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>`,
+  // Mi rutina: una tablilla con su lista de ejercicios palomeados.
+  miRutina: `<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1"/><path d="M8.5 10l1.2 1.2L12 9M8.5 15.5l1.2 1.2L12 14.5M14 10.5h2M14 16h2"/>`,
   estadisticas: `<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>`,
   resumenMensual: `<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`,
   ranking: `<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>`,
@@ -151,7 +153,7 @@ function icono(id: IdVentana): string {
  */
 const GRUPOS_MENU: readonly { titulo: string | null; ids: readonly IdVentana[] }[] = [
   { titulo: null, ids: ["inicio"] },
-  { titulo: "Tu progreso", ids: ["estadisticas", "resumenMensual", "ranking"] },
+  { titulo: "Tu progreso", ids: ["miRutina", "estadisticas", "resumenMensual", "ranking"] },
   { titulo: "Tu cuenta", ids: ["facturacion", "sugerencias"] },
   { titulo: "Diversión", ids: ["arcade", "espacio"] },
 ];

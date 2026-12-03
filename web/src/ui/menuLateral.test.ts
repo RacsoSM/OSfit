@@ -40,6 +40,11 @@ describe("panelMenu", () => {
   it("agrupa con encabezados e íconos, y Arcade sigue siendo el renglón neón", () => {
     for (const g of ["Tu progreso", "Tu cuenta", "Diversión"]) expect(html).toContain(`<p class="menu-grupo">${g}</p>`);
     expect(html.indexOf("Tu progreso")).toBeLessThan(html.indexOf("Estadísticas"));
+    // Mi rutina (para quien la puede ver) va primero en Tu progreso, con su ícono.
+    const conMiRutina = panelMenu(VENTANAS.filter((v) => puedeVer(v, { pruebasMiRutina: true })), "Ana");
+    expect(conMiRutina).toMatch(/<button type="button" class="menu-opcion" data-ventana="miRutina">\s*<svg class="menu-icono"/);
+    expect(conMiRutina.indexOf("Tu progreso")).toBeLessThan(conMiRutina.indexOf('data-ventana="miRutina"'));
+    expect(conMiRutina.indexOf('data-ventana="miRutina"')).toBeLessThan(conMiRutina.indexOf("Estadísticas"));
     expect(html.indexOf("Tu cuenta")).toBeLessThan(html.indexOf("Pagos"));
     expect(html.indexOf("Diversión")).toBeLessThan(html.indexOf("menu-arcade"));
     expect(html.match(/class="menu-icono"/g)?.length).toBeGreaterThanOrEqual(6);
