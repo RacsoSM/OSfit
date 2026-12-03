@@ -38,6 +38,7 @@ describe("ventanaMiRutina — su rutina", () => {
     expect(html).toContain('class="mr-descubre" id="mr-buscar"');
     expect(html.match(/id="mr-buscar"/g)).toHaveLength(1);
     expect(html.indexOf("mr-descubre")).toBeLessThan(html.indexOf("mr-actual"));
+    expect(html).toContain("✨ Nuevo");
   });
 
   it("con rutina trae el lápiz de editar y Armar la mía; sin rutina, solo Armar", () => {

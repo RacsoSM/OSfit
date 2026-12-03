@@ -205,10 +205,12 @@ function vistaRutina(d: DatosMiRutina): string {
         <p>Todavía no tienes una rutina.</p>
         <p class="mr-nota">Contesta unas preguntas y te recomendamos una.</p>
       </div>`;
-  // La invitación al cuestionario va siempre arriba y llamativa (entrenador, 2026-12-03).
+  // La invitación al cuestionario va siempre arriba y llamativa (entrenador, 2026-12-03). La
+  // etiqueta "Nuevo" se queda un tiempo; se quita cuando el entrenador lo pida.
   const invitacion = `
       <button type="button" class="mr-descubre" id="mr-buscar">
         <span class="mr-descubre-texto">
+          <span class="mr-descubre-chico">✨ Nuevo</span>
           <b>Conoce tu rutina ideal</b>
           <span>Contesta 6 preguntas y te recomendamos la que va contigo.</span>
         </span>

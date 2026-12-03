@@ -3275,6 +3275,7 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 }
 .mr-descubre-texto { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.35; }
 .mr-descubre-texto b { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.mr-descubre-chico { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .mr-descubre-flecha { flex: none; font-size: 30px; line-height: 1; }
 
 /* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */
