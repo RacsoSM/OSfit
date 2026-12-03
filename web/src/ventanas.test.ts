@@ -35,9 +35,9 @@ describe("el registro de ventanas", () => {
     expect(new Set(ids).size).toBe(ids.length);
   });
 
-  it("va Inicio, Notificaciones, Músculos, Registro, Amigos, Estadísticas, Resumen mensual, Ranking, Medallas, Logros, Videos y Ajustes al final", () => {
+  it("va Inicio, Notificaciones, Músculos, Registro, Amigos, Mi rutina, Estadísticas, Resumen mensual, Ranking, Medallas, Logros, Videos y Ajustes al final", () => {
     expect(VENTANAS.map((v) => v.id)).toEqual(
-      ["inicio", "notificaciones", "musculos", "registro", "comparar", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "medallas", "logros", "videos", "ajustes"]
+      ["inicio", "notificaciones", "musculos", "registro", "comparar", "miRutina", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "medallas", "logros", "videos", "ajustes"]
     );
   });
 

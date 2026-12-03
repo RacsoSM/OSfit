@@ -211,3 +211,11 @@ export const recogerMonedas = llamable<{ tipo: "arbol" | "maleza"; n: number }, 
 export const mejorarLugar = llamable<{ lugar: string; mejora: string }, EstadoEspacio>("mejorarLugar");
 export const desbloquearLugar = llamable<{ lugar: string; i?: number; j?: number }, EstadoEspacio>("desbloquearLugar");
 export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; suelo: string | null; ambiente: string | null; mascotas: string[]; posiciones?: EstadoEspacio["posiciones"] }, Pick<EstadoEspacio, "colocados" | "suelo" | "ambiente" | "mascotas" | "obras" | "ahora" | "posiciones">>("guardarEspacio");
+
+/**
+ * Mi rutina: usar una plantilla del entrenador, cambiar la casilla del lunes o regresar a la
+ * anterior. El servidor revisa que la plantilla esté en Mi rutina y le avisa al entrenador.
+ */
+export const elegirRutina = llamable<{ plantillaId: string; reinicioSemanal: boolean }, { ok: true }>("elegirRutina");
+export const cambiarReinicioSemanal = llamable<{ valor: boolean }, { ok: true; valor: boolean }>("cambiarReinicioSemanal");
+export const volverARutinaAnterior = llamable<Record<string, never>, { ok: true; nombre: string }>("volverARutinaAnterior");

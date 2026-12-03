@@ -26,6 +26,8 @@ import { tarjetaAjustes } from "./ui/tarjetaAjustes";
 import { tarjetaSinDatos } from "./ui/tarjetaSinDatos";
 import type { DatosEstadisticas } from "./ui/estadisticas";
 import { ventanaSugerencias } from "./ui/sugerencias";
+import { ventanaMiRutina } from "./ui/miRutina";
+import type { PlantillaVisible } from "./recomendarRutina";
 import type { DatosResumenMensual, MesDeLista } from "./ui/resumenMensual";
 import { cargando, parteArcade, parteComparar, parteEspacio, parteEstadisticas, parteResumen } from "./perezoso";
 import { compararFuerza, kgPorSemana, mejoresAntes, mesAnterior, mesesConActividad, resumenDelMes, ultimoDiaDe, type ResumenMensual } from "./resumenMensual";
@@ -50,7 +52,7 @@ import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./
  */
 
 export type IdVentana =
-  | "inicio" | "musculos" | "registro" | "comparar" | "estadisticas"
+  | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "estadisticas"
   | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "espacio";
 
 /** Todo lo que los listeners de Firestore tienen a mano en cada repintado. */
@@ -111,6 +113,8 @@ export interface DatosCliente {
   resumenes?: ResumenMensualGuardado[] | null;
   /** Las notificaciones que se le mandaron; null mientras llegan (se piden al abrir esa ventana). */
   buzon?: EntradaBuzon[] | null;
+  /** Las plantillas de Mi rutina; null mientras llegan (se piden al abrir esa ventana). */
+  plantillasVisibles?: PlantillaVisible[] | null;
 }
 
 /** Lo que necesita Estadísticas. Mientras llega el historial completo, usa las últimas que ya hay. */
@@ -347,6 +351,15 @@ export const VENTANAS: readonly Ventana[] = [
   {
     id: "comparar", titulo: "Amigos", icono: "👥", grupo: "sub",
     pintar: (d) => parteComparar.ya()?.ventanaComparar(d.comparacion ?? { estado: "cargando" }, d.cliente.sexo, d.mapas, d.cliente) ?? cargando(),
+  },
+  // Mi rutina (entrenador, 2026-12-02), justo arriba de Estadísticas: ver, cambiar o regresar
+  // de rutina (`ui/miRutina.ts`).
+  {
+    id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal",
+    pintar: (d) => ventanaMiRutina({
+      cliente: d.cliente, indiceHoy: indiceDeHoy(d.cliente, d.hoy), indiceBanco: d.indiceBanco,
+      plantillas: d.plantillasVisibles ?? null,
+    }),
   },
   {
     id: "estadisticas", titulo: "Estadísticas", icono: "📈", grupo: "principal",

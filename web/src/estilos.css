@@ -3254,3 +3254,92 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .factura-copiar.copiado { color: var(--verde); }
 .factura-nota { margin: 10px 0 0; font-size: 13px; color: var(--texto-tenue); line-height: 1.45; }
 .factura-sin-acceso p { line-height: 1.45; }
+
+/* ---------- Mi rutina (`ui/miRutina.ts`, diseños A del canvas "Mi rutina — diseños", 2026-12-02) ---------- */
+.mi-rutina { display: flex; flex-direction: column; gap: 10px; }
+.mi-rutina > .tarjeta, .mi-rutina > .aviso-ok, .mi-rutina > .aviso-error { margin: 0; }
+.mr-etiqueta { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--primario); }
+.mr-nombre { margin: 4px 0 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.mr-nota { margin: 0; font-size: 13px; color: var(--texto-tenue); }
+.mr-vacio { margin: 6px 0; font-size: 14px; color: var(--texto-tenue); }
+.mr-casilla { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--superficie-alta); cursor: pointer; text-align: left; }
+.mr-casilla input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--primario); }
+.mr-casilla span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
+.mr-casilla small { font-size: 12px; color: var(--texto-tenue); }
+
+/* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */
+.mr-dia { padding: 0; overflow: hidden; }
+.mr-dia-cabeza {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px 16px;
+  border: 0; background: none; color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+}
+.mr-dia-numero {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px;
+  border-radius: 10px; background: var(--superficie-alta); font-weight: 800;
+}
+.mr-dia.abierto .mr-dia-numero { background: var(--primario); color: var(--sobre-primario); }
+.mr-dia-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mr-dia-nombre { font-size: 16px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mr-dia-cuantos { font-size: 12px; color: var(--texto-tenue); }
+.mr-hoy { flex: none; padding: 3px 9px; border-radius: 99px; font-size: 12px; font-weight: 800; background: color-mix(in srgb, var(--primario) 22%, transparent); color: var(--primario); }
+.mr-flecha { flex: none; font-size: 22px; color: var(--texto-tenue); transition: transform 0.2s; }
+.mr-dia.abierto .mr-flecha { transform: rotate(90deg); }
+.mr-dia-cuerpo { padding: 0 16px 10px; }
+.mr-acciones { display: flex; flex-direction: column; margin-top: 4px; }
+
+/* El cuestionario: tarjetas grandes de 2 en 2 con la imagen cubriéndolas y el texto sobre un
+   velo oscuro. Si sobra una, ocupa el renglón entero. */
+.mr-avance { display: flex; align-items: center; gap: 10px; }
+.mr-avance-texto { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--texto-tenue); }
+.mr-barra { display: block; height: 6px; border-radius: 9px; overflow: hidden; background: var(--superficie-alta); }
+.mr-barra span { display: block; height: 100%; border-radius: 9px; background: var(--primario); transition: width 0.25s; }
+.mr-icono {
+  flex: none; width: 38px; height: 38px; border: 0; border-radius: 50%;
+  background: var(--superficie-alta); color: var(--texto); font: inherit; font-size: 20px; cursor: pointer;
+}
+.mr-pregunta { margin: 10px 0 0; font-size: 24px; font-weight: 800; line-height: 1.2; }
+.mr-opciones { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 4px; }
+.mr-opciones.impar .mr-opcion:last-child { grid-column: 1 / -1; aspect-ratio: 2.1; }
+.mr-opcion {
+  position: relative; aspect-ratio: 1; overflow: hidden; padding: 0;
+  border: 3px solid transparent; border-radius: 18px; cursor: pointer;
+  background-size: cover; background-position: center; color: #fff; font: inherit; text-align: left;
+}
+.mr-opcion::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.05) 60%); }
+.mr-opcion-texto { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1; font-size: 17px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
+.mr-palomita {
+  position: absolute; top: 10px; right: 10px; z-index: 1; display: none; align-items: center; justify-content: center;
+  width: 28px; height: 28px; border-radius: 50%; background: var(--primario); color: var(--sobre-primario); font-weight: 900;
+}
+.mr-opcion.elegida { border-color: var(--primario); }
+.mr-opcion.elegida .mr-palomita { display: inline-flex; }
+
+/* La recomendación. */
+.mr-descripcion { margin: 6px 0 0; font-size: 14px; line-height: 1.4; }
+.mr-datos { margin: 6px 0 0; font-size: 13px; color: var(--texto-tenue); }
+.mr-razones { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.mr-razones li::before { content: "✓"; margin-right: 8px; color: var(--verde); font-weight: 900; }
+.mr-dias-lista { margin: 14px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; counter-reset: dia; }
+.mr-dias-lista li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--superficie-alta); font-size: 14px; counter-increment: dia; }
+.mr-dias-lista li span::before { content: counter(dia) " · "; color: var(--texto-tenue); }
+.mr-dias-lista small { color: var(--texto-tenue); white-space: nowrap; }
+.mr-alternativa { display: flex; align-items: center; gap: 12px; }
+.mr-alternativa-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.mr-alternativa-texto small { font-size: 12px; color: var(--texto-tenue); }
+.mr-alternativa .boton { width: auto; flex: none; padding: 9px 16px; }
+
+/* Confirmaciones: la hoja sube desde abajo; el diálogo de regresar va al centro. */
+.mr-velo-hoja { align-items: flex-end; padding: 0; }
+.mr-hoja {
+  width: 100%; max-width: 480px; padding: 10px 18px calc(18px + env(safe-area-inset-bottom));
+  border-radius: 22px 22px 0 0; background: var(--superficie); box-shadow: 0 -12px 30px rgba(0, 0, 0, 0.5);
+  animation: hoja-sube 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.mr-hoja .hoja-asa { margin-bottom: 12px; }
+.mr-puntos { margin: 14px 0 0; padding: 0 0 0 18px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--texto-tenue); }
+.mr-dialogo { text-align: left; }
+.mr-cambio { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.mr-cambio > div { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px; border-radius: 12px; background: var(--superficie-alta); min-width: 0; }
+.mr-cambio small { font-size: 11px; color: var(--texto-tenue); }
+.mr-cambio b { font-size: 14px; overflow-wrap: anywhere; }
+.mr-cambio > span { color: var(--texto-tenue); }

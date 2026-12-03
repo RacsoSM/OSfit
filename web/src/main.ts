@@ -16,6 +16,7 @@ import {
   observarSede,
   observarResumenesMensuales,
   observarBuzon,
+  observarPlantillasVisibles,
   observarEsfuerzos,
   observarConfigFacturacion,
 } from "./datos";
@@ -41,6 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
+  elegirRutina, cambiarReinicioSemanal, volverARutinaAnterior,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
@@ -110,6 +112,8 @@ import {
 import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
+import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
+import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
 import { conectarRpe } from "./ui/rpe";
 import { conectarFacturacion } from "./ui/facturacion";
@@ -327,6 +331,14 @@ async function arrancar(): Promise<void> {
    * `buzonVisto` es hasta qué aviso ya vio (lo guarda el teléfono, `leerVisto`).
    */
   let buzon: EntradaBuzon[] | null = null;
+  /** Las plantillas de Mi rutina: se piden la primera vez que abre esa ventana. */
+  let plantillasVisibles: PlantillaVisible[] | null = null;
+  let plantillasPedidas = false;
+  function pedirPlantillas(): void {
+    if (plantillasPedidas) return;
+    plantillasPedidas = true;
+    observarPlantillasVisibles((p) => { plantillasVisibles = p; pintar(); });
+  }
   const almacenBuzon = (() => { try { return localStorage; } catch { return null; } })();
   let buzonVisto = leerVisto(almacenBuzon);
   /** El último número que se puso en el ícono de la app, para no repetirlo en cada repintado. */
@@ -856,6 +868,9 @@ async function arrancar(): Promise<void> {
     }
     // Al salir de Quejas y sugerencias después de enviar, la próxima vez abre con el campo vacío.
     if (ventanaPintada === "sugerencias" && activa.id !== "sugerencias") reiniciarSugerencias();
+    // Al salir de Mi rutina, la próxima vez abre en su rutina y no a media pregunta.
+    if (ventanaPintada === "miRutina" && activa.id !== "miRutina") reiniciarMiRutina();
+    if (activa.id === "miRutina") pedirPlantillas();
     // Al salir de Notificaciones se olvida el aviso marcado.
     if (ventanaPintada === "notificaciones" && activa.id !== "notificaciones") resaltarAviso(null);
     // Al salir de Resumen mensual se olvida el mes: la próxima vez abre en el mes en curso.
@@ -899,6 +914,7 @@ async function arrancar(): Promise<void> {
       historial,
       resumenes,
       buzon,
+      plantillasVisibles,
     };
     // Al cambiar de ventana, el teclado se cierra antes de borrar el campo donde escribía: si se
     // borra con el teclado arriba, iOS puede dejar la vista corrida (ver `ui/marcoJuego.ts`).
@@ -1033,6 +1049,16 @@ async function arrancar(): Promise<void> {
     }
     if (activa.id === "facturacion") {
       conectarFacturacion();
+      return;
+    }
+    if (activa.id === "miRutina") {
+      conectarMiRutina(pintar, {
+        elegir: (plantillaId, reinicioSemanal) => elegirRutina({ plantillaId, reinicioSemanal }),
+        cambiarReinicio: (valor) => cambiarReinicioSemanal({ valor }),
+        regresar: async () => (await volverARutinaAnterior({})).data,
+        pedirPlantillas,
+        plantilla: (id) => plantillasVisibles?.find((p) => p.id === id) ?? null,
+      });
       return;
     }
     if (activa.id === "sugerencias") {

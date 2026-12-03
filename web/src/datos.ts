@@ -5,6 +5,7 @@ import type { PaletaWeb } from "./paleta";
 import type { Tirada } from "./tirada";
 import { factoresDesdeDoc } from "./sede";
 import type { ResumenMensual } from "./resumenMensual";
+import type { PlantillaVisible } from "./recomendarRutina";
 
 export interface Ejercicio { nombre: string; series: number; repeticiones: string; pesoONota: string; }
 /**
@@ -104,6 +105,11 @@ export interface Cliente {
    * siempre: Firestore omite los campos que nunca se escribieron.
    */
   pesoPorEjercicio?: Record<string, string>;
+  /**
+   * La rutina que tenía antes de cambiarse en Mi rutina, para "Regresar a…". Solo una, la
+   * inmediata. La escriben `elegirRutina` y `volverARutinaAnterior`.
+   */
+  rutinaAnterior?: { rutina: Rutina; plantillaOrigenId: string } | null;
   ultimoDia: number | null;
   ultimoDiaFecha: string | null;
   ultimoDiaEsAncla: boolean;
@@ -530,6 +536,28 @@ export function observarResumenesMensuales(clienteId: string, alCambiar: (r: Res
       (snap) => {
         alLlegar();
         alCambiar(snap.docs.map((d) => ({ ...(d.data() as ResumenMensualGuardado), mes: d.id })));
+      },
+      alFallar
+    )
+  );
+}
+
+/**
+ * Las plantillas que el entrenador marcó "Mostrar en Mi rutina". El filtro no es opcional: las
+ * reglas solo le dejan leer esas, y validan la consulta entera, no documento por documento. Se
+ * piden al abrir la ventana, como el historial.
+ */
+export function observarPlantillasVisibles(alCambiar: (p: PlantillaVisible[]) => void) {
+  const consulta = query(collection(db, "rutinas"), where("visibleClientes", "==", true));
+  return escuchar("plantillasVisibles", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        alCambiar(snap.docs.map((d) => {
+          const x = d.data() as Omit<PlantillaVisible, "id">;
+          return { ...x, id: d.id, nombre: x.nombre ?? "", dias: x.dias ?? [] };
+        }));
       },
       alFallar
     )
