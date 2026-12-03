@@ -162,10 +162,9 @@ color terracota llena una parte de la carátula, como una gráfica de pastel, y 
 17. **`minutos-90.webp`**, sobre "90 min" (cuadrada). Dos relojes iguales lado a lado: el
     primero lleno y el segundo con medio gajo. En la repisa, una toalla doblada y una
     libretita. Luz dorada de atardecer. Los dos relojes, en la franja central.
-17b. **`minutos-120.webp`**, sobre "2 h o más" (cuadrada, 600 × 600). Dos relojes iguales lado a
-    lado, todos con el gajo completo, a la misma altura que en
-    `minutos-90`. Para decir "o más", **tres relojes completos y llenos**, un poco más chicos y centrados (ninguno
-    cortado por el borde). En la repisa, una
+17b. **`minutos-120.webp`**, sobre "2 h o más" (cuadrada, 600 × 600). **Tres relojes iguales
+    y completos**, todos con el gajo lleno, un poco más chicos que en `minutos-90`, centrados y a
+    la misma altura (ninguno cortado por el borde). En la repisa, una
     maleta deportiva cerrada, una botella de agua grande y unos audífonos de diadema. Luz de
     final de tarde que ya se va: el rayo dorado de la ventana es más bajo y más largo que en
     `minutos-90`, y aparece una lámpara de pared pequeña encendida, con luz cálida. Nada de
