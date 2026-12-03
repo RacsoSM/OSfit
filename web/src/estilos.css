@@ -3384,9 +3384,25 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 .mr-razones { margin: 12px 0 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
 .mr-razones li::before { content: "✓"; margin-right: 8px; color: var(--verde); font-weight: 900; }
 .mr-dias-lista { margin: 14px 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; counter-reset: dia; }
-.mr-dias-lista li { display: flex; justify-content: space-between; gap: 8px; padding: 9px 12px; border-radius: 10px; background: var(--superficie-alta); font-size: 14px; counter-increment: dia; }
-.mr-dias-lista li span::before { content: counter(dia) " · "; color: var(--texto-tenue); }
-.mr-dias-lista small { color: var(--texto-tenue); white-space: nowrap; }
+.mr-dias-lista > li { border-radius: 10px; background: var(--superficie-alta); counter-increment: dia; overflow: hidden; }
+/* Cada día se abre para ver sus ejercicios, sin GIFs (entrenador, 2026-12-03). */
+.mr-dias-cabeza {
+  display: flex; align-items: center; gap: 8px; width: 100%; padding: 9px 12px; border: 0; background: none;
+  color: var(--texto); font: inherit; font-size: 14px; text-align: left; cursor: pointer;
+}
+.mr-dias-nombre { flex: 1; min-width: 0; }
+.mr-dias-nombre::before { content: counter(dia) " · "; color: var(--texto-tenue); }
+.mr-dias-cabeza small { color: var(--texto-tenue); white-space: nowrap; }
+.mr-dias-cabeza .mr-flecha { font-size: 18px; line-height: 1; color: var(--texto-tenue); transition: transform 0.2s; }
+.mr-dias-lista > li.abierto .mr-flecha { transform: rotate(90deg); }
+.mr-dias-ejercicios { margin: 0; padding: 0 12px 10px; list-style: none; display: flex; flex-direction: column; animation: mr-desplegar 0.2s ease-out; }
+.mr-dias-ejercicios li { display: flex; justify-content: space-between; gap: 10px; padding: 7px 0; border-top: 1px solid color-mix(in srgb, var(--texto) 8%, transparent); font-size: 13px; }
+.mr-dias-ejercicios small { color: var(--texto-tenue); white-space: nowrap; }
+@keyframes mr-desplegar { from { opacity: 0; transform: translateY(-4px); } }
+/* Al tocar "Ver" en "También te puede servir": la tarjeta entra deslizándose y aparece. */
+.mr-recomendada.mr-entrando { animation: mr-entrar 0.35s cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes mr-entrar { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .mr-recomendada.mr-entrando, .mr-dias-ejercicios { animation: none; } }
 .mr-alternativa { display: flex; align-items: center; gap: 12px; }
 .mr-alternativa-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .mr-alternativa-texto small { font-size: 12px; color: var(--texto-tenue); }

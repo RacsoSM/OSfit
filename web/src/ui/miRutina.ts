@@ -88,6 +88,10 @@ let respuestas: Partial<Respuestas> = {};
 let abiertos: Set<number> | null = null;
 /** La plantilla que se está viendo en la recomendación; null = la recomendada. */
 let viendo: string | null = null;
+/** Los días abiertos de la plantilla que se está viendo (se cierran al cambiar de plantilla). */
+let abiertosRec = new Set<number>();
+/** Recién tocó "Ver": la tarjeta entra con su animación una vez, no en cada repintado. */
+let animarVista = false;
 /** La hoja "¿Usar esta rutina?" abierta, con su casilla. */
 let hoja: { plantillaId: string; reinicio: boolean } | null = null;
 let dialogoRegresar = false;
@@ -104,6 +108,7 @@ export function reiniciarMiRutina(): void {
   abiertos = null;
   cerrarArmado();
   viendo = null;
+  abiertosRec = new Set();
   hoja = null;
   desplazamientoDias = 0;
   dialogoRegresar = false;
@@ -359,15 +364,26 @@ function vistaRecomendacion(d: DatosMiRutina): string {
   return `
     <div class="mi-rutina">
       ${cabeza}
-      <div class="tarjeta mr-recomendada">
+      <div class="tarjeta mr-recomendada${animarVista ? " mr-entrando" : ""}">
         <p class="mr-etiqueta">${vista === mejor ? "Te recomendamos" : "También te puede servir"}</p>
         <p class="mr-nombre">${escapar(p.nombre || "Rutina")}</p>
         ${p.descripcion ? `<p class="mr-descripcion">${escapar(p.descripcion)}</p>` : ""}
         <p class="mr-datos">${escapar(datosDe(p))}</p>
         ${vista.razones.length > 0 ? `<ul class="mr-razones">${vista.razones.slice(0, 3).map((r) => `<li>${escapar(r)}</li>`).join("")}</ul>` : ""}
         <ol class="mr-dias-lista">${p.dias.map((dia, i) => {
-          const n = ejerciciosDelDia(dia).length;
-          return `<li><span>${escapar(dia.nombreDia || `Día ${i + 1}`)}</span><small>${n} ejercicio${n === 1 ? "" : "s"}</small></li>`;
+          const ejercicios = ejerciciosDelDia(dia);
+          const n = ejercicios.length;
+          const abierto = abiertosRec.has(i);
+          return `
+            <li class="${abierto ? "abierto" : ""}">
+              <button type="button" class="mr-dias-cabeza" data-mr-rec-dia="${i}" aria-expanded="${abierto}">
+                <span class="mr-dias-nombre">${escapar(dia.nombreDia || `Día ${i + 1}`)}</span>
+                <small>${n} ejercicio${n === 1 ? "" : "s"}</small>
+                <span class="mr-flecha" aria-hidden="true">›</span>
+              </button>
+              ${abierto ? `<ul class="mr-dias-ejercicios">${ejercicios.map((e) => `
+                <li><span>${escapar(e.nombre ?? "")}</span><small>${escapar(`${e.series ?? ""} × ${e.repeticiones ?? ""}`)}</small></li>`).join("")}</ul>` : ""}
+            </li>`;
         }).join("")}</ol>
         <button type="button" class="boton" data-mr-usar="${escapar(p.id)}" ${esLaActual ? "disabled" : ""}>
           ${esLaActual ? "Es tu rutina actual" : "Usar esta rutina"}
@@ -433,10 +449,14 @@ function vistaPensando(): string {
 }
 
 export function ventanaMiRutina(d: DatosMiRutina): string {
+  if (pantalla === "recomendacion") {
+    const html = vistaRecomendacion(d);
+    animarVista = false;
+    return html;
+  }
   if (pantalla === "pensando") return vistaPensando();
   if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
-  if (pantalla === "recomendacion") return vistaRecomendacion(d);
   return vistaRutina(d);
 }
 
@@ -600,8 +620,15 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
   $("#mr-otra-vez")?.addEventListener("click", () => { pantalla = "cuestionario"; paso = 0; repintar(); window.scrollTo(0, 0); });
 
   // Recomendación.
+  todos("[data-mr-rec-dia]").forEach((b) => b.addEventListener("click", () => {
+    const i = Number(b.dataset.mrRecDia);
+    if (abiertosRec.has(i)) abiertosRec.delete(i); else abiertosRec.add(i);
+    repintar();
+  }));
   todos("[data-mr-ver]").forEach((b) => b.addEventListener("click", () => {
     viendo = b.dataset.mrVer ?? null;
+    abiertosRec = new Set();
+    animarVista = true;
     repintar();
     window.scrollTo(0, 0);
   }));

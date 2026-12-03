@@ -103,6 +103,15 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     expect(html).toContain("mr-orbita");
   });
 
+  it("los días de la recomendación están cerrados y no traen GIFs", () => {
+    _ponerMiRutina("recomendacion", respuestas);
+    const p: PlantillaVisible = { ...plantilla("glu", "Glúteo 4 días", 4), dias: [{ nombreDia: "Glúteo", ejercicios: [{ nombre: "Hip thrust libre", series: 4, repeticiones: "8", pesoONota: "" }] }] };
+    const html = ventanaMiRutina(datos({ plantillas: [p] }));
+    expect(html).toContain('data-mr-rec-dia="0" aria-expanded="false"');
+    expect(html).not.toContain("Hip thrust libre");
+    expect(html).not.toContain("resumen-ej-gif");
+  });
+
   it("sin ninguna compatible lo dice", () => {
     _ponerMiRutina("recomendacion", respuestas);
     expect(ventanaMiRutina(datos({ plantillas: [plantilla("larga", "Larga", 6)] }))).toContain("Aún no hay una rutina para eso");
