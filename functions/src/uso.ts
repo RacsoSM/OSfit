@@ -10,7 +10,9 @@ import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, TORRE_DISCOS, type Juego } from ".
  * Las entradas van en `uso/{clienteId}` (`arcade` y `miRutina`, cada una con `veces` y
  * `ultima`); solo las escribe `registrarVisita` y nadie las lee desde la web (las reglas no
  * abren `uso/`). Los intentos ya los cuenta cada juego en su colección (`partidas`, una por
- * partida guardada), así que salen de ahí, también los de antes de este registro.
+ * partida guardada), así que salen de ahí, también los de antes de este registro. Por fecha
+ * (`diario.<AAAA-MM-DD>.<juego>`, en la hora de Mazatlán) los anota `guardarPartida` desde el
+ * 2026-12-03.
  *
  * `datosAdministrador` lo junta todo, y solo para quien tiene `esAdministrador` en su perfil
  * (se pone a mano, como `pruebasEspacio`).
@@ -48,6 +50,8 @@ export interface FilaUso {
   miRutina: Visitas;
   /** Intentos por juego, con la `clave` del juego. */
   intentos: Record<string, number>;
+  /** Intentos por fecha (AAAA-MM-DD) y juego. */
+  porDia: Record<string, Record<string, number>>;
 }
 export interface DatosAdministrador {
   juegos: { clave: string; nombre: string }[];
@@ -58,6 +62,18 @@ const numero = (x: unknown): number => (typeof x === "number" && Number.isFinite
 function visitas(x: unknown): Visitas {
   const v = (x ?? {}) as { veces?: unknown; ultima?: Timestamp };
   return { veces: numero(v.veces), ultima: typeof v.ultima?.toMillis === "function" ? v.ultima.toMillis() : null };
+}
+
+function porDia(x: unknown): Record<string, Record<string, number>> {
+  const r: Record<string, Record<string, number>> = {};
+  if (!x || typeof x !== "object") return r;
+  for (const [fecha, juegos] of Object.entries(x as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha) || !juegos || typeof juegos !== "object") continue;
+    const dia: Record<string, number> = {};
+    for (const [clave, n] of Object.entries(juegos as Record<string, unknown>)) if (numero(n) > 0) dia[clave] = numero(n);
+    if (Object.keys(dia).length > 0) r[fecha] = dia;
+  }
+  return r;
 }
 
 /**
@@ -73,7 +89,7 @@ export function armarDatos(
   const fila = (id: string, nombre: unknown): FilaUso => {
     let f = filas.get(id);
     if (!f) {
-      f = { id, nombre: "", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {} };
+      f = { id, nombre: "", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {}, porDia: {} };
       filas.set(id, f);
     }
     if (!f.nombre) f.nombre = nombres.get(id) || (typeof nombre === "string" ? nombre.trim() : "");
@@ -83,6 +99,7 @@ export function armarDatos(
     const f = fila(u.id, u.data.nombre);
     f.arcade = visitas(u.data.arcade);
     f.miRutina = visitas(u.data.miRutina);
+    f.porDia = porDia(u.data.diario);
   }
   for (const [clave, docs] of partidas) {
     for (const d of docs) {

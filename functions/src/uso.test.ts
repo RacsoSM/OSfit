@@ -24,8 +24,8 @@ describe("armarDatos", () => {
     );
     expect(datos.juegos.map((j) => j.clave)).toEqual(["torreDiscos", "kettlebellBird", "boxJump", "pesaRun"]);
     expect(datos.filas).toEqual([
-      { id: "a", nombre: "Ana", arcade: { veces: 3, ultima: 1000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 5 } },
-      { id: "b", nombre: "Beto", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 2 } },
+      { id: "a", nombre: "Ana", arcade: { veces: 3, ultima: 1000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 5 }, porDia: {} },
+      { id: "b", nombre: "Beto", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 2 }, porDia: {} },
     ]);
   });
 
@@ -33,5 +33,10 @@ describe("armarDatos", () => {
     const datos = armarDatos(new Map(), [{ id: "x", data: { nombre: "Carla", miRutina: { veces: 1, ultima: ts(5) } } }], new Map());
     expect(datos.filas[0].nombre).toBe("Carla");
     expect(datos.filas[0].miRutina).toEqual({ veces: 1, ultima: 5 });
+  });
+
+  it("los intentos por fecha, sin lo que no es fecha ni número", () => {
+    const datos = armarDatos(new Map([["a", "Ana"]]), [{ id: "a", data: { diario: { "2026-12-03": { torreDiscos: 4, pesaRun: 0 }, otra: { x: 1 } } } }], new Map());
+    expect(datos.filas[0].porDia).toEqual({ "2026-12-03": { torreDiscos: 4 } });
   });
 });

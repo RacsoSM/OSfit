@@ -162,6 +162,15 @@ function guardarPartida(juego: Juego) {
       }, { merge: true });
       return { record: partida.apilados > antes.mejor, mejorAntes: antes.mejor };
     });
+    // El registro por fecha del administrador (`uso.ts`): un intento más hoy en este juego. Si
+    // falla, la partida ya quedó guardada.
+    try {
+      await firestore.collection("uso").doc(clienteId).set({
+        nombre, diario: { [hoyEnMazatlan()]: { [juego.clave]: FieldValue.increment(1) } },
+      }, { merge: true });
+    } catch (error) {
+      logger.error("No se pudo anotar el intento del día", { clienteId, juego: juego.clave, error });
+    }
     const snap = await firestore.collection(juego.coleccion).get();
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);

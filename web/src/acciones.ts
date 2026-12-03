@@ -233,6 +233,8 @@ export interface FilaUso {
   arcade: VisitasUso;
   miRutina: VisitasUso;
   intentos: Record<string, number>;
+  /** Intentos por fecha (AAAA-MM-DD) y juego. */
+  porDia: Record<string, Record<string, number>>;
 }
 export interface DatosAdministrador {
   juegos: { clave: string; nombre: string }[];

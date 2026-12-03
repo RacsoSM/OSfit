@@ -4,7 +4,7 @@ import { escapar } from "./tarjetaDia";
 /**
  * Administrador (entrenador, 2026-12-03): solo para quien tiene `esAdministrador` en su perfil.
  * Cuántas veces entra cada quien al Arcade y en qué juego lleva más intentos, y quién ha entrado
- * a Mi rutina. Los datos los junta `datosAdministrador` en functions; se piden al entrar y con
+ * a Mi rutina, y cuánto jugó cada quien por fecha. Los datos los junta `datosAdministrador` en functions; se piden al entrar y con
  * "Actualizar".
  */
 
@@ -47,6 +47,31 @@ export function juegoFavorito(f: FilaUso, juegos: DatosAdministrador["juegos"]):
     if (n > 0 && (!mejor || n > mejor.intentos)) mejor = { nombre: j.nombre, intentos: n };
   }
   return mejor;
+}
+
+/** Cuántos días salen en "Por fecha". */
+export const DIAS_POR_FECHA = 14;
+
+/** "mié 3 dic" de una fecha AAAA-MM-DD (a mediodía UTC: el mismo día en Mazatlán). */
+export function fechaCorta(fecha: string): string {
+  return new Date(`${fecha}T12:00:00Z`).toLocaleDateString("es-MX", { timeZone: "America/Mazatlan", weekday: "short", day: "numeric", month: "short" });
+}
+
+/** Los días con partidas, del más reciente al más viejo, con quién jugó y cuánto. */
+export function intentosPorFecha(datos: DatosAdministrador, cuantos = DIAS_POR_FECHA) {
+  const fechas = [...new Set(datos.filas.flatMap((f) => Object.keys(f.porDia)))].sort().reverse().slice(0, cuantos);
+  return fechas.map((fecha) => {
+    const personas = datos.filas
+      .map((f) => {
+        const dia = f.porDia[fecha] ?? {};
+        const juegos = datos.juegos.map((j) => ({ nombre: j.nombre, intentos: dia[j.clave] ?? 0 }))
+          .filter((j) => j.intentos > 0).sort((a, b) => b.intentos - a.intentos);
+        return { nombre: f.nombre, total: juegos.reduce((s, j) => s + j.intentos, 0), juegos };
+      })
+      .filter((p) => p.total > 0)
+      .sort((a, b) => b.total - a.total || a.nombre.localeCompare(b.nombre, "es"));
+    return { fecha, total: personas.reduce((s, p) => s + p.total, 0), personas };
+  });
 }
 
 const plural = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
@@ -111,6 +136,25 @@ export function ventanaAdministrador(): string {
             <span class="adm-numero">${j.total}<small>intentos</small></span>
           </div>`).join("")}
       </div>
+
+      <p class="accion-subtitulo">Intentos por fecha</p>
+      ${(() => {
+        const dias = intentosPorFecha(estado.datos);
+        if (dias.length === 0) return `<div class="tarjeta adm-lista"><p class="adm-vacio">Todavía no hay partidas por fecha.</p></div>`;
+        return `<div class="tarjeta adm-lista">${dias.map((d, i) => `
+          <details class="adm-dia"${i === 0 ? " open" : ""}>
+            <summary class="adm-fila">
+              <span class="adm-fila-texto"><b>${escapar(fechaCorta(d.fecha))}</b><small>${plural(d.personas.length, "persona", "personas")}</small></span>
+              <span class="adm-numero">${d.total}<small>intentos</small></span>
+              <span class="mr-flecha" aria-hidden="true">›</span>
+            </summary>
+            ${d.personas.map((p) => `
+              <div class="adm-fila adm-sub">
+                <span class="adm-fila-texto"><b>${escapar(p.nombre)}</b><small>${escapar(p.juegos.map((j) => `${j.nombre} ${j.intentos}`).join(" · "))}</small></span>
+                <span class="adm-numero">${p.total}</span>
+              </div>`).join("")}
+          </details>`).join("")}</div>`;
+      })()}
 
       <p class="accion-subtitulo">Mi rutina</p>
       <div class="tarjeta adm-lista">

@@ -3639,3 +3639,10 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 .adm-numero { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 20px; font-weight: 800; line-height: 1.1; }
 .adm-numero small { font-size: 10px; font-weight: 600; color: var(--texto-tenue); }
 .adm-vacio { margin: 10px 0; font-size: 14px; color: var(--texto-tenue); }
+.adm-dia + .adm-dia { border-top: 1px solid color-mix(in srgb, var(--texto) 9%, transparent); }
+.adm-dia summary { list-style: none; cursor: pointer; }
+.adm-dia summary::-webkit-details-marker { display: none; }
+.adm-dia[open] summary .mr-flecha { transform: rotate(90deg); }
+.adm-sub { padding: 6px 0 6px 12px; }
+.adm-sub + .adm-sub { border-top: 0; }
+.adm-sub .adm-numero { font-size: 16px; }

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { _ponerAdministrador, juegoFavorito, ventanaAdministrador } from "./administrador";
+import { _ponerAdministrador, intentosPorFecha, juegoFavorito, ventanaAdministrador } from "./administrador";
 import type { DatosAdministrador } from "../acciones";
 
 const juegos = [{ clave: "torreDiscos", nombre: "Torre de discos" }, { clave: "kettlebellBird", nombre: "Fit Bird" }];
 const datos: DatosAdministrador = {
   juegos,
   filas: [
-    { id: "a", nombre: "Ana", arcade: { veces: 2, ultima: 1_764_800_000_000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 3, kettlebellBird: 7 } },
-    { id: "b", nombre: "Beto", arcade: { veces: 5, ultima: null }, miRutina: { veces: 1, ultima: 1_764_800_000_000 }, intentos: {} },
-    { id: "c", nombre: "Carla", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {} },
+    { id: "a", nombre: "Ana", arcade: { veces: 2, ultima: 1_764_800_000_000 }, miRutina: { veces: 0, ultima: null }, intentos: { torreDiscos: 3, kettlebellBird: 7 }, porDia: { "2026-12-02": { torreDiscos: 3 }, "2026-12-03": { kettlebellBird: 7 } } },
+    { id: "b", nombre: "Beto", arcade: { veces: 5, ultima: null }, miRutina: { veces: 1, ultima: 1_764_800_000_000 }, intentos: {}, porDia: {} },
+    { id: "c", nombre: "Carla", arcade: { veces: 0, ultima: null }, miRutina: { veces: 0, ultima: null }, intentos: {}, porDia: {} },
   ],
 };
 
@@ -29,6 +29,14 @@ describe("ventanaAdministrador", () => {
     expect(miRutina).toContain("Beto");
     expect(miRutina).not.toContain("Ana");
     expect(html).not.toContain("Carla");
+  });
+
+  it("por fecha, del día más reciente al más viejo", () => {
+    const dias = intentosPorFecha(datos);
+    expect(dias.map((d) => d.fecha)).toEqual(["2026-12-03", "2026-12-02"]);
+    expect(dias[0]).toEqual({ fecha: "2026-12-03", total: 7, personas: [{ nombre: "Ana", total: 7, juegos: [{ nombre: "Fit Bird", intentos: 7 }] }] });
+    _ponerAdministrador({ estado: "listo", datos });
+    expect(ventanaAdministrador()).toContain("Fit Bird 7");
   });
 
   it("mientras carga y si falla", () => {
