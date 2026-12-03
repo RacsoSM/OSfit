@@ -3328,7 +3328,6 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
   background: color-mix(in srgb, var(--primario) 18%, transparent);
   color: var(--texto); font-size: 14px; font-weight: 600; line-height: 1.4;
 }
-.mr-nota-objetivo span { font-size: 18px; line-height: 1.2; }
 .mr-nota-objetivo p { margin: 0; }
 .mr-icono.mr-cerrar-fija {
   position: fixed; z-index: 9; width: 44px; height: 44px;

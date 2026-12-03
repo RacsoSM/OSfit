@@ -346,7 +346,7 @@ export const NOTA_OBJETIVO: Readonly<Record<string, string>> = {
 
 function notaObjetivo(): string {
   const nota = NOTA_OBJETIVO[String(respuestas.objetivo ?? "")];
-  return nota ? `<div class="mr-nota-objetivo"><span aria-hidden="true">🍽️</span><p>${escapar(nota)}</p></div>` : "";
+  return nota ? `<div class="mr-nota-objetivo"><p>${escapar(nota)}</p></div>` : "";
 }
 
 function vistaRecomendacion(d: DatosMiRutina): string {
