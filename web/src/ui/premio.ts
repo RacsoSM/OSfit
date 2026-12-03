@@ -20,8 +20,13 @@ export function lanzarPremio(raiz: HTMLElement): void {
   if (titulo) {
     const r = titulo.getBoundingClientRect();
     const primario = getComputedStyle(document.documentElement).getPropertyValue("--primario").trim() || "#5AC8FA";
-    window.setTimeout(() => festejoDeConfeti(r.left + r.width / 2, r.top + r.height / 2,
-      [primario, primario, "#fab219", "#0ca30c", "#d03b3b", "#a78bfa", "#f0efec"]), 250);
+    const colores = [primario, primario, "#fab219", "#0ca30c", "#d03b3b", "#a78bfa", "#f0efec"];
+    // Mucho confeti (entrenador, 2026-12-03): la ráfaga grande y, enseguida, una de cada lado.
+    window.setTimeout(() => festejoDeConfeti(r.left + r.width / 2, r.top + r.height / 2, colores), 250);
+    window.setTimeout(() => {
+      festejoDeConfeti(window.innerWidth * 0.12, r.top + r.height, colores, 90);
+      festejoDeConfeti(window.innerWidth * 0.88, r.top + r.height, colores, 90);
+    }, 550);
   }
   const datos = raiz.querySelector<HTMLElement>(".resumen-datos");
   if (datos) {

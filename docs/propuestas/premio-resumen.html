@@ -3737,7 +3737,7 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 	* fijo, que no recibe toques y se quita solo cuando cae la última pieza. Independiente de la
 	* lluvia del resumen mensual. Nada con "reducir movimiento".
 	*/
-	function festejoDeConfeti(x, y, colores, cuantas = 120) {
+	function festejoDeConfeti(x, y, colores, cuantas = 240) {
 		if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
 		const canvas = document.createElement("canvas");
 		canvas.className = "confeti-festejo";
@@ -3804,7 +3804,7 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 		if (titulo) {
 			const r = titulo.getBoundingClientRect();
 			const primario = getComputedStyle(document.documentElement).getPropertyValue("--primario").trim() || "#5AC8FA";
-			window.setTimeout(() => festejoDeConfeti(r.left + r.width / 2, r.top + r.height / 2, [
+			const colores = [
 				primario,
 				primario,
 				"#fab219",
@@ -3812,7 +3812,12 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 				"#d03b3b",
 				"#a78bfa",
 				"#f0efec"
-			]), 250);
+			];
+			window.setTimeout(() => festejoDeConfeti(r.left + r.width / 2, r.top + r.height / 2, colores), 250);
+			window.setTimeout(() => {
+				festejoDeConfeti(window.innerWidth * .12, r.top + r.height, colores, 90);
+				festejoDeConfeti(window.innerWidth * .88, r.top + r.height, colores, 90);
+			}, 550);
 		}
 		const datos = raiz.querySelector(".resumen-datos");
 		if (datos) {

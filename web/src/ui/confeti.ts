@@ -141,7 +141,7 @@ export function lluviaDeConfeti(canvas: HTMLCanvasElement | null): void {
  * fijo, que no recibe toques y se quita solo cuando cae la última pieza. Independiente de la
  * lluvia del resumen mensual. Nada con "reducir movimiento".
  */
-export function festejoDeConfeti(x: number, y: number, colores: readonly string[], cuantas = 120): void {
+export function festejoDeConfeti(x: number, y: number, colores: readonly string[], cuantas = 240): void {
   if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
   const canvas = document.createElement("canvas");
   canvas.className = "confeti-festejo";
