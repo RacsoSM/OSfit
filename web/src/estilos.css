@@ -3918,20 +3918,25 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 }
 .ar-tienda-saldo b { color: #ffd45c; font-variant-numeric: tabular-nums; }
 .ar-tienda-secciones {
-  flex: none; display: flex; gap: 8px; margin: 18px 0 14px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none;
-  border-bottom: 1px solid rgba(126, 243, 255, 0.15);
+  flex: none; display: flex; gap: 18px; margin: 16px 0 0; padding: 4px 4px 12px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid rgba(126, 243, 255, 0.16);
 }
 .ar-tienda-secciones::-webkit-scrollbar { display: none; }
 .ar-tienda-seccion {
-  flex: none; height: 36px; padding: 0 16px; border: 1px solid rgba(126, 243, 255, 0.3); border-radius: 999px; background: none;
-  color: #7ef3ff; font: 800 13px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 2px; text-transform: uppercase; cursor: pointer;
+  flex: none; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 8px;
+  color: rgba(255, 255, 255, 0.55); cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-.ar-tienda-seccion.activa { background: #7ef3ff; border-color: #7ef3ff; color: #07060c; box-shadow: 0 0 12px rgba(126, 243, 255, 0.5); }
+.ar-tienda-seccion .espacio-cuadro { width: 52px; height: 52px; color: #5a3200; opacity: 0.55; }
+.ar-tienda-seccion .espacio-cuadro svg { position: relative; z-index: 1; width: 26px; height: 26px; }
+.ar-tienda-seccion small { font: 800 10px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1px; text-transform: uppercase; }
+.ar-tienda-seccion.activa { color: #fff; }
+.ar-tienda-seccion.activa .espacio-cuadro { opacity: 1; outline: 2px solid #ff3bd4; outline-offset: 3px; box-shadow: 0 0 14px #ff3bd4; }
 .ar-tienda-lista {
   flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
   padding: 2px 2px calc(20px + env(safe-area-inset-bottom));
 }
-.ar-tienda-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ar-tienda-item { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid rgba(126, 243, 255, 0.16); }
+.ar-tienda-item:last-child { border-bottom: 0; }
 .ar-tienda-item .ar-muestra { flex: 1 1 auto; min-width: 0; margin: 0; overflow: visible; }
 .ar-tienda-item .ar-muestra li { border-bottom: 0; }
 .ar-tienda-item:not(:has(.banner)) .ar-muestra li { border: 1px dashed rgba(126, 243, 255, 0.25); border-radius: 10px; }

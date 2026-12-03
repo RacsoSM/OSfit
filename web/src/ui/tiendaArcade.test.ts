@@ -27,7 +27,7 @@ describe("tienda del Arcade", () => {
     _ponerTienda({ monedas: 3, banners: [], banner: null }, true);
     const html = htmlTiendaArcade("Oscar");
     expect(html).toContain('class="ar-tienda"');
-    expect(html).toMatch(/ar-tienda-seccion activa[^>]*>Banners</);
+    expect(html).toMatch(/ar-tienda-seccion activa[\s\S]*?<small>Banners<\/small>/);
     for (const nombre of ["Campeón dorado", "Sakura", "Sin banner", "Llamarada"]) expect(html).not.toContain(nombre);
   });
 

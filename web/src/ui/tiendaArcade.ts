@@ -34,10 +34,13 @@ export function _ponerTienda(c: CarteraArcade | null, abrir = false): void {
 const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`;
 
 /**
- * Las secciones de la tienda (entrenador, 2026-12-03): por ahora solo Banners; luego vendrán
- * más, cada una con su pestaña arriba de la lista.
+ * Las secciones de la tienda (entrenador, 2026-12-03, propuesta D de
+ * `docs/propuestas/tienda-arcade.html`): cuadritos dorados con ícono, como los de Mi espacio.
+ * Por ahora solo Banners; luego vendrán más.
  */
-const SECCIONES = [{ id: "banners", titulo: "Banners" }] as const;
+const SECCIONES = [
+  { id: "banners", titulo: "Banners", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M6.5 12h6M16 12h1.5"/></svg>` },
+] as const;
 type IdSeccion = (typeof SECCIONES)[number]["id"];
 let seccion: IdSeccion = "banners";
 
@@ -100,7 +103,7 @@ export function htmlTiendaArcade(nombre: string): string {
             <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
           </header>
           <nav class="ar-tienda-secciones" aria-label="Secciones de la tienda">${SECCIONES.map((x) =>
-            `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}">${x.titulo}</button>`).join("")}</nav>
+            `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}"><span class="espacio-cuadro">${x.icono}</span><small>${x.titulo}</small></button>`).join("")}</nav>
           <div class="ar-tienda-lista">${contenido(nombre)}</div>
         </div>
       </section>` : ""}`;
