@@ -222,3 +222,21 @@ export const volverARutinaAnterior = llamable<Record<string, never>, { ok: true;
 
 /** "Armar la mía" o "Editar mi rutina". El servidor pone los nombres desde el banco. */
 export const guardarRutinaPropia = llamable<EnvioRutinaPropia, { ok: true; nombre: string }>("guardarRutinaPropia");
+
+/** Cuenta una entrada al Arcade o a Mi rutina para el administrador (`functions/src/uso.ts`). */
+export const registrarVisita = llamable<{ ventana: "arcade" | "miRutina" }, { ok: true }>("registrarVisita", true);
+
+export interface VisitasUso { veces: number; ultima: number | null }
+export interface FilaUso {
+  id: string;
+  nombre: string;
+  arcade: VisitasUso;
+  miRutina: VisitasUso;
+  intentos: Record<string, number>;
+}
+export interface DatosAdministrador {
+  juegos: { clave: string; nombre: string }[];
+  filas: FilaUso[];
+}
+/** Lo que ve el administrador: solo responde a quien tiene `esAdministrador`. */
+export const datosAdministrador = llamable<Record<string, never>, DatosAdministrador>("datosAdministrador");

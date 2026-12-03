@@ -694,10 +694,13 @@ body.menu-abierto { overflow: hidden; }
 }
 .menu-opcion.activa { background: var(--superficie-alta); color: var(--primario); font-weight: 700; }
 .menu-texto { flex: 1; }
-/* "Nuevo" junto al nombre (Mi rutina, 2026-12-03): más chico, en mayúsculas y del color principal. */
+/* "Nuevo" junto al nombre (Mi rutina, 2026-12-03): una pastilla rellena del color principal,
+   con letra chica y gruesa. */
 .menu-nuevo {
-  margin-left: 6px; font-size: 11px; font-weight: 800; font-style: italic; letter-spacing: 0.08em;
-  text-transform: uppercase; color: var(--primario); vertical-align: 2px;
+  display: inline-block; margin-left: 8px; padding: 2px 8px; border-radius: 99px;
+  background: var(--primario); color: var(--sobre-primario);
+  font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase;
+  line-height: 1.5; vertical-align: 2px;
 }
 
 /* El renglón de Arcade en el menú: neón, con su marcianito y "INSERT COIN" parpadeando
@@ -3617,3 +3620,22 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 }
 @keyframes record-salto { 0% { transform: scale(0.96); filter: brightness(0.9); } 50% { transform: scale(1.04); filter: brightness(1.15); } }
 @keyframes record-destello { to { transform: translateX(120%); } }
+
+/* Administrador (entrenador, 2026-12-03): uso del Arcade y de Mi rutina. */
+.administrador { display: flex; flex-direction: column; gap: 10px; }
+.administrador > .tarjeta { margin: 0; }
+.administrador .accion-subtitulo { margin: 8px 2px 0; }
+.adm-resumen { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.adm-dato { display: flex; flex-direction: column; gap: 2px; }
+.adm-dato strong { font-size: 24px; font-weight: 800; color: var(--primario); }
+.adm-dato small { font-size: 11px; line-height: 1.25; color: var(--texto-tenue); }
+.adm-nota { margin: 0 2px; font-size: 12px; color: var(--texto-tenue); }
+.adm-lista { padding: 4px 16px; }
+.adm-fila { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
+.adm-fila + .adm-fila { border-top: 1px solid color-mix(in srgb, var(--texto) 9%, transparent); }
+.adm-fila-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.adm-fila-texto b { font-size: 15px; }
+.adm-fila-texto small { font-size: 12px; color: var(--texto-tenue); }
+.adm-numero { flex: none; display: flex; flex-direction: column; align-items: flex-end; font-size: 20px; font-weight: 800; line-height: 1.1; }
+.adm-numero small { font-size: 10px; font-weight: 600; color: var(--texto-tenue); }
+.adm-vacio { margin: 10px 0; font-size: 14px; color: var(--texto-tenue); }

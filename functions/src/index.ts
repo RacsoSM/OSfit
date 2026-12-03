@@ -24,3 +24,4 @@ export { guardarPartidaBoxJump, guardarPartidaDiscos, guardarPartidaKettlebell, 
 export { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas } from "./espacioTienda";
 export { guardarEsfuerzo } from "./esfuerzo";
 export { cambiarReinicioSemanal, elegirRutina, guardarRutinaPropia, volverARutinaAnterior } from "./miRutina";
+export { datosAdministrador, registrarVisita } from "./uso";

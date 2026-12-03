@@ -28,6 +28,7 @@ import { tarjetaSinDatos } from "./ui/tarjetaSinDatos";
 import type { DatosEstadisticas } from "./ui/estadisticas";
 import { ventanaSugerencias } from "./ui/sugerencias";
 import { ventanaMiRutina } from "./ui/miRutina";
+import { ventanaAdministrador } from "./ui/administrador";
 import type { PlantillaVisible } from "./recomendarRutina";
 import type { DatosResumenMensual, MesDeLista } from "./ui/resumenMensual";
 import { cargando, parteArcade, parteComparar, parteEspacio, parteEstadisticas, parteResumen } from "./perezoso";
@@ -54,7 +55,7 @@ import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./
 
 export type IdVentana =
   | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "estadisticas"
-  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "espacio";
+  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "espacio" | "administrador";
 
 /** Todo lo que los listeners de Firestore tienen a mano en cada repintado. */
 export interface DatosCliente {
@@ -249,7 +250,7 @@ export interface Ventana {
    * Solo la ve quien tiene ese interruptor en su perfil (para probar algo antes de darlo a
    * todos). Sin él no sale en el menú y tampoco se abre: se queda en Inicio.
    */
-  soloCon?: "pruebasEspacio" | "pruebasMiRutina";
+  soloCon?: "pruebasEspacio" | "pruebasMiRutina" | "esAdministrador";
   /** Se puede abrir, pero todavía muestra "Muy pronto". */
   proximamente?: boolean;
   /** Lo que va dentro de `#contenido`. */
@@ -387,6 +388,8 @@ export const VENTANAS: readonly Ventana[] = [
   // Quejas y sugerencias (entrenador, 2026-11-24): un campo de texto que le llega como notificación.
   { id: "facturacion", titulo: "Pagos", icono: "💳", grupo: "principal", pintar: (d) => ventanaFacturacion(d.cliente, d.hoy, d.configFacturacion ?? null) },
   { id: "sugerencias", titulo: "Quejas y sugerencias", icono: "💬", grupo: "principal", pintar: () => ventanaSugerencias() },
+  // Solo para el administrador (entrenador, 2026-12-03): uso del Arcade y de Mi rutina.
+  { id: "administrador", titulo: "Administrador", icono: "🛡️", grupo: "principal", soloCon: "esAdministrador", pintar: () => ventanaAdministrador() },
   // El Arcade (entrenador, 2026-11-24), debajo de Quejas y sugerencias: reúne los minijuegos.
   { id: "arcade", titulo: "Arcade", icono: "🕹️", grupo: "principal", pintar: () => parteArcade.ya()?.ventanaArcade() ?? cargando() },
   // Mi espacio (entrenador, 2026-11-25; backlog 2, punto 29): por ahora solo para probarlo.
@@ -434,7 +437,7 @@ export function tituloCabecera(v: Ventana): string | null {
 }
 
 /** Si esta persona puede ver la ventana (las que piden un interruptor del perfil). */
-export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio" | "pruebasMiRutina">): boolean {
+export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio" | "pruebasMiRutina" | "esAdministrador">): boolean {
   return !v.soloCon || cliente[v.soloCon] === true;
 }
 

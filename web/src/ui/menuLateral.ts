@@ -134,6 +134,8 @@ const TRAZOS: Partial<Record<IdVentana, string>> = {
   resumenMensual: `<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/>`,
   ranking: `<path d="M8 21h8M12 17v4"/><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 6h3a3 3 0 0 1-3 4M7 6H4a3 3 0 0 0 3 4"/>`,
   facturacion: `<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>`,
+  // Administrador: un escudo.
+  administrador: `<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>`,
   sugerencias: `<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>`,
   espacio: `<path d="M12 3l2.3 5.4L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.7-.6z"/>`,
   // El engranaje clásico, con sus dientes.
@@ -149,13 +151,14 @@ function icono(id: IdVentana): string {
 
 /**
  * Los grupos del menú, con su encabezado (diseño C): Inicio arriba solo, y luego "Tu progreso",
- * "Tu cuenta" y "Diversión". Una ventana que no esté en ningún grupo va después de Inicio.
+ * "Tu cuenta", "Diversión" y, solo para el administrador, "Administración". Una ventana que no esté en ningún grupo va después de Inicio.
  */
 const GRUPOS_MENU: readonly { titulo: string | null; ids: readonly IdVentana[] }[] = [
   { titulo: null, ids: ["inicio"] },
   { titulo: "Tu progreso", ids: ["miRutina", "estadisticas", "resumenMensual", "ranking"] },
   { titulo: "Tu cuenta", ids: ["facturacion", "sugerencias"] },
   { titulo: "Diversión", ids: ["arcade", "espacio"] },
+  { titulo: "Administración", ids: ["administrador"] },
 ];
 
 /** Las que llevan "Nuevo" junto al nombre; se quitan cuando el entrenador lo pida. */

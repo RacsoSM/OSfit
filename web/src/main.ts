@@ -42,9 +42,10 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
+import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
 import { estadoNotificaciones, plataforma } from "./notificaciones";
@@ -620,6 +621,13 @@ async function arrancar(): Promise<void> {
     );
   }
 
+  /** Las subventanas de los juegos: volver de ellas al Arcade no cuenta como entrar. */
+  const JUEGOS_DEL_ARCADE: ReadonlySet<IdVentana> = new Set(["juego", "kettlebell", "boxjump", "pesarun"]);
+
+  function cargarAdministrador(): void {
+    pedirAdministrador(async () => (await datosAdministrador({})).data, pintar);
+  }
+
   function cargarRanking(): void {
     const pedido = ++pedidoRanking;
     if (ranking.estado === "error") ranking = { estado: "cargando" };
@@ -830,6 +838,13 @@ async function arrancar(): Promise<void> {
     const activa = puedeVer(pedida, cliente) ? pedida : ventana("inicio");
     // Al entrar a Ranking se pide antes de pintar, así un error viejo ya sale como "cargando".
     if (activa.id === "ranking" && activa.id !== ventanaPintada) cargarRanking();
+    // El registro de uso del administrador (entrenador, 2026-12-03): cada entrada al Arcade o a
+    // Mi rutina. Regresar de un juego al Arcade no es entrar otra vez.
+    if ((activa.id === "arcade" || activa.id === "miRutina") && activa.id !== ventanaPintada &&
+        !(activa.id === "arcade" && ventanaPintada !== null && JUEGOS_DEL_ARCADE.has(ventanaPintada))) {
+      void registrarVisita({ ventana: activa.id }).catch(() => {});
+    }
+    if (activa.id === "administrador" && activa.id !== ventanaPintada) cargarAdministrador();
     // Al entrar al Arcade se piden las tablas de los juegos (para sus campeones).
     if (activa.id === "arcade" && activa.id !== ventanaPintada) {
       void parteArcade.pedir().then((m) => m.cargarArcade({
@@ -1053,6 +1068,10 @@ async function arrancar(): Promise<void> {
     }
     if (activa.id === "facturacion") {
       conectarFacturacion();
+      return;
+    }
+    if (activa.id === "administrador") {
+      conectarAdministrador(() => { cargarAdministrador(); pintar(); });
       return;
     }
     if (activa.id === "miRutina") {
