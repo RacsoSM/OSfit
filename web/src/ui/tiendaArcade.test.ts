@@ -45,4 +45,23 @@ describe("banners en el marcador", () => {
     expect(ventanaArcade({}, "Oscar")).toContain("arcade con-tienda");
     expect(ventanaArcade({}, null)).not.toContain("ar-monedas");
   });
+
+  it("el exclusivo del administrador sale solo si la cartera lo trae", () => {
+    _ponerTienda({ monedas: 0, banners: [], banner: null }, true);
+    expect(htmlTiendaArcade("Oscar")).not.toContain("b-adm");
+    _ponerTienda({ monedas: 0, banners: [], banner: null, exclusivos: ["admin"] }, true);
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("ar-tienda-item exclusivo");
+    expect(html).toContain('data-tienda-ar="poner" data-banner="admin"');
+    expect(html).toContain('<span class="adm-sello">ADMIN</span>');
+    _ponerTienda({ monedas: 0, banners: [], banner: "admin", exclusivos: ["admin"] }, true);
+    expect(htmlTiendaArcade("Oscar")).toMatch(/exclusivo puesto[\s\S]*?En uso/);
+  });
+
+  it("en el marcador, el del administrador trae su sello y su calavera", () => {
+    expect(claseBanner("admin")).toBe(" banner b-adm");
+    const html = htmlLista({ filas: [{ puesto: 1, nombre: "Oscar", puntos: 9, esTuyo: true, banner: "admin" }] } as never, false);
+    expect(html).toContain("b-adm");
+    expect(html).toContain("adm-simbolo");
+  });
 });

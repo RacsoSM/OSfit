@@ -3830,8 +3830,51 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 
 @keyframes b-petalos { to { background-position: -80px 50px; } }
 
+/* Banner exclusivo del administrador (`docs/propuestas/banner-administrador-calavera.html`, R4):
+   borde rojo que gira, fondo que late como alarma, sello ADMIN y una calavera que aparece en
+   penumbra y se le prenden los ojos. Lleva dos spans propios (ui/bannersArcade.ts, adornosBanner). */
+:root .jd-lista li.b-adm .adm-sello {
+  position: absolute; top: 4px; right: 10px; z-index: 1; font: 900 8px/1 ui-monospace, "SF Mono", Menlo, monospace;
+  letter-spacing: 2px; padding: 2px 5px; border-radius: 4px; text-shadow: none;
+  background: linear-gradient(90deg, #ff1f3d, #ff7a1f); color: #140205;
+}
+:root .jd-lista li.b-adm { background: #120305; box-shadow: none; }
+:root .jd-lista li.b-adm::before {
+  inset: -60%; z-index: -2;
+  background: conic-gradient(from 0deg, #ff1f3d, #3a0008 25%, #ff7a1f 50%, #8b0012 75%, #ff1f3d);
+  animation: adm-girar 3s linear infinite;
+}
+:root .jd-lista li.b-adm::after {
+  inset: 2px; border-radius: 8px; z-index: -1;
+  background: radial-gradient(ellipse 120px 40px at 64% 50%, rgba(255, 30, 60, .22), transparent 70%), #120305;
+}
+:root .jd-lista li.b-adm .jd-nombre { color: #ffd9dc; text-shadow: 0 0 8px #ff1f3d; }
+@keyframes adm-girar { to { transform: rotate(1turn); } }
+
+
+:root .jd-lista li.b-adm .adm-simbolo {
+  position: absolute; right: 64px; top: 50%; width: 28px; height: 28px; transform: translateY(-50%);
+  pointer-events: none; z-index: 0; background: center/contain no-repeat; opacity: 0;
+}
+@keyframes adm-aparece { 0%, 15% { opacity: 0; } 25%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }
+/* El fondo late en rojo como alarma. */
+:root .jd-lista li.b-adm::after { animation: adm-alarma 2s ease-in-out infinite; }
+@keyframes adm-alarma { 50% { background: radial-gradient(ellipse 140px 44px at 64% 50%, rgba(255, 30, 60, .38), transparent 70%), #160306; } }
+
+/* R4 · Ojos encendidos: la calavera aparece en penumbra y se le prenden los ojos en rojo vivo. */
+:root .jd-lista li.b-adm .adm-simbolo { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b3122a' stroke-width='1.5' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M12 2.5c-4.4 0-8 3.3-8 7.6 0 2.5 1.1 4.3 2.6 5.4l.4 2.5h2v2h6v-2h2l.4-2.5c1.5-1.1 2.6-2.9 2.6-5.4 0-4.3-3.6-7.6-8-7.6z'/%3E%3Cpath d='M12 2.5l-1 2.6 1.6 1.4-.8 1.6' stroke-width='1'/%3E%3Cpath d='M10.5 18v2M12 18v2M13.5 18v2'/%3E%3Cpath d='M12 14.2l-1.1 2h2.2z' fill='%23b3122a'/%3E%3Cpath d='M6.8 10.2l4 1.3-.7 2.6H7.2z' fill='%232a0006'/%3E%3Cpath d='M17.2 10.2l-4 1.3.7 2.6h2.9z' fill='%232a0006'/%3E%3C/svg%3E"); animation: adm-aparece 4s ease-in-out infinite; }
+:root .jd-lista li.b-adm .adm-simbolo::after {
+  content: ""; position: absolute; inset: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6.8 10.2l4 1.3-.7 2.6H7.2z' fill='%23ff3b30'/%3E%3Cpath d='M17.2 10.2l-4 1.3.7 2.6h2.9z' fill='%23ff3b30'/%3E%3C/svg%3E") center/contain no-repeat;
+  filter: drop-shadow(0 0 3px #ff3b30) drop-shadow(0 0 8px #ff1f3d); opacity: 0; animation: adm-ojos 4s linear infinite;
+}
+@keyframes adm-ojos {
+  0%, 28% { opacity: 0; } 30% { opacity: 1; } 32% { opacity: .1; } 34%, 66% { opacity: 1; }
+  50% { filter: drop-shadow(0 0 5px #ff3b30) drop-shadow(0 0 14px #ff1f3d); } 70%, 100% { opacity: 0; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   :root .jd-lista li.banner, :root .jd-lista li.banner::before, :root .jd-lista li.banner::after { animation: none !important; }
+  :root .jd-lista li.b-adm .adm-simbolo, :root .jd-lista li.b-adm .adm-simbolo::after { animation: none !important; opacity: 1; }
 }
 
 /* La tienda del Arcade (ui/tiendaArcade.ts): las monedas donde iba el ☰ y el cuadrito de la
@@ -3862,6 +3905,7 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   font: 800 13px ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 1px; color: #7ef3ff; }
 .ar-tienda-pie small { margin-left: 6px; color: rgba(126, 243, 255, 0.55); font-size: 10px; }
 .ar-tienda-item.puesto .ar-tienda-pie { color: #ffd45c; }
+.ar-tienda-item.exclusivo .ar-tienda-pie small { color: #ff5a6a; }
 .ar-tienda-accion {
   flex: none; min-width: 84px; min-height: 34px; padding: 0 14px; border: 2px solid #ff3bd4; border-radius: 999px;
   background: rgba(255, 59, 212, 0.12); color: #fff; font: 800 13px system-ui, sans-serif; cursor: pointer;

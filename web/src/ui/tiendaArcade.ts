@@ -1,5 +1,5 @@
 import type { CarteraArcade } from "../acciones";
-import { BANNERS, PRECIO_BANNER, claseBanner } from "./bannersArcade";
+import { BANNERS, BANNER_ADMIN, NOMBRE_BANNER_ADMIN, PRECIO_BANNER, adornosBanner, claseBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 
 /**
@@ -33,7 +33,7 @@ export function _ponerTienda(c: CarteraArcade | null, abrir = false): void {
 const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`;
 
 function renglon(id: string | null, nombre: string): string {
-  return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}"><span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span><b>99</b></li></ol>`;
+  return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}">${adornosBanner(id)}<span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span><b>99</b></li></ol>`;
 }
 
 function hoja(nombre: string): string {
@@ -58,6 +58,16 @@ function hoja(nombre: string): string {
         <div class="ar-tienda-pie"><span>${escapar(b.nombre)}${tiene && !puesto ? ` <small>Comprado</small>` : ""}</span>${boton}</div>
       </div>`;
   }).join("");
+  const exclusivo = c.exclusivos?.includes(BANNER_ADMIN) ? (() => {
+    const puesto = c.banner === BANNER_ADMIN;
+    return `
+      <div class="ar-tienda-item exclusivo${puesto ? " puesto" : ""}">
+        ${renglon(BANNER_ADMIN, quien)}
+        <div class="ar-tienda-pie"><span>${NOMBRE_BANNER_ADMIN} <small>Exclusivo</small></span>${puesto
+          ? `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`
+          : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="${BANNER_ADMIN}" ${enviando !== null ? "disabled" : ""}>${enviando === BANNER_ADMIN ? "…" : "Usar"}</button>`}</div>
+      </div>`;
+  })() : "";
   return `
     ${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}
     <div class="ar-tienda-item${c.banner === null ? " puesto" : ""}">
@@ -66,6 +76,7 @@ function hoja(nombre: string): string {
         ? `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`
         : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="" ${enviando !== null ? "disabled" : ""}>Quitar</button>`}</div>
     </div>
+    ${exclusivo}
     ${items}`;
 }
 
@@ -103,6 +114,7 @@ const MENSAJES: Record<string, string> = {
   sin_monedas: "No te alcanzan las monedas.",
   ya_lo_tienes: "Ese ya lo tienes.",
   no_lo_tienes: "Primero tienes que comprarlo.",
+  solo_administrador: "Ese banner es solo del administrador.",
 };
 
 async function hacer(api: ApiTienda, banner: string, accion: () => Promise<CarteraArcade>, poner: boolean): Promise<void> {
