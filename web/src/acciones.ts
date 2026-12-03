@@ -5,6 +5,7 @@ import { functions } from "./firebase";
 import type { Ranking } from "./datos";
 import type { DatosBatalla } from "./batalla";
 import type { Envio } from "./registro";
+import type { EnvioRutinaPropia } from "./ui/armarRutina";
 import { avisarBloqueo, errorSinDatos, modoSinDatos } from "./sinDatos";
 
 /**
@@ -219,3 +220,6 @@ export const guardarEspacio = llamable<{ colocados: EstadoEspacio["colocados"]; 
 export const elegirRutina = llamable<{ plantillaId: string; reinicioSemanal: boolean }, { ok: true }>("elegirRutina");
 export const cambiarReinicioSemanal = llamable<{ valor: boolean }, { ok: true; valor: boolean }>("cambiarReinicioSemanal");
 export const volverARutinaAnterior = llamable<Record<string, never>, { ok: true; nombre: string }>("volverARutinaAnterior");
+
+/** "Armar la mía" o "Editar mi rutina". El servidor pone los nombres desde el banco. */
+export const guardarRutinaPropia = llamable<EnvioRutinaPropia, { ok: true; nombre: string }>("guardarRutinaPropia");

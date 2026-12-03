@@ -105,6 +105,10 @@ su navegador** (`localStorage`) para prellenar la próxima vez; no van a Firesto
   selección múltiple ("Agregar 3 ejercicios"). Series y reps por defecto 4 × 10; se cambian en
   **Editar**, donde también se reordena y se quita.
 - Siempre empieza vacía. Avisos suaves, no bloqueantes: día sin ejercicios, más de 12 en un día.
+- **Editar** solo sale para la rutina propia que armó ella (id `propia-…` sin plantilla). Una
+  rutina "propia" que le armó el coach en la app puede traer variaciones y nombres escritos a
+  mano, que aquí no se pueden guardar; para esa sale **Armar la mía**, desde cero.
+- Cada ejercicio viaja con su id del banco y el servidor le pone el nombre del banco.
 
 ## Datos
 

@@ -358,7 +358,7 @@ export const VENTANAS: readonly Ventana[] = [
     id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal",
     pintar: (d) => ventanaMiRutina({
       cliente: d.cliente, indiceHoy: indiceDeHoy(d.cliente, d.hoy), indiceBanco: d.indiceBanco,
-      plantillas: d.plantillasVisibles ?? null,
+      plantillas: d.plantillasVisibles ?? null, banco: d.banco, configGrupos: d.configGrupos,
     }),
   },
   {

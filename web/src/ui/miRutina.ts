@@ -1,10 +1,11 @@
-import type { Cliente, DiaRutina, Ejercicio, Rutina } from "../datos";
+import type { Cliente, ConfigGrupos, DiaRutina, EjercicioBanco, Ejercicio, Rutina } from "../datos";
 import { claveBanco, urlGif, type IndiceBanco } from "../banco";
 import {
   TEXTO_NIVEL, recomendarRutina,
   type Molestia, type PlantillaVisible, type Recomendada, type Respuestas,
 } from "../recomendarRutina";
 import { escapar } from "./tarjetaDia";
+import { cerrarArmado, conectarArmar, empezarArmado, esPropiaDeElla, vistaArmar, type EnvioRutinaPropia } from "./armarRutina";
 
 /**
  * Mi rutina (entrenador, 2026-12-02; diseños A en el canvas "Mi rutina — diseños"): ver la
@@ -22,6 +23,9 @@ export interface DatosMiRutina {
   indiceBanco: IndiceBanco;
   /** Las plantillas de Mi rutina; null mientras llegan. */
   plantillas: readonly PlantillaVisible[] | null;
+  /** Para "Armar la mía". */
+  banco: readonly EjercicioBanco[];
+  configGrupos: ConfigGrupos | null;
 }
 
 type IdPregunta = keyof Respuestas;
@@ -75,7 +79,7 @@ export const PREGUNTAS: readonly Pregunta[] = [
 /** Solo en su navegador: el entrenador no ve las respuestas (decisión del 2026-12-02). */
 const LLAVE_RESPUESTAS = "osfit:miRutina:respuestas";
 
-type Pantalla = "rutina" | "cuestionario" | "recomendacion";
+type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar";
 
 let pantalla: Pantalla = "rutina";
 let paso = 0;
@@ -98,6 +102,7 @@ export function reiniciarMiRutina(): void {
   pantalla = "rutina";
   paso = 0;
   abiertos = null;
+  cerrarArmado();
   viendo = null;
   hoja = null;
   dialogoRegresar = false;
@@ -205,6 +210,7 @@ function vistaRutina(d: DatosMiRutina): string {
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
         <button type="button" class="boton" id="mr-buscar">Buscar otra rutina</button>
+        <button type="button" class="boton secundario" id="mr-armar">${esPropiaDeElla(rutina, cliente.plantillaOrigenId) ? "Editar mi rutina" : "Armar la mía"}</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
     </div>
@@ -290,8 +296,9 @@ function vistaRecomendacion(d: DatosMiRutina): string {
         <div class="tarjeta vacio">
           <div class="vacio-emoji">🧩</div>
           <p>Aún no hay una rutina para eso.</p>
-          <p class="mr-nota">Pronto podrás armar la tuya. Mientras, prueba con otras respuestas o pregúntale a tu coach.</p>
+          <p class="mr-nota">Puedes armar la tuya, día por día.</p>
         </div>
+        <button type="button" class="boton" id="mr-armar">Armar la mía</button>
         <button type="button" class="boton secundario" id="mr-otra-vez">Cambiar mis respuestas</button>
       </div>`;
   }
@@ -356,6 +363,7 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
 }
 
 export function ventanaMiRutina(d: DatosMiRutina): string {
+  if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
   if (pantalla === "recomendacion") return vistaRecomendacion(d);
   return vistaRutina(d);
@@ -373,6 +381,9 @@ export interface AccionesMiRutina {
   elegir: (plantillaId: string, reinicio: boolean) => Promise<unknown>;
   cambiarReinicio: (valor: boolean) => Promise<unknown>;
   regresar: () => Promise<{ nombre: string }>;
+  guardarPropia: (envio: EnvioRutinaPropia) => Promise<{ nombre: string }>;
+  /** Para "Editar mi rutina": la que tiene, y el banco para ligar sus ejercicios. */
+  datosArmar: () => { rutina: Rutina | null; plantillaOrigenId: string | undefined; indiceBanco: IndiceBanco; banco: readonly EjercicioBanco[] };
   /** Al entrar a la recomendación: pide las plantillas si no las tiene. */
   pedirPlantillas: () => void;
   /** Para el valor inicial de la casilla en la hoja. */
@@ -383,6 +394,32 @@ export interface AccionesMiRutina {
 export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): void {
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
   const todos = (s: string) => document.querySelectorAll<HTMLElement>(s);
+
+  if (pantalla === "armar") {
+    conectarArmar(repintar, {
+      guardar: a.guardarPropia,
+      banco: () => a.datosArmar().banco,
+      alTerminar: (listo) => {
+        pantalla = "rutina";
+        abiertos = null;
+        aviso = listo;
+        repintar();
+        window.scrollTo(0, 0);
+      },
+    });
+    return;
+  }
+
+  todos("#mr-armar").forEach((x) => x.addEventListener("click", () => {
+    const { rutina, plantillaOrigenId, indiceBanco } = a.datosArmar();
+    // "Armar la mía" siempre empieza desde cero; solo la que armó ella se edita.
+    empezarArmado(esPropiaDeElla(rutina, plantillaOrigenId) ? rutina : null, indiceBanco);
+    pantalla = "armar";
+    aviso = null;
+    error = null;
+    repintar();
+    window.scrollTo(0, 0);
+  }));
 
   async function correr(accion: () => Promise<string | null>): Promise<void> {
     if (enviando) return;

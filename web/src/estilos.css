@@ -3343,3 +3343,64 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-cambio small { font-size: 11px; color: var(--texto-tenue); }
 .mr-cambio b { font-size: 14px; overflow-wrap: anywhere; }
 .mr-cambio > span { color: var(--texto-tenue); }
+
+/* Armar la mía (`ui/armarRutina.ts`, diseño B): todos los días a la vista. */
+.arm-nombre {
+  width: 100%; padding: 6px 2px; border: 0; border-bottom: 2px solid var(--superficie-alta);
+  background: none; color: var(--texto); font: inherit; font-size: 22px; font-weight: 800;
+}
+.arm-nombre:focus { outline: none; border-color: var(--primario); }
+.arm-nombre.chico { font-size: 17px; margin-bottom: 8px; }
+.arm-dia { border: 2px solid transparent; }
+.arm-dia.vacio-dia { border-color: color-mix(in srgb, var(--ambar) 70%, transparent); }
+.arm-dia-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
+.arm-editar {
+  flex: none; padding: 7px 14px; border: 0; border-radius: 99px; background: var(--superficie-alta);
+  color: var(--texto); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+}
+.arm-aviso { margin: 6px 0; font-size: 14px; color: var(--ambar); }
+.arm-aviso.suave { font-size: 12px; }
+.arm-agregar {
+  width: 100%; margin-top: 8px; padding: 10px; border: 1.5px dashed color-mix(in srgb, var(--primario) 55%, transparent);
+  border-radius: 12px; background: none; color: var(--primario); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+}
+.mi-rutina.armar > .boton { margin: 0; }
+.arm-pie { text-align: center; }
+
+/* Las dos hojas: el banco (alta, con su lista que se desliza) y Editar día. */
+.arm-hoja-banco, .arm-hoja-dia { display: flex; flex-direction: column; max-height: 90vh; padding-top: 14px; }
+.arm-hoja-banco { height: 90vh; }
+.arm-hoja-cabeza { position: relative; display: flex; align-items: center; min-height: 38px; margin-bottom: 8px; }
+.arm-hoja-cabeza .cd-titulo { flex: 1; margin: 0 44px; }
+.arm-hoja-cabeza .hoja-cerrar { top: 0; right: 0; }
+.arm-buscar {
+  width: 100%; padding: 11px 14px; border: 1px solid var(--superficie-alta); border-radius: 12px;
+  background: var(--fondo); color: var(--texto); font: inherit; font-size: 15px;
+}
+.arm-chips { display: flex; gap: 6px; overflow-x: auto; padding: 10px 0; flex: none; scrollbar-width: none; }
+.arm-chips::-webkit-scrollbar { display: none; }
+.arm-chip {
+  flex: none; padding: 7px 13px; border: 0; border-radius: 99px; background: var(--superficie-alta);
+  color: var(--texto); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap;
+}
+.arm-chip.elegido { background: var(--primario); color: var(--sobre-primario); }
+.arm-banco-lista { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin: 0 -4px 10px; padding: 0 4px; }
+.arm-banco-lista .registro-opcion { background: var(--superficie-alta); }
+.arm-banco-lista .accion-subtitulo { margin-top: 10px; }
+.arm-dia-ejercicios { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-bottom: 6px; }
+.arm-fila { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
+.arm-fila:first-child { border-top: 0; }
+.arm-fila-cuerpo { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.arm-campos { display: flex; gap: 8px; }
+.arm-campos label { display: flex; align-items: center; gap: 5px; font-size: 12px; color: var(--texto-tenue); }
+.arm-campos input {
+  width: 52px; padding: 6px 8px; border: 1px solid var(--superficie-alta); border-radius: 8px;
+  background: var(--fondo); color: var(--texto); font: inherit; font-size: 14px;
+}
+.arm-mover { flex: none; display: flex; gap: 4px; }
+.arm-mover button {
+  width: 32px; height: 32px; border: 0; border-radius: 8px; background: var(--superficie-alta);
+  color: var(--texto); font: inherit; font-size: 15px; cursor: pointer;
+}
+.arm-mover button:disabled { opacity: 0.3; cursor: default; }
+.arm-quitar-dia { color: var(--rojo); }

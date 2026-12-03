@@ -13,7 +13,7 @@ const rutina: Rutina = {
 const cliente = (extra: Partial<Cliente> = {}): Cliente =>
   ({ nombre: "Ana", activo: true, rutinaAsignada: rutina, plantillaOrigenId: "glu", ultimoDia: null, ultimoDiaFecha: null, ultimoDiaEsAncla: false, ...extra }) as Cliente;
 const datos = (extra: Partial<DatosMiRutina> = {}): DatosMiRutina =>
-  ({ cliente: cliente(), indiceHoy: 0, indiceBanco: new Map(), plantillas: [], ...extra });
+  ({ cliente: cliente(), indiceHoy: 0, indiceBanco: new Map(), plantillas: [], banco: [], configGrupos: null, ...extra });
 
 const respuestas: Respuestas = { objetivo: "musculo", experiencia: "6a24", dias: 4, minutos: 60, zona: "pierna", molestias: [] };
 const plantilla = (id: string, nombre: string, n: number): PlantillaVisible =>
