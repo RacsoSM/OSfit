@@ -10,7 +10,7 @@ describe("tienda del Arcade", () => {
     const html = htmlTiendaArcade("Oscar");
     expect(html).toContain("🪙 <b>5000</b>");
     expect(html).toContain("ar-tienda-boton");
-    expect(html).not.toContain("ar-tienda-velo");
+    expect(html).not.toContain("ar-tienda-cabeza");
   });
 
   it("abierta: comprar, usar y el que trae puesto", () => {
@@ -21,6 +21,14 @@ describe("tienda del Arcade", () => {
     expect(html).toContain('data-tienda-ar="comprar" data-banner="llamarada"');
     expect(html).toMatch(/b-dorado[\s\S]*?En uso/);
     expect(html).toContain('data-tienda-ar="poner" data-banner=""');
+  });
+
+  it("a pantalla completa, con la pestaña de Banners y sin nombres", () => {
+    _ponerTienda({ monedas: 3, banners: [], banner: null }, true);
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toContain('class="ar-tienda"');
+    expect(html).toMatch(/ar-tienda-seccion activa[^>]*>Banners</);
+    for (const nombre of ["Campeón dorado", "Sakura", "Sin banner", "Llamarada"]) expect(html).not.toContain(nombre);
   });
 
   it("sin monedas no deja comprar", () => {

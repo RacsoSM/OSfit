@@ -3893,22 +3893,51 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   left: calc(max(0px, 50% - 240px) + 6px + env(safe-area-inset-left));
   width: 44px; height: 44px;
 }
-.ar-tienda-velo { position: fixed; inset: 0; z-index: 30; background: rgba(4, 3, 10, 0.6); }
-.ar-tienda-velo .jd-hoja.ar-tienda {
-  left: max(0px, calc(50% - 240px)); right: max(0px, calc(50% - 240px));
-  max-height: 86%; padding-bottom: calc(14px + env(safe-area-inset-bottom));
+/* La tienda a pantalla completa (entrenador, 2026-12-03): cabeza con flecha, título y monedas;
+   pestañas de secciones (por ahora solo Banners) y la lista. Cada banner, sin nombre: el renglón
+   de muestra y su botón a un lado. */
+.ar-tienda {
+  position: fixed; inset: 0; z-index: 30; overflow: hidden;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), #07060c;
+  animation: ar-tienda-entra 0.25s ease-out;
 }
-.ar-tienda-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px; }
-.ar-tienda-item { margin-bottom: 14px; }
-.ar-tienda-item .ar-muestra { margin: 0; overflow: visible; }
-.ar-tienda-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 0 2px;
-  font: 800 13px ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 1px; color: #7ef3ff; }
-.ar-tienda-pie small { margin-left: 6px; color: rgba(126, 243, 255, 0.55); font-size: 10px; }
-.ar-tienda-item.puesto .ar-tienda-pie { color: #ffd45c; }
-.ar-tienda-item.exclusivo .ar-tienda-pie small { color: #ff5a6a; }
+@keyframes ar-tienda-entra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
+.ar-tienda-marco {
+  height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box;
+  padding: calc(14px + env(safe-area-inset-top)) 16px 0;
+}
+.ar-tienda-cabeza { flex: none; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; }
+.ar-tienda-cabeza .jd-esquina { position: static; }
+.ar-tienda-titulo {
+  margin: 0; text-align: center; font: 900 26px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 5px;
+  text-transform: uppercase; color: #ff3bd4; text-shadow: 0 0 10px #ff3bd4;
+}
+.ar-tienda-saldo {
+  height: 40px; padding: 0 12px; display: inline-flex; align-items: center; gap: 6px; border: 2px solid #ffd45c; border-radius: 999px;
+  background: rgba(20, 16, 30, 0.88); color: #fff; font: 800 15px system-ui, sans-serif;
+}
+.ar-tienda-saldo b { color: #ffd45c; font-variant-numeric: tabular-nums; }
+.ar-tienda-secciones {
+  flex: none; display: flex; gap: 8px; margin: 18px 0 14px; padding-bottom: 10px; overflow-x: auto; scrollbar-width: none;
+  border-bottom: 1px solid rgba(126, 243, 255, 0.15);
+}
+.ar-tienda-secciones::-webkit-scrollbar { display: none; }
+.ar-tienda-seccion {
+  flex: none; height: 36px; padding: 0 16px; border: 1px solid rgba(126, 243, 255, 0.3); border-radius: 999px; background: none;
+  color: #7ef3ff; font: 800 13px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 2px; text-transform: uppercase; cursor: pointer;
+}
+.ar-tienda-seccion.activa { background: #7ef3ff; border-color: #7ef3ff; color: #07060c; box-shadow: 0 0 12px rgba(126, 243, 255, 0.5); }
+.ar-tienda-lista {
+  flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain;
+  padding: 2px 2px calc(20px + env(safe-area-inset-bottom));
+}
+.ar-tienda-item { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+.ar-tienda-item .ar-muestra { flex: 1 1 auto; min-width: 0; margin: 0; overflow: visible; }
+.ar-tienda-item .ar-muestra li { border-bottom: 0; }
+.ar-tienda-item:not(:has(.banner)) .ar-muestra li { border: 1px dashed rgba(126, 243, 255, 0.25); border-radius: 10px; }
 .ar-tienda-accion {
-  flex: none; min-width: 84px; min-height: 34px; padding: 0 14px; border: 2px solid #ff3bd4; border-radius: 999px;
-  background: rgba(255, 59, 212, 0.12); color: #fff; font: 800 13px system-ui, sans-serif; cursor: pointer;
+  flex: none; min-width: 72px; height: 38px; padding: 0 12px; border: 2px solid #ff3bd4; border-radius: 999px;
+  background: rgba(255, 59, 212, 0.12); color: #fff; font: 800 14px system-ui, sans-serif; cursor: pointer;
 }
 .ar-tienda-accion.comprar { border-color: #ffd45c; background: rgba(255, 212, 92, 0.12); }
 .ar-tienda-accion.puesto { border-color: rgba(255, 212, 92, 0.6); background: none; color: #ffd45c; }

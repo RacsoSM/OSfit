@@ -1,11 +1,12 @@
 import type { CarteraArcade } from "../acciones";
-import { BANNERS, BANNER_ADMIN, NOMBRE_BANNER_ADMIN, PRECIO_BANNER, adornosBanner, claseBanner } from "./bannersArcade";
+import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, adornosBanner, claseBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): el cuadrito dorado debajo de la flecha de
- * regresar (como los de Mi espacio) abre la hoja con los banners para comprar, ponerse o
- * quitarse. Las monedas van arriba a la derecha, donde iba el ☰ (en el Arcade ya no sale).
+ * regresar (como los de Mi espacio) abre la tienda a pantalla completa, por secciones (por ahora
+ * solo Banners, sin nombre cada uno: se ve cómo queda tu renglón). Las monedas van arriba a la
+ * derecha, donde iba el ☰ (en el Arcade ya no sale).
  * Por ahora solo el administrador la ve; las monedas todavía no se ganan.
  */
 
@@ -32,70 +33,77 @@ export function _ponerTienda(c: CarteraArcade | null, abrir = false): void {
 
 const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`;
 
+/**
+ * Las secciones de la tienda (entrenador, 2026-12-03): por ahora solo Banners; luego vendrán
+ * más, cada una con su pestaña arriba de la lista.
+ */
+const SECCIONES = [{ id: "banners", titulo: "Banners" }] as const;
+type IdSeccion = (typeof SECCIONES)[number]["id"];
+let seccion: IdSeccion = "banners";
+
 function renglon(id: string | null, nombre: string): string {
   return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}">${adornosBanner(id)}<span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span><b>99</b></li></ol>`;
 }
 
-function hoja(nombre: string): string {
+/** Un banner de la tienda: cómo se ve tu renglón con él y su botón (sin nombre, a petición). */
+function item(id: string | null, quien: string, boton: string, clase = ""): string {
+  return `<div class="ar-tienda-item${clase}">${renglon(id, quien)}${boton}</div>`;
+}
+
+function botonPoner(id: string, puesto: boolean, etiqueta = "Usar"): string {
+  if (puesto) return `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`;
+  return `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="${id}" ${enviando !== null ? "disabled" : ""}>${enviando === (id || "ninguno") ? "…" : etiqueta}</button>`;
+}
+
+function seccionBanners(c: CarteraArcade, nombre: string): string {
+  const quien = nombre.trim() || "Tu nombre";
+  const exclusivo = c.exclusivos?.includes(BANNER_ADMIN)
+    ? item(BANNER_ADMIN, quien, botonPoner(BANNER_ADMIN, c.banner === BANNER_ADMIN), ` exclusivo${c.banner === BANNER_ADMIN ? " puesto" : ""}`)
+    : "";
+  const items = BANNERS.map((id) => {
+    const tiene = c.banners.includes(id);
+    const puesto = c.banner === id;
+    const boton = tiene
+      ? botonPoner(id, puesto)
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || c.monedas < PRECIO_BANNER ? "disabled" : ""}>${enviando === id ? "…" : `🪙 ${PRECIO_BANNER}`}</button>`;
+    return item(id, quien, boton, puesto ? " puesto" : "");
+  }).join("");
+  return `
+    ${item(null, quien, c.banner === null ? botonPoner("", true) : botonPoner("", false, "Quitar"), c.banner === null ? " puesto" : "")}
+    ${exclusivo}
+    ${items}`;
+}
+
+function contenido(nombre: string): string {
   const c = cartera;
   if (!c) {
     return `<p class="ar-tienda-nota">${fallo ? "No se pudo cargar la tienda." : "Cargando…"}</p>
       ${fallo ? `<button type="button" class="jd-boton" data-tienda-ar="reintentar">Reintentar</button>` : ""}`;
   }
-  const quien = nombre.trim() || "Tu nombre";
-  const items = BANNERS.map((b) => {
-    const tiene = c.banners.includes(b.id);
-    const puesto = c.banner === b.id;
-    const ocupado = enviando !== null;
-    const boton = puesto
-      ? `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`
-      : tiene
-        ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="${b.id}" ${ocupado ? "disabled" : ""}>${enviando === b.id ? "…" : "Usar"}</button>`
-        : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${b.id}" ${ocupado || c.monedas < PRECIO_BANNER ? "disabled" : ""}>${enviando === b.id ? "…" : `🪙 ${PRECIO_BANNER}`}</button>`;
-    return `
-      <div class="ar-tienda-item${puesto ? " puesto" : ""}">
-        ${renglon(b.id, quien)}
-        <div class="ar-tienda-pie"><span>${escapar(b.nombre)}${tiene && !puesto ? ` <small>Comprado</small>` : ""}</span>${boton}</div>
-      </div>`;
-  }).join("");
-  const exclusivo = c.exclusivos?.includes(BANNER_ADMIN) ? (() => {
-    const puesto = c.banner === BANNER_ADMIN;
-    return `
-      <div class="ar-tienda-item exclusivo${puesto ? " puesto" : ""}">
-        ${renglon(BANNER_ADMIN, quien)}
-        <div class="ar-tienda-pie"><span>${NOMBRE_BANNER_ADMIN} <small>Exclusivo</small></span>${puesto
-          ? `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`
-          : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="${BANNER_ADMIN}" ${enviando !== null ? "disabled" : ""}>${enviando === BANNER_ADMIN ? "…" : "Usar"}</button>`}</div>
-      </div>`;
-  })() : "";
-  return `
-    ${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}
-    <div class="ar-tienda-item${c.banner === null ? " puesto" : ""}">
-      ${renglon(null, quien)}
-      <div class="ar-tienda-pie"><span>Sin banner</span>${c.banner === null
-        ? `<button type="button" class="ar-tienda-accion puesto" disabled>En uso</button>`
-        : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner" data-banner="" ${enviando !== null ? "disabled" : ""}>Quitar</button>`}</div>
-    </div>
-    ${exclusivo}
-    ${items}`;
+  return `${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}${seccionBanners(c, nombre)}`;
 }
 
-/** Las monedas, el cuadrito de la tienda y, si está abierta, su hoja. */
+const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
+
+/** Las monedas, el cuadrito de la tienda y, si está abierta, la tienda a pantalla completa. */
 export function htmlTiendaArcade(nombre: string): string {
+  const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${cartera ? cartera.monedas : "…"}</b></button>
+    <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
     <button type="button" class="espacio-cuadro ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}</button>
     ${abierta ? `
-      <div class="ar-tienda-velo" data-tienda-ar="cerrar">
-        <section class="jd-hoja ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
-          <div class="jd-hoja-cabeza">
-            <p class="jd-hoja-titulo">Tienda</p>
-            <button type="button" class="jd-cerrar" data-tienda-ar="cerrar" aria-label="Cerrar">✕</button>
-          </div>
-          <p class="jd-hoja-tuyo">Banners para tu renglón en el marcador · tienes 🪙 ${cartera ? cartera.monedas : "…"}</p>
-          <div class="ar-tienda-lista">${hoja(nombre)}</div>
-        </section>
-      </div>` : ""}`;
+      <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
+        <div class="ar-tienda-marco">
+          <header class="ar-tienda-cabeza">
+            <button type="button" class="jd-esquina ar-tienda-cerrar" data-tienda-ar="cerrar" aria-label="Regresar al Arcade">${FLECHA}</button>
+            <h2 class="ar-tienda-titulo">Tienda</h2>
+            <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
+          </header>
+          <nav class="ar-tienda-secciones" aria-label="Secciones de la tienda">${SECCIONES.map((x) =>
+            `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}">${x.titulo}</button>`).join("")}</nav>
+          <div class="ar-tienda-lista">${contenido(nombre)}</div>
+        </div>
+      </section>` : ""}`;
 }
 
 let listaScroll = 0;
@@ -141,11 +149,10 @@ export function conectarTiendaArcade(api: ApiTienda): void {
   }
   document.querySelectorAll<HTMLElement>("#contenido [data-tienda-ar]").forEach((el) => el.addEventListener("click", (ev) => {
     const que = el.dataset.tiendaAr;
-    // El velo cierra solo si el toque fue en él, no dentro de la hoja.
-    if (que === "cerrar" && el.classList.contains("ar-tienda-velo") && ev.target !== el) return;
     ev.stopPropagation();
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
     if (que === "cerrar") { abierta = false; api.repintar(); return; }
+    if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; api.repintar(); } return; }
     if (que === "reintentar") { cargar(api); api.repintar(); return; }
     const banner = el.dataset.banner ?? "";
     if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false);
