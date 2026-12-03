@@ -333,6 +333,22 @@ function datosDe(p: PlantillaVisible): string {
   ].filter(Boolean).join(" · ");
 }
 
+/**
+ * La nota al final de la recomendación según el objetivo; Salud general no lleva (entrenador,
+ * 2026-12-03).
+ */
+export const NOTA_OBJETIVO: Readonly<Record<string, string>> = {
+  grasa: "Es importante mantener un déficit calórico y una dieta controlada para lograr bajar grasa.",
+  musculo: "Es importante mantener un superávit calórico y una dieta controlada para lograr ganar músculo.",
+  fuerza: "Es importante mantener un ligero superávit calórico y una dieta controlada para lograr ganar fuerza.",
+  tonificar: "Es importante mantener un ligero déficit calórico y una dieta alta en proteína para lograr tonificar.",
+};
+
+function notaObjetivo(): string {
+  const nota = NOTA_OBJETIVO[String(respuestas.objetivo ?? "")];
+  return nota ? `<div class="tarjeta mr-nota-objetivo"><span aria-hidden="true">🍽️</span><p>${escapar(nota)}</p></div>` : "";
+}
+
 function vistaRecomendacion(d: DatosMiRutina): string {
   if (!completas(respuestas)) { pantalla = "cuestionario"; return vistaCuestionario(); }
   if (d.plantillas === null) return `<div class="tarjeta vacio"><p>Buscando rutinas…</p></div>`;
@@ -400,6 +416,7 @@ function vistaRecomendacion(d: DatosMiRutina): string {
             </span>
             <button type="button" class="boton secundario" data-mr-ver="${escapar(r.plantilla.id)}">Ver</button>
           </div>`).join("")}` : ""}
+      ${notaObjetivo()}
       <button type="button" class="boton-texto mr-otra-vez" id="mr-otra-vez">Cambiar mis respuestas</button>
     </div>
     ${hoja ? hojaUsar(d, todas.find((r) => r.plantilla.id === hoja?.plantillaId)?.plantilla ?? null) : ""}`;

@@ -3316,10 +3316,14 @@ body:has(#abrir-avisos:not([hidden])):has(#pastilla-sin-datos:not([hidden])) .mr
    velo oscuro. Si sobra una, ocupa el renglón entero. */
 .mr-avance { display: flex; align-items: center; gap: 10px; }
 .mr-avance-texto { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--texto-tenue); }
-/* La recomendación: sin ☰ ni campana; su renglón sube al de la cabecera y la ✕ queda fija
-   donde va el ☰ (misma esquina que usa `.boton-atras` del otro lado). */
+/* La recomendación: sin ☰ ni campana; la cabecera lleva "Mi rutina" y la ✕ queda fija en la
+   esquina de la campana. */
 body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
-.mr-avance-fija { margin-top: -44px; min-height: 44px; padding-right: 48px; }
+.mr-avance-fija { padding-right: 48px; }
+/* La nota de alimentación según el objetivo, al final de la recomendación. */
+.mr-nota-objetivo { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; line-height: 1.4; }
+.mr-nota-objetivo span { font-size: 18px; line-height: 1.2; }
+.mr-nota-objetivo p { margin: 0; }
 .mr-icono.mr-cerrar-fija {
   position: fixed; z-index: 9; width: 44px; height: 44px;
   top: calc(16px + env(safe-area-inset-top));

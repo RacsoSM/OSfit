@@ -96,6 +96,16 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     expect(html).toContain('data-mr-ver="otra"');
   });
 
+  it("al final, la nota de alimentación según el objetivo; Salud general no lleva", () => {
+    const ps = { plantillas: [plantilla("glu", "Glúteo 4 días", 4)] };
+    _ponerMiRutina("recomendacion", { ...respuestas, objetivo: "grasa" });
+    expect(ventanaMiRutina(datos(ps))).toContain("déficit calórico y una dieta controlada para lograr bajar grasa");
+    _ponerMiRutina("recomendacion", { ...respuestas, objetivo: "musculo" });
+    expect(ventanaMiRutina(datos(ps))).toContain("superávit calórico");
+    _ponerMiRutina("recomendacion", { ...respuestas, objetivo: "salud" });
+    expect(ventanaMiRutina(datos(ps))).not.toContain("mr-nota-objetivo");
+  });
+
   it("antes de la recomendación, la espera con la órbita", () => {
     _ponerMiRutina("pensando", respuestas);
     const html = ventanaMiRutina(datos());
