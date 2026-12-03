@@ -58,7 +58,7 @@ Hoy el cliente ve la rutina que el entrenador le asignó desde la app, pero no p
 - Tarjeta con el nombre, "Rutina del coach" o "Rutina propia", y la casilla
   **"Reiniciar los lunes al Día 1"** (se cambia aquí mismo; cuenta como modificación).
 - Sus días plegables, con GIF y series × reps; todos cerrados al entrar (2026-12-03).
-- Abajo: **Conoce tu rutina ideal** (la primera vez, tarjeta llamativa arriba), **Editar
+- Arriba, siempre, la tarjeta llamativa **Conoce tu rutina ideal**. Abajo: **Editar
   rutina** (si tiene una), **Armar la mía** y, si hay anterior, **"Regresar a <nombre>"**.
 
 ### Cuestionario (una pregunta por pantalla)

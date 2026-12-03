@@ -3266,7 +3266,7 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-casilla input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--primario); }
 .mr-casilla small { font-size: 12px; opacity: 0.8; }
 
-/* La invitación al cuestionario: llamativa hasta que entra la primera vez; luego es un botón más. */
+/* La invitación al cuestionario: siempre arriba y llamativa. */
 .mr-descubre {
   display: flex; align-items: center; gap: 12px; width: 100%; padding: 18px 18px; border: 0; border-radius: 16px;
   background: linear-gradient(135deg, var(--primario), color-mix(in srgb, var(--primario) 55%, #7c3aed));
@@ -3275,7 +3275,6 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 }
 .mr-descubre-texto { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.35; }
 .mr-descubre-texto b { font-size: 20px; font-weight: 800; line-height: 1.2; }
-.mr-descubre-chico { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
 .mr-descubre-flecha { flex: none; font-size: 30px; line-height: 1; }
 
 /* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */

@@ -98,17 +98,6 @@ let aviso: string | null = null;
 /** La casilla del lunes mientras el servidor la guarda: así no parpadea al valor viejo. */
 let reinicioPendiente: boolean | null = null;
 
-const LLAVE_DESCUBRIR = "osfit:miRutina:descubrio";
-
-/** Si ya entró alguna vez al cuestionario: desde ahí la invitación es un botón más. */
-export function yaDescubrio(almacen: Pick<Storage, "getItem"> | null): boolean {
-  try { return almacen?.getItem(LLAVE_DESCUBRIR) === "1"; } catch { return false; }
-}
-
-function marcarDescubrio(): void {
-  try { localStorage.setItem(LLAVE_DESCUBRIR, "1"); } catch { /* modo privado */ }
-}
-
 /** Al salir de la ventana: la próxima vez abre en su rutina. */
 export function reiniciarMiRutina(): void {
   pantalla = "rutina";
@@ -216,11 +205,10 @@ function vistaRutina(d: DatosMiRutina): string {
         <p>Todavía no tienes una rutina.</p>
         <p class="mr-nota">Contesta unas preguntas y te recomendamos una.</p>
       </div>`;
-  const descubrio = yaDescubrio(typeof localStorage === "undefined" ? null : localStorage);
-  const invitacion = descubrio ? "" : `
+  // La invitación al cuestionario va siempre arriba y llamativa (entrenador, 2026-12-03).
+  const invitacion = `
       <button type="button" class="mr-descubre" id="mr-buscar">
         <span class="mr-descubre-texto">
-          <span class="mr-descubre-chico">✨ Nuevo</span>
           <b>Conoce tu rutina ideal</b>
           <span>Contesta 6 preguntas y te recomendamos la que va contigo.</span>
         </span>
@@ -233,7 +221,6 @@ function vistaRutina(d: DatosMiRutina): string {
       ${cabeza}
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
-        ${descubrio ? `<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>` : ""}
         <button type="button" class="boton secundario" id="mr-armar">Armar la mía</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
@@ -482,7 +469,6 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
   });
 
   $("#mr-buscar")?.addEventListener("click", () => {
-    marcarDescubrio();
     respuestas = leerRespuestas(typeof localStorage === "undefined" ? null : localStorage);
     pantalla = "cuestionario";
     paso = 0;

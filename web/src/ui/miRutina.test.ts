@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import type { Cliente, Rutina } from "../datos";
-import { _ponerMiRutina, ejerciciosDelDia, leerRespuestas, mensajeDeError, reiniciarMiRutina, ventanaMiRutina, yaDescubrio, type DatosMiRutina } from "./miRutina";
+import { _ponerMiRutina, ejerciciosDelDia, leerRespuestas, mensajeDeError, reiniciarMiRutina, ventanaMiRutina, type DatosMiRutina } from "./miRutina";
 import type { PlantillaVisible, Respuestas } from "../recomendarRutina";
 
 const rutina: Rutina = {
@@ -33,18 +33,11 @@ describe("ventanaMiRutina — su rutina", () => {
     expect(html).not.toContain("mr-dia abierto");
   });
 
-  it("la invitación es llamativa hasta que entra al cuestionario; luego es un botón", () => {
-    const guardado = new Map<string, string>();
-    vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => guardado.set(k, v) });
-    expect(yaDescubrio(localStorage)).toBe(false);
-    const antes = ventanaMiRutina(datos());
-    expect(antes).toContain('class="mr-descubre" id="mr-buscar"');
-    expect(antes.match(/id="mr-buscar"/g)).toHaveLength(1);
-    guardado.set("osfit:miRutina:descubrio", "1");
-    const despues = ventanaMiRutina(datos());
-    expect(despues).not.toContain("mr-descubre");
-    expect(despues).toContain('<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>');
-    vi.unstubAllGlobals();
+  it("la invitación al cuestionario va siempre arriba, llamativa y una sola vez", () => {
+    const html = ventanaMiRutina(datos());
+    expect(html).toContain('class="mr-descubre" id="mr-buscar"');
+    expect(html.match(/id="mr-buscar"/g)).toHaveLength(1);
+    expect(html.indexOf("mr-descubre")).toBeLessThan(html.indexOf("mr-actual"));
   });
 
   it("con rutina trae el lápiz de editar y Armar la mía; sin rutina, solo Armar", () => {
