@@ -391,7 +391,7 @@ export const VENTANAS: readonly Ventana[] = [
   // Solo para el administrador (entrenador, 2026-12-03): uso del Arcade y de Mi rutina.
   { id: "administrador", titulo: "Administrador", icono: "🛡️", grupo: "principal", soloCon: "esAdministrador", pintar: () => ventanaAdministrador() },
   // El Arcade (entrenador, 2026-11-24), debajo de Quejas y sugerencias: reúne los minijuegos.
-  { id: "arcade", titulo: "Arcade", icono: "🕹️", grupo: "principal", pintar: () => parteArcade.ya()?.ventanaArcade() ?? cargando() },
+  { id: "arcade", titulo: "Arcade", icono: "🕹️", grupo: "principal", pintar: (d) => parteArcade.ya()?.ventanaArcade(undefined, d.cliente.esAdministrador === true ? d.cliente.nombre ?? "" : null) ?? cargando() },
   // Mi espacio (entrenador, 2026-11-25; backlog 2, punto 29): por ahora solo para probarlo.
   { id: "espacio", titulo: "Mi espacio", icono: "🏠", grupo: "principal", soloCon: "pruebasEspacio", pintar: (d) => parteEspacio.ya()?.ventanaEspacio(d.cliente.nombre ?? "", d.cliente.sexo) ?? cargando() },
   // Los juegos, subventanas del Arcade (`PADRE` en `navegacion.ts`). En su propio contenedor: un

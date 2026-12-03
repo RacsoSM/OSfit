@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
@@ -1090,7 +1090,14 @@ async function arrancar(): Promise<void> {
       return;
     }
     if (activa.id === "arcade") {
-      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"));
+      // La tienda del Arcade, por ahora solo para el administrador (entrenador, 2026-12-03).
+      const tienda = cliente.esAdministrador === true ? {
+        cargar: async () => (await miTiendaArcade({})).data,
+        comprar: async (banner: string) => (await comprarBanner({ banner })).data,
+        poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
+        repintar: pintar,
+      } : null;
+      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda);
       return;
     }
     if (activa.id === "ranking") {

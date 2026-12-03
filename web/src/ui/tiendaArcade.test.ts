@@ -1,0 +1,48 @@
+import { describe, expect, it } from "vitest";
+import { _ponerTienda, htmlTiendaArcade } from "./tiendaArcade";
+import { htmlLista } from "./juegoDiscos";
+import { ventanaArcade } from "./arcade";
+import { claseBanner } from "./bannersArcade";
+
+describe("tienda del Arcade", () => {
+  it("cerrada: solo las monedas y el cuadrito", () => {
+    _ponerTienda({ monedas: 5000, banners: [], banner: null });
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("🪙 <b>5000</b>");
+    expect(html).toContain("ar-tienda-boton");
+    expect(html).not.toContain("ar-tienda-velo");
+  });
+
+  it("abierta: comprar, usar y el que trae puesto", () => {
+    _ponerTienda({ monedas: 3, banners: ["sakura", "dorado"], banner: "dorado" }, true);
+    const html = htmlTiendaArcade("Oscar");
+    expect(html.match(/class="ar-tienda-item/g)).toHaveLength(13);
+    expect(html).toContain('data-tienda-ar="poner" data-banner="sakura"');
+    expect(html).toContain('data-tienda-ar="comprar" data-banner="llamarada"');
+    expect(html).toMatch(/b-dorado[\s\S]*?En uso/);
+    expect(html).toContain('data-tienda-ar="poner" data-banner=""');
+  });
+
+  it("sin monedas no deja comprar", () => {
+    _ponerTienda({ monedas: 0, banners: [], banner: null }, true);
+    expect(htmlTiendaArcade("Oscar")).toMatch(/data-banner="llamarada" disabled/);
+  });
+});
+
+describe("banners en el marcador", () => {
+  it("el renglón trae la clase de su banner; uno desconocido no", () => {
+    const html = htmlLista({ tuMejor: 5, filas: [
+      { puesto: 1, nombre: "Ana", puntos: 9, esTuyo: false, banner: "llamarada" },
+      { puesto: 2, nombre: "Beto", puntos: 5, esTuyo: true, banner: "inventado" },
+    ] }, false);
+    expect(html).toContain("banner b-llamarada");
+    expect(html).not.toContain("b-inventado");
+    expect(claseBanner(null)).toBe("");
+  });
+
+  it("el Arcade con tienda la trae; sin ella, no", () => {
+    _ponerTienda(null);
+    expect(ventanaArcade({}, "Oscar")).toContain("arcade con-tienda");
+    expect(ventanaArcade({}, null)).not.toContain("ar-monedas");
+  });
+});

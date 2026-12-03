@@ -2,6 +2,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { bannersPuestos } from "./tiendaArcade";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -86,13 +87,17 @@ export function nombreVisible(nombre: string): string {
 
 export interface Registro { clienteId: string; nombre: string; mejor: number }
 
-export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean }
+/** `banner`: el de la tienda del Arcade que trae puesto (`tiendaArcade.ts`), si trae. */
+export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string }
 /** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
 
-export function armarTabla(registros: readonly Registro[], clienteId: string): TablaDiscos {
+export function armarTabla(registros: readonly Registro[], clienteId: string, banners: ReadonlyMap<string, string> = new Map()): TablaDiscos {
   const o = registros.filter((r) => r.mejor > 0)
-    .map((r) => ({ nombre: nombreVisible(r.nombre), puntos: r.mejor, esTuyo: r.clienteId === clienteId }))
+    .map((r) => {
+      const banner = banners.get(r.clienteId);
+      return { nombre: nombreVisible(r.nombre), puntos: r.mejor, esTuyo: r.clienteId === clienteId, ...(banner ? { banner } : {}) };
+    })
     .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre, "es"));
   // Empates: mismo puesto ("1, 1, 3").
   let puesto = 0;
@@ -112,8 +117,8 @@ function registroDesdeDoc(id: string, d: Record<string, unknown>): Registro {
 }
 
 async function leerTabla(juego: Juego, clienteId: string): Promise<TablaDiscos> {
-  const snap = await db().collection(juego.coleccion).get();
-  return armarTabla(snap.docs.map((d) => registroDesdeDoc(d.id, d.data())), clienteId);
+  const [snap, banners] = await Promise.all([db().collection(juego.coleccion).get(), bannersPuestos()]);
+  return armarTabla(snap.docs.map((d) => registroDesdeDoc(d.id, d.data())), clienteId, banners);
 }
 
 /**
@@ -171,10 +176,10 @@ function guardarPartida(juego: Juego) {
     } catch (error) {
       logger.error("No se pudo anotar el intento del día", { clienteId, juego: juego.clave, error });
     }
-    const snap = await firestore.collection(juego.coleccion).get();
+    const [snap, banners] = await Promise.all([firestore.collection(juego.coleccion).get(), bannersPuestos()]);
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
-    return { record, tabla: armarTabla(registros, clienteId) };
+    return { record, tabla: armarTabla(registros, clienteId, banners) };
   });
 }
 

@@ -1,6 +1,7 @@
 import { escapar } from "./tarjetaDia";
 import { botonAtras } from "./botonAtras";
 import type { TablaDiscos } from "./juegoDiscos";
+import { conectarTiendaArcade, htmlTiendaArcade, type ApiTienda } from "./tiendaArcade";
 
 /**
  * El Arcade (entrenador, 2026-11-24, diseño "B · Arcade neón"): la ventana del menú que reúne los
@@ -60,7 +61,11 @@ export function hiScore(t: TablaDiscos | null): { quien: string[]; puntos: strin
   return { quien, puntos: String(campeon.puntos) };
 }
 
-export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null>> = {}): string {
+/**
+ * `tienda`: el nombre de quien ve la tienda (por ahora solo el administrador), o null sin
+ * tienda. Con ella, el ☰ no sale en el Arcade y en su lugar van las monedas.
+ */
+export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null>> = {}, tienda: string | null = null): string {
   const tarjetas = JUEGOS_ARCADE.map((j) => {
     const t = tablas[j.llave] ?? tablaDe(j.llave);
     const hi = hiScore(t);
@@ -78,8 +83,9 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
       </button>`;
   }).join("");
   return `
-    <div class="arcade">
+    <div class="arcade${tienda !== null ? " con-tienda" : ""}">
       ${botonAtras(`data-arcade-inicio`)}
+      ${tienda !== null ? htmlTiendaArcade(tienda) : ""}
       <div class="ar-marquesina"><b>ARCADE</b><span>OSFIT · INSERT COIN</span></div>
       ${tarjetas}
     </div>`;
@@ -89,7 +95,8 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
  * `alInicio`: la flecha de arriba a la izquierda regresa a Inicio (entrenador, 2026-12-01; sin
  * la barra de abajo en el Arcade no había un camino a la vista).
  */
-export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}): void {
+export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}, tienda: Omit<ApiTienda, "alPonerBanner"> | null = null): void {
+  if (tienda) conectarTiendaArcade({ ...tienda, alPonerBanner: bannerEnLasTablas });
   document.querySelectorAll<HTMLElement>("#contenido [data-arcade]").forEach((b) =>
     b.addEventListener("click", () => abrir(b.dataset.arcade as JuegoArcade["ventana"])));
   document.querySelector<HTMLElement>("#contenido [data-arcade-inicio]")?.addEventListener("click", alInicio);
@@ -106,4 +113,14 @@ export async function cargarArcade(pedir: Readonly<Record<string, () => Promise<
     } catch { /* se queda la que ya tenía el teléfono */ }
   }));
   repintar();
+}
+
+/** Al ponerse o quitarse un banner, el renglón propio de cada marcador guardado ya lo trae. */
+function bannerEnLasTablas(banner: string | null): void {
+  for (const j of JUEGOS_ARCADE) {
+    const t = tablaDe(j.llave);
+    if (!t) continue;
+    for (const f of t.filas) if (f.esTuyo) { if (banner) f.banner = banner; else delete f.banner; }
+    try { globalThis.localStorage?.setItem(j.llave, JSON.stringify(t)); } catch { /* modo privado */ }
+  }
 }

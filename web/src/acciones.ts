@@ -244,3 +244,9 @@ export interface DatosAdministrador {
 }
 /** Lo que ve el administrador: solo responde a quien tiene `esAdministrador`. */
 export const datosAdministrador = llamable<Record<string, never>, DatosAdministrador>("datosAdministrador");
+
+/** La tienda del Arcade (`functions/src/tiendaArcade.ts`); por ahora solo para el administrador. */
+export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null }
+export const miTiendaArcade = llamable<Record<string, never>, CarteraArcade>("miTiendaArcade", true);
+export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("comprarBanner");
+export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");

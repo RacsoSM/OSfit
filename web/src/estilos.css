@@ -3646,3 +3646,232 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 .adm-sub { padding: 6px 0 6px 12px; }
 .adm-sub + .adm-sub { border-top: 0; }
 .adm-sub .adm-numero { font-size: 16px; }
+
+/* ---------- Banners del marcador (tienda del Arcade, entrenador 2026-12-03; ui/bannersArcade.ts) ----------
+   El fondo del renglón de quien lo trae puesto en Records. Solo Llamarada, Tormenta, Holograma y Sakura se mueven. */
+:root .jd-lista li.banner {
+  position: relative; overflow: hidden; isolation: isolate;
+  border-radius: 10px; border-bottom: 0; padding: 13px 10px; margin: 2px 0;
+  color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.9), 0 0 8px rgba(0,0,0,.6);
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.12);
+}
+:root .jd-lista li.banner::before, :root .jd-lista li.banner::after {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+}
+:root .jd-lista li.banner .jd-puesto { color: inherit !important; }
+
+/* 1 · Atardecer retro */
+:root .jd-lista li.b-atardecer {
+  background:
+    radial-gradient(circle at 66% 82%, #ffe27a 0 14px, #ff8a5c 15px 19px, transparent 20px),
+    linear-gradient(180deg, #12002b 0%, #4a0f6b 45%, #c2307a 72%, #ff7a59 100%);
+}
+:root .jd-lista li.b-atardecer::after {
+  top: 70%;
+  background:
+    repeating-linear-gradient(90deg, rgba(255,90,230,.7) 0 1px, transparent 1px 18px),
+    repeating-linear-gradient(180deg, rgba(255,90,230,.7) 0 1px, transparent 1px 6px),
+    #1a0533;
+  background-size: 18px 100%, 100% 6px, auto;
+  
+}
+
+/* 2 · Código */
+:root .jd-lista li.b-codigo { background: #020d05; color: #b8ffcf; }
+:root .jd-lista li.b-codigo::before {
+  opacity: .55;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='48' font-family='monospace' font-size='9' fill='%2300ff7b'%3E%3Ctext x='2' y='9'%3E1%3C/text%3E%3Ctext x='14' y='20'%3E0%3C/text%3E%3Ctext x='26' y='7'%3E1%3C/text%3E%3Ctext x='38' y='30'%3E1%3C/text%3E%3Ctext x='50' y='16'%3E0%3C/text%3E%3Ctext x='2' y='34'%3E0%3C/text%3E%3Ctext x='14' y='44'%3E1%3C/text%3E%3Ctext x='26' y='38'%3E0%3C/text%3E%3Ctext x='50' y='42'%3E1%3C/text%3E%3C/svg%3E");
+  
+}
+:root .jd-lista li.b-codigo::after { background: linear-gradient(90deg, rgba(2,13,5,.95) 0 45%, rgba(2,13,5,.2)); }
+
+/* 3 · Llamarada */
+:root .jd-lista li.b-llamarada { background: linear-gradient(0deg, #ff4800 0%, #b31800 35%, #2a0500 80%); }
+:root .jd-lista li.b-llamarada::before {
+  background:
+    radial-gradient(ellipse 22px 34px at 10% 110%, #ffd24a, transparent 70%),
+    radial-gradient(ellipse 26px 40px at 30% 115%, #ff9a1f, transparent 70%),
+    radial-gradient(ellipse 22px 30px at 50% 110%, #ffe27a, transparent 70%),
+    radial-gradient(ellipse 28px 42px at 70% 115%, #ff7a00, transparent 70%),
+    radial-gradient(ellipse 22px 34px at 90% 110%, #ffd24a, transparent 70%);
+  transform-origin: bottom; animation: b-flama .55s ease-in-out infinite alternate;
+}
+:root .jd-lista li.b-llamarada::after {
+  background:
+    radial-gradient(circle at 20% 40%, #ffd24a 0 1.5px, transparent 2px),
+    radial-gradient(circle at 60% 20%, #ffb347 0 1.5px, transparent 2px),
+    radial-gradient(circle at 85% 55%, #ffd24a 0 1px, transparent 1.5px);
+  background-size: 60px 50px; animation: b-chispas 1.6s linear infinite;
+}
+@keyframes b-flama { from { transform: scaleY(.85); opacity: .85; } to { transform: scaleY(1.15); opacity: 1; } }
+@keyframes b-chispas { to { background-position: 10px -50px; } }
+
+/* 4 · Glaciar */
+:root .jd-lista li.b-glaciar {
+  color: #f2fbff;
+  background:
+    conic-gradient(from 200deg at 15% 130%, transparent 0 18deg, rgba(255,255,255,.35) 18deg 22deg, transparent 22deg 40deg, rgba(255,255,255,.2) 40deg 43deg, transparent 43deg),
+    conic-gradient(from 160deg at 85% -30%, transparent 0 24deg, rgba(255,255,255,.3) 24deg 28deg, transparent 28deg),
+    linear-gradient(135deg, #072540, #156aa3 45%, #7fd0f5 60%, #156aa3 75%, #072540);
+}
+:root .jd-lista li.b-glaciar::after {
+  background: linear-gradient(100deg, transparent 30%, rgba(255,255,255,.55) 45%, transparent 60%) no-repeat;
+  background-size: 50% 100%; background-position: 70% 0;
+}
+
+/* 5 · Galaxia */
+:root .jd-lista li.b-galaxia {
+  background:
+    radial-gradient(ellipse 120px 40px at 70% 50%, rgba(214,80,255,.55), transparent 70%),
+    radial-gradient(ellipse 90px 30px at 30% 80%, rgba(60,140,255,.45), transparent 70%),
+    linear-gradient(90deg, #05031a, #170a3d 60%, #08051f);
+}
+:root .jd-lista li.b-galaxia::before {
+  background:
+    radial-gradient(circle at 12% 30%, #fff 0 1px, transparent 1.5px),
+    radial-gradient(circle at 37% 70%, #fff 0 .8px, transparent 1.3px),
+    radial-gradient(circle at 63% 22%, #cfe0ff 0 1.2px, transparent 1.7px),
+    radial-gradient(circle at 82% 65%, #fff 0 .8px, transparent 1.3px);
+  background-size: 70px 48px;
+}
+:root .jd-lista li.b-galaxia::after {
+  background:
+    radial-gradient(circle at 25% 55%, #fff 0 1.3px, transparent 2px),
+    radial-gradient(circle at 75% 35%, #ffe9ff 0 1.3px, transparent 2px);
+  background-size: 90px 48px;
+}
+
+/* 6 · Campeón dorado */
+:root .jd-lista li.b-dorado {
+  color: #2b1800; text-shadow: 0 1px 0 rgba(255,245,200,.6);
+  background: linear-gradient(110deg, #7a5200, #e9b93a 22%, #fff1b8 32%, #d9a62c 44%, #8a5d00 66%, #f2c94c 88%, #a87400);
+  box-shadow: inset 0 0 0 1.5px #fff0b0, inset 0 -3px 0 rgba(90,55,0,.5);
+}
+:root .jd-lista li.b-dorado::before {
+  background: linear-gradient(100deg, transparent 35%, rgba(255,255,255,.9) 48%, transparent 58%) no-repeat;
+  background-size: 40% 100%; background-position: 30% 0;
+}
+:root .jd-lista li.b-dorado::after {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 0l1.6 5.4L14 7l-5.4 1.6L7 14l-1.6-5.4L0 7l5.4-1.6z' fill='%23fff8d6'/%3E%3C/svg%3E") 88% 18%/10px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14'%3E%3Cpath d='M7 0l1.6 5.4L14 7l-5.4 1.6L7 14l-1.6-5.4L0 7l5.4-1.6z' fill='%23fff8d6'/%3E%3C/svg%3E") 95% 75%/7px no-repeat;
+}
+
+/* 7 · Carbono */
+:root .jd-lista li.b-carbono {
+  background:
+    linear-gradient(90deg, #e10600 0 5px, transparent 5px 8px, #e10600 8px 10px, transparent 10px),
+    radial-gradient(#111 25%, transparent 26%) 0 0/8px 8px,
+    radial-gradient(#111 25%, transparent 26%) 4px 4px/8px 8px,
+    radial-gradient(rgba(255,255,255,.09) 25%, transparent 30%) 0 1px/8px 8px,
+    radial-gradient(rgba(255,255,255,.09) 25%, transparent 30%) 4px 5px/8px 8px,
+    #262626;
+  padding-left: 18px;
+}
+:root .jd-lista li.b-carbono::after { background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 50%, rgba(0,0,0,.3)); }
+
+/* 8 · Tormenta */
+:root .jd-lista li.b-tormenta {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg stroke='%239fc4ff' stroke-width='1' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M6 2l-3 8'/%3E%3Cpath d='M22 14l-3 8'/%3E%3Cpath d='M34 4l-3 8'/%3E%3Cpath d='M14 28l-3 8'/%3E%3Cpath d='M30 26l-3 8'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse 140px 50px at 75% 0%, #3d4f7a, transparent 70%),
+    linear-gradient(180deg, #121a2e, #070b16);
+  animation: b-lluvia .5s linear infinite;
+}
+@keyframes b-lluvia { to { background-position: -15px 40px, 0 0, 0 0; } }
+:root .jd-lista li.b-tormenta::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'%3E%3Cpath d='M24 0L8 30h11L12 60l22-36H22L30 0z' fill='%23fffbe0'/%3E%3C/svg%3E") 82% 50%/auto 120% no-repeat;
+  filter: drop-shadow(0 0 6px #9fd2ff); opacity: 0; animation: b-rayo 3s steps(1) infinite;
+}
+:root .jd-lista li.b-tormenta::after { background: #cfe6ff; opacity: 0; animation: b-flash 3s ease-out infinite; }
+@keyframes b-rayo { 0%, 70%, 78%, 100% { opacity: 0; } 72%, 76%, 82% { opacity: 1; } }
+@keyframes b-flash { 0%, 71% { opacity: 0; } 72% { opacity: .35; } 80%, 100% { opacity: 0; } }
+
+/* 9 · 8 bits */
+:root .jd-lista li.b-pixel {
+  color: #ffe66b; text-shadow: 2px 2px 0 #1b0a3d;
+  background: conic-gradient(#3a1d8c 25%, #4a2bb0 0 50%, #3a1d8c 0 75%, #4a2bb0 0) 0 0/12px 12px;
+  box-shadow: inset 0 0 0 3px #1b0a3d, inset 0 0 0 5px #ffe66b;
+}
+:root .jd-lista li.b-pixel::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff3b6b' d='M2 2h4v2H2zM10 2h4v2h-4zM0 4h16v4H0zM2 8h12v2H2zM4 10h8v2H4zM6 12h4v2H6z'/%3E%3C/svg%3E") right 9px top 8px/9px no-repeat,
+              url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14' shape-rendering='crispEdges'%3E%3Cpath fill='%23ff3b6b' d='M2 2h4v2H2zM10 2h4v2h-4zM0 4h16v4H0zM2 8h12v2H2zM4 10h8v2H4zM6 12h4v2H6z'/%3E%3C/svg%3E") left 9px bottom 8px/9px no-repeat;
+}
+
+/* 10 · Sakura */
+:root .jd-lista li.b-sakura { color: #fff; background: linear-gradient(90deg, #6b2347, #c24e7e 55%, #f6a6c7); }
+:root .jd-lista li.b-sakura::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Cg fill='%23ffd6e6'%3E%3Cellipse cx='12' cy='10' rx='4' ry='2.4' transform='rotate(30 12 10)'/%3E%3Cellipse cx='52' cy='22' rx='3.5' ry='2' transform='rotate(-20 52 22)'/%3E%3Cellipse cx='30' cy='40' rx='4' ry='2.2' transform='rotate(60 30 40)'/%3E%3Cellipse cx='70' cy='44' rx='3' ry='1.8' transform='rotate(10 70 44)'/%3E%3C/g%3E%3C/svg%3E");
+  animation: b-petalos 6s linear infinite;
+}
+
+/* 11 · Hierro */
+:root .jd-lista li.b-hierro {
+  background:
+    repeating-linear-gradient(180deg, rgba(255,255,255,.045) 0 1px, transparent 1px 3px),
+    linear-gradient(180deg, #4a4f57, #24272c 55%, #34383f);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(0,0,0,.5);
+}
+:root .jd-lista li.b-hierro::after {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='44' viewBox='0 0 120 44'%3E%3Crect x='0' y='19' width='120' height='6' rx='2' fill='%23b9bec6'/%3E%3Crect x='18' y='2' width='9' height='40' rx='2' fill='%23d63b3b'/%3E%3Crect x='29' y='7' width='7' height='30' rx='2' fill='%233b6fd6'/%3E%3Crect x='84' y='7' width='7' height='30' rx='2' fill='%233b6fd6'/%3E%3Crect x='93' y='2' width='9' height='40' rx='2' fill='%23d63b3b'/%3E%3C/svg%3E") center/auto 70% no-repeat;
+  opacity: .2;
+}
+
+/* 12 · Holograma */
+:root .jd-lista li.b-holograma {
+  background:
+    repeating-linear-gradient(115deg, rgba(255,255,255,.18) 0 2px, transparent 2px 9px),
+    linear-gradient(115deg, #ff7ad9, #8f7bff, #5ee7ff, #7dffb0, #fff27a, #ff9d7a, #ff7ad9);
+  background-size: auto, 300% 100%;
+  animation: b-holo 4s linear infinite;
+}
+:root .jd-lista li.b-holograma::after { background: linear-gradient(90deg, rgba(20,10,40,.55), rgba(20,10,40,.15) 60%, transparent); }
+@keyframes b-holo { to { background-position: 0 0, 300% 0; } }
+
+@keyframes b-petalos { to { background-position: -80px 50px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  :root .jd-lista li.banner, :root .jd-lista li.banner::before, :root .jd-lista li.banner::after { animation: none !important; }
+}
+
+/* La tienda del Arcade (ui/tiendaArcade.ts): las monedas donde iba el ☰ y el cuadrito de la
+   tienda fijo debajo de la flecha de regresar. */
+body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
+.ar-monedas {
+  position: fixed; z-index: 8; top: calc(16px + env(safe-area-inset-top));
+  right: calc(max(0px, 50% - 240px) + 6px + env(safe-area-inset-right));
+  height: 44px; padding: 0 14px; border: 2px solid #ffd45c; border-radius: 999px;
+  background: rgba(20, 16, 30, 0.88); color: #fff; font: 800 16px system-ui, sans-serif; cursor: pointer;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35);
+}
+.ar-monedas b { color: #ffd45c; font-variant-numeric: tabular-nums; }
+.espacio-cuadro.ar-tienda-boton {
+  position: fixed; z-index: 8; top: calc(16px + 44px + 14px + env(safe-area-inset-top));
+  left: calc(max(0px, 50% - 240px) + 6px + env(safe-area-inset-left));
+  width: 44px; height: 44px;
+}
+.ar-tienda-velo { position: fixed; inset: 0; z-index: 30; background: rgba(4, 3, 10, 0.6); }
+.ar-tienda-velo .jd-hoja.ar-tienda {
+  left: max(0px, calc(50% - 240px)); right: max(0px, calc(50% - 240px));
+  max-height: 86%; padding-bottom: calc(14px + env(safe-area-inset-bottom));
+}
+.ar-tienda-lista { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 2px 2px 6px; }
+.ar-tienda-item { margin-bottom: 14px; }
+.ar-tienda-item .ar-muestra { margin: 0; overflow: visible; }
+.ar-tienda-pie { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 6px; padding: 0 2px;
+  font: 800 13px ui-monospace, "SF Mono", Menlo, monospace; text-transform: uppercase; letter-spacing: 1px; color: #7ef3ff; }
+.ar-tienda-pie small { margin-left: 6px; color: rgba(126, 243, 255, 0.55); font-size: 10px; }
+.ar-tienda-item.puesto .ar-tienda-pie { color: #ffd45c; }
+.ar-tienda-accion {
+  flex: none; min-width: 84px; min-height: 34px; padding: 0 14px; border: 2px solid #ff3bd4; border-radius: 999px;
+  background: rgba(255, 59, 212, 0.12); color: #fff; font: 800 13px system-ui, sans-serif; cursor: pointer;
+}
+.ar-tienda-accion.comprar { border-color: #ffd45c; background: rgba(255, 212, 92, 0.12); }
+.ar-tienda-accion.puesto { border-color: rgba(255, 212, 92, 0.6); background: none; color: #ffd45c; }
+.ar-tienda-accion:disabled:not(.puesto) { opacity: 0.45; }
+.ar-tienda-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 59, 59, 0.15); color: #ffb3b3; font-size: 14px; }
+.ar-tienda-nota { margin: 16px 0; text-align: center; color: rgba(255, 255, 255, 0.6); }
+/* Con la tienda, la marquesina baja a quedar debajo de las monedas y la flecha. */
+body:has(.arcade.con-tienda) .arcade.con-tienda { margin-top: -14px; }
+/* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */
+:root .jd-lista li.banner.tuyo .jd-puesto::before { content: none; }

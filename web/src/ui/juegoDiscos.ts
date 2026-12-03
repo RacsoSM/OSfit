@@ -2,6 +2,7 @@ import {
   ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida,
 } from "../juegoDiscos";
 import { escapar } from "./tarjetaDia";
+import { claseBanner } from "./bannersArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
@@ -21,7 +22,8 @@ import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
  * mostrar la torre completa.
  */
 
-export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean }
+/** `banner`: el de la tienda del Arcade que trae puesto (`bannersArcade.ts`), si trae. */
+export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
 export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number }
@@ -194,7 +196,7 @@ export function htmlLista(t: TablaDiscos | null, error: boolean): string {
   if (!t) return `<li class="jd-vacio">Cargando…</li>`;
   if (t.filas.length === 0) return `<li class="jd-vacio">Todavía nadie ha jugado. ¡Pon el primer récord!</li>`;
   return t.filas.map((f, i) => `
-    <li class="i${i}${f.esTuyo ? " tuyo" : ""}${f.puesto <= 3 ? ` podio p${f.puesto}` : ""}">
+    <li class="i${i}${f.esTuyo ? " tuyo" : ""}${f.puesto <= 3 ? ` podio p${f.puesto}` : ""}${claseBanner(f.banner)}">
       ${f.puesto === 1 ? `<span class="jd-corona" aria-hidden="true">👑</span>` : ""}<span class="jd-puesto">${f.puesto}</span><span class="jd-nombre">${escapar(f.nombre)}${f.esTuyo ? " (tú)" : ""}</span><b>${f.puntos}</b>
     </li>`).join("");
 }

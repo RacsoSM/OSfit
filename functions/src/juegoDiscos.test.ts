@@ -122,3 +122,11 @@ describe("Correle pa: puntuaciones altas", () => {
     expect(partidaValida({ puntos: 2001, apilados: 2001, duracionMs: 3_000_000 })).toBeNull();
   });
 });
+
+describe("armarTabla con banners", () => {
+  it("pone el banner de quien trae uno", () => {
+    const t = armarTabla([{ clienteId: "a", nombre: "Ana", mejor: 5 }, { clienteId: "b", nombre: "Beto", mejor: 3 }], "a", new Map([["b", "sakura"]]));
+    expect(t.filas[0]).not.toHaveProperty("banner");
+    expect(t.filas[1].banner).toBe("sakura");
+  });
+});

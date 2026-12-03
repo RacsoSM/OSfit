@@ -25,3 +25,4 @@ export { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejor
 export { guardarEsfuerzo } from "./esfuerzo";
 export { cambiarReinicioSemanal, elegirRutina, guardarRutinaPropia, volverARutinaAnterior } from "./miRutina";
 export { datosAdministrador, registrarVisita } from "./uso";
+export { comprarBanner, miTiendaArcade, ponerBanner } from "./tiendaArcade";
