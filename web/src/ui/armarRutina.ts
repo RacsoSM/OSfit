@@ -21,6 +21,8 @@ export const MAX_EJERCICIOS_DIA = 20;
 /** Más de esto en un día se avisa, sin impedirlo. */
 export const MUCHOS_EJERCICIOS = 12;
 const SERIES_DEFECTO = 4;
+/** El lápiz de editar, como en las apps de hoy: sin texto, con su `aria-label`. */
+export const LAPIZ = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
 const REPS_DEFECTO = "10";
 
 export interface EjercicioBorrador { ejercicioId: string; nombre: string; series: number; repeticiones: string }
@@ -161,7 +163,7 @@ function tarjetaDia(d: DiaBorrador, i: number, total: number, banco: readonly Ej
           <button type="button" data-arm-dia-subir="${i}" aria-label="Subir día ${i + 1}" ${i === 0 ? "disabled" : ""}>↑</button>
           <button type="button" data-arm-dia-bajar="${i}" aria-label="Bajar día ${i + 1}" ${i === total - 1 ? "disabled" : ""}>↓</button>
         </span>` : ""}
-        <button type="button" class="arm-editar" data-arm-editar="${i}">Editar</button>
+        <button type="button" class="boton-lapiz" data-arm-editar="${i}" aria-label="Editar día ${i + 1}" title="Editar día">${LAPIZ}</button>
       </div>
       ${vacio
         ? `<p class="arm-aviso">Este día todavía no tiene ejercicios.</p>`

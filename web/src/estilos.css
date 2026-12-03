@@ -3365,10 +3365,15 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .arm-dia { border: 2px solid transparent; }
 .arm-dia.vacio-dia { border-color: color-mix(in srgb, var(--ambar) 70%, transparent); }
 .arm-dia-cabeza { display: flex; align-items: center; gap: 12px; margin-bottom: 6px; }
-.arm-editar {
-  flex: none; padding: 7px 14px; border: 0; border-radius: 99px; background: var(--superficie-alta);
-  color: var(--texto); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+/* El lápiz de editar: solo el ícono, redondo y discreto. */
+.boton-lapiz {
+  flex: none; display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px;
+  padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--texto-tenue); cursor: pointer;
 }
+.boton-lapiz:hover, .boton-lapiz:active { background: var(--superficie-alta); color: var(--texto); }
+.mr-actual { position: relative; }
+.mr-lapiz { position: absolute; top: 10px; right: 10px; }
+.mr-actual .mr-nombre { padding-right: 34px; }
 .arm-aviso { margin: 6px 0; font-size: 14px; color: var(--ambar); }
 .arm-aviso.suave { font-size: 12px; }
 .arm-agregar {
@@ -3418,4 +3423,5 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 
 /* Editar rutina: con ↑ ↓ junto al nombre del día, el nombre baja de renglón en vez de cortarse. */
 .arm-dia-cabeza .mr-dia-nombre { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
-.arm-mover-dia { gap: 2px; }
+.arm-mover-dia { gap: 0; }
+.arm-mover-dia button { background: transparent; color: var(--texto-tenue); }

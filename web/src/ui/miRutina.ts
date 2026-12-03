@@ -5,7 +5,7 @@ import {
   type Molestia, type PlantillaVisible, type Recomendada, type Respuestas,
 } from "../recomendarRutina";
 import { escapar } from "./tarjetaDia";
-import { cerrarArmado, conectarArmar, empezarArmado, esPropiaDeElla, vistaArmar, type EnvioRutinaPropia } from "./armarRutina";
+import { cerrarArmado, conectarArmar, empezarArmado, esPropiaDeElla, vistaArmar, LAPIZ, type EnvioRutinaPropia } from "./armarRutina";
 
 /**
  * Mi rutina (entrenador, 2026-12-02; diseños A en el canvas "Mi rutina — diseños"): ver la
@@ -204,6 +204,7 @@ function vistaRutina(d: DatosMiRutina): string {
   const cabeza = rutina && rutina.dias.length > 0
     ? `
       <div class="tarjeta mr-actual">
+        <button type="button" class="boton-lapiz mr-lapiz" id="mr-editar" aria-label="Editar rutina" title="Editar rutina">${LAPIZ}</button>
         <p class="mr-etiqueta">${delCoach ? "Rutina del coach" : "Rutina propia"} · ${rutina.dias.length} día${rutina.dias.length === 1 ? "" : "s"}</p>
         <p class="mr-nombre">${escapar(rutina.nombre || "Mi rutina")}</p>
         ${casilla("mr-reinicio", reinicio, enviando)}
@@ -233,7 +234,6 @@ function vistaRutina(d: DatosMiRutina): string {
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
         ${descubrio ? `<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>` : ""}
-        ${rutina && rutina.dias.length > 0 ? `<button type="button" class="boton secundario" id="mr-editar">Editar rutina</button>` : ""}
         <button type="button" class="boton secundario" id="mr-armar">Armar la mía</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
