@@ -141,7 +141,7 @@ function gif(ruta: string | null | undefined, clase: string, lado: number): stri
   const url = urlGif(ruta);
   return url
     ? `<img class="${clase}" src="${escapar(url)}" alt="" width="${lado}" height="${lado}" loading="lazy" decoding="async">`
-    : `<span class="${clase} registro-sin-gif" aria-hidden="true">🏋️</span>`;
+    : `<span class="${clase} registro-sin-gif" aria-hidden="true"></span>`;
 }
 
 function gifDe(id: string, banco: readonly EjercicioBanco[]): string | null | undefined {

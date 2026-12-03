@@ -324,7 +324,7 @@ function gif(ruta: string | null | undefined, clase: string, lado: number): stri
   // `alt` vacío: el nombre va justo al lado y un lector de pantalla lo diría dos veces.
   return url
     ? `<img class="${clase}" src="${escapar(url)}" alt="" width="${lado}" height="${lado}" loading="lazy" decoding="async">`
-    : `<span class="${clase} registro-sin-gif" aria-hidden="true">🏋️</span>`;
+    : `<span class="${clase} registro-sin-gif" aria-hidden="true"></span>`;
 }
 
 

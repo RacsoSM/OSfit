@@ -121,7 +121,7 @@ function gifDe(banco: readonly EjercicioBanco[], id: string, clase: string): str
   const url = urlGif(banco.find((b) => b.id === id)?.gifRuta);
   return url
     ? `<img class="${clase}" src="${escapar(url)}" alt="" loading="lazy" decoding="async">`
-    : `<span class="${clase} estad-sin-gif" aria-hidden="true">🏋️</span>`;
+    : `<span class="${clase} estad-sin-gif" aria-hidden="true"></span>`;
 }
 
 function grupoPrincipal(banco: readonly EjercicioBanco[], id: string): string | null {

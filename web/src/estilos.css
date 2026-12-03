@@ -163,7 +163,9 @@ main {
 /* El GIF a la izquierda, el nombre con la nota debajo y las series en una pastilla (propuesta C). */
 .dh-ejercicio { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--dh-linea); }
 .dh-gif { flex: none; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: #fff; }
-.dh-sin-gif { display: inline-flex; align-items: center; justify-content: center; font-size: 26px; background: var(--superficie-alta); }
+/* El lugar del GIF mientras llega el banco (o si no tiene): vacío y sin fondo, para que no
+   salga nada mientras carga (entrenador, 2026-12-03). Guarda el espacio: el renglón no salta. */
+.dh-sin-gif { display: inline-flex; background: transparent; }
 .dh-ej-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .dh-ej-nombre { font-size: 15px; font-weight: 700; line-height: 1.25; }
 .dh-nota { font-size: 12px; color: var(--texto-tenue); line-height: 1.35; }
@@ -1280,11 +1282,7 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
   position: absolute; top: 12px; left: 12px; right: 12px; padding: 3px 8px; border-radius: 999px;
   background: var(--superficie-alta); color: var(--texto); font-size: 11px; font-weight: 700; text-align: center;
 }
-.registro-sin-gif {
-  display: flex; align-items: center; justify-content: center; font-size: 32px;
-  background: var(--superficie-alta);
-}
-.registro-opcion .registro-sin-gif { background: var(--superficie-alta); }
+.registro-sin-gif { display: flex; background: transparent; }
 
 /* El ejercicio activo del entrenamiento: el GIF grande, para ver bien el movimiento. 180 px y
    no más: es el tamaño real de las animaciones del dataset, y más grande se veían pixeladas
@@ -1295,7 +1293,6 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 .registro-activo-gif .registro-ej-gif {
   width: min(100%, 180px); height: auto; aspect-ratio: 1; border-radius: 14px; background: #fff; object-fit: cover;
 }
-.registro-activo-gif .registro-sin-gif { font-size: 56px; }
 .registro-quitar-ej { position: absolute; top: -8px; right: -8px; }
 .registro-activo-nombre { margin: 0 0 6px; font-size: 19px; font-weight: 800; text-align: center; }
 .registro-nav {
@@ -1318,7 +1315,6 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 }
 .registro-compacto:active { transform: scale(0.98); }
 .registro-compacto-gif { width: 44px; height: 44px; flex: none; border-radius: 8px; background: #fff; object-fit: cover; }
-.registro-compacto .registro-sin-gif { font-size: 20px; }
 .registro-compacto-texto { flex: 1; min-width: 0; }
 .registro-compacto-nombre { display: block; font-size: 15px; font-weight: 700; }
 .registro-compacto-resumen {
@@ -1383,7 +1379,6 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
   display: flex; align-items: center; justify-content: center;
   width: 100%; height: auto; aspect-ratio: 1; border-radius: 12px; background: #fff; object-fit: cover;
 }
-.registro-biserie-ej .registro-sin-gif { font-size: 40px; }
 .registro-biserie-ej .registro-unidad { width: auto; margin: auto 0 0; padding: 2px; }
 .registro-biserie-ej .registro-unidad button { flex: 1; min-width: 0; min-height: 30px; padding: 3px 4px; font-size: 13px; }
 .registro-biserie-ej .accion-nota { margin: -4px 0 8px; font-size: 11px; }
@@ -1869,7 +1864,7 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 }
 .estad-elegido-figura { flex: none; width: 52px; height: 52px; border-radius: 12px; background: #fff; object-fit: cover; }
 .estad-elegido-figura.estad-insignia { background: none; display: flex; align-items: center; justify-content: center; }
-.estad-sin-gif { display: flex; align-items: center; justify-content: center; font-size: 24px; background: var(--superficie-alta); }
+.estad-sin-gif { display: flex; background: transparent; }
 .estad-elegido-texto { flex: 1; min-width: 0; }
 .estad-elegido-texto strong { display: block; font-size: 18px; line-height: 1.25; }
 .estad-elegido-texto small { color: var(--texto-tenue); font-size: 12px; }
@@ -2834,7 +2829,7 @@ body.historia-abierta { overflow: hidden; }
 .resumen-ej { display: flex; align-items: center; gap: 12px; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.07); }
 .resumen-ej:first-child { border-top: 0; padding-top: 4px; }
 .resumen-ej-gif { flex: none; width: 46px; height: 46px; border-radius: 12px; object-fit: cover; background: #fff; }
-.resumen-ej-gif.registro-sin-gif { display: inline-flex; align-items: center; justify-content: center; font-size: 24px; background: var(--superficie-alta); }
+.resumen-ej-gif.registro-sin-gif { display: inline-flex; background: transparent; }
 .resumen-ej-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
 .resumen-ej-nombre { font-size: 15px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .resumen-ej-series { font-size: 13px; color: var(--texto-tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-variant-numeric: tabular-nums; }
@@ -3335,6 +3330,8 @@ body:has(#abrir-avisos:not([hidden])):has(#pastilla-sin-datos:not([hidden])) .mr
   border: 3px solid transparent; border-radius: 18px; cursor: pointer;
   background-size: cover; background-position: center; color: #fff; font: inherit; text-align: left;
 }
+/* Hasta que llega su imagen no se ve nada (ni texto), pero guarda su lugar. */
+.mr-opcion.pendiente { visibility: hidden; }
 .mr-opcion::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.05) 60%); }
 .mr-opcion-texto { position: absolute; left: 12px; right: 12px; bottom: 12px; z-index: 1; font-size: 17px; font-weight: 800; line-height: 1.2; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .mr-palomita {

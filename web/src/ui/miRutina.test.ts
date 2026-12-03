@@ -73,6 +73,9 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     expect(html).toContain("¿Cuál es tu objetivo?");
     expect(html.match(/data-mr-opcion=/g)).toHaveLength(5);
     expect(html).toContain("/cuestionario/objetivo-grasa.webp");
+    // Sin la imagen en caché la tarjeta espera escondida, sin color de relleno.
+    expect(html).toContain('class="mr-opcion pendiente"');
+    expect(html).not.toContain("background-color");
   });
 
   it("molestias se contesta con Siguiente, apagado hasta marcar algo", () => {
@@ -81,7 +84,7 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     _ponerMiRutina("cuestionario", { molestias: [] }, 5);
     const html = ventanaMiRutina(datos());
     expect(html).not.toMatch(/id="mr-siguiente"[^>]*disabled/);
-    expect(html).toMatch(/mr-opcion elegida" data-mr-opcion="ninguna"/);
+    expect(html).toMatch(/mr-opcion elegida[^"]*"\s+data-mr-opcion="ninguna"/);
   });
 
   it("recomienda la que mejor queda y la actual no se puede volver a usar", () => {

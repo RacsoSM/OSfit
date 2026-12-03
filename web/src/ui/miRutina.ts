@@ -29,51 +29,50 @@ export interface DatosMiRutina {
 }
 
 type IdPregunta = keyof Respuestas;
-interface Opcion { id: string; texto: string; color: string }
+interface Opcion { id: string; texto: string }
 interface Pregunta { id: IdPregunta; titulo: string; varias?: boolean; opciones: Opcion[] }
 
 /**
- * Las 6 preguntas. Cada respuesta tiene su color: es lo que se ve mientras no estén las
- * imágenes (`public/cuestionario/<pregunta>-<respuesta>.webp`), y se queda debajo de la imagen
- * para que la tarjeta no salga vacía mientras carga.
+ * Las 6 preguntas. Cada respuesta tiene su imagen, `public/cuestionario/<pregunta>-<respuesta>.webp`
+ * (ver `precargarCuestionario`).
  */
 export const PREGUNTAS: readonly Pregunta[] = [
   { id: "objetivo", titulo: "¿Cuál es tu objetivo?", opciones: [
-    { id: "grasa", texto: "Bajar grasa", color: "#c2410c" },
-    { id: "musculo", texto: "Ganar músculo", color: "#7c3aed" },
-    { id: "fuerza", texto: "Fuerza", color: "#b91c1c" },
-    { id: "tonificar", texto: "Tonificar", color: "#db2777" },
-    { id: "salud", texto: "Salud general", color: "#15803d" },
+    { id: "grasa", texto: "Bajar grasa" },
+    { id: "musculo", texto: "Ganar músculo" },
+    { id: "fuerza", texto: "Fuerza" },
+    { id: "tonificar", texto: "Tonificar" },
+    { id: "salud", texto: "Salud general" },
   ] },
   { id: "experiencia", titulo: "¿Cuánto llevas entrenando?", opciones: [
-    { id: "empiezo", texto: "Apenas empiezo", color: "#0e7490" },
-    { id: "menos6", texto: "Menos de 6 meses", color: "#1d4ed8" },
-    { id: "6a24", texto: "6 a 24 meses", color: "#6d28d9" },
-    { id: "mas2", texto: "Más de 2 años", color: "#9d174d" },
+    { id: "empiezo", texto: "Apenas empiezo" },
+    { id: "menos6", texto: "Menos de 6 meses" },
+    { id: "6a24", texto: "6 a 24 meses" },
+    { id: "mas2", texto: "Más de 2 años" },
   ] },
   { id: "dias", titulo: "¿Cuántos días a la semana vienes?", opciones: [
-    { id: "2", texto: "2 días", color: "#0f766e" },
-    { id: "3", texto: "3 días", color: "#1e40af" },
-    { id: "4", texto: "4 días", color: "#6b21a8" },
-    { id: "5", texto: "5 días", color: "#a21caf" },
-    { id: "6", texto: "6 días", color: "#be123c" },
+    { id: "2", texto: "2 días" },
+    { id: "3", texto: "3 días" },
+    { id: "4", texto: "4 días" },
+    { id: "5", texto: "5 días" },
+    { id: "6", texto: "6 días" },
   ] },
   { id: "minutos", titulo: "¿Cuánto tiempo tienes por sesión?", opciones: [
-    { id: "45", texto: "45 min", color: "#0369a1" },
-    { id: "60", texto: "60 min", color: "#4338ca" },
-    { id: "90", texto: "90 min", color: "#7e22ce" },
-    { id: "120", texto: "2 h o más", color: "#9d174d" },
+    { id: "45", texto: "45 min" },
+    { id: "60", texto: "60 min" },
+    { id: "90", texto: "90 min" },
+    { id: "120", texto: "2 h o más" },
   ] },
   { id: "zona", titulo: "¿Qué zona te interesa más?", opciones: [
-    { id: "pierna", texto: "Pierna y glúteo", color: "#be185d" },
-    { id: "superior", texto: "Tren superior", color: "#1d4ed8" },
-    { id: "parejo", texto: "Todo parejo", color: "#047857" },
+    { id: "pierna", texto: "Pierna y glúteo" },
+    { id: "superior", texto: "Tren superior" },
+    { id: "parejo", texto: "Todo parejo" },
   ] },
   { id: "molestias", titulo: "¿Alguna molestia?", varias: true, opciones: [
-    { id: "rodilla", texto: "Rodilla", color: "#b45309" },
-    { id: "hombro", texto: "Hombro", color: "#a16207" },
-    { id: "espalda", texto: "Espalda baja", color: "#9a3412" },
-    { id: "ninguna", texto: "Ninguna", color: "#166534" },
+    { id: "rodilla", texto: "Rodilla" },
+    { id: "hombro", texto: "Hombro" },
+    { id: "espalda", texto: "Espalda baja" },
+    { id: "ninguna", texto: "Ninguna" },
   ] },
 ];
 
@@ -139,7 +138,7 @@ function gif(ruta: string | null | undefined): string {
   const url = urlGif(ruta);
   return url
     ? `<img class="resumen-ej-gif" src="${escapar(url)}" alt="" width="46" height="46" loading="lazy" decoding="async">`
-    : `<span class="resumen-ej-gif registro-sin-gif" aria-hidden="true">🏋️</span>`;
+    : `<span class="resumen-ej-gif registro-sin-gif" aria-hidden="true"></span>`;
 }
 
 function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco): string {
@@ -254,6 +253,35 @@ function dialogoDeRegreso(actual: Rutina | null, anterior: Rutina): string {
     </div>`;
 }
 
+/** La imagen de una respuesta del cuestionario. */
+const imagenDe = (pregunta: string, opcion: string) => `/cuestionario/${pregunta}-${opcion}.webp`;
+/** Las que ya están en caché (o fallaron): solo esas tarjetas se muestran. */
+const imagenesListas = new Set<string>();
+const imagenesPedidas = new Set<string>();
+let repintarCuestionario: (() => void) | null = null;
+
+/**
+ * Baja las imágenes del cuestionario en cuanto abre Mi rutina. Mientras una no llega, su
+ * tarjeta no se ve (ni color ni texto): el entrenador prefirió eso al color de relleno
+ * (2026-12-03). Al llegar las de la pregunta abierta, repinta.
+ */
+function precargarCuestionario(): void {
+  if (typeof Image === "undefined") return;
+  for (const p of PREGUNTAS) for (const o of p.opciones) {
+    const url = imagenDe(p.id, o.id);
+    if (imagenesPedidas.has(url)) continue;
+    imagenesPedidas.add(url);
+    const img = new Image();
+    const listo = () => {
+      imagenesListas.add(url);
+      if (pantalla === "cuestionario" && PREGUNTAS[paso]?.id === p.id) repintarCuestionario?.();
+    };
+    img.onload = () => { img.decode().catch(() => {}).finally(listo); };
+    img.onerror = listo;
+    img.src = url;
+  }
+}
+
 function vistaCuestionario(): string {
   const p = PREGUNTAS[paso]!;
   const valor = respuestas[p.id];
@@ -265,9 +293,9 @@ function vistaCuestionario(): string {
     ? (elegidas !== null && (id === "ninguna" ? elegidas.length === 0 : elegidas.includes(id)))
     : (elegidas ?? []).includes(id);
   const tarjetas = p.opciones.map((o) => `
-    <button type="button" class="mr-opcion${marcada(o.id) ? " elegida" : ""}" data-mr-opcion="${o.id}"
-            aria-pressed="${marcada(o.id)}"
-            style="background-color: ${o.color}; background-image: url('/cuestionario/${p.id}-${o.id}.webp')">
+    <button type="button" class="mr-opcion${marcada(o.id) ? " elegida" : ""}${imagenesListas.has(imagenDe(p.id, o.id)) ? "" : " pendiente"}"
+            data-mr-opcion="${o.id}" aria-pressed="${marcada(o.id)}"
+            style="background-image: url('${imagenDe(p.id, o.id)}')">
       <span class="mr-opcion-texto">${escapar(o.texto)}</span>
       <span class="mr-palomita" aria-hidden="true">✓</span>
     </button>`).join("");
@@ -408,6 +436,8 @@ export interface AccionesMiRutina {
 
 /** Se vuelve a colgar en cada repintado (`innerHTML` tira los anteriores). */
 export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): void {
+  repintarCuestionario = repintar;
+  precargarCuestionario();
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
   const todos = (s: string) => document.querySelectorAll<HTMLElement>(s);
 

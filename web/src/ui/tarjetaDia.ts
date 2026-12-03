@@ -73,7 +73,7 @@ function gifDe(nombre: string, indice: IndiceBanco | null | undefined): string {
   // `alt` vacío: el nombre va justo al lado y un lector de pantalla lo diría dos veces.
   return url
     ? `<img class="dh-gif" src="${escapar(url)}" alt="" width="64" height="64" loading="lazy" decoding="async">`
-    : `<span class="dh-gif dh-sin-gif" aria-hidden="true">🏋️</span>`;
+    : `<span class="dh-gif dh-sin-gif" aria-hidden="true"></span>`;
 }
 
 function listaEjercicios(ejercicios: Ejercicio[], indice: IndiceBanco | null | undefined): string {
