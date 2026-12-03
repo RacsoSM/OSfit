@@ -248,7 +248,7 @@ export interface Ventana {
    * Solo la ve quien tiene ese interruptor en su perfil (para probar algo antes de darlo a
    * todos). Sin él no sale en el menú y tampoco se abre: se queda en Inicio.
    */
-  soloCon?: "pruebasEspacio";
+  soloCon?: "pruebasEspacio" | "pruebasMiRutina";
   /** Se puede abrir, pero todavía muestra "Muy pronto". */
   proximamente?: boolean;
   /** Lo que va dentro de `#contenido`. */
@@ -355,7 +355,7 @@ export const VENTANAS: readonly Ventana[] = [
   // Mi rutina (entrenador, 2026-12-02), justo arriba de Estadísticas: ver, cambiar o regresar
   // de rutina (`ui/miRutina.ts`).
   {
-    id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal",
+    id: "miRutina", titulo: "Mi rutina", icono: "📋", grupo: "principal", soloCon: "pruebasMiRutina",
     pintar: (d) => ventanaMiRutina({
       cliente: d.cliente, indiceHoy: indiceDeHoy(d.cliente, d.hoy), indiceBanco: d.indiceBanco,
       plantillas: d.plantillasVisibles ?? null, banco: d.banco, configGrupos: d.configGrupos,
@@ -428,7 +428,7 @@ export function tituloCabecera(v: Ventana): string | null {
 }
 
 /** Si esta persona puede ver la ventana (las que piden un interruptor del perfil). */
-export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio">): boolean {
+export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio" | "pruebasMiRutina">): boolean {
   return !v.soloCon || cliente[v.soloCon] === true;
 }
 

@@ -234,12 +234,19 @@ describe("datosResumenMensual", () => {
 });
 
 describe("Mi espacio, solo para pruebas", () => {
+  it("Mi rutina solo la ve quien tiene pruebasMiRutina en su perfil", () => {
+    const miRutina = ventana("miRutina");
+    expect(puedeVer(miRutina, {})).toBe(false);
+    expect(puedeVer(miRutina, { pruebasEspacio: true })).toBe(false);
+    expect(puedeVer(miRutina, { pruebasMiRutina: true })).toBe(true);
+  });
+
   it("solo la ve quien tiene pruebasEspacio en su perfil", () => {
     const espacio = VENTANAS.find((v) => v.id === "espacio")!;
     expect(puedeVer(espacio, {})).toBe(false);
     expect(puedeVer(espacio, { pruebasEspacio: false })).toBe(false);
     expect(puedeVer(espacio, { pruebasEspacio: true })).toBe(true);
     // Las demás ventanas no piden nada.
-    expect(VENTANAS.filter((v) => v.id !== "espacio").every((v) => puedeVer(v, {}))).toBe(true);
+    expect(VENTANAS.filter((v) => v.id !== "espacio" && v.id !== "miRutina").every((v) => puedeVer(v, {}))).toBe(true);
   });
 });

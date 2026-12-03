@@ -211,6 +211,11 @@ export interface Cliente {
    */
   pruebasEspacio?: boolean;
   /**
+   * Ve Mi rutina mientras se prueba (entrenador, 2026-12-03): hoy solo el perfil de Oscar Said.
+   * Se pone a mano en Firestore; ausente es "no".
+   */
+  pruebasMiRutina?: boolean;
+  /**
    * La semana del ciclo de RPE que eligió ella misma (`cambiarSemana`): esa semana (su lunes) es
    * la `semana` elegida y de ahí el ciclo sigue contando. Ausente = el ciclo de siempre.
    */
