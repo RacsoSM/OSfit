@@ -8,7 +8,8 @@ import { escapar } from "./tarjetaDia";
  * "Armar la mía" de Mi rutina (diseño B del canvas "Mi rutina — diseños", 2026-12-02): todos
  * los días a la vista, cada ejercicio en pequeño con su GIF (como en el resumen al terminar una
  * sesión), la hoja del banco para agregar y la hoja "Editar día" para series, reps, orden y
- * quitar. Siempre empieza vacía, salvo "Editar" de una propia que armó ella.
+ * quitar. "Armar la mía" empieza vacía; "Editar rutina" empieza con la que tiene (suya o del
+ * coach), y ahí también se mueven los días.
  *
  * El borrador vive en el módulo: un snapshot que repinta no debe borrarle lo que lleva armado.
  * Se guarda con `guardarRutinaPropia`; el servidor pone el nombre de cada ejercicio desde el
@@ -24,7 +25,13 @@ const REPS_DEFECTO = "10";
 
 export interface EjercicioBorrador { ejercicioId: string; nombre: string; series: number; repeticiones: string }
 export interface DiaBorrador { nombreDia: string; ejercicios: EjercicioBorrador[] }
-export interface Borrador { nombre: string; reinicio: boolean; dias: DiaBorrador[]; editando: boolean }
+export interface Borrador {
+  nombre: string; reinicio: boolean; dias: DiaBorrador[]; editando: boolean;
+  /** Ejercicios de la rutina que no ligan con el banco y no se pudieron copiar. */
+  omitidos: number;
+  /** Edita la del coach: al guardar será una propia y la del coach queda para regresar. */
+  delCoach: boolean;
+}
 
 export interface DatosArmar {
   banco: readonly EjercicioBanco[];
@@ -37,7 +44,7 @@ export interface EnvioRutinaPropia {
   rutina: {
     nombre: string;
     reinicioSemanal: boolean;
-    dias: { nombreDia: string; ejercicios: { ejercicioId: string; series: number; repeticiones: string }[] }[];
+    dias: { nombreDia: string; ejercicios: { ejercicioId: string; nombre: string; series: number; repeticiones: string }[] }[];
   };
   editar: boolean;
 }
@@ -58,29 +65,40 @@ export function esPropiaDeElla(rutina: Rutina | null, plantillaOrigenId: string 
   return rutina !== null && (plantillaOrigenId ?? "") === "" && rutina.id.startsWith("propia-");
 }
 
-/** Empieza a armar: vacía, o con la suya si la está editando. */
-export function empezarArmado(rutina: Rutina | null, indice: IndiceBanco): void {
+/** Empieza a armar: vacía, o con la que tiene si la está editando. */
+export function empezarArmado(rutina: Rutina | null, indice: IndiceBanco, delCoach = false): void {
   hojaBanco = null;
   editandoDia = null;
   confirmarSalir = false;
   error = null;
-  borrador = rutina ? borradorDe(rutina, indice) : { nombre: "", reinicio: false, dias: [{ nombreDia: "Día 1", ejercicios: [] }], editando: false };
+  borrador = rutina
+    ? { ...borradorDe(rutina, indice), delCoach }
+    : { nombre: "", reinicio: false, dias: [{ nombreDia: "Día 1", ejercicios: [] }], editando: false, omitidos: 0, delCoach: false };
 }
 
-/** La suya, para editarla. Lo que no esté en el banco no se puede guardar, así que no entra. */
+/**
+ * La que tiene, para editarla. Cada ejercicio conserva el nombre con que viene en la rutina
+ * (el historial de pesos se guarda por nombre). Lo que no esté en el banco no se puede
+ * guardar, así que no entra y se cuenta en `omitidos`.
+ */
 export function borradorDe(rutina: Rutina, indice: IndiceBanco): Borrador {
-  return {
-    nombre: rutina.nombre ?? "",
-    reinicio: rutina.reinicioSemanal === true,
-    editando: true,
-    dias: rutina.dias.slice(0, MAX_DIAS).map((d) => ({
-      nombreDia: d.nombreDia ?? "",
-      ejercicios: (d.ejercicios ?? []).flatMap((e) => {
-        const b = indice.get(claveBanco(e.nombre ?? ""));
-        return b ? [{ ejercicioId: b.id, nombre: b.nombre, series: e.series || SERIES_DEFECTO, repeticiones: e.repeticiones || REPS_DEFECTO }] : [];
-      }),
-    })),
-  };
+  let omitidos = 0;
+  const dias = rutina.dias.slice(0, MAX_DIAS).map((d) => ({
+    nombreDia: d.nombreDia ?? "",
+    ejercicios: (d.ejercicios ?? []).slice(0, MAX_EJERCICIOS_DIA).flatMap((e) => {
+      const b = indice.get(claveBanco(e.nombre ?? ""));
+      if (!b) { omitidos++; return []; }
+      const nombre = (e.nombre ?? "").trim().replace(/\s+/g, " ") || b.nombre;
+      return [{ ejercicioId: b.id, nombre, series: Math.min(10, Math.max(1, Math.round(e.series) || SERIES_DEFECTO)), repeticiones: e.repeticiones || REPS_DEFECTO }];
+    }),
+  }));
+  return { nombre: rutina.nombre ?? "", reinicio: rutina.reinicioSemanal === true, editando: true, dias, omitidos, delCoach: false };
+}
+
+/** Cambia de lugar dos días (subir o bajar uno). */
+export function moverDia(b: Borrador, i: number, j: number): void {
+  if (i === j || i < 0 || j < 0 || i >= b.dias.length || j >= b.dias.length) return;
+  [b.dias[i], b.dias[j]] = [b.dias[j]!, b.dias[i]!];
 }
 
 export function cerrarArmado(): void {
@@ -99,7 +117,7 @@ export function envioDe(b: Borrador): EnvioRutinaPropia {
       reinicioSemanal: b.reinicio,
       dias: b.dias.map((d) => ({
         nombreDia: d.nombreDia.trim(),
-        ejercicios: d.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, series: e.series, repeticiones: e.repeticiones.trim() || REPS_DEFECTO })),
+        ejercicios: d.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre, series: e.series, repeticiones: e.repeticiones.trim() || REPS_DEFECTO })),
       })),
     },
   };
@@ -128,7 +146,7 @@ function gifDe(id: string, banco: readonly EjercicioBanco[]): string | null | un
   return banco.find((e) => e.id === id)?.gifRuta;
 }
 
-function tarjetaDia(d: DiaBorrador, i: number, banco: readonly EjercicioBanco[]): string {
+function tarjetaDia(d: DiaBorrador, i: number, total: number, banco: readonly EjercicioBanco[]): string {
   const vacio = d.ejercicios.length === 0;
   const lleno = d.ejercicios.length >= MAX_EJERCICIOS_DIA;
   return `
@@ -139,6 +157,10 @@ function tarjetaDia(d: DiaBorrador, i: number, banco: readonly EjercicioBanco[])
           <span class="mr-dia-nombre">${escapar(d.nombreDia.trim() || `Día ${i + 1}`)}</span>
           <span class="mr-dia-cuantos">${d.ejercicios.length} ejercicio${d.ejercicios.length === 1 ? "" : "s"}</span>
         </span>
+        ${total > 1 ? `<span class="arm-mover arm-mover-dia">
+          <button type="button" data-arm-dia-subir="${i}" aria-label="Subir día ${i + 1}" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button type="button" data-arm-dia-bajar="${i}" aria-label="Bajar día ${i + 1}" ${i === total - 1 ? "disabled" : ""}>↓</button>
+        </span>` : ""}
         <button type="button" class="arm-editar" data-arm-editar="${i}">Editar</button>
       </div>
       ${vacio
@@ -163,19 +185,20 @@ export function vistaArmar(d: DatosArmar): string {
     <div class="mi-rutina armar">
       <div class="mr-avance">
         <button type="button" class="mr-icono" id="arm-cerrar" aria-label="Salir">✕</button>
-        <div class="mr-avance-texto"><small>${b.editando ? "Editar mi rutina" : "Armar la mía"}</small></div>
+        <div class="mr-avance-texto"><small>${b.editando ? "Editar rutina" : "Armar la mía"}</small></div>
       </div>
       <input type="text" id="arm-nombre" class="arm-nombre" maxlength="60" value="${escapar(b.nombre)}"
              placeholder="Mi rutina de ${b.dias.length} día${b.dias.length === 1 ? "" : "s"}" aria-label="Nombre de tu rutina">
-      ${b.dias.map((dia, i) => tarjetaDia(dia, i, d.banco)).join("")}
+      ${b.omitidos > 0 ? `<p class="arm-aviso">${b.omitidos === 1 ? "Un ejercicio de tu rutina no está en el banco y no se pudo copiar." : `${b.omitidos} ejercicios de tu rutina no están en el banco y no se pudieron copiar.`}</p>` : ""}
+      ${b.dias.map((dia, i) => tarjetaDia(dia, i, b.dias.length, d.banco)).join("")}
       ${b.dias.length < MAX_DIAS ? `<button type="button" class="boton secundario" id="arm-otro-dia">+ Agregar otro día</button>` : ""}
       <label class="mr-casilla">
         <input type="checkbox" id="arm-reinicio" ${b.reinicio ? "checked" : ""}>
-        <span><b>Reiniciar los lunes al Día 1</b><small>Cada lunes empiezas otra vez desde el Día 1.</small></span>
+        <span>Reiniciar los lunes al Día 1 <small>(no recomendado)</small></span>
       </label>
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <button type="button" class="boton" id="arm-guardar" ${guardando ? "disabled" : ""}>${guardando ? "Guardando…" : "Guardar rutina"}</button>
-      <p class="mr-nota arm-pie">Sigues en el día en el que vas. Le avisaremos a tu coach.</p>
+      <p class="mr-nota arm-pie">Sigues en el día en el que vas. Le avisaremos a tu coach.${b.delCoach ? " La rutina del coach queda guardada por si quieres regresar a ella." : ""}</p>
     </div>
     ${hojaBanco ? vistaHojaBanco(d) : ""}
     ${editandoDia !== null ? vistaEditarDia(d) : ""}
@@ -314,6 +337,8 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
     hojaBanco = { dia: Number(x.dataset.armAgregar), grupo: null, busqueda: "", marcados: [] };
     repintar();
   }));
+  todos("[data-arm-dia-subir]").forEach((x) => x.addEventListener("click", () => { const i = Number(x.dataset.armDiaSubir); moverDia(b, i, i - 1); repintar(); }));
+  todos("[data-arm-dia-bajar]").forEach((x) => x.addEventListener("click", () => { const i = Number(x.dataset.armDiaBajar); moverDia(b, i, i + 1); repintar(); }));
   todos("[data-arm-editar]").forEach((x) => x.addEventListener("click", () => { editandoDia = Number(x.dataset.armEditar); repintar(); }));
 
   $("#arm-cerrar")?.addEventListener("click", () => {

@@ -227,6 +227,28 @@ export const MAX_SERIES = 10;
 /** El id que llevan las rutinas que arma la clienta: así "Editar" sabe que es suya. */
 export const PREFIJO_PROPIA = "propia-";
 
+/** Un ejercicio del banco: su nombre, o su nombre con los otros nombres con que se conoce. */
+export type EntradaBanco = string | { nombre: string; alias?: readonly string[] };
+
+/** Como `claveBanco` de la página: sin acentos, sin mayúsculas y sin espacios de más. */
+function claveNombre(n: string): string {
+  return n.normalize("NFD").replace(/\p{M}/gu, "").trim().toLowerCase().replace(/\s+/g, " ");
+}
+
+/**
+ * El nombre con que se guarda: el que mandó si es el mismo ejercicio (su nombre o un alias,
+ * como "Pec fly" de una rutina del coach), y si no, el del banco. Conservar el nombre de la
+ * rutina mantiene ligado el historial de pesos, que se guarda por nombre.
+ */
+function nombreGuardado(entrada: EntradaBanco, pedido: unknown): string {
+  const banco = typeof entrada === "string" ? { nombre: entrada, alias: [] } : entrada;
+  if (typeof pedido !== "string") return banco.nombre;
+  const limpio = pedido.trim().replace(/\s+/g, " ");
+  if (!limpio || limpio.length > MAX_TEXTO) return banco.nombre;
+  const validos = new Set([banco.nombre, ...(banco.alias ?? [])].map(claveNombre));
+  return validos.has(claveNombre(limpio)) ? limpio : banco.nombre;
+}
+
 /**
  * La rutina que mandó "Armar la mía", ya limpia, o el motivo del rechazo. Cada ejercicio llega
  * con el id del banco y el nombre lo pone el servidor: así no hay nombres escritos a mano y
@@ -235,7 +257,7 @@ export const PREFIJO_PROPIA = "propia-";
  */
 export function rutinaPropiaValida(
   data: unknown,
-  banco: ReadonlyMap<string, string>,
+  banco: ReadonlyMap<string, EntradaBanco>,
 ): { nombre: string; reinicioSemanal: boolean; dias: { nombreDia: string; ejercicios: { nombre: string; series: number; repeticiones: string; pesoONota: string }[] }[] } | string {
   const d = data as { nombre?: unknown; reinicioSemanal?: unknown; dias?: unknown } | null;
   if (!d || typeof d.reinicioSemanal !== "boolean") return "reinicio_invalido";
@@ -259,13 +281,13 @@ export function rutinaPropiaValida(
     if (!Array.isArray(dia.ejercicios) || dia.ejercicios.length > MAX_EJERCICIOS_DIA) return "ejercicios_invalidos";
     const ejercicios = [];
     for (const e of dia.ejercicios as unknown[]) {
-      const x = e as { ejercicioId?: unknown; series?: unknown; repeticiones?: unknown } | null;
-      const nombreBanco = typeof x?.ejercicioId === "string" ? banco.get(x.ejercicioId) : undefined;
-      if (!nombreBanco) return "ejercicio_fuera_del_banco";
+      const x = e as { ejercicioId?: unknown; nombre?: unknown; series?: unknown; repeticiones?: unknown } | null;
+      const entrada = typeof x?.ejercicioId === "string" ? banco.get(x.ejercicioId) : undefined;
+      if (!entrada) return "ejercicio_fuera_del_banco";
       if (!Number.isInteger(x!.series) || (x!.series as number) < 1 || (x!.series as number) > MAX_SERIES) return "series_invalidas";
       const repeticiones = texto(x!.repeticiones, "");
       if (!repeticiones) return "repeticiones_invalidas";
-      ejercicios.push({ nombre: nombreBanco, series: x!.series as number, repeticiones, pesoONota: "" });
+      ejercicios.push({ nombre: nombreGuardado(entrada, x!.nombre), series: x!.series as number, repeticiones, pesoONota: "" });
     }
     dias.push({ nombreDia, ejercicios });
   }
@@ -285,7 +307,7 @@ export function idsPedidos(data: unknown): string[] {
 }
 
 /**
- * "Armar la mía" y "Editar" de una rutina propia. Si edita la suya (`editar` y la que tiene es
+ * "Armar la mía" y "Editar" (de una propia, o de la del coach, que queda como anterior). Si edita la suya (`editar` y la que tiene es
  * una propia armada por ella) se queda con su id y no toca la anterior: no es otra rutina. Si
  * no, es una rutina nueva y la que tenía queda como anterior para poder regresar.
  */
@@ -294,10 +316,14 @@ export const guardarRutinaPropia = onCall({ region: REGION }, async (request) =>
   const data = request.data as { rutina?: unknown; editar?: unknown } | null;
   const firestore = db();
   const ids = idsPedidos(data?.rutina);
-  const banco = new Map<string, string>();
+  const banco = new Map<string, EntradaBanco>();
   if (ids.length > 0) {
     const docs = await firestore.getAll(...ids.map((i) => firestore.collection("ejercicios").doc(i)));
-    for (const doc of docs) if (doc.exists && typeof doc.get("nombre") === "string") banco.set(doc.id, doc.get("nombre"));
+    for (const doc of docs) {
+      if (!doc.exists || typeof doc.get("nombre") !== "string") continue;
+      const alias = doc.get("alias");
+      banco.set(doc.id, { nombre: doc.get("nombre"), alias: Array.isArray(alias) ? alias.filter((a): a is string => typeof a === "string") : [] });
+    }
   }
   const limpia = rutinaPropiaValida(data?.rutina, banco);
   if (typeof limpia === "string") throw new HttpsError("invalid-argument", limpia);

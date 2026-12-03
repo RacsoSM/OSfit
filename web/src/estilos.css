@@ -3415,3 +3415,7 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 }
 .arm-mover button:disabled { opacity: 0.3; cursor: default; }
 .arm-quitar-dia { color: var(--rojo); }
+
+/* Editar rutina: con ↑ ↓ junto al nombre del día, el nombre baja de renglón en vez de cortarse. */
+.arm-dia-cabeza .mr-dia-nombre { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
+.arm-mover-dia { gap: 2px; }

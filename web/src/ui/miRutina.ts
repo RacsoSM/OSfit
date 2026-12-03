@@ -233,7 +233,8 @@ function vistaRutina(d: DatosMiRutina): string {
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
         ${descubrio ? `<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>` : ""}
-        <button type="button" class="boton secundario" id="mr-armar">${esPropiaDeElla(rutina, cliente.plantillaOrigenId) ? "Editar mi rutina" : "Armar la mía"}</button>
+        ${rutina && rutina.dias.length > 0 ? `<button type="button" class="boton secundario" id="mr-editar">Editar rutina</button>` : ""}
+        <button type="button" class="boton secundario" id="mr-armar">Armar la mía</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
     </div>
@@ -433,16 +434,20 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     return;
   }
 
-  todos("#mr-armar").forEach((x) => x.addEventListener("click", () => {
-    const { rutina, plantillaOrigenId, indiceBanco } = a.datosArmar();
-    // "Armar la mía" siempre empieza desde cero; solo la que armó ella se edita.
-    empezarArmado(esPropiaDeElla(rutina, plantillaOrigenId) ? rutina : null, indiceBanco);
+  const abrirArmado = (editar: boolean) => {
+    const { rutina, plantillaOrigenId, indiceBanco, banco } = a.datosArmar();
+    // Para editar hace falta el banco: sin él ningún ejercicio liga y la copia saldría vacía.
+    if (editar && banco.length === 0) { error = "Espera un momento, estamos cargando los ejercicios."; repintar(); return; }
+    // "Armar la mía" empieza desde cero; "Editar rutina", con la que tiene (suya o del coach).
+    empezarArmado(editar ? rutina : null, indiceBanco, editar && !esPropiaDeElla(rutina, plantillaOrigenId));
     pantalla = "armar";
     aviso = null;
     error = null;
     repintar();
     window.scrollTo(0, 0);
-  }));
+  };
+  todos("#mr-armar").forEach((x) => x.addEventListener("click", () => abrirArmado(false)));
+  $("#mr-editar")?.addEventListener("click", () => abrirArmado(true));
 
   async function correr(accion: () => Promise<string | null>): Promise<void> {
     if (enviando) return;

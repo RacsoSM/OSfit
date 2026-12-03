@@ -47,6 +47,13 @@ describe("ventanaMiRutina — su rutina", () => {
     vi.unstubAllGlobals();
   });
 
+  it("con rutina ofrece Editar rutina y Armar la mía; sin rutina, solo Armar", () => {
+    const html = ventanaMiRutina(datos());
+    expect(html).toContain('id="mr-editar">Editar rutina');
+    expect(html).toContain('id="mr-armar">Armar la mía');
+    expect(ventanaMiRutina(datos({ cliente: cliente({ rutinaAsignada: null }) }))).not.toContain("mr-editar");
+  });
+
   it("una rutina sin plantilla es propia", () => {
     expect(ventanaMiRutina(datos({ cliente: cliente({ plantillaOrigenId: "" }) }))).toContain("Rutina propia");
   });

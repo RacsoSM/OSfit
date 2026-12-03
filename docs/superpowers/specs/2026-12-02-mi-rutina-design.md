@@ -57,9 +57,9 @@ Hoy el cliente ve la rutina que el entrenador le asignó desde la app, pero no p
 
 - Tarjeta con el nombre, "Rutina del coach" o "Rutina propia", y la casilla
   **"Reiniciar los lunes al Día 1"** (se cambia aquí mismo; cuenta como modificación).
-- Sus días plegables, con GIF y series × reps; el de hoy abierto.
-- Abajo: **Buscar otra rutina**, **Armar la mía** (o **Editar** si ya es propia) y, si hay
-  anterior, **"Regresar a <nombre>"**.
+- Sus días plegables, con GIF y series × reps; todos cerrados al entrar (2026-12-03).
+- Abajo: **Conoce tu rutina ideal** (la primera vez, tarjeta llamativa arriba), **Editar
+  rutina** (si tiene una), **Armar la mía** y, si hay anterior, **"Regresar a <nombre>"**.
 
 ### Cuestionario (una pregunta por pantalla)
 
@@ -104,11 +104,15 @@ su navegador** (`localStorage`) para prellenar la próxima vez; no van a Firesto
 - **Agregar ejercicio** abre la hoja del banco: buscador, filtro por grupo, cuadros con GIF y
   selección múltiple ("Agregar 3 ejercicios"). Series y reps por defecto 4 × 10; se cambian en
   **Editar**, donde también se reordena y se quita.
-- Siempre empieza vacía. Avisos suaves, no bloqueantes: día sin ejercicios, más de 12 en un día.
-- **Editar** solo sale para la rutina propia que armó ella (id `propia-…` sin plantilla). Una
-  rutina "propia" que le armó el coach en la app puede traer variaciones y nombres escritos a
-  mano, que aquí no se pueden guardar; para esa sale **Armar la mía**, desde cero.
-- Cada ejercicio viaja con su id del banco y el servidor le pone el nombre del banco.
+- **Armar la mía** empieza vacía; **Editar rutina** empieza con la que tiene. Avisos suaves, no bloqueantes: día sin ejercicios, más de 12 en un día.
+- **Editar rutina** (2026-12-03) sale para cualquier rutina, también la del coach. Cada día
+  trae ↑ ↓ para cambiar su orden. Si edita la suya (id `propia-…` sin plantilla) se queda con
+  su id; si edita la del coach, al guardar es una propia nueva y la del coach queda como
+  anterior para regresar. Lo que no ligue con el banco (nombre o alias) no se copia y se avisa
+  cuántos; las variaciones no se copian.
+- Cada ejercicio viaja con su id del banco y el nombre con que venía. El servidor conserva ese
+  nombre si es el del banco o uno de sus alias (el historial de pesos se guarda por nombre, y
+  las rutinas del coach usan alias como "Pec fly"); si no, pone el del banco.
 
 ## Datos
 

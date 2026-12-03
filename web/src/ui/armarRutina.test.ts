@@ -3,7 +3,7 @@ import type { EjercicioBanco, Rutina } from "../datos";
 import { indiceBanco } from "../banco";
 import {
   MAX_EJERCICIOS_DIA, agregarAlDia, borradorActual, borradorDe, cerrarArmado, empezarArmado, envioDe,
-  esPropiaDeElla, mensajeDeErrorArmar, vistaArmar, type Borrador,
+  esPropiaDeElla, mensajeDeErrorArmar, moverDia, vistaArmar, type Borrador,
 } from "./armarRutina";
 
 const banco: EjercicioBanco[] = [
@@ -17,17 +17,45 @@ beforeEach(() => cerrarArmado());
 describe("empezarArmado", () => {
   it("Armar la mía empieza vacía con un día", () => {
     empezarArmado(null, datos.indiceBanco);
-    expect(borradorActual()).toEqual({ nombre: "", reinicio: false, editando: false, dias: [{ nombreDia: "Día 1", ejercicios: [] }] });
+    expect(borradorActual()).toEqual({ nombre: "", reinicio: false, editando: false, omitidos: 0, delCoach: false, dias: [{ nombreDia: "Día 1", ejercicios: [] }] });
   });
 
-  it("Editar carga la suya ligando cada ejercicio con el banco", () => {
+  it("Editar carga la que tiene ligando cada ejercicio con el banco, con el nombre de la rutina", () => {
     const suya: Rutina = { id: "propia-1", nombre: "Mía", reinicioSemanal: true, dias: [
       { nombreDia: "Pierna", ejercicios: [{ nombre: "bulgaras", series: 3, repeticiones: "12", pesoONota: "" }, { nombre: "Escrito a mano", series: 3, repeticiones: "8", pesoONota: "" }] },
     ] };
     expect(borradorDe(suya, datos.indiceBanco)).toEqual({
-      nombre: "Mía", reinicio: true, editando: true,
-      dias: [{ nombreDia: "Pierna", ejercicios: [{ ejercicioId: "bul", nombre: "Sentadilla búlgara", series: 3, repeticiones: "12" }] }],
+      nombre: "Mía", reinicio: true, editando: true, omitidos: 1, delCoach: false,
+      dias: [{ nombreDia: "Pierna", ejercicios: [{ ejercicioId: "bul", nombre: "bulgaras", series: 3, repeticiones: "12" }] }],
     });
+  });
+
+  it("la del coach se marca para avisar que queda guardada", () => {
+    const delCoach: Rutina = { id: "ppl", nombre: "PPL", dias: [{ nombreDia: "Pecho", ejercicios: [{ nombre: "Hip thrust", series: 4, repeticiones: "10", pesoONota: "" }] }] };
+    empezarArmado(delCoach, datos.indiceBanco, true);
+    expect(borradorActual()?.delCoach).toBe(true);
+    expect(vistaArmar(datos)).toContain("La rutina del coach queda guardada");
+  });
+});
+
+describe("moverDia", () => {
+  it("sube y baja días sin salirse de la lista", () => {
+    const b: Borrador = { nombre: "", reinicio: false, editando: true, omitidos: 0, delCoach: false, dias: [
+      { nombreDia: "A", ejercicios: [] }, { nombreDia: "B", ejercicios: [] }, { nombreDia: "C", ejercicios: [] }] };
+    moverDia(b, 2, 1);
+    expect(b.dias.map((d) => d.nombreDia)).toEqual(["A", "C", "B"]);
+    moverDia(b, 0, -1);
+    moverDia(b, 2, 3);
+    expect(b.dias.map((d) => d.nombreDia)).toEqual(["A", "C", "B"]);
+  });
+
+  it("con más de un día, cada tarjeta trae subir y bajar", () => {
+    empezarArmado(null, datos.indiceBanco);
+    borradorActual()!.dias.push({ nombreDia: "Día 2", ejercicios: [] });
+    const html = vistaArmar(datos);
+    expect(html).toMatch(/data-arm-dia-subir="0"[^>]*disabled/);
+    expect(html).toContain('data-arm-dia-bajar="0"');
+    expect(html).toMatch(/data-arm-dia-bajar="1"[^>]*disabled/);
   });
 });
 
@@ -43,7 +71,7 @@ describe("esPropiaDeElla", () => {
 
 describe("agregarAlDia", () => {
   it("agrega con 4 × 10, sin repetir y sin pasarse del tope", () => {
-    const b: Borrador = { nombre: "", reinicio: false, editando: false, dias: [{ nombreDia: "", ejercicios: [] }] };
+    const b: Borrador = { nombre: "", reinicio: false, editando: false, omitidos: 0, delCoach: false, dias: [{ nombreDia: "", ejercicios: [] }] };
     agregarAlDia(b, 0, ["hip", "hip", "nada", "bul"], banco);
     expect(b.dias[0]!.ejercicios).toEqual([
       { ejercicioId: "hip", nombre: "Hip thrust", series: 4, repeticiones: "10" },
@@ -57,8 +85,8 @@ describe("agregarAlDia", () => {
 
 describe("envioDe", () => {
   it("manda ids, recorta textos y pone reps por defecto", () => {
-    const b: Borrador = { nombre: " Mía ", reinicio: true, editando: true, dias: [{ nombreDia: " Pierna ", ejercicios: [{ ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: " " }] }] };
-    expect(envioDe(b)).toEqual({ editar: true, rutina: { nombre: "Mía", reinicioSemanal: true, dias: [{ nombreDia: "Pierna", ejercicios: [{ ejercicioId: "hip", series: 3, repeticiones: "10" }] }] } });
+    const b: Borrador = { nombre: " Mía ", reinicio: true, editando: true, omitidos: 0, delCoach: false, dias: [{ nombreDia: " Pierna ", ejercicios: [{ ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: " " }] }] };
+    expect(envioDe(b)).toEqual({ editar: true, rutina: { nombre: "Mía", reinicioSemanal: true, dias: [{ nombreDia: "Pierna", ejercicios: [{ ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: "10" }] }] } });
   });
 });
 

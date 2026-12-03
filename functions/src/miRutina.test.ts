@@ -96,6 +96,18 @@ describe("rutinaPropiaValida", () => {
     expect(rutinaPropiaValida({ ...base, dias: [{ ejercicios: [ej("hip", 4, " ")] }] }, banco)).toBe("repeticiones_invalidas");
     expect(rutinaPropiaValida({ ...base, dias: [{ ejercicios: [] }] }, banco)).toBe("rutina_vacia");
   });
+
+  it("conserva el nombre de la rutina si es el mismo ejercicio (nombre o alias); si no, el del banco", () => {
+    const conAlias = new Map([["pec", { nombre: "Aperturas en máquina", alias: ["Pec fly"] }]]);
+    const r = (nombre: unknown) => {
+      const x = rutinaPropiaValida({ reinicioSemanal: false, dias: [{ ejercicios: [{ ejercicioId: "pec", nombre, series: 3, repeticiones: "12" }] }] }, conAlias);
+      return typeof x === "string" ? x : x.dias[0]!.ejercicios[0]!.nombre;
+    };
+    expect(r("Pec fly ")).toBe("Pec fly");
+    expect(r("aperturas en maquina")).toBe("aperturas en maquina");
+    expect(r("Sentadilla")).toBe("Aperturas en máquina");
+    expect(r(undefined)).toBe("Aperturas en máquina");
+  });
 });
 
 describe("idsPedidos", () => {
