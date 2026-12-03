@@ -334,7 +334,7 @@ function datosDe(p: PlantillaVisible): string {
 }
 
 /**
- * La nota al final de la recomendación según el objetivo; Salud general no lleva (entrenador,
+ * La nota de alimentación según el objetivo, debajo de las palomitas de la recomendación; Salud general no lleva (entrenador,
  * 2026-12-03).
  */
 export const NOTA_OBJETIVO: Readonly<Record<string, string>> = {
@@ -346,7 +346,7 @@ export const NOTA_OBJETIVO: Readonly<Record<string, string>> = {
 
 function notaObjetivo(): string {
   const nota = NOTA_OBJETIVO[String(respuestas.objetivo ?? "")];
-  return nota ? `<div class="tarjeta mr-nota-objetivo"><span aria-hidden="true">🍽️</span><p>${escapar(nota)}</p></div>` : "";
+  return nota ? `<div class="mr-nota-objetivo"><span aria-hidden="true">🍽️</span><p>${escapar(nota)}</p></div>` : "";
 }
 
 function vistaRecomendacion(d: DatosMiRutina): string {
@@ -387,6 +387,7 @@ function vistaRecomendacion(d: DatosMiRutina): string {
         ${p.descripcion ? `<p class="mr-descripcion">${escapar(p.descripcion)}</p>` : ""}
         <p class="mr-datos">${escapar(datosDe(p))}</p>
         ${vista.razones.length > 0 ? `<ul class="mr-razones">${vista.razones.slice(0, 3).map((r) => `<li>${escapar(r)}</li>`).join("")}</ul>` : ""}
+        ${notaObjetivo()}
         <ol class="mr-dias-lista">${p.dias.map((dia, i) => {
           const ejercicios = ejerciciosDelDia(dia);
           const n = ejercicios.length;
@@ -416,7 +417,6 @@ function vistaRecomendacion(d: DatosMiRutina): string {
             </span>
             <button type="button" class="boton secundario" data-mr-ver="${escapar(r.plantilla.id)}">Ver</button>
           </div>`).join("")}` : ""}
-      ${notaObjetivo()}
       <button type="button" class="boton-texto mr-otra-vez" id="mr-otra-vez">Cambiar mis respuestas</button>
     </div>
     ${hoja ? hojaUsar(d, todas.find((r) => r.plantilla.id === hoja?.plantillaId)?.plantilla ?? null) : ""}`;

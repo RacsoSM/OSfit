@@ -3320,8 +3320,14 @@ body:has(#abrir-avisos:not([hidden])):has(#pastilla-sin-datos:not([hidden])) .mr
    esquina de la campana. */
 body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 .mr-avance-fija { padding-right: 48px; }
-/* La nota de alimentación según el objetivo, al final de la recomendación. */
-.mr-nota-objetivo { display: flex; gap: 10px; align-items: flex-start; margin-top: 14px; font-size: 14px; line-height: 1.4; }
+/* La nota de alimentación según el objetivo, debajo de las palomitas: resaltada con el color
+   principal para que no se pase de largo. */
+.mr-nota-objetivo {
+  display: flex; gap: 10px; align-items: flex-start; margin: 12px 0 4px; padding: 12px 14px;
+  border-radius: 14px; border: 1px solid color-mix(in srgb, var(--primario) 55%, transparent);
+  background: color-mix(in srgb, var(--primario) 18%, transparent);
+  color: var(--texto); font-size: 14px; font-weight: 600; line-height: 1.4;
+}
 .mr-nota-objetivo span { font-size: 18px; line-height: 1.2; }
 .mr-nota-objetivo p { margin: 0; }
 .mr-icono.mr-cerrar-fija {
