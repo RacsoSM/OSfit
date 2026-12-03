@@ -3772,7 +3772,14 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 :root .jd-lista li.b-carbono::after { background: linear-gradient(180deg, rgba(255,255,255,.12), transparent 50%, rgba(0,0,0,.3)); }
 
 /* 8 · Tormenta */
-:root .jd-lista li.b-tormenta { background: radial-gradient(ellipse 140px 50px at 75% 0%, #3d4f7a, transparent 70%), linear-gradient(180deg, #121a2e, #070b16); }
+:root .jd-lista li.b-tormenta {
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg stroke='%239fc4ff' stroke-width='1' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M6 2l-3 8'/%3E%3Cpath d='M22 14l-3 8'/%3E%3Cpath d='M34 4l-3 8'/%3E%3Cpath d='M14 28l-3 8'/%3E%3Cpath d='M30 26l-3 8'/%3E%3C/g%3E%3C/svg%3E"),
+    radial-gradient(ellipse 140px 50px at 75% 0%, #3d4f7a, transparent 70%),
+    linear-gradient(180deg, #121a2e, #070b16);
+  animation: b-lluvia .5s linear infinite;
+}
+@keyframes b-lluvia { to { background-position: -15px 40px, 0 0, 0 0; } }
 :root .jd-lista li.b-tormenta::before {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='60' viewBox='0 0 40 60'%3E%3Cpath d='M24 0L8 30h11L12 60l22-36H22L30 0z' fill='%23fffbe0'/%3E%3C/svg%3E") 82% 50%/auto 120% no-repeat;
   filter: drop-shadow(0 0 6px #9fd2ff); opacity: 0; animation: b-rayo 3s steps(1) infinite;
@@ -3796,6 +3803,7 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 :root .jd-lista li.b-sakura { color: #fff; background: linear-gradient(90deg, #6b2347, #c24e7e 55%, #f6a6c7); }
 :root .jd-lista li.b-sakura::before {
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='50'%3E%3Cg fill='%23ffd6e6'%3E%3Cellipse cx='12' cy='10' rx='4' ry='2.4' transform='rotate(30 12 10)'/%3E%3Cellipse cx='52' cy='22' rx='3.5' ry='2' transform='rotate(-20 52 22)'/%3E%3Cellipse cx='30' cy='40' rx='4' ry='2.2' transform='rotate(60 30 40)'/%3E%3Cellipse cx='70' cy='44' rx='3' ry='1.8' transform='rotate(10 70 44)'/%3E%3C/g%3E%3C/svg%3E");
+  animation: b-petalos 6s linear infinite;
 }
 
 /* 11 · Hierro */
@@ -3821,6 +3829,8 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 :root .jd-lista li.b-holograma::after { background: linear-gradient(90deg, rgba(20,10,40,.55), rgba(20,10,40,.15) 60%, transparent); }
 @keyframes b-holo { to { background-position: 0 0, 300% 0; } }
 
+@keyframes b-petalos { to { background-position: -80px 50px; } }
+
 @media (prefers-reduced-motion: reduce) {
   :root .jd-lista li.banner, :root .jd-lista li.banner::before, :root .jd-lista li.banner::after { animation: none !important; }
 }
@@ -3834,7 +3844,7 @@ h1 { font-size: 20px; margin: 0 0 4px; } .intro { color: #9a9aa0; font-size: 13p
 </style>
 <div class="pagina">
 <h1>Banners para el marcador</h1>
-<p class="intro">Los 12 juntos en el marcador de Records, cada renglón con el nombre de su banner. Con animación: Llamarada, Tormenta y Holograma; los demás son fijos.</p>
+<p class="intro">Los 12 juntos en el marcador de Records, cada renglón con el nombre de su banner. Con animación: Llamarada, Tormenta (rayo y lluvia), Holograma y Sakura; los demás son fijos.</p>
 <div class="hoja"><section class="jd-hoja" aria-label="Records">
   <div class="jd-hoja-cabeza"><p class="jd-hoja-titulo">Records</p><button type="button" class="jd-cerrar" aria-label="Cerrar">✕</button></div>
   <p class="jd-hoja-tuyo">12 banners</p>
