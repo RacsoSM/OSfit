@@ -75,12 +75,17 @@ export function planRegreso(
   };
 }
 
-export type TipoAviso = "cambio" | "modificacion" | "regreso";
+export type TipoAviso = "cambio" | "modificacion" | "regreso" | "propia";
 
 /** Los textos aprobados por el entrenador (2026-12-02). */
 export function textoAviso(tipo: TipoAviso, nombre: string, rutina: RutinaGuardada): { title: string; body: string } {
   const nombreRutina = rutina.nombre?.trim() || "su rutina";
   if (tipo === "cambio") return { title: `${nombre} cambió de rutina`, body: `Ahora sigue ${nombreRutina}.` };
+  if (tipo === "propia") {
+    const dias = (rutina.dias ?? []) as { nombreDia?: string }[];
+    const nombres = dias.map((d, i) => d.nombreDia?.trim() || `Día ${i + 1}`).join(", ");
+    return { title: `${nombre} armó su propia rutina`, body: `${nombres} · ${dias.length} día${dias.length === 1 ? "" : "s"}.` };
+  }
   if (tipo === "regreso") return { title: `${nombre} regresó a su rutina anterior`, body: `Ahora sigue ${nombreRutina}.` };
   return { title: `${nombre} modificó su rutina`, body: `${nombreRutina}.` };
 }
@@ -200,4 +205,108 @@ export const volverARutinaAnterior = onCall({ region: REGION }, async (request) 
 
   await avisarAlEntrenador(clienteId, resultado.nombre, "regreso", resultado.rutina);
   return { ok: true, nombre: resultado.rutina.nombre ?? "" };
+});
+
+export const MAX_DIAS = 7;
+export const MAX_EJERCICIOS_DIA = 20;
+export const MAX_TEXTO = 60;
+export const MAX_SERIES = 10;
+
+/** El id que llevan las rutinas que arma la clienta: así "Editar" sabe que es suya. */
+export const PREFIJO_PROPIA = "propia-";
+
+/**
+ * La rutina que mandó "Armar la mía", ya limpia, o el motivo del rechazo. Cada ejercicio llega
+ * con el id del banco y el nombre lo pone el servidor: así no hay nombres escritos a mano y
+ * todo liga con su GIF. Sin variaciones (decisión del entrenador, 2026-12-02) y sin peso o nota,
+ * que es cosa del coach.
+ */
+export function rutinaPropiaValida(
+  data: unknown,
+  banco: ReadonlyMap<string, string>,
+): { nombre: string; reinicioSemanal: boolean; dias: { nombreDia: string; ejercicios: { nombre: string; series: number; repeticiones: string; pesoONota: string }[] }[] } | string {
+  const d = data as { nombre?: unknown; reinicioSemanal?: unknown; dias?: unknown } | null;
+  if (!d || typeof d.reinicioSemanal !== "boolean") return "reinicio_invalido";
+  if (!Array.isArray(d.dias) || d.dias.length < 1 || d.dias.length > MAX_DIAS) return "dias_invalidos";
+  const texto = (x: unknown, siVacio: string): string | null => {
+    if (x === undefined || x === null) return siVacio;
+    if (typeof x !== "string") return null;
+    const t = x.trim().replace(/\s+/g, " ");
+    if (t.length > MAX_TEXTO) return null;
+    return t || siVacio;
+  };
+  const nombre = texto(d.nombre, `Mi rutina de ${d.dias.length} día${d.dias.length === 1 ? "" : "s"}`);
+  if (nombre === null) return "nombre_invalido";
+  const dias = [];
+  for (const [i, crudo] of (d.dias as unknown[]).entries()) {
+    const dia = crudo as { nombreDia?: unknown; ejercicios?: unknown; variaciones?: unknown } | null;
+    if (!dia || typeof dia !== "object") return "dia_invalido";
+    if (dia.variaciones !== undefined) return "sin_variaciones";
+    const nombreDia = texto(dia.nombreDia, `Día ${i + 1}`);
+    if (nombreDia === null) return "nombre_dia_invalido";
+    if (!Array.isArray(dia.ejercicios) || dia.ejercicios.length > MAX_EJERCICIOS_DIA) return "ejercicios_invalidos";
+    const ejercicios = [];
+    for (const e of dia.ejercicios as unknown[]) {
+      const x = e as { ejercicioId?: unknown; series?: unknown; repeticiones?: unknown } | null;
+      const nombreBanco = typeof x?.ejercicioId === "string" ? banco.get(x.ejercicioId) : undefined;
+      if (!nombreBanco) return "ejercicio_fuera_del_banco";
+      if (!Number.isInteger(x!.series) || (x!.series as number) < 1 || (x!.series as number) > MAX_SERIES) return "series_invalidas";
+      const repeticiones = texto(x!.repeticiones, "");
+      if (!repeticiones) return "repeticiones_invalidas";
+      ejercicios.push({ nombre: nombreBanco, series: x!.series as number, repeticiones, pesoONota: "" });
+    }
+    dias.push({ nombreDia, ejercicios });
+  }
+  if (dias.every((x) => x.ejercicios.length === 0)) return "rutina_vacia";
+  return { nombre, reinicioSemanal: d.reinicioSemanal, dias };
+}
+
+/** Los ids de ejercicio que pide, sin repetir y con forma de id, para leer solo esos del banco. */
+export function idsPedidos(data: unknown): string[] {
+  const dias = (data as { dias?: unknown } | null)?.dias;
+  if (!Array.isArray(dias)) return [];
+  const ids = dias.slice(0, MAX_DIAS).flatMap((d) => {
+    const ej = (d as { ejercicios?: unknown } | null)?.ejercicios;
+    return Array.isArray(ej) ? ej.slice(0, MAX_EJERCICIOS_DIA).map((e) => (e as { ejercicioId?: unknown } | null)?.ejercicioId) : [];
+  });
+  return [...new Set(ids.filter((x): x is string => typeof x === "string" && /^[A-Za-z0-9_-]{1,60}$/.test(x)))];
+}
+
+/**
+ * "Armar la mía" y "Editar" de una rutina propia. Si edita la suya (`editar` y la que tiene es
+ * una propia armada por ella) se queda con su id y no toca la anterior: no es otra rutina. Si
+ * no, es una rutina nueva y la que tenía queda como anterior para poder regresar.
+ */
+export const guardarRutinaPropia = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const data = request.data as { rutina?: unknown; editar?: unknown } | null;
+  const firestore = db();
+  const ids = idsPedidos(data?.rutina);
+  const banco = new Map<string, string>();
+  if (ids.length > 0) {
+    const docs = await firestore.getAll(...ids.map((i) => firestore.collection("ejercicios").doc(i)));
+    for (const doc of docs) if (doc.exists && typeof doc.get("nombre") === "string") banco.set(doc.id, doc.get("nombre"));
+  }
+  const limpia = rutinaPropiaValida(data?.rutina, banco);
+  if (typeof limpia === "string") throw new HttpsError("invalid-argument", limpia);
+
+  const refCliente = firestore.collection("clientes").doc(clienteId);
+  const resultado = await firestore.runTransaction(async (tx) => {
+    const cliente = await tx.get(refCliente);
+    const actual = (cliente.get("rutinaAsignada") as RutinaGuardada | null | undefined) ?? null;
+    const origenActual = (cliente.get("plantillaOrigenId") as string | undefined) ?? "";
+    const editando = data?.editar === true && origenActual === "" && (actual?.id ?? "").startsWith(PREFIJO_PROPIA);
+    const nueva: RutinaGuardada = { id: editando ? actual!.id : `${PREFIJO_PROPIA}${Date.now()}`, ...limpia };
+    const cambios: DocumentData = {
+      rutinaAsignada: nueva,
+      plantillaOrigenId: "",
+      [CAMPO_REINICIO_ELEGIDO]: limpia.reinicioSemanal,
+    };
+    if (!editando && actual) cambios.rutinaAnterior = { rutina: actual, plantillaOrigenId: origenActual };
+    tx.update(refCliente, cambios);
+    return { nueva, editando, nombre: nombreDe(cliente.data()) };
+  });
+
+  await avisarAlEntrenador(clienteId, resultado.nombre, resultado.editando ? "modificacion" : "propia", resultado.nueva);
+  return { ok: true, nombre: resultado.nueva.nombre ?? "" };
 });
