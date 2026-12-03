@@ -3459,12 +3459,13 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 :root:not([data-estilo]) body.botones-cristal .boton-texto { border-radius: 99px; transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent; }
 :root:not([data-estilo]) body.botones-cristal .boton-texto:not(:disabled):active { background-color: var(--cristal-fondo); }
 
-/* De ícono: círculos de cristal (☰, campana, cerrar, lápiz, atrás del cuestionario). */
-:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz) {
+/* De ícono: círculos de cristal (☰, cerrar, lápiz, atrás del cuestionario). La campana de
+   notificaciones se queda como estaba (entrenador, 2026-12-03). */
+:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana) {
   border-radius: 50%; background: var(--cristal-fondo); color: var(--texto); box-shadow: var(--cristal-brillo);
   transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent;
 }
-:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):active {
+:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana):active {
   transform: scale(1.08); filter: brightness(1.2);
 }
 
