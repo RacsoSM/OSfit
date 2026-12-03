@@ -3429,9 +3429,8 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 /* ---------- Botones de cristal líquido (entrenador, 2026-12-03; propuesta E del muestrario) ----------
    Al estilo de iOS 26: cápsulas con un brillo finito en el borde de arriba; el principal lleva
    el color del tema con un halo, el secundario es translúcido y los de ícono son círculos.
-   Al tocarlos crecen un poco y brillan. Por ahora solo en las cuentas de prueba
-   (`body.botones-cristal`, que pone `main.ts` con `pruebasMiRutina`); para darlo a todas se
-   quita `body.botones-cristal` de los selectores. Solo en el estilo de siempre (`:root` sin
+   Al tocarlos crecen un poco y brillan. Para todas las cuentas desde el 2026-12-03.
+   Solo en el estilo de siempre (`:root` sin
    `data-estilo`): Sakura, Pixel, Cómic, etc. pintan sus propios botones. Va al final del
    archivo para ganarles a las reglas de cada botón sin subir su especificidad. */
 :root:not([data-estilo]) {
@@ -3439,53 +3438,53 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
   --cristal-fondo: rgba(255, 255, 255, 0.08);
   --cristal-toque: transform 0.14s ease-out, filter 0.14s ease-out, background-color 0.14s ease-out;
 }
-:root:not([data-estilo]) body.botones-cristal .boton:not(.ruleta-caja .boton) {
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton) {
   border-radius: 99px; padding: 15px 18px; font-weight: 650;
   background: color-mix(in srgb, var(--primario) 88%, transparent);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.55), inset 0 -1px 1px rgba(0, 0, 0, 0.15),
               0 8px 24px color-mix(in srgb, var(--primario) 22%, transparent);
   transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent;
 }
-:root:not([data-estilo]) body.botones-cristal .boton.secundario:not(.ruleta-caja .boton) {
+:root:not([data-estilo]) .boton.secundario:not(.ruleta-caja .boton) {
   background: var(--cristal-fondo); color: var(--texto); box-shadow: var(--cristal-brillo);
   -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px);
 }
-:root:not([data-estilo]) body.botones-cristal .boton:not(.ruleta-caja .boton):disabled { box-shadow: var(--cristal-brillo); }
-:root:not([data-estilo]) body.botones-cristal .boton:not(.ruleta-caja .boton):not(:disabled):active { transform: scale(1.03); filter: brightness(1.12); }
-:root:not([data-estilo]) body.botones-cristal .boton + .boton { margin-top: 10px; }
-:root:not([data-estilo]) body.botones-cristal .registro-boton-iniciar { padding: 18px; }
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton):disabled { box-shadow: var(--cristal-brillo); }
+:root:not([data-estilo]) .boton:not(.ruleta-caja .boton):not(:disabled):active { transform: scale(1.03); filter: brightness(1.12); }
+:root:not([data-estilo]) .boton + .boton { margin-top: 10px; }
+:root:not([data-estilo]) .registro-boton-iniciar { padding: 18px; }
 
 /* De texto: sin fondo, pero al tocarlos aparece la cápsula. */
-:root:not([data-estilo]) body.botones-cristal .boton-texto { border-radius: 99px; transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent; }
-:root:not([data-estilo]) body.botones-cristal .boton-texto:not(:disabled):active { background-color: var(--cristal-fondo); }
+:root:not([data-estilo]) .boton-texto { border-radius: 99px; transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent; }
+:root:not([data-estilo]) .boton-texto:not(:disabled):active { background-color: var(--cristal-fondo); }
 
 /* De ícono: círculos de cristal (☰, cerrar, lápiz, atrás del cuestionario). La campana de
    notificaciones se queda como estaba (entrenador, 2026-12-03). */
-:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana) {
+:root:not([data-estilo]) :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana) {
   border-radius: 50%; background: var(--cristal-fondo); color: var(--texto); box-shadow: var(--cristal-brillo);
   transition: var(--cristal-toque); -webkit-tap-highlight-color: transparent;
 }
-:root:not([data-estilo]) body.botones-cristal :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana):active {
+:root:not([data-estilo]) :is(.cabecera-menu, .menu-cerrar, .hoja-cerrar, .mapa-detalle-cerrar, .mr-icono, .boton-lapiz):not(.cabecera-campana):active {
   transform: scale(1.08); filter: brightness(1.2);
 }
 
 /* Pestañas (Racha actual / Histórica): carril de cristal y la elegida en cápsula de color. */
-:root:not([data-estilo]) body.botones-cristal .segmentos { border-radius: 99px; background: var(--cristal-fondo); box-shadow: var(--cristal-brillo); }
-:root:not([data-estilo]) body.botones-cristal .segmento { border-radius: 99px; transition: var(--cristal-toque); }
-:root:not([data-estilo]) body.botones-cristal .segmento.activo {
+:root:not([data-estilo]) .segmentos { border-radius: 99px; background: var(--cristal-fondo); box-shadow: var(--cristal-brillo); }
+:root:not([data-estilo]) .segmento { border-radius: 99px; transition: var(--cristal-toque); }
+:root:not([data-estilo]) .segmento.activo {
   background: color-mix(in srgb, var(--primario) 88%, transparent);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.5);
 }
 
 /* Botones chicos de acción: cápsulas teñidas del color del tema. */
-:root:not([data-estilo]) body.botones-cristal :is(.registro-sugerido-usar, .registro-mas-serie) {
+:root:not([data-estilo]) :is(.registro-sugerido-usar, .registro-mas-serie) {
   border: 0; border-radius: 99px; background: color-mix(in srgb, var(--primario) 14%, transparent);
   box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18), inset 0 0 0 1px color-mix(in srgb, var(--primario) 22%, transparent);
   transition: var(--cristal-toque);
 }
-:root:not([data-estilo]) body.botones-cristal :is(.registro-sugerido-usar, .registro-mas-serie):active { transform: scale(1.03); filter: brightness(1.15); }
-:root:not([data-estilo]) body.botones-cristal .aviso-version-actualizar { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3); }
-:root:not([data-estilo]) body.botones-cristal .rh-boton { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35); transition: var(--cristal-toque); }
-:root:not([data-estilo]) body.botones-cristal .rh-boton:active { transform: scale(1.03); filter: brightness(1.1); }
-:root:not([data-estilo]) body.botones-cristal .mr-descubre { border-radius: 24px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 28px color-mix(in srgb, var(--primario) 30%, transparent); transition: var(--cristal-toque); }
-:root:not([data-estilo]) body.botones-cristal .mr-descubre:active { transform: scale(1.02); filter: brightness(1.08); }
+:root:not([data-estilo]) :is(.registro-sugerido-usar, .registro-mas-serie):active { transform: scale(1.03); filter: brightness(1.15); }
+:root:not([data-estilo]) .aviso-version-actualizar { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.3); }
+:root:not([data-estilo]) .rh-boton { border-radius: 99px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.35); transition: var(--cristal-toque); }
+:root:not([data-estilo]) .rh-boton:active { transform: scale(1.03); filter: brightness(1.1); }
+:root:not([data-estilo]) .mr-descubre { border-radius: 24px; box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.45), 0 10px 28px color-mix(in srgb, var(--primario) 30%, transparent); transition: var(--cristal-toque); }
+:root:not([data-estilo]) .mr-descubre:active { transform: scale(1.02); filter: brightness(1.08); }
