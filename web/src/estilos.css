@@ -3425,3 +3425,32 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .arm-dia-cabeza .mr-dia-nombre { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .arm-mover-dia { gap: 0; }
 .arm-mover-dia button { background: transparent; color: var(--texto-tenue); }
+
+/* ---------- Prueba: botones táctiles (propuesta I, 2026-12-03) ----------
+   Solo con `body.estilo-tactil` (las cuentas con `pruebasMiRutina`). Cada botón lleva un canto
+   abajo, un tono más oscuro de su color, y al tocarlo se hunde. Si se adopta para todas, se
+   quita el prefijo `.estilo-tactil` y se borran los estilos viejos de arriba. */
+.estilo-tactil .boton {
+  border-radius: 16px; font-weight: 800; padding: 14px;
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--primario) 55%, black);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+  -webkit-tap-highlight-color: transparent;
+}
+.estilo-tactil .boton.secundario { background: color-mix(in srgb, var(--superficie-alta) 88%, white); box-shadow: 0 4px 0 color-mix(in srgb, var(--superficie-alta) 70%, black); }
+.estilo-tactil .boton:not(:disabled):active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+.estilo-tactil .boton:disabled { box-shadow: none; transform: translateY(4px); }
+.estilo-tactil .boton + .boton { margin-top: 12px; }
+.estilo-tactil .boton-texto { font-weight: 800; letter-spacing: 0.04em; }
+.estilo-tactil .boton-texto:active { opacity: 0.6; }
+.estilo-tactil .mr-icono,
+.estilo-tactil .hoja-cerrar,
+.estilo-tactil .boton-lapiz {
+  border-radius: 14px; background: var(--superficie-alta); color: var(--texto);
+  box-shadow: 0 3px 0 color-mix(in srgb, var(--superficie-alta) 45%, black);
+  transition: transform 0.08s ease-out, box-shadow 0.08s ease-out;
+}
+.estilo-tactil .mr-icono:active,
+.estilo-tactil .hoja-cerrar:active,
+.estilo-tactil .boton-lapiz:active { transform: translateY(3px); box-shadow: 0 0 0 transparent; }
+.estilo-tactil .mr-descubre { box-shadow: 0 5px 0 color-mix(in srgb, var(--primario) 50%, black); transition: transform 0.08s, box-shadow 0.08s; }
+.estilo-tactil .mr-descubre:active { transform: translateY(5px); box-shadow: 0 0 0 transparent; }

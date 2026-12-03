@@ -1320,6 +1320,8 @@ async function arrancar(): Promise<void> {
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no
     // parpadea de morado al color de la clienta.
     aplicarPaleta(c?.paletaWeb, document.documentElement);
+    // Prueba de botones "táctiles" (propuesta I, 2026-12-03): solo en las cuentas de prueba.
+    document.body.classList.toggle("estilo-tactil", c?.pruebasMiRutina === true);
     if (c) {
       const { aplicar, subir } = decidirEstiloDeLaCuenta(
         c.estiloWeb, estiloDeLaCuenta, delServidor && !yaContestoElServidor, estilo
