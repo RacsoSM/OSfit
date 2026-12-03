@@ -85,7 +85,7 @@ type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar";
 let pantalla: Pantalla = "rutina";
 let paso = 0;
 let respuestas: Partial<Respuestas> = {};
-/** Los días abiertos; null = todavía no toca nada, abre el de hoy. */
+/** Los días abiertos; null = todavía no toca nada (todos cerrados). */
 let abiertos: Set<number> | null = null;
 /** La plantilla que se está viendo en la recomendación; null = la recomendada. */
 let viendo: string | null = null;
@@ -97,6 +97,17 @@ let error: string | null = null;
 let aviso: string | null = null;
 /** La casilla del lunes mientras el servidor la guarda: así no parpadea al valor viejo. */
 let reinicioPendiente: boolean | null = null;
+
+const LLAVE_DESCUBRIR = "osfit:miRutina:descubrio";
+
+/** Si ya entró alguna vez al cuestionario: desde ahí la invitación es un botón más. */
+export function yaDescubrio(almacen: Pick<Storage, "getItem"> | null): boolean {
+  try { return almacen?.getItem(LLAVE_DESCUBRIR) === "1"; } catch { return false; }
+}
+
+function marcarDescubrio(): void {
+  try { localStorage.setItem(LLAVE_DESCUBRIR, "1"); } catch { /* modo privado */ }
+}
 
 /** Al salir de la ventana: la próxima vez abre en su rutina. */
 export function reiniciarMiRutina(): void {
@@ -154,8 +165,8 @@ function filasEjercicios(ejercicios: readonly Ejercicio[], indice: IndiceBanco):
 }
 
 function diasPlegables(rutina: Rutina, indiceHoy: number | null, indice: IndiceBanco): string {
-  // La primera vez abre el de hoy; desde ahí, los que ella abra.
-  abiertos ??= new Set(indiceHoy === null ? [] : [indiceHoy]);
+  // Todos empiezan cerrados; se abren los que ella toque.
+  abiertos ??= new Set();
   const abiertosAhora = abiertos;
   return rutina.dias.map((dia, i) => {
     const abierto = abiertosAhora.has(i);
@@ -180,7 +191,7 @@ function casilla(id: string, marcada: boolean, deshabilitada = false): string {
   return `
     <label class="mr-casilla">
       <input type="checkbox" id="${id}" ${marcada ? "checked" : ""} ${deshabilitada ? "disabled" : ""}>
-      <span><b>Reiniciar los lunes al Día 1</b><small>Cada lunes empiezas otra vez desde el Día 1.</small></span>
+      <span>Reiniciar los lunes al Día 1 <small>(no recomendado)</small></span>
     </label>`;
 }
 
@@ -204,13 +215,24 @@ function vistaRutina(d: DatosMiRutina): string {
         <p>Todavía no tienes una rutina.</p>
         <p class="mr-nota">Contesta unas preguntas y te recomendamos una.</p>
       </div>`;
+  const descubrio = yaDescubrio(typeof localStorage === "undefined" ? null : localStorage);
+  const invitacion = descubrio ? "" : `
+      <button type="button" class="mr-descubre" id="mr-buscar">
+        <span class="mr-descubre-texto">
+          <span class="mr-descubre-chico">✨ Nuevo</span>
+          <b>Conoce tu rutina ideal</b>
+          <span>Contesta 6 preguntas y te recomendamos la que va contigo.</span>
+        </span>
+        <span class="mr-descubre-flecha" aria-hidden="true">›</span>
+      </button>`;
   return `
     <div class="mi-rutina">
       ${aviso ? `<p class="aviso-ok">${escapar(aviso)}</p>` : ""}
+      ${invitacion}
       ${cabeza}
       ${error ? `<p class="aviso-error">${escapar(error)}</p>` : ""}
       <div class="mr-acciones">
-        <button type="button" class="boton" id="mr-buscar">Buscar otra rutina</button>
+        ${descubrio ? `<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>` : ""}
         <button type="button" class="boton secundario" id="mr-armar">${esPropiaDeElla(rutina, cliente.plantillaOrigenId) ? "Editar mi rutina" : "Armar la mía"}</button>
         ${anterior ? `<button type="button" class="boton secundario" id="mr-regresar" ${enviando ? "disabled" : ""}>Regresar a ${escapar(anterior.nombre || "mi rutina anterior")}</button>` : ""}
       </div>
@@ -455,6 +477,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
   });
 
   $("#mr-buscar")?.addEventListener("click", () => {
+    marcarDescubrio();
     respuestas = leerRespuestas(typeof localStorage === "undefined" ? null : localStorage);
     pantalla = "cuestionario";
     paso = 0;

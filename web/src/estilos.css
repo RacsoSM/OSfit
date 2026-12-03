@@ -3262,10 +3262,21 @@ body.con-espacio .cabecera .titulo-ventana { visibility: hidden; }
 .mr-nombre { margin: 4px 0 0; font-size: 22px; font-weight: 800; line-height: 1.2; }
 .mr-nota { margin: 0; font-size: 13px; color: var(--texto-tenue); }
 .mr-vacio { margin: 6px 0; font-size: 14px; color: var(--texto-tenue); }
-.mr-casilla { display: flex; align-items: flex-start; gap: 12px; margin-top: 14px; padding: 12px; border-radius: 12px; background: var(--superficie-alta); cursor: pointer; text-align: left; }
-.mr-casilla input { flex: none; width: 22px; height: 22px; margin: 1px 0 0; accent-color: var(--primario); }
-.mr-casilla span { display: flex; flex-direction: column; gap: 2px; font-size: 15px; }
-.mr-casilla small { font-size: 12px; color: var(--texto-tenue); }
+.mr-casilla { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; color: var(--texto-tenue); cursor: pointer; text-align: left; }
+.mr-casilla input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--primario); }
+.mr-casilla small { font-size: 12px; opacity: 0.8; }
+
+/* La invitación al cuestionario: llamativa hasta que entra la primera vez; luego es un botón más. */
+.mr-descubre {
+  display: flex; align-items: center; gap: 12px; width: 100%; padding: 18px 18px; border: 0; border-radius: 16px;
+  background: linear-gradient(135deg, var(--primario), color-mix(in srgb, var(--primario) 55%, #7c3aed));
+  color: var(--sobre-primario); font: inherit; text-align: left; cursor: pointer;
+  box-shadow: 0 8px 24px color-mix(in srgb, var(--primario) 35%, transparent);
+}
+.mr-descubre-texto { flex: 1; display: flex; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.35; }
+.mr-descubre-texto b { font-size: 20px; font-weight: 800; line-height: 1.2; }
+.mr-descubre-chico { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, 0.25); font-size: 11px; font-weight: 800; letter-spacing: 0.04em; text-transform: uppercase; }
+.mr-descubre-flecha { flex: none; font-size: 30px; line-height: 1; }
 
 /* Los días plegables: cerrados solo el número, el nombre y cuántos ejercicios. */
 .mr-dia { padding: 0; overflow: hidden; }

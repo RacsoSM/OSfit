@@ -424,6 +424,8 @@ export const BARRA: readonly IdVentana[] = ["inicio", "musculos", "registro"];
  */
 export function tituloCabecera(v: Ventana): string | null {
   if (v.id === "inicio") return null;
+  // Mi rutina va sin título: su tarjeta ya dice qué rutina es (decisión del entrenador, 2026-12-03).
+  if (v.id === "miRutina") return "";
   return v.grupo === "barra" ? "" : v.titulo;
 }
 

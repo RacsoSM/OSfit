@@ -1,6 +1,6 @@
-import { beforeEach, describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { Cliente, Rutina } from "../datos";
-import { _ponerMiRutina, ejerciciosDelDia, leerRespuestas, mensajeDeError, reiniciarMiRutina, ventanaMiRutina, type DatosMiRutina } from "./miRutina";
+import { _ponerMiRutina, ejerciciosDelDia, leerRespuestas, mensajeDeError, reiniciarMiRutina, ventanaMiRutina, yaDescubrio, type DatosMiRutina } from "./miRutina";
 import type { PlantillaVisible, Respuestas } from "../recomendarRutina";
 
 const rutina: Rutina = {
@@ -22,14 +22,29 @@ const plantilla = (id: string, nombre: string, n: number): PlantillaVisible =>
 beforeEach(() => reiniciarMiRutina());
 
 describe("ventanaMiRutina — su rutina", () => {
-  it("muestra el nombre, si es del coach, la casilla del lunes y el día de hoy abierto", () => {
+  it("muestra el nombre, si es del coach, la casilla del lunes y los días cerrados", () => {
     const html = ventanaMiRutina(datos());
     expect(html).toContain("Glúteo 3 días");
     expect(html).toContain("Rutina del coach");
     expect(html).toMatch(/id="mr-reinicio"[^>]*checked/);
-    expect(html).toContain("Hip thrust");
-    expect(html).toContain("4 series × 10");
+    expect(html).toContain("(no recomendado)");
     expect(html).toContain("Hoy");
+    expect(html).not.toContain("Hip thrust");
+    expect(html).not.toContain("mr-dia abierto");
+  });
+
+  it("la invitación es llamativa hasta que entra al cuestionario; luego es un botón", () => {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => guardado.set(k, v) });
+    expect(yaDescubrio(localStorage)).toBe(false);
+    const antes = ventanaMiRutina(datos());
+    expect(antes).toContain('class="mr-descubre" id="mr-buscar"');
+    expect(antes.match(/id="mr-buscar"/g)).toHaveLength(1);
+    guardado.set("osfit:miRutina:descubrio", "1");
+    const despues = ventanaMiRutina(datos());
+    expect(despues).not.toContain("mr-descubre");
+    expect(despues).toContain('<button type="button" class="boton" id="mr-buscar">Conoce tu rutina ideal</button>');
+    vi.unstubAllGlobals();
   });
 
   it("una rutina sin plantilla es propia", () => {

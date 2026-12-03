@@ -184,6 +184,7 @@ describe("tituloCabecera", () => {
     expect(tituloCabecera(ventana("musculos"))).toBe("");
     expect(tituloCabecera(ventana("registro"))).toBe("");
     expect(tituloCabecera(ventana("ranking"))).toBe("Ranking");
+    expect(tituloCabecera(ventana("miRutina"))).toBe("");
   });
 });
 
