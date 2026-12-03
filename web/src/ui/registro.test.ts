@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { EjercicioBanco, Sesion } from "../datos";
 import { indiceBanco } from "../banco";
 import { agregarBiserie, agregarCaida, agregarEjercicio, borradorDeSesion, nuevoBorrador } from "../registro";
-import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
+import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
 
 const press: EjercicioBanco = {
   id: "press-banca", nombre: "Press de banca", alias: ["press banca"], tipo: "peso", grupo: "pecho",
@@ -365,6 +365,13 @@ describe("resumen al terminar", () => {
     expect(html).not.toContain("Músculos que trabajaste");
     expect(html).toContain('data-accion="listo"');
     expect(html).not.toContain("se enviará solo");
+  });
+  it("el premio (entrada escalonada) sale una sola vez, solo si se pidió", () => {
+    ponerEstadoRegistro({ vista: "resumen", borrador: null, resumen });
+    expect(ventanaRegistro(datos())).not.toContain("con-premio");
+    marcarPremioResumen();
+    expect(ventanaRegistro(datos())).toContain('class="registro con-premio"');
+    expect(ventanaRegistro(datos())).not.toContain("con-premio");
   });
   it("sin internet avisa que se guardó en el teléfono", () => {
     ponerEstadoRegistro({ vista: "resumen", borrador: null, resumen: { ...resumen, enTelefono: true, subidas: [] } });

@@ -63,15 +63,15 @@ function nueva(ancho: number, alto: number, arriba: boolean): Pieza {
   };
 }
 
-function dibujar(ctx: CanvasRenderingContext2D, ancho: number, alto: number): void {
+function dibujar(ctx: CanvasRenderingContext2D, ancho: number, alto: number, lista: readonly Pieza[] = piezas, alfa = 0.4): void {
   ctx.clearRect(0, 0, ancho, alto);
-  for (const p of piezas) {
+  for (const p of lista) {
     ctx.save();
     ctx.translate(p.x + Math.sin(p.fase) * p.vaiven, p.y);
     ctx.rotate(p.giro);
     // El "voltearse" del papel: se achica de un lado según gira.
     ctx.scale(Math.abs(Math.cos(p.giro * 0.7)) * 0.8 + 0.2, 1);
-    ctx.globalAlpha = 0.4;
+    ctx.globalAlpha = alfa;
     ctx.fillStyle = p.color;
     if (p.redonda) {
       ctx.beginPath();
@@ -133,4 +133,56 @@ export function lluviaDeConfeti(canvas: HTMLCanvasElement | null): void {
     ciclo = requestAnimationFrame(paso);
   };
   ciclo = requestAnimationFrame(paso);
+}
+
+/**
+ * Una sola ráfaga de festejo sobre toda la pantalla, desde (`x`, `y`) en píxeles de la ventana:
+ * el resumen de un entrenamiento recién terminado (entrenador, 2026-12-03). Su propio canvas
+ * fijo, que no recibe toques y se quita solo cuando cae la última pieza. Independiente de la
+ * lluvia del resumen mensual. Nada con "reducir movimiento".
+ */
+export function festejoDeConfeti(x: number, y: number, colores: readonly string[], cuantas = 120): void {
+  if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+  const canvas = document.createElement("canvas");
+  canvas.className = "confeti-festejo";
+  canvas.setAttribute("aria-hidden", "true");
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) { canvas.remove(); return; }
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const ancho = window.innerWidth;
+  const alto = window.innerHeight;
+  canvas.width = Math.round(ancho * dpr);
+  canvas.height = Math.round(alto * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  let lista: Pieza[] = Array.from({ length: cuantas }, () => {
+    const p = nueva(ancho, alto, false);
+    const angulo = -Math.PI / 2 + (Math.random() - 0.5) * Math.PI * 1.1;
+    const fuerza = 300 + Math.random() * 420;
+    p.color = colores[Math.floor(Math.random() * colores.length)] ?? p.color;
+    p.x = x;
+    p.y = y;
+    p.vy = Math.sin(angulo) * fuerza;
+    p.rafaga = { vx: Math.cos(angulo) * fuerza };
+    p.vgiro *= 2.5;
+    return p;
+  });
+  let antes = performance.now();
+  const paso = (ahora: number) => {
+    const dt = Math.min(0.05, (ahora - antes) / 1000);
+    antes = ahora;
+    for (const p of lista) {
+      p.rafaga!.vx *= Math.pow(0.35, dt);
+      p.x += p.rafaga!.vx * dt;
+      p.vy = Math.min(p.vy + 520 * dt, 160);
+      p.y += p.vy * dt;
+      p.fase += dt * 1.6;
+      p.giro += p.vgiro * dt;
+    }
+    lista = lista.filter((p) => p.y < alto + 20);
+    dibujar(ctx, ancho, alto, lista, 0.95);
+    if (lista.length > 0 && canvas.isConnected) requestAnimationFrame(paso);
+    else canvas.remove();
+  };
+  requestAnimationFrame(paso);
 }

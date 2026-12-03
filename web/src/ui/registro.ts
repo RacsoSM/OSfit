@@ -1,5 +1,6 @@
 import type { ConfigGrupos, Ejercicio, EjercicioBanco, SerieSesion, Sesion } from "../datos";
 import { empezarEspera, enEspera, vistaEspera } from "./orbita";
+import { lanzarPremio } from "./premio";
 import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
@@ -1408,6 +1409,14 @@ export function cabeceraRegistro(): { titulo: string; detalle: string } | null {
   };
 }
 
+/**
+ * El resumen que sale tras la órbita entra con premio (`ui/premio.ts`) una sola vez:
+ * `premioPendiente` lo pide al pintar y `premioPorLanzar`, al conectar.
+ */
+let premioPendiente = false;
+let premioPorLanzar = false;
+export function marcarPremioResumen(): void { premioPendiente = true; }
+
 /** Cuánto dura la órbita antes del resumen de un entrenamiento recién terminado. */
 export const MS_ESPERA_RESUMEN = 3500;
 
@@ -1426,7 +1435,9 @@ export function ventanaRegistro(d: DatosRegistro): string {
     : estado.vista === "cardio" ? vistaCardio(d)
     : estado.vista === "indoor" ? vistaIndoor(d)
     : vistaInicio(d);
-  return `<div id="registro" class="registro">${cuerpo}</div>`;
+  const conPremio = premioPendiente && estado.vista === "resumen" && !!estado.resumen && !enEspera("registro");
+  if (conPremio) { premioPendiente = false; premioPorLanzar = true; }
+  return `<div id="registro" class="registro${conPremio ? " con-premio" : ""}">${cuerpo}</div>`;
 }
 
 // ── Conectar ─────────────────────────────────────────────────────────────────
@@ -1672,7 +1683,7 @@ export function conectarRegistro(
         };
       };
       /** Antes del resumen, unos segundos de órbita (entrenador, 2026-12-03). Solo al terminar uno nuevo. */
-      const conEspera = (): void => empezarEspera("registro", MS_ESPERA_RESUMEN, repintar);
+      const conEspera = (): void => empezarEspera("registro", MS_ESPERA_RESUMEN, () => { marcarPremioResumen(); repintar(); });
       /** Sin internet: se queda en el teléfono y se manda solo cuando vuelva la señal. */
       const enTelefono = (): void => {
         acciones.encolar?.(datos);
@@ -2053,6 +2064,10 @@ export function conectarRegistro(
     });
   });
 
+  if (estado.vista === "resumen" && premioPorLanzar) {
+    premioPorLanzar = false;
+    lanzarPremio(raiz);
+  }
   if (estado.vista === "resumen") {
     requestAnimationFrame(ajustarListaResumen);
     window.removeEventListener("resize", ajustarListaResumen);
