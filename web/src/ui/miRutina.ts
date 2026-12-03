@@ -79,7 +79,7 @@ export const PREGUNTAS: readonly Pregunta[] = [
 /** Solo en su navegador: el entrenador no ve las respuestas (decisión del 2026-12-02). */
 const LLAVE_RESPUESTAS = "osfit:miRutina:respuestas";
 
-type Pantalla = "rutina" | "cuestionario" | "recomendacion" | "armar";
+type Pantalla = "rutina" | "cuestionario" | "pensando" | "recomendacion" | "armar";
 
 let pantalla: Pantalla = "rutina";
 let paso = 0;
@@ -109,6 +109,7 @@ export function reiniciarMiRutina(): void {
   dialogoRegresar = false;
   error = null;
   aviso = null;
+  turnoPensando += 1;
   if (typeof document !== "undefined") document.body.classList.remove("mr-sin-menu");
 }
 
@@ -409,7 +410,30 @@ function hojaUsar(d: DatosMiRutina, p: PlantillaVisible | null): string {
     </div>`;
 }
 
+/** Cuánto dura "Pensando tu rutina ideal" antes de la recomendación (entrenador, 2026-12-03). */
+export const MS_PENSANDO = 8000;
+/** Para no encimar dos esperas si toca dos veces o sale y vuelve. */
+let turnoPensando = 0;
+/** Cuándo empezó: al repintar (llegan las plantillas) la barra y la órbita siguen donde iban. */
+let inicioPensando = 0;
+
+/** La espera con la órbita (propuesta D de `docs/propuestas/pensando-rutina.html`). */
+function vistaPensando(): string {
+  return `
+    <div class="mi-rutina mr-pensando" role="status" aria-live="polite"
+         style="--mr-t: -${Math.max(0, Date.now() - inicioPensando)}ms">
+      <div class="mr-orbita" aria-hidden="true">
+        <span class="mr-orbita-centro"></span>
+        <span class="mr-orbita-giro"><i></i></span>
+        <span class="mr-orbita-giro dos"><i></i></span>
+      </div>
+      <p class="mr-pensando-texto">Pensando tu rutina ideal</p>
+      <span class="mr-pensando-barra" aria-hidden="true"><span></span></span>
+    </div>`;
+}
+
 export function ventanaMiRutina(d: DatosMiRutina): string {
+  if (pantalla === "pensando") return vistaPensando();
   if (pantalla === "armar") return vistaArmar(d);
   if (pantalla === "cuestionario") return vistaCuestionario();
   if (pantalla === "recomendacion") return vistaRecomendacion(d);
@@ -439,7 +463,7 @@ export interface AccionesMiRutina {
 /** Se vuelve a colgar en cada repintado (`innerHTML` tira los anteriores). */
 export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): void {
   repintarCuestionario = repintar;
-  document.body.classList.toggle("mr-sin-menu", pantalla === "recomendacion");
+  document.body.classList.toggle("mr-sin-menu", pantalla === "recomendacion" || pantalla === "pensando");
   precargarCuestionario();
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
   const todos = (s: string) => document.querySelectorAll<HTMLElement>(s);
@@ -553,8 +577,17 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
   }));
   $("#mr-siguiente")?.addEventListener("click", () => {
     if (!completas(respuestas)) return;
-    pantalla = "recomendacion";
+    pantalla = "pensando";
     viendo = null;
+    a.pedirPlantillas();
+    const turno = ++turnoPensando;
+    inicioPensando = Date.now();
+    setTimeout(() => {
+      if (pantalla !== "pensando" || turno !== turnoPensando) return;
+      pantalla = "recomendacion";
+      repintar();
+      window.scrollTo(0, 0);
+    }, MS_PENSANDO);
     repintar();
     window.scrollTo(0, 0);
   });

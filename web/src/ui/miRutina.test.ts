@@ -96,6 +96,13 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     expect(html).toContain('data-mr-ver="otra"');
   });
 
+  it("antes de la recomendación, la espera con la órbita", () => {
+    _ponerMiRutina("pensando", respuestas);
+    const html = ventanaMiRutina(datos());
+    expect(html).toContain("Pensando tu rutina ideal");
+    expect(html).toContain("mr-orbita");
+  });
+
   it("sin ninguna compatible lo dice", () => {
     _ponerMiRutina("recomendacion", respuestas);
     expect(ventanaMiRutina(datos({ plantillas: [plantilla("larga", "Larga", 6)] }))).toContain("Aún no hay una rutina para eso");

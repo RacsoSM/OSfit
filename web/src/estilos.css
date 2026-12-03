@@ -3316,6 +3316,34 @@ body:has(#abrir-avisos:not([hidden])):has(#pastilla-sin-datos:not([hidden])) .mr
    velo oscuro. Si sobra una, ocupa el renglón entero. */
 .mr-avance { display: flex; align-items: center; gap: 10px; }
 .mr-avance-texto { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 13px; color: var(--texto-tenue); }
+/* "Pensando tu rutina ideal": 8 s con la órbita (propuesta D), centrada en la pantalla. */
+.mr-pensando { min-height: calc(100dvh - 140px); align-items: center; justify-content: center; gap: 28px; position: relative; }
+.mr-orbita { position: relative; width: 96px; height: 96px; }
+.mr-orbita-centro {
+  position: absolute; inset: 29px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--primario), color-mix(in srgb, var(--primario) 40%, #7c3aed));
+  animation: mr-respirar 2s ease-in-out var(--mr-t, 0s) infinite;
+}
+.mr-orbita-giro { position: absolute; inset: 0; animation: mr-girar 2.4s linear var(--mr-t, 0s) infinite; }
+.mr-orbita-giro i {
+  position: absolute; top: 0; left: 50%; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%;
+  background: var(--primario); box-shadow: 0 0 12px var(--primario);
+}
+.mr-orbita-giro.dos { animation-duration: 3.6s; animation-direction: reverse; }
+.mr-orbita-giro.dos i {
+  top: 8px; width: 8px; height: 8px; margin-left: -4px;
+  background: color-mix(in srgb, var(--primario) 40%, #7c3aed); box-shadow: 0 0 10px color-mix(in srgb, var(--primario) 40%, #7c3aed);
+}
+.mr-pensando-texto { margin: 0; font-size: 22px; font-weight: 800; text-align: center; }
+.mr-pensando-barra { position: absolute; left: 24px; right: 24px; bottom: 8px; height: 4px; border-radius: 4px; background: var(--superficie-alta); overflow: hidden; }
+.mr-pensando-barra span { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--primario); animation: mr-llenar 8s linear var(--mr-t, 0s) forwards; }
+@keyframes mr-respirar { 0%, 100% { transform: scale(0.85); opacity: 0.8; } 50% { transform: scale(1); opacity: 1; } }
+@keyframes mr-girar { to { transform: rotate(360deg); } }
+@keyframes mr-llenar { to { width: 100%; } }
+@media (prefers-reduced-motion: reduce) {
+  .mr-orbita-centro, .mr-orbita-giro { animation-duration: 6s; }
+}
+
 /* La recomendación: sin ☰ ni campana; su renglón sube al de la cabecera y la ✕ queda fija
    donde va el ☰ (misma esquina que usa `.boton-atras` del otro lado). */
 body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
