@@ -109,6 +109,7 @@ export function reiniciarMiRutina(): void {
   dialogoRegresar = false;
   error = null;
   aviso = null;
+  if (typeof document !== "undefined") document.body.classList.remove("mr-sin-menu");
 }
 
 export function leerRespuestas(almacen: Pick<Storage, "getItem"> | null): Partial<Respuestas> {
@@ -329,11 +330,12 @@ function vistaRecomendacion(d: DatosMiRutina): string {
   if (!completas(respuestas)) { pantalla = "cuestionario"; return vistaCuestionario(); }
   if (d.plantillas === null) return `<div class="tarjeta vacio"><p>Buscando rutinas…</p></div>`;
   const { mejor, alternativas } = recomendarRutina(d.plantillas, respuestas);
+  // Sin flecha de atrás ni ☰ (entrenador, 2026-12-03): la ✕ toma el lugar del ☰ y se queda
+  // fija en la pantalla aunque baje. El ☰ y la campana se esconden con `mr-sin-menu`.
   const cabeza = `
-    <div class="mr-avance">
-      <button type="button" class="mr-icono" id="mr-atras" aria-label="Atrás">‹</button>
+    <div class="mr-avance mr-avance-fija">
       <div class="mr-avance-texto"><small>Tu recomendación</small></div>
-      <button type="button" class="mr-icono" id="mr-cerrar" aria-label="Cerrar">✕</button>
+      <button type="button" class="mr-icono mr-cerrar-fija" id="mr-cerrar" aria-label="Cerrar">✕</button>
     </div>`;
   if (!mejor) {
     return `
@@ -437,6 +439,7 @@ export interface AccionesMiRutina {
 /** Se vuelve a colgar en cada repintado (`innerHTML` tira los anteriores). */
 export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): void {
   repintarCuestionario = repintar;
+  document.body.classList.toggle("mr-sin-menu", pantalla === "recomendacion");
   precargarCuestionario();
   const $ = <T extends Element = HTMLElement>(s: string) => document.querySelector<T>(s);
   const todos = (s: string) => document.querySelectorAll<HTMLElement>(s);
@@ -556,8 +559,7 @@ export function conectarMiRutina(repintar: () => void, a: AccionesMiRutina): voi
     window.scrollTo(0, 0);
   });
   $("#mr-atras")?.addEventListener("click", () => {
-    if (pantalla === "recomendacion") { pantalla = "cuestionario"; paso = PREGUNTAS.length - 1; }
-    else if (paso > 0) paso -= 1;
+    if (paso > 0) paso -= 1;
     else pantalla = "rutina";
     repintar();
   });

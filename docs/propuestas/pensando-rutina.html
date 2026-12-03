@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pensando tu rutina ideal — propuestas</title>
+<style>
+  :root { --fondo:#111214; --superficie:#1c1d20; --texto:#f2f2f2; --tenue:#9a9aa0; --primario:#5AC8FA; --morado:#7c6cf6; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:#0a0a0b; color:var(--texto); font-family: -apple-system, system-ui, "Segoe UI", Roboto, sans-serif; }
+  h1 { font-size:20px; margin:24px 24px 4px; } .intro { margin:0 24px 20px; color:var(--tenue); font-size:14px; }
+  .grid { display:flex; flex-wrap:wrap; gap:24px; padding:0 24px 32px; }
+  .op { display:flex; flex-direction:column; gap:10px; }
+  .op h2 { margin:0; font-size:15px; } .op p { margin:0; max-width:250px; font-size:12px; color:var(--tenue); }
+  .tel { width:250px; height:500px; border-radius:34px; background:var(--fondo); border:6px solid #26272b; position:relative; overflow:hidden;
+         display:flex; flex-direction:column; align-items:center; justify-content:center; gap:28px; }
+  .texto { font-size:19px; font-weight:800; text-align:center; padding:0 20px; line-height:1.25; }
+  .barra { position:absolute; left:28px; right:28px; bottom:44px; height:4px; border-radius:4px; background:#2a2b2f; overflow:hidden; }
+  .barra span { display:block; height:100%; width:0; background:var(--primario); border-radius:4px; animation: llenar 8s linear infinite; }
+  @keyframes llenar { to { width:100%; } }
+
+  /* A · Tres puntos */
+  .puntos { display:flex; gap:10px; }
+  .puntos i { width:14px; height:14px; border-radius:50%; background:var(--primario); animation: rebote 1.2s ease-in-out infinite; }
+  .puntos i:nth-child(2) { animation-delay:.15s; } .puntos i:nth-child(3) { animation-delay:.3s; }
+  @keyframes rebote { 0%,60%,100% { transform:translateY(0); opacity:.45; } 30% { transform:translateY(-12px); opacity:1; } }
+
+  /* B · Nube de pensamiento */
+  .nube { position:relative; width:110px; height:90px; }
+  .nube .globo { position:absolute; right:0; top:0; width:84px; height:56px; border-radius:30px; background:var(--superficie);
+                 box-shadow: 0 0 0 2px color-mix(in srgb, var(--primario) 45%, transparent); display:flex; align-items:center; justify-content:center; gap:7px;
+                 animation: flotar 3s ease-in-out infinite; }
+  .nube .globo i { width:9px; height:9px; border-radius:50%; background:var(--primario); animation: latir 1.2s ease-in-out infinite; }
+  .nube .globo i:nth-child(2) { animation-delay:.2s; } .nube .globo i:nth-child(3) { animation-delay:.4s; }
+  .nube .b1, .nube .b2 { position:absolute; border-radius:50%; background:var(--superficie); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primario) 45%, transparent); }
+  .nube .b1 { width:16px; height:16px; left:14px; top:62px; animation: flotar 3s ease-in-out .3s infinite; }
+  .nube .b2 { width:9px; height:9px; left:2px; top:80px; animation: flotar 3s ease-in-out .6s infinite; }
+  @keyframes flotar { 0%,100% { transform:translateY(0); } 50% { transform:translateY(-5px); } }
+  @keyframes latir { 0%,100% { transform:scale(.7); opacity:.4; } 50% { transform:scale(1); opacity:1; } }
+
+  /* C · Anillo fluido */
+  .anillo { width:64px; height:64px; animation: girar 1.6s linear infinite; }
+  .anillo circle { fill:none; stroke:var(--primario); stroke-width:5; stroke-linecap:round; stroke-dasharray: 1 200; animation: trazo 1.6s ease-in-out infinite; }
+  @keyframes girar { to { transform:rotate(360deg); } }
+  @keyframes trazo { 0% { stroke-dasharray:1 200; stroke-dashoffset:0; } 50% { stroke-dasharray:110 200; stroke-dashoffset:-30; } 100% { stroke-dasharray:110 200; stroke-dashoffset:-150; } }
+
+  /* D · Órbita */
+  .orbita { position:relative; width:80px; height:80px; }
+  .orbita .centro { position:absolute; inset:24px; border-radius:50%; background:linear-gradient(135deg, var(--primario), var(--morado)); animation: respirar 2s ease-in-out infinite; }
+  .orbita .gira { position:absolute; inset:0; animation: girar 2.4s linear infinite; }
+  .orbita .gira i { position:absolute; top:0; left:50%; width:10px; height:10px; margin-left:-5px; border-radius:50%; background:var(--primario); box-shadow:0 0 10px var(--primario); }
+  .orbita .gira.dos { animation-duration:3.6s; animation-direction:reverse; } .orbita .gira.dos i { width:7px; height:7px; margin-left:-3.5px; background:var(--morado); box-shadow:0 0 8px var(--morado); top:6px; }
+  @keyframes respirar { 0%,100% { transform:scale(.85); opacity:.8; } 50% { transform:scale(1); opacity:1; } }
+
+  /* E · Ondas */
+  .ondas { position:relative; width:90px; height:90px; display:flex; align-items:center; justify-content:center; }
+  .ondas i { position:absolute; inset:0; border-radius:50%; border:2px solid var(--primario); opacity:0; animation: onda 2.4s ease-out infinite; }
+  .ondas i:nth-child(2) { animation-delay:.8s; } .ondas i:nth-child(3) { animation-delay:1.6s; }
+  .ondas b { width:26px; height:26px; border-radius:50%; background:var(--primario); }
+  @keyframes onda { 0% { transform:scale(.3); opacity:.9; } 100% { transform:scale(1); opacity:0; } }
+
+  @media (prefers-reduced-motion: reduce) { * { animation-duration: 3s !important; } }
+</style>
+<body>
+<h1>"Pensando tu rutina ideal" · 8 segundos</h1>
+<p class="intro">Cinco propuestas, todas con los colores de la app. La barrita de abajo marca los 8 s y es opcional: se puede poner o quitar en cualquiera.</p>
+<div class="grid">
+  <div class="op"><h2>A · Tres puntos</h2><p>Como cuando alguien está escribiendo. La más sencilla.</p>
+    <div class="tel"><div class="puntos"><i></i><i></i><i></i></div><div class="texto">Pensando tu rutina ideal</div><div class="barra"><span></span></div></div></div>
+  <div class="op"><h2>B · Nube de pensamiento</h2><p>El globito de "estoy pensando", flotando suave con los puntos latiendo.</p>
+    <div class="tel"><div class="nube"><span class="b2"></span><span class="b1"></span><div class="globo"><i></i><i></i><i></i></div></div><div class="texto">Pensando tu rutina ideal</div><div class="barra"><span></span></div></div></div>
+  <div class="op"><h2>C · Anillo fluido</h2><p>Un trazo que gira y se estira, como los cargadores de las apps modernas.</p>
+    <div class="tel"><svg class="anillo" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26"/></svg><div class="texto">Pensando tu rutina ideal</div><div class="barra"><span></span></div></div></div>
+  <div class="op"><h2>D · Órbita</h2><p>Una esfera que respira con dos puntitos girando alrededor.</p>
+    <div class="tel"><div class="orbita"><div class="centro"></div><div class="gira"><i></i></div><div class="gira dos"><i></i></div></div><div class="texto">Pensando tu rutina ideal</div><div class="barra"><span></span></div></div></div>
+  <div class="op"><h2>E · Ondas</h2><p>Un punto con ondas que salen de él, como un radar suave.</p>
+    <div class="tel"><div class="ondas"><i></i><i></i><i></i><b></b></div><div class="texto">Pensando tu rutina ideal</div><div class="barra"><span></span></div></div></div>
+</div>
+</body></html>
