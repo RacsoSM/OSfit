@@ -41,7 +41,7 @@ import {
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
-  marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion,
+  marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
   elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -59,6 +59,7 @@ import {
 } from "./estilo";
 import { cerrarSesion, credencialLista, huellaDeLaSesion, iniciarSesion, redDeFirestore, urlDeDescarga } from "./firebase";
 import { conPlazo, esperarRed, hayRed } from "./senal";
+import { crearRespaldo, respaldoDeBorrador, respaldoDeEnvio } from "./respaldoEntrenamiento";
 import { VIGENCIA_ENVIADO_MS, anotarCambio, borrarCambio, conCambio, esRechazoDefinitivo, leerCambio } from "./cambioDia";
 import {
   alBloquear, almacenDelNavegador, conexionDelNavegador, esWifi, guardarFaltantes, guardarModoSinDatos, modoSinDatos,
@@ -85,7 +86,7 @@ import {
   BARRA, MS_ESPERA_ESTADISTICAS, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
 } from "./ventanas";
 import {
-  cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
+  avisarCambiosDelBorrador, borradorAbierto, cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
 } from "./ui/registro";
 import { alSalirDelJuego, soltarMarcoJuego } from "./ui/marcoJuego";
 import { barraInferior, conectarBarra, marcarSexoBarra } from "./ui/barraInferior";
@@ -420,7 +421,32 @@ async function arrancar(): Promise<void> {
   function encolarEnvio(envio: Envio): void {
     cola.guardar(encolar(cola.leer(), { clienteId, envio }));
     pendientes = pendientesDe(cola.leer(), clienteId).length;
+    // Si no llega (sin señal y no vuelve a abrir la app), el servidor lo guarda con esta copia.
+    ultimoEncolado = envio.id;
+    const r = respaldoDeEnvio(envio);
+    if (r) respaldo.anotar(r);
   }
+
+  /**
+   * La copia del entrenamiento abierto en el servidor (`respaldoEntrenamiento.ts`): si no toca
+   * "Terminar" ni vuelve a abrir la app, el servidor lo cierra solo a las 4 horas.
+   */
+  const respaldo = crearRespaldo({
+    clienteId,
+    almacen: (() => { try { return localStorage; } catch { return null; } })(),
+    enviar: (r) => conPlazo(respaldarEntrenamiento(r), 15_000),
+    puede: () => !modoSinDatos() && !senalDudosa && navigator.onLine !== false,
+  });
+  let ultimoEncolado: string | null = null;
+  avisarCambiosDelBorrador((b, antes) => {
+    if (b) {
+      const r = respaldoDeBorrador(b);
+      if (r) respaldo.anotar(r);
+    } else if (antes && !antes.edicion && antes.id !== ultimoEncolado) {
+      // Lo descartó (o se cerró sin nada completo): la copia sobra.
+      respaldo.anotar({ borrar: true, id: antes.id });
+    }
+  });
 
   /**
    * Un entrenamiento abierto más de 4 horas (`HORAS_CIERRE`) se cierra solo (`cerrarSiVencido`). Vive solo en el
@@ -1240,6 +1266,15 @@ async function arrancar(): Promise<void> {
 
   revisarCierreAutomatico();
   setInterval(revisarCierreAutomatico, 60_000);
+  // La copia del entrenamiento abierto: la pendiente, y la del que ya estaba abierto al entrar.
+  {
+    const abierto = borradorAbierto();
+    const r = abierto ? respaldoDeBorrador(abierto) : null;
+    if (r) respaldo.anotar(r); else void respaldo.mandar();
+  }
+  window.addEventListener("online", () => { void respaldo.mandar(); });
+  setInterval(() => { void respaldo.mandar(); }, 60_000);
+  document.addEventListener("visibilitychange", () => { void respaldo.mandar(); });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") revisarCierreAutomatico();
   });

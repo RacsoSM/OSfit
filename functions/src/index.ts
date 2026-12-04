@@ -16,6 +16,7 @@ export { alRevocarAcceso } from "./alRevocarAcceso";
 export { registrarEntrada } from "./registrarEntrada";
 export { borrarSesion, editarSesion, registrarSesion } from "./registrarSesion";
 export { marcarAsistencia } from "./asistenciaWeb";
+export { cerrarEntrenamientosAbiertos, respaldarEntrenamiento } from "./entrenamientoAbierto";
 export { guardarPeso } from "./guardarPeso";
 export { despertarFunciones } from "./despertador";
 export { avisarResumenMes, cerrarMes } from "./cerrarMes";

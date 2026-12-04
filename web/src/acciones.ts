@@ -128,6 +128,8 @@ export const registrarSesion = llamable<Envio, { ok: true; id: string; fecha: st
  * la vea en su app. La página no la espera; si falla (sin internet), la marca `registrarSesion`
  * cuando llegue el entrenamiento.
  */
+/** La copia del entrenamiento abierto (`respaldoEntrenamiento.ts`). De fondo: se reintenta solo. */
+export const respaldarEntrenamiento = llamable<import("./respaldoEntrenamiento").Respaldo, { ok: true }>("respaldarEntrenamiento", true);
 export const marcarAsistencia = llamable<Record<string, never>, { ok: true; marcada: boolean }>("marcarAsistencia", true);
 
 /** Corrige un entrenamiento ya guardado; conserva su fecha y sus horas. */

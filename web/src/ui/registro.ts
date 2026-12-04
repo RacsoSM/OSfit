@@ -296,8 +296,21 @@ export function cerrarSiVencido(
   return true;
 }
 
+/** Avisa de cada cambio del entrenamiento abierto, para respaldarlo en el servidor (`main.ts`). */
+let alCambiarBorrador: ((b: Borrador | null, antes: Borrador | null) => void) | null = null;
+export function avisarCambiosDelBorrador(f: typeof alCambiarBorrador): void {
+  alCambiarBorrador = f;
+}
+
+/** El entrenamiento abierto, si hay. */
+export function borradorAbierto(): Borrador | null {
+  return estado.borrador;
+}
+
 function guardarBorrador(b: Borrador | null): void {
+  const antes = estado.borrador;
   estado.borrador = b;
+  try { alCambiarBorrador?.(b, antes); } catch { /* el respaldo no detiene el registro */ }
   try {
     if (b) localStorage.setItem(LLAVE_BORRADOR, JSON.stringify(b));
     else localStorage.removeItem(LLAVE_BORRADOR);

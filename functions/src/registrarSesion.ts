@@ -2,6 +2,7 @@ import { FieldValue, Timestamp } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { actualizarDuracionDelDia, marcarAsistenciaDelDia } from "./asistenciaWeb";
+import { quitarRespaldo } from "./entrenamientoAbierto";
 
 /**
  * Registro: la clienta anota lo que entrenó (los ejercicios que el coach le dijo en el gym,
@@ -56,7 +57,7 @@ export const COACHES_INDOOR = ["alma", "damary", "scarleth"] as const;
  * respuesta se pierde y la clienta vuelve a tocar "Guardar", se reescribe la misma sesión en
  * vez de duplicarla.
  */
-const ID_VALIDO = /^[A-Za-z0-9_-]{8,40}$/;
+export const ID_VALIDO = /^[A-Za-z0-9_-]{8,40}$/;
 
 /** Reps y peso de una serie o de una bajada, sin sus bajadas. */
 function marcaValida(s: unknown, tipo: DelBanco["tipo"]): { reps: number; peso: number | null } | null {
@@ -217,7 +218,7 @@ export function origenValido(origen: unknown): "manual" | "guiado" {
 }
 
 /** Los ejercicios del banco que trae la petición: lo que `sesionValida` necesita para validar. */
-async function leerBanco(data: unknown): Promise<Map<string, DelBanco>> {
+export async function leerBanco(data: unknown): Promise<Map<string, DelBanco>> {
   const pedidos = (data as { ejercicios?: unknown } | null)?.ejercicios;
   const ids = Array.isArray(pedidos)
     ? [...new Set(pedidos.slice(0, MAX_EJERCICIOS)
@@ -258,6 +259,10 @@ export const registrarSesion = onCall({ region: REGION }, async (request) => {
     ...(inicio !== null ? { iniciada: Timestamp.fromMillis(inicio) } : {}),
     origen: origenValido(datos?.origen),
     ejercicios: sesion.ejercicios,
+  });
+  // Ya llegó: el respaldo de ese entrenamiento abierto (`entrenamientoAbierto.ts`) sobra.
+  await quitarRespaldo(clienteId, sesion.id).catch((error) => {
+    console.error("No se pudo quitar el respaldo del entrenamiento", clienteId, sesion.id, error);
   });
   // La asistencia se marca al iniciar el entrenamiento (`marcarAsistencia`); esto la cubre si
   // lo inició sin internet. Si falla no se pierde el entrenamiento, que ya está guardado.
