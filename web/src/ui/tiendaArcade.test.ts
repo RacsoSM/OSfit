@@ -16,7 +16,7 @@ describe("tienda del Arcade", () => {
   it("abierta: comprar, usar y el que trae puesto", () => {
     _ponerTienda({ monedas: 3, banners: ["sakura", "dorado"], banner: "dorado" }, true);
     const html = htmlTiendaArcade("Oscar");
-    expect(html.match(/class="ar-tienda-item/g)).toHaveLength(13);
+    expect(html.match(/class="ar-tienda-item/g)).toHaveLength(14);
     expect(html).toContain('data-tienda-ar="poner" data-banner="sakura"');
     expect(html).toContain('data-tienda-ar="comprar" data-banner="llamarada"');
     expect(html).toMatch(/b-dorado[\s\S]*?En uso/);

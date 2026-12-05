@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BANNERS, BANNER_ADMIN, carteraDesdeDoc, comprar, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("tienda del Arcade", () => {
-  it("12 banners", () => expect(BANNERS).toHaveLength(12));
+  it("13 banners", () => expect(BANNERS).toHaveLength(13));
 
   it("lee la cartera sin creerle lo que no cuadra", () => {
     expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null });

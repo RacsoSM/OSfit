@@ -16,7 +16,7 @@ import { REGION, clienteDeLaSesion, db } from "./comun";
 /** El catálogo, en el orden de la tienda. GEMELO: `BANNERS` en `web/src/ui/tiendaArcade.ts`. */
 export const BANNERS = [
   "dorado", "llamarada", "galaxia", "tormenta", "holograma", "atardecer",
-  "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura",
+  "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura", "ranita",
 ] as const;
 export type Banner = (typeof BANNERS)[number];
 

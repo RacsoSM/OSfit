@@ -5,7 +5,7 @@
  */
 export const BANNERS = [
   "dorado", "llamarada", "galaxia", "tormenta", "holograma", "atardecer",
-  "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura",
+  "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura", "ranita",
 ] as const;
 
 export const PRECIO_BANNER = 1;
