@@ -3035,7 +3035,7 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-hoja-tuyo { margin: 4px 0 12px; font-size: 14px; color: rgba(255, 255, 255, 0.65); }
 .jd-lista { flex: 1 1 auto; min-height: 0; list-style: none; margin: 0 0 12px; padding: 0; display: flex; flex-direction: column; gap: 6px; overflow-y: auto; touch-action: pan-y; }
 .jd-hoja .jd-boton { flex: none; margin: 0; }
-.jd-lista li { display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 15px; color: #fff; }
+.jd-lista li { flex: none; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 15px; color: #fff; }
 .jd-lista li b { margin-left: auto; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
 .jd-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jd-puesto { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
@@ -3830,18 +3830,26 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 
 @keyframes b-petalos { to { background-position: -80px 50px; } }
 
+/* Los adornos de un banner van en su propio espacio entre el nombre y la puntuación
+   (ui/bannersArcade.ts, `zonaBanner`): una puntuación larga los empuja y el nombre se abrevia
+   con "…", en vez de quedar uno encima del otro (entrenador, 2026-12-05). */
+:root .jd-lista li .banner-zona { flex: none; position: relative; align-self: stretch; margin: -13px 0 -13px auto; pointer-events: none; }
+:root .jd-lista li .banner-zona + b { margin-left: 0; }
+
 /* 13 · Ranita: franjas de arcoíris pastel, sol, corazón y una ranita propia; estático
    (entrenador, 2026-12-05, propuesta A de `docs/propuestas/banner-ranita.html`). */
 :root .jd-lista li.b-ranita { color: #3b2a5a; text-shadow: 0 1px 0 rgba(255,255,255,.8);
   background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(0 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(45 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(90 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(135 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(180 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(225 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(270 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(315 24 24)'/%3E%3Ccircle cx='24' cy='24' r='11' fill='%23ffd23f'/%3E%3Ccircle cx='20' cy='22' r='1.4' fill='%237a4a00'/%3E%3Ccircle cx='28' cy='22' r='1.4' fill='%237a4a00'/%3E%3Cpath d='M20 27 Q24 30 28 27' fill='none' stroke='%237a4a00' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") right 96px top -11px/32px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.6 5.1C19.5 16.4 12 21 12 21z' fill='%23ff4f86'/%3E%3Cellipse cx='8' cy='10' rx='1.8' ry='1.2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E") right 94px bottom 2px/15px no-repeat,
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cg%3E%3Cellipse cx='22' cy='27' rx='17' ry='12' fill='%235cc85a'/%3E%3Ccircle cx='13' cy='13' r='7' fill='%235cc85a'/%3E%3Ccircle cx='31' cy='13' r='7' fill='%235cc85a'/%3E%3C/g%3E%3Cellipse cx='22' cy='32' rx='9' ry='5.5' fill='%23a8e89a'/%3E%3Ccircle cx='13' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='31' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='14' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='30' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='14.8' cy='13' r='.8' fill='%23fff'/%3E%3Ccircle cx='30.8' cy='13' r='.8' fill='%23fff'/%3E%3Cpath d='M15 24.5 Q22 30 29 24.5' fill='none' stroke='%2324402a' stroke-width='1.8' stroke-linecap='round'/%3E%3Cellipse cx='10.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3Cellipse cx='33.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3C/svg%3E") right 52px center/42px no-repeat,
     linear-gradient(180deg, #ffc9c9 0 16.6%, #ffd8a8 0 33.3%, #fff3bf 0 50%, #d3f9d8 0 66.6%, #d0ebff 0 83.3%, #e5dbff 0); }
+:root .jd-lista li.b-ranita .banner-zona { width: 60px;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(0 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(45 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(90 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(135 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(180 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(225 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(270 24 24)'/%3E%3Crect x='22.5' y='1' width='3' height='9' rx='1.5' fill='%23ffb21a' transform='rotate(315 24 24)'/%3E%3Ccircle cx='24' cy='24' r='11' fill='%23ffd23f'/%3E%3Ccircle cx='20' cy='22' r='1.4' fill='%237a4a00'/%3E%3Ccircle cx='28' cy='22' r='1.4' fill='%237a4a00'/%3E%3Cpath d='M20 27 Q24 30 28 27' fill='none' stroke='%237a4a00' stroke-width='1.4' stroke-linecap='round'/%3E%3C/svg%3E") left 0 top -9px/26px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.6 5.1C19.5 16.4 12 21 12 21z' fill='%23ff4f86'/%3E%3Cellipse cx='8' cy='10' rx='1.8' ry='1.2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E") left 5px bottom 3px/13px no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cg%3E%3Cellipse cx='22' cy='27' rx='17' ry='12' fill='%235cc85a'/%3E%3Ccircle cx='13' cy='13' r='7' fill='%235cc85a'/%3E%3Ccircle cx='31' cy='13' r='7' fill='%235cc85a'/%3E%3C/g%3E%3Cellipse cx='22' cy='32' rx='9' ry='5.5' fill='%23a8e89a'/%3E%3Ccircle cx='13' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='31' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='14' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='30' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='14.8' cy='13' r='.8' fill='%23fff'/%3E%3Ccircle cx='30.8' cy='13' r='.8' fill='%23fff'/%3E%3Cpath d='M15 24.5 Q22 30 29 24.5' fill='none' stroke='%2324402a' stroke-width='1.8' stroke-linecap='round'/%3E%3Cellipse cx='10.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3Cellipse cx='33.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3C/svg%3E") right 0 center/38px no-repeat; }
 
 /* Banner exclusivo del administrador (`docs/propuestas/banner-administrador-calavera.html`, R4):
    borde rojo que gira, fondo que late como alarma, sello ADMIN y una calavera que aparece en
-   penumbra y se le prenden los ojos. Lleva dos spans propios (ui/bannersArcade.ts, adornosBanner). */
+   penumbra y se le prenden los ojos. Lleva el sello y la calavera en spans propios (ui/bannersArcade.ts, selloBanner y zonaBanner). */
 :root .jd-lista li.b-adm .adm-sello {
   position: absolute; top: 4px; right: 10px; z-index: 1; font: 900 8px/1 ui-monospace, "SF Mono", Menlo, monospace;
   letter-spacing: 2px; padding: 2px 5px; border-radius: 4px; text-shadow: none;
@@ -3861,8 +3869,9 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 @keyframes adm-girar { to { transform: rotate(1turn); } }
 
 
+:root .jd-lista li.b-adm .banner-zona { width: 34px; }
 :root .jd-lista li.b-adm .adm-simbolo {
-  position: absolute; right: 64px; top: 50%; width: 28px; height: 28px; transform: translateY(-50%);
+  position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; transform: translate(-50%, -50%);
   pointer-events: none; z-index: 0; background: center/contain no-repeat; opacity: 0;
 }
 @keyframes adm-aparece { 0%, 15% { opacity: 0; } 25%, 70% { opacity: 1; } 85%, 100% { opacity: 0; } }

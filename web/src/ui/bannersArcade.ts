@@ -25,9 +25,21 @@ export function claseBanner(banner: string | null | undefined): string {
   return esBanner(banner) ? ` banner b-${banner}` : "";
 }
 
-/** Lo que el banner pinta dentro del renglón además del fondo (solo el del administrador). */
-export function adornosBanner(banner: string | null | undefined): string {
-  return banner === BANNER_ADMIN
-    ? `<span class="adm-sello">ADMIN</span><span class="adm-simbolo" aria-hidden="true"></span>`
-    : "";
+/** El sello del banner, arriba a la derecha del renglón (solo el del administrador). Va al principio del renglón. */
+export function selloBanner(banner: string | null | undefined): string {
+  return banner === BANNER_ADMIN ? `<span class="adm-sello">ADMIN</span>` : "";
+}
+
+/** Los banners con adornos que no deben tapar ni el nombre ni la puntuación. */
+const CON_ZONA: ReadonlySet<string> = new Set([BANNER_ADMIN, "ranita"]);
+
+/**
+ * El espacio de los adornos, justo antes de la puntuación (entrenador, 2026-12-05): ocupa su
+ * propio lugar en el renglón, así una puntuación de 5 cifras lo empuja y el nombre se abrevia
+ * con "…" en vez de quedar debajo de la ranita o la calavera.
+ */
+export function zonaBanner(banner: string | null | undefined): string {
+  if (!banner || !CON_ZONA.has(banner)) return "";
+  const dentro = banner === BANNER_ADMIN ? `<span class="adm-simbolo"></span>` : "";
+  return `<span class="banner-zona" aria-hidden="true">${dentro}</span>`;
 }

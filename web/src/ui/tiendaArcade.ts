@@ -1,5 +1,5 @@
 import type { CarteraArcade } from "../acciones";
-import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, adornosBanner, claseBanner } from "./bannersArcade";
+import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 
 /**
@@ -45,7 +45,7 @@ type IdSeccion = (typeof SECCIONES)[number]["id"];
 let seccion: IdSeccion = "banners";
 
 function renglon(id: string | null, nombre: string): string {
-  return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}">${adornosBanner(id)}<span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span><b>99</b></li></ol>`;
+  return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}">${selloBanner(id)}<span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span>${zonaBanner(id)}<b>99</b></li></ol>`;
 }
 
 /** Un banner de la tienda: cómo se ve tu renglón con él y su botón (sin nombre, a petición). */
