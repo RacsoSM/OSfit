@@ -85,21 +85,46 @@ export function unidadPorDefecto(ejercicioId: string, libre: UnidadLibre = "kg")
 }
 
 /**
- * Las máquinas cuya pila no es de barras iguales de 4.5 kg, en libras: la primera barra pesa
- * `primeraLb` y cada una de las siguientes suma `pasoLb`. La prensa de Focus (y la prensa
- * horizontal a una pierna, que se hace en ella) empieza en 10 lb y sube de 20 en 20 hasta 330 lb
- * con 17 barras (entrenador, 2026-10-29). Con 4.5 kg por barra, 6 barras se guardaban como 27 kg
- * cuando son 110 lb (49.9 kg).
+ * Una pila que no es de barras iguales de 4.5 kg, en libras: la primera barra pesa `primeraLb`,
+ * cada una de las siguientes suma `pasoLb` y, si hay `cambio`, desde la barra `cambio.desde`
+ * cada una suma `cambio.pasoLb`.
  */
-export const PILAS: Readonly<Record<string, { primeraLb: number; pasoLb: number; barras: number }>> = {
-  "prensa-maquina": { primeraLb: 10, pasoLb: 20, barras: 17 },
-  "prensa-horizontal-una-pierna": { primeraLb: 10, pasoLb: 20, barras: 17 },
+export interface Pila { primeraLb: number; pasoLb: number; barras: number; cambio?: { desde: number; pasoLb: number } }
+
+/**
+ * La prensa de Focus (y la prensa horizontal a una pierna, que se hace en ella) empieza en 10 lb
+ * y sube de 20 en 20 hasta 330 lb con 17 barras (entrenador, 2026-10-29). Con 4.5 kg por barra,
+ * 6 barras se guardaban como 27 kg cuando son 110 lb (49.9 kg).
+ *
+ * Las de espalda (jalones y remos) van de 10 en 10 lb hasta la barra 12 (120 lb) y desde la 13
+ * de 20 en 20: 140, 160… hasta 220 lb con 17 barras (entrenador, 2026-12-05, con foto de la
+ * pila). Antes la 13 se guardaba como 130 lb y la 17 como 170 lb.
+ */
+const PRENSA: Pila = { primeraLb: 10, pasoLb: 20, barras: 17 };
+const ESPALDA: Pila = { primeraLb: 10, pasoLb: 10, barras: 17, cambio: { desde: 13, pasoLb: 20 } };
+export const PILAS: Readonly<Record<string, Pila>> = {
+  "prensa-maquina": PRENSA,
+  "prensa-horizontal-una-pierna": PRENSA,
+  "jalon-al-pecho": ESPALDA,
+  "jalon-agarre-abierto": ESPALDA,
+  "jalon-triangulo": ESPALDA,
+  "jalon-supino": ESPALDA,
+  "remo-sentado-polea": ESPALDA,
+  "remo-maquina": ESPALDA,
 };
+
+/** Cuántas libras son esas barras en esa pila. */
+export function lbDeBarras(p: Pila, barras: number): number {
+  if (barras <= 0) return 0;
+  const hasta = p.cambio ? Math.min(barras, p.cambio.desde - 1) : barras;
+  const despues = p.cambio && barras >= p.cambio.desde ? barras - p.cambio.desde + 1 : 0;
+  return p.primeraLb + (hasta - 1) * p.pasoLb + despues * (p.cambio?.pasoLb ?? 0);
+}
 
 /** Barras → kg, redondeado a décimas para no guardar 22.500000000000004. */
 export function barrasAKg(barras: number, ejercicioId?: string): number {
   const pila = ejercicioId ? PILAS[ejercicioId] : undefined;
-  if (pila) return barras <= 0 ? 0 : lbAKg(pila.primeraLb + (barras - 1) * pila.pasoLb);
+  if (pila) return barras <= 0 ? 0 : lbAKg(lbDeBarras(pila, barras));
   return Math.round(barras * KG_POR_BARRA * 10) / 10;
 }
 
@@ -108,8 +133,12 @@ export function kgABarras(kg: number, ejercicioId?: string): number {
   const pila = ejercicioId ? PILAS[ejercicioId] : undefined;
   if (pila) {
     if (kg <= 0) return 0;
-    const n = Math.round((kg / KG_POR_LB - pila.primeraLb) / pila.pasoLb) + 1;
-    return Math.min(pila.barras, Math.max(1, n));
+    const lb = kg / KG_POR_LB;
+    let mejor = 1;
+    for (let n = 2; n <= pila.barras; n++) {
+      if (Math.abs(lbDeBarras(pila, n) - lb) < Math.abs(lbDeBarras(pila, mejor) - lb)) mejor = n;
+    }
+    return mejor;
   }
   return Math.round(kg / KG_POR_BARRA);
 }

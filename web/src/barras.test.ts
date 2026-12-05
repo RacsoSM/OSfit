@@ -63,7 +63,18 @@ describe("la pila de la prensa (10 lb la primera, de 20 en 20 hasta 330 lb)", ()
   it("aKg y deKg usan la pila de la máquina; las demás siguen con 4.5 kg por barra", () => {
     expect(aKg(6, "barras", "prensa-maquina")).toBe(49.9);
     expect(deKg(49.9, "barras", "prensa-maquina")).toBe(6);
-    expect(aKg(6, "barras", "jalon-al-pecho")).toBe(27);
+    expect(aKg(6, "barras", "jalon-al-pecho")).toBe(27.2);
+    expect(aKg(6, "barras", "curl-polea")).toBe(27);
     expect(aKg(6, "barras")).toBe(27);
+  });
+
+  it("las de espalda: de 10 en 10 lb hasta la barra 12 y de 20 en 20 desde la 13", () => {
+    const lb = (n: number) => Math.round(barrasAKg(n, "jalon-al-pecho") / 0.45359237);
+    expect([1, 3, 12, 13, 14, 17].map(lb)).toEqual([10, 30, 120, 140, 160, 220]);
+    expect(barrasAKg(12, "remo-sentado-polea")).toBe(54.4);
+    expect(barrasAKg(15, "remo-sentado-polea")).toBe(81.6);
+    for (let n = 1; n <= 17; n++) expect(kgABarras(barrasAKg(n, "jalon-triangulo"), "jalon-triangulo")).toBe(n);
+    // Las demás poleas siguen igual.
+    expect(barrasAKg(15, "curl-polea")).toBe(67.5);
   });
 });

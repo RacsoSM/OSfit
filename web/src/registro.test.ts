@@ -308,7 +308,7 @@ describe("unidad: barras o kg", () => {
     b = cambiarSerie(b, 0, 0, "peso", "5");
     b = cambiarSerie(b, 0, 0, "reps", "12");
     const r = paraEnviar(b);
-    expect(r.ok && r.datos.ejercicios[0].series[0]).toEqual({ reps: 12, peso: barrasAKg(5) });
+    expect(r.ok && r.datos.ejercicios[0].series[0]).toEqual({ reps: 12, peso: barrasAKg(5, "jalon-al-pecho") });
   });
 
   it("la prensa en máquina guarda con su pila: 6 barras son 110 lb, no 6 × 4.5 kg", () => {
@@ -328,7 +328,7 @@ describe("unidad: barras o kg", () => {
     b = cambiarSerie(b, 0, 0, "peso", "6");
     b = cambiarUnidad(b, 0, "kg");
     expect(b.ejercicios[0].unidad).toBe("kg");
-    expect(b.ejercicios[0].series[0].peso).toBe(String(barrasAKg(6)));
+    expect(b.ejercicios[0].series[0].peso).toBe(String(barrasAKg(6, "jalon-al-pecho")));
     b = cambiarUnidad(b, 0, "barras");
     expect(b.ejercicios[0].series[0].peso).toBe("6");
   });
