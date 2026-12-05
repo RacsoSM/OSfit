@@ -147,7 +147,7 @@ export function iniciarSesion(): Promise<ResultadoSesion> {
       try {
         // Con plazo: con señal dudosa la renovación no falla, se queda esperando, y la página
         // con ella (`senal.ts`). Vencido, cuenta como sin internet y entra con lo validado.
-        const token = await conPlazo(usuario.getIdTokenResult(), PLAZO_TOKEN_MS);
+        const token = await conPlazo(usuario.getIdTokenResult(), PLAZO_TOKEN_ARRANQUE_MS);
         const valida = typeof token.claims.clienteId === "string";
         if (valida) recordarValidada(usuario.uid);
         return valida ? usuario.uid : null;
@@ -191,6 +191,13 @@ export async function credencialLista(): Promise<void> {
  * renueva en menos de un segundo; con señal dudosa el SDK esperaría unos 30.
  */
 const PLAZO_TOKEN_MS = 5000;
+/**
+ * Lo mismo, pero al abrir la página: la clienta está viendo la pantalla de carga. A los 2 s
+ * se da por sin internet y entra con la sesión que este teléfono ya validó (como
+ * `PLAZO_PRUEBA_MS` en `senal.ts`); la renovación se hace después, cuando la prueba de red
+ * pase (`credencialLista`, con el plazo de arriba).
+ */
+const PLAZO_TOKEN_ARRANQUE_MS = 2000;
 /**
  * Lo que se espera el canje del link. Más largo que el del token: `sesion` en frío tarda unos
  * segundos (medido: ~3.5 s) y sin él no hay con qué entrar, así que cortarlo antes de tiempo

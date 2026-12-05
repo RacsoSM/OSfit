@@ -28,9 +28,11 @@ export function conPlazo<T>(promesa: Promise<T>, ms: number): Promise<T> {
 
 /**
  * Cuánto se espera la pregunta de prueba. `/version.json` pesa unos bytes: con internet de
- * verdad, aun lento, llega muy por debajo de esto.
+ * verdad, aun lento, llega muy por debajo de esto. 2 s y no más (decisión del entrenador,
+ * 2026-12-05): con señal débil prefiere que entre sin conexión de una vez y que se pase sola
+ * a con conexión cuando la haya, en vez de quedarse cargando.
  */
-export const PLAZO_PRUEBA_MS = 3000;
+export const PLAZO_PRUEBA_MS = 2000;
 
 /** Si [pedir] contesta a tiempo. Cualquier respuesta cuenta: lo que se prueba es la salida. */
 export async function hayRed(pedir: () => Promise<unknown>, ms = PLAZO_PRUEBA_MS): Promise<boolean> {
@@ -42,8 +44,11 @@ export async function hayRed(pedir: () => Promise<unknown>, ms = PLAZO_PRUEBA_MS
   }
 }
 
-/** Cada cuánto se vuelve a probar mientras la señal sigue dudosa. */
-export const CADA_MS = 15_000;
+/**
+ * Cada cuánto se vuelve a probar mientras la señal sigue dudosa. Corto, para que en cuanto
+ * vuelva el internet la página se pase sola a con conexión; la prueba pesa unos bytes.
+ */
+export const CADA_MS = 5_000;
 
 /**
  * Vuelve a probar cada [cada] ms (y cuando [alVolver] avisa) hasta que haya red, y entonces

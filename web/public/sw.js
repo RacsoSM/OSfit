@@ -30,10 +30,10 @@ const CACHE = "osfit-pagina-v1";
 const PAGINA = "/";
 /**
  * Con señal pero muy lenta, o con Wi-Fi o datos prendidos sin internet (`src/senal.ts`), a los
- * 3 s se usa la página guardada en vez de seguir esperando. El HTML pesa unos pocos kB: con
- * internet de verdad llega mucho antes.
+ * 2 s se usa la página guardada en vez de seguir esperando. El HTML pesa unos pocos kB: con
+ * internet de verdad llega mucho antes. GEMELO de `PLAZO_PRUEBA_MS` en `src/senal.ts`.
  */
-const ESPERA_RED_MS = 3000;
+const ESPERA_RED_MS = 2000;
 /**
  * Los GIF e imágenes de Storage y las fuentes de Google, guardados al verlos. Los GIF pesan
  * ~40 kB, así que el banco entero cabe en unos 5 MB. Los videos (`.mp4`) no se guardan: pesan

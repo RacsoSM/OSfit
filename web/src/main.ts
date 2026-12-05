@@ -1140,7 +1140,7 @@ async function arrancar(): Promise<void> {
   // la credencial otros tantos. Se vuelve a probar sola hasta que haya internet de verdad.
   //
   // Lo guardado no espera a la prueba (2026-11-26): antes, con señal dudosa, la página se
-  // quedaba hasta 3 s (`PLAZO_PRUEBA_MS`) en el esqueleto antes de mostrar nada. Ahora Firestore
+  // quedaba hasta `PLAZO_PRUEBA_MS` en el esqueleto antes de mostrar nada. Ahora Firestore
   // arranca sin red, los listeners entregan al instante lo que el teléfono tiene guardado, y la
   // prueba corre por detrás: si hay internet, credencial primero y luego la red (el mismo orden
   // de siempre, así nada sale sin credencial); si no, se queda sin red y sigue probando sola.
