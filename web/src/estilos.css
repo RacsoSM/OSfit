@@ -4298,7 +4298,7 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .rb-dialogo-error { margin: 0; font-size: 13px; color: #ff8aa8; }
 
 /* Bienvenida al Arcade (propuesta B, entrenador 2026-12-06): 4 pantallas, la última abre el cofre. */
-.ar-bienvenida { position: relative; width: min(360px, 100%); min-height: 430px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 24px 20px 20px;
+.ar-bienvenida { position: relative; width: min(360px, 100%); min-height: 480px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 24px 20px 20px;
   border-radius: 22px; color: #fff; background: #23113f; border: 2px solid #ff3bd4; box-shadow: 0 0 40px rgba(255, 59, 212, 0.3);
   animation: ar-cofre-entra 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
 .ar-bienvenida.quieta { animation: none; }

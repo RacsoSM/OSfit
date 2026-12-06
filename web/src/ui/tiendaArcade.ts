@@ -51,7 +51,7 @@ const RECARGAR_TRAS_MS = 5 * 60_000;
  */
 let faseCofre: "cerrado" | "abriendo" | "abierto" = "cerrado";
 /**
- * La bienvenida (entrenador, 2026-12-06, propuesta B): 4 pantallas la primera vez que entra al
+ * La bienvenida (entrenador, 2026-12-06, propuesta B): 5 pantallas la primera vez que entra al
  * Arcade, mientras el regalo de bienvenida siga en su cofre. La última abre el cofre.
  */
 let pasoBienvenida = 1;
@@ -368,9 +368,15 @@ const PANTALLAS_BIENVENIDA = [
   `<h3>Cómo ganar monedas</h3>
    <div class="ar-bv-tabla">
      <span>Entrenamiento<b>+1</b></span><span>Semana sin faltas<b>+3</b></span>
-     <span>Mes sin faltas<b>+20</b></span><span>Top semanal<b>10 · 6 · 3</b></span>
+     <span>Mes sin faltas<b>+20</b></span><span>Campeón semanal<b>+10</b></span>
+   </div>`,
+  `<h3>Campeones semanales</h3>
+   <p>Cada juego tiene su tabla de la semana. Quienes queden arriba ganan premio:</p>
+   <div class="ar-bv-tabla">
+     <span>1º lugar<b>+10</b></span><span>2º lugar<b>+6</b></span>
+     <span>3º lugar<b>+3</b></span><span>4º y 5º<b>1 vida extra</b></span>
    </div>
-   <p class="chico">Cada lunes cierran las tablas de los 4 juegos. El 4º y el 5º lugar se llevan una vida extra.</p>`,
+   <p class="chico">Cada lunes la tabla se reinicia y todos empiezan de cero. Tus récords de siempre se quedan en Récords.</p>`,
   `<h3>En qué gastarlas</h3>
    <p><b>Banners</b> para presumir en los marcadores, <b>mascotas</b> con poderes que te acompañan, <b>vidas extra</b> para seguir jugando y <b>comodines</b> para salvar tu racha.</p>`,
   `<h3>Robos</h3>
@@ -378,7 +384,7 @@ const PANTALLAS_BIENVENIDA = [
    <p>Si te roban, puedes mandarle un mensaje u ofrecer un rescate.</p>`,
 ];
 
-/** La bienvenida en 4 pantallas (propuesta B); la última abre el cofre con el regalo. */
+/** La bienvenida en 5 pantallas (propuesta B, más la de campeones semanales); la última abre el cofre. */
 export function htmlBienvenida(): string {
   if (!hayBienvenida()) return "";
   const n = PANTALLAS_BIENVENIDA.length;

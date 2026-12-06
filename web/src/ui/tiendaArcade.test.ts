@@ -185,9 +185,13 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerTienda({ ...base, cofre: [regalo] });
     const h = htmlTiendaArcade("Oscar");
     expect(h).toContain("Bienvenido al Arcade");
-    expect(h).toContain("1 DE 4");
+    expect(h).toContain("1 DE 5");
+    _ponerHojaMonedas(null, false, 3);
+    const c = htmlTiendaArcade("Oscar");
+    expect(c).toContain("Campeones semanales");
+    expect(c).toContain("Cada lunes la tabla se reinicia y todos empiezan de cero.");
     expect(h).not.toContain("¡Tienes premios!");
-    _ponerHojaMonedas(null, false, 4);
+    _ponerHojaMonedas(null, false, 5);
     const u = htmlTiendaArcade("Oscar");
     expect(u).toContain("Robos</h3>");
     expect(u).toContain('data-tienda-ar="abrir-cofre">Abrir mi regalo de 10 monedas');
