@@ -47,6 +47,9 @@ describe("Robos", () => {
   });
 });
 
+const H = { ref: "robo000001", mensajes: [], rescate: null, regresado: false, puedeContestar: false };
+const R = { ref: "robo000001", mensajes: [], rescate: null, regresado: false, puedeEscribir: false, puedeOfrecer: false };
+
 describe("historial de robos", () => {
   const ahora = new Date(2026, 11, 7, 18, 0);
   const hoy = new Date(2026, 11, 7, 14, 32).toISOString();
@@ -59,20 +62,20 @@ describe("historial de robos", () => {
   });
 
   it("mis robos: qué, a quién, cómo salió y lo que pagué", () => {
-    const h = htmlHecho({ tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: true, devuelto: 0, fecha: hoy }, ahora);
+    const h = htmlHecho({ ...H, tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: true, devuelto: 0, fecha: hoy }, ahora);
     expect(h).toContain("<b>Banner Sakura</b>");
     expect(h).toContain("a Ana López · hoy 14:32");
     expect(h).toContain("ROBO");
     expect(h).toContain("-6");
-    const p = htmlHecho({ tipo: "vida", objeto: "vida extra", a: "Ana", costo: 2, exito: false, devuelto: 1, fecha: hoy }, ahora);
+    const p = htmlHecho({ ...H, tipo: "vida", objeto: "vida extra", a: "Ana", costo: 2, exito: false, devuelto: 1, fecha: hoy }, ahora);
     expect(p).toContain("ATRAPADO");
     expect(p).toContain("tu Gato negro recuperó 1");
     expect(p).toContain("-1");
   });
 
   it("me robaron: sin decir quién; el Doberman dice cuánto ganaste", () => {
-    expect(htmlRecibido({ tipo: "mascota", objeto: "Gilberto", exito: true, ganaste: 0, fecha: hoy }, ahora)).toContain("Te robaron a Gilberto");
-    const a = htmlRecibido({ tipo: "comodin", objeto: "comodín", exito: false, ganaste: 6, fecha: hoy }, ahora);
+    expect(htmlRecibido({ ...R, tipo: "mascota", objeto: "Gilberto", exito: true, ganaste: 0, fecha: hoy }, ahora)).toContain("Te robaron a Gilberto");
+    const a = htmlRecibido({ ...R, tipo: "comodin", objeto: "comodín", exito: false, ganaste: 6, fecha: hoy }, ahora);
     expect(a).toContain("Intentaron robarte tu comodín");
     expect(a).toContain("A SALVO");
     expect(a).toContain("tu Doberman lo atrapó");
@@ -90,5 +93,43 @@ describe("historial de robos", () => {
     _ponerRobos({ pestana: "recibidos" });
     expect(htmlRobos()).toContain("Nadie ha intentado robarte.");
     _ponerRobos({ abierto: false, pestana: "robar", historial: null });
+  });
+});
+
+describe("botín, mensajes y rescate", () => {
+  const ahora = new Date(2026, 11, 7, 18, 0);
+  const hoy = new Date(2026, 11, 7, 14, 32).toISOString();
+  const vence = new Date(2026, 11, 9, 14, 0).toISOString();
+
+  it("lo robado sale como botín de alguien", () => {
+    const h = htmlObjeto({ ...gato, dueno: "alguien", victima: "b_123", botin: true }, 0);
+    expect(h).toContain("Botín · Siamés");
+    expect(h).not.toContain("Ana");
+  });
+
+  it("la víctima ve la charla con 'El ladrón', su oferta y sus botones", () => {
+    const h = htmlRecibido({ ...R, tipo: "mascota", objeto: "Pancho", exito: true, ganaste: 0, fecha: hoy, puedeEscribir: true,
+      mensajes: [{ mio: true, texto: "regrésamelo", fecha: hoy }, { mio: false, texto: "nel", fecha: hoy }],
+      rescate: { monedas: 20, estado: "pendiente", vence } }, ahora);
+    expect(h).toContain('class="rb-globo mio">regrésamelo');
+    expect(h).toContain("<small>El ladrón</small>nel");
+    expect(h).toContain("Ofreciste 20 monedas · vence en 1d 20h");
+    expect(h).toContain('data-robos="escribir"');
+    expect(h).not.toContain('data-robos="ofrecer"');
+    const r = htmlRecibido({ ...R, tipo: "mascota", objeto: "Pancho", exito: true, ganaste: 0, fecha: hoy, regresado: true, rescate: { monedas: 20, estado: "aceptado", vence } }, ahora);
+    expect(r).toContain("RECUPERADO");
+    expect(r).toContain("Te lo regresaron por 20 monedas.");
+  });
+
+  it("el ladrón ve la oferta con aceptar y rechazar, y quién la hace", () => {
+    const h = htmlHecho({ ...H, tipo: "mascota", objeto: "Pancho", a: "Sofía", costo: 26, exito: true, devuelto: 0, fecha: hoy, puedeContestar: true,
+      mensajes: [{ mio: false, texto: "devuélvelo", fecha: hoy }], rescate: { monedas: 20, estado: "pendiente", vence } }, ahora);
+    expect(h).toContain("<small>Sofía</small>devuélvelo");
+    expect(h).toContain("Sofía te ofrece");
+    expect(h).toContain('data-robos="aceptar"');
+    expect(h).toContain('data-robos="rechazar"');
+    expect(h).toContain('data-robos="contestar"');
+    expect(htmlHecho({ ...H, tipo: "mascota", objeto: "Pancho", a: "alguien", costo: 26, exito: true, devuelto: 0, fecha: hoy, mensajes: [{ mio: false, texto: "x", fecha: hoy }] }, ahora))
+      .toContain("<small>Tu víctima</small>");
   });
 });

@@ -5,9 +5,9 @@ describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
 
   it("lee la cartera sin creerle lo que no cuadra", () => {
-    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [], cofre: [], cobrados: [] });
+    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [], cofre: [], cobrados: [], botin: { mascotas: [], banners: [], vidas: 0, comodines: 0 } });
     expect(carteraDesdeDoc({ monedas: 5000, banners: ["sakura", "x", "sakura"], banner: "dorado" }))
-      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [], cofre: [], cobrados: [] });
+      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [], cofre: [], cobrados: [], botin: { mascotas: [], banners: [], vidas: 0, comodines: 0 } });
   });
 
   it("comprar cobra una vez y no deja comprar sin monedas ni dos veces", () => {

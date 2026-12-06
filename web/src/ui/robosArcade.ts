@@ -3,7 +3,7 @@ import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruleta
 import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
 import { MASCOTAS_ARCADE } from "../mascotasArcade";
-import { CORAZON, MONEDA } from "../semanaArcade";
+import { CORAZON, MONEDA, faltaPara } from "../semanaArcade";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
@@ -20,6 +20,8 @@ export interface ObjetoRobable {
   victima: string; dueno: string; tipo: TipoRobo; id: string; nombre: string; cantidad: number; precio: number; costo: number;
   /** Solo mascotas: su raza (el `id` es el de esa mascota, que tiene nombre). */
   raza?: string;
+  /** Lo consiguió robando: sale como "Botín de alguien" (`victima` es un código del servidor). */
+  botin?: boolean;
 }
 export interface ListaRobos { monedas: number; objetos: ObjetoRobable[] }
 export interface ResultadoRobo {
@@ -28,10 +30,22 @@ export interface ResultadoRobo {
   devuelto?: number;
 }
 
-/** GEMELO: `RoboHecho` y `RoboRecibido` en `functions/src/robos.ts`. */
-export interface RoboHecho { tipo: TipoRobo; objeto: string; a: string; costo: number; exito: boolean; devuelto: number; fecha: string }
+/** GEMELOS de `functions/src/rescateRobo.ts`. */
+export interface MensajeVisto { mio: boolean; texto: string; fecha: string }
+export type EstadoRescate = "pendiente" | "aceptado" | "rechazado" | "caido" | "vencido";
+export interface RescateVisto { monedas: number; estado: EstadoRescate; vence: string }
+export interface RoboHecho {
+  ref: string; tipo: TipoRobo; objeto: string; a: string; costo: number; exito: boolean; devuelto: number; fecha: string;
+  mensajes: MensajeVisto[]; rescate: RescateVisto | null; regresado: boolean; puedeContestar: boolean;
+}
 /** Lo que te intentaron robar: el servidor nunca manda quién fue. */
-export interface RoboRecibido { tipo: TipoRobo; objeto: string; exito: boolean; ganaste: number; fecha: string }
+export interface RoboRecibido {
+  ref: string; tipo: TipoRobo; objeto: string; exito: boolean; ganaste: number; fecha: string;
+  mensajes: MensajeVisto[]; rescate: RescateVisto | null; regresado: boolean; puedeEscribir: boolean; puedeOfrecer: boolean;
+}
+/** GEMELOS de `LARGO_MENSAJE` y `RESCATE_MAXIMO` en `functions/src/rescateRobo.ts`. */
+export const LARGO_MENSAJE = 140;
+export const RESCATE_MAXIMO = 500;
 export interface HistorialRobos { hechos: RoboHecho[]; recibidos: RoboRecibido[] }
 
 /** Las sub pestañas de Robos (entrenador, 2026-12-06). */
@@ -41,9 +55,15 @@ export interface ApiRobos {
   lista: () => Promise<ListaRobos>;
   historial: () => Promise<HistorialRobos>;
   robar: (o: ObjetoRobable) => Promise<ResultadoRobo>;
+  mensaje: (robo: string, texto: string) => Promise<unknown>;
+  ofrecer: (robo: string, monedas: number) => Promise<unknown>;
+  responder: (robo: string, acepta: boolean) => Promise<unknown>;
   /** Tras un robo: la tienda vuelve a pedir la cartera (monedas y lo ganado). */
   alRobar: () => void;
 }
+
+/** El cuadro para escribir un mensaje u ofrecer un rescate. */
+interface Dialogo { tipo: "mensaje" | "rescate"; ref: string; titulo: string; sub: string; texto: string; monedas: number; enviando: boolean; error: string | null }
 
 type Fase = "listo" | "girando" | "gano" | "perdio";
 
@@ -63,11 +83,14 @@ interface Estado {
   historial: HistorialRobos | null;
   cargandoHistorial: boolean;
   falloHistorial: boolean;
+  dialogo: Dialogo | null;
+  /** El robo cuya oferta se está contestando (para no tocar dos veces). */
+  respondiendo: string | null;
 }
 
 const estado: Estado = {
   abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, fase: "listo", angulo: 0, resultado: null,
-  pestana: "robar", historial: null, cargandoHistorial: false, falloHistorial: false,
+  pestana: "robar", historial: null, cargandoHistorial: false, falloHistorial: false, dialogo: null, respondiendo: null,
 };
 let api: ApiRobos | null = null;
 
@@ -75,6 +98,13 @@ const MENSAJES: Record<string, string> = {
   sin_monedas: "No te alcanzan las monedas.",
   ya_no_lo_tiene: "Ya no lo tiene: alguien se te adelantó o lo perdió.",
   a_ti_mismo: "No te puedes robar a ti mismo.",
+  sin_mensajes: "Ya mandaste tus 3 mensajes de este robo.",
+  mensaje_invalido: `Escribe algo (máximo ${LARGO_MENSAJE} letras).`,
+  no_se_puede_ofrecer: "Ya hay una oferta esperando respuesta.",
+  monto_invalido: `Ofrece entre 1 y ${RESCATE_MAXIMO} monedas.`,
+  sin_oferta: "La oferta ya no está: venció o ya se contestó.",
+  rescate_sin_monedas: "Se cayó: ya no le alcanzaban las monedas.",
+  rescate_ya_no_lo_tiene: "Se cayó: ya no lo tienes.",
 };
 
 /** Para las pruebas. */
@@ -97,6 +127,7 @@ const razaDe = (o: ObjetoRobable) => MASCOTAS_ARCADE.find((m) => m.id === o.raza
 
 /** "De Ana López", "Pug de Ana López" en mascotas, o "De Ana López · tiene 3" en vidas y comodines. */
 function deQuien(o: ObjetoRobable): string {
+  if (o.botin) return `Botín${o.tipo === "mascota" ? ` · ${razaDe(o)}` : ""}${o.cantidad > 1 ? ` · hay ${o.cantidad}` : ""}`;
   if (o.tipo === "mascota") return `${razaDe(o)} de ${o.dueno}`;
   return `De ${o.dueno}${o.cantidad > 1 ? ` · tiene ${o.cantidad}` : ""}`;
 }
@@ -163,7 +194,7 @@ function htmlRuleta(): string {
   const resultado = estado.fase === "gano"
     ? `<b>ROBO</b><span>${escapar(o.tipo === "vida" || o.tipo === "comodin" ? `Te llevaste una ${o.nombre}.` : o.tipo === "mascota" ? `${o.nombre} ahora es tuyo.` : `${titulo(o)} ahora es tuyo.`)}</span>`
     : estado.fase === "perdio"
-      ? `<b>ATRAPADO</b><span>${perdida(o.costo, estado.resultado?.devuelto ?? 0)} ${escapar(o.dueno)} no sabrá que fuiste tú.</span>`
+      ? `<b>ATRAPADO</b><span>${perdida(o.costo, estado.resultado?.devuelto ?? 0)} ${o.botin ? "Nadie sabrá que fuiste tú." : `${escapar(o.dueno)} no sabrá que fuiste tú.`}</span>`
       : `<span>${girando ? "Girando…" : "Si cae en ROBO, te lo llevas. Si cae en ATRAPADO, pierdes las monedas."}</span>`;
   const boton = terminado
     ? `<button type="button" class="rb-girar" data-robos="listo">Listo</button>`
@@ -213,17 +244,56 @@ export function cuando(iso: string, ahora: Date = new Date()): string {
 
 const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
 
-function renglonHistorial(tipo: TipoRobo, titulo: string, detalle: string, sello: string, exito: boolean, cifra: string): string {
-  return `<div class="rb-hist${exito ? " exito" : ""}"><span class="rb-hist-icono">${iconoHistorial(tipo)}</span>
+function renglonHistorial(tipo: TipoRobo, titulo: string, detalle: string, sello: string, exito: boolean, cifra: string, extra = ""): string {
+  return `<div class="rb-hist${exito ? " exito" : ""}"><div class="rb-hist-fila"><span class="rb-hist-icono">${iconoHistorial(tipo)}</span>
     <span class="rb-texto"><b>${escapar(titulo)}</b><small>${escapar(detalle)}</small></span>
-    <span class="rb-hist-fin"><span class="rb-sello">${sello}</span>${cifra}</span></div>`;
+    <span class="rb-hist-fin"><span class="rb-sello">${sello}</span>${cifra}</span></div>${extra}</div>`;
 }
+
+/** La conversación: lo tuyo a la derecha; lo del otro, con quién es ("El ladrón", "Sofía"). */
+function htmlCharla(mensajes: readonly MensajeVisto[], otro: string): string {
+  if (!mensajes.length) return "";
+  return `<div class="rb-charla">${mensajes.map((m) => `<p class="rb-globo${m.mio ? " mio" : ""}">${m.mio ? "" : `<small>${escapar(otro)}</small>`}${escapar(m.texto)}</p>`).join("")}</div>`;
+}
+
+const nMon = (n: number) => `${n} ${n === 1 ? "moneda" : "monedas"}`;
+
+/** Cómo va el rescate, visto por la víctima. */
+function lineaRescateVictima(r: RescateVisto, ahora?: Date): string {
+  if (r.estado === "pendiente") return `Ofreciste ${nMon(r.monedas)} · vence en ${faltaPara(r.vence, ahora?.getTime())}`;
+  if (r.estado === "aceptado") return `Te lo regresaron por ${nMon(r.monedas)}.`;
+  if (r.estado === "rechazado") return `Rechazaron tus ${nMon(r.monedas)}.`;
+  if (r.estado === "vencido") return `Tu oferta de ${nMon(r.monedas)} venció sin respuesta.`;
+  return `Tu rescate de ${nMon(r.monedas)} se cayó.`;
+}
+
+/** Cómo va el rescate, visto por el ladrón. */
+function lineaRescateLadron(r: RescateVisto): string {
+  if (r.estado === "aceptado") return `Lo regresaste por ${nMon(r.monedas)}.`;
+  if (r.estado === "rechazado") return `Rechazaste ${nMon(r.monedas)} de rescate.`;
+  if (r.estado === "vencido") return `Dejaste vencer una oferta de ${nMon(r.monedas)}.`;
+  return `El rescate de ${nMon(r.monedas)} se cayó.`;
+}
+
+const botonCharla = (accion: string, ref: string, texto: string, clase = "") =>
+  `<button type="button" class="rb-mini${clase}" data-robos="${accion}" data-ref="${escapar(ref)}">${texto}</button>`;
 
 /** Un robo que hiciste: "Banner Sakura · a Ana López · hoy 14:32", ROBO o ATRAPADO y lo que pagaste. */
 export function htmlHecho(r: RoboHecho, ahora?: Date): string {
   const pagado = r.costo - r.devuelto;
   const detalle = `a ${r.a} · ${cuando(r.fecha, ahora)}${r.devuelto > 0 ? ` · tu Gato negro recuperó ${r.devuelto}` : ""}`;
-  return renglonHistorial(r.tipo, mayuscula(r.objeto), detalle, r.exito ? "ROBO" : "ATRAPADO", r.exito, `<span class="rb-cifra">${MONEDA}-${pagado}</span>`);
+  const otro = r.a === "alguien" ? "Tu víctima" : r.a;
+  let rescate = "";
+  if (r.rescate?.estado === "pendiente") {
+    const ocupado = estado.respondiendo === r.ref ? " disabled" : "";
+    rescate = `<div class="rb-oferta"><p>${escapar(otro)} te ofrece <b>${MONEDA}${r.rescate.monedas}</b> por regresarlo<small>Vence en ${faltaPara(r.rescate.vence, ahora?.getTime())}</small></p>
+      <div class="rb-oferta-botones"><button type="button" class="rb-mini" data-robos="rechazar" data-ref="${escapar(r.ref)}"${ocupado}>Rechazar</button><button type="button" class="rb-mini si" data-robos="aceptar" data-ref="${escapar(r.ref)}"${ocupado}>Aceptar</button></div></div>`;
+  } else if (r.rescate) {
+    rescate = `<p class="rb-estado">${escapar(lineaRescateLadron(r.rescate))}</p>`;
+  }
+  const botones = r.puedeContestar ? `<div class="rb-acciones">${botonCharla("contestar", r.ref, "Contestar")}</div>` : "";
+  return renglonHistorial(r.tipo, mayuscula(r.objeto), detalle, r.regresado ? "REGRESADO" : r.exito ? "ROBO" : "ATRAPADO", r.exito && !r.regresado,
+    `<span class="rb-cifra">${MONEDA}-${pagado}</span>`, htmlCharla(r.mensajes, otro) + rescate + botones);
 }
 
 /** Algo que te intentaron robar: "Te robaron ..." o "Intentaron robarte ...", sin decir quién. */
@@ -234,7 +304,37 @@ export function htmlRecibido(r: RoboRecibido, ahora?: Date): string {
     : (mascota ? `Intentaron robarte a ${r.objeto}` : `Intentaron robarte tu ${r.objeto}`);
   const detalle = `${cuando(r.fecha, ahora)}${r.ganaste > 0 ? " · tu Doberman lo atrapó" : ""}`;
   const cifra = r.ganaste > 0 ? `<span class="rb-cifra gana">${MONEDA}+${r.ganaste}</span>` : "";
-  return renglonHistorial(r.tipo, titulo, detalle, r.exito ? "PERDIDO" : "A SALVO", !r.exito, cifra);
+  const rescate = r.rescate ? `<p class="rb-estado${r.rescate.estado === "pendiente" ? " espera" : ""}">${escapar(lineaRescateVictima(r.rescate, ahora))}</p>` : "";
+  const botones = [
+    r.puedeEscribir ? botonCharla("escribir", r.ref, "Mandar mensaje") : "",
+    r.puedeOfrecer ? botonCharla("ofrecer", r.ref, "Ofrecer rescate", " si") : "",
+  ].join("");
+  return renglonHistorial(r.tipo, titulo, detalle, r.regresado ? "RECUPERADO" : r.exito ? "PERDIDO" : "A SALVO", !r.exito || r.regresado, cifra,
+    htmlCharla(r.mensajes, r.exito ? "El ladrón" : "Quien lo intentó") + rescate + (botones ? `<div class="rb-acciones">${botones}</div>` : ""));
+}
+
+/** El cuadro para escribir o para ofrecer el rescate. */
+function htmlDialogo(): string {
+  const d = estado.dialogo;
+  if (!d) return "";
+  const cuerpo = d.tipo === "mensaje"
+    ? `<textarea class="rb-escribe" data-robos-campo="texto" maxlength="${LARGO_MENSAJE}" rows="3" placeholder="Escribe tu mensaje">${escapar(d.texto)}</textarea>
+       <small class="rb-cuenta">${[...d.texto].length}/${LARGO_MENSAJE}</small>`
+    : `<div class="rb-monto">
+         <button type="button" class="rb-mini" data-robos="monto" data-paso="-5">-5</button><button type="button" class="rb-mini" data-robos="monto" data-paso="-1">-1</button>
+         <b>${MONEDA}${d.monedas}</b>
+         <button type="button" class="rb-mini" data-robos="monto" data-paso="1">+1</button><button type="button" class="rb-mini" data-robos="monto" data-paso="5">+5</button>
+       </div>
+       <small class="rb-cuenta">Tienes ${estado.lista ? nMon(estado.lista.monedas) : "…"}. Se cobra solo si acepta.</small>`;
+  return `<div class="rb-dialogo" role="dialog" aria-modal="true" aria-label="${escapar(d.titulo)}">
+    <div class="rb-dialogo-caja">
+      <h3>${escapar(d.titulo)}</h3>
+      <p class="rb-dialogo-sub">${escapar(d.sub)}</p>
+      ${cuerpo}
+      ${d.error ? `<p class="rb-dialogo-error">${escapar(d.error)}</p>` : ""}
+      <div class="rb-oferta-botones"><button type="button" class="rb-mini" data-robos="dialogo-cerrar"${d.enviando ? " disabled" : ""}>Cancelar</button>
+        <button type="button" class="rb-mini si" data-robos="dialogo-enviar"${d.enviando ? " disabled" : ""}>${d.enviando ? "Enviando…" : d.tipo === "mensaje" ? "Enviar" : "Ofrecer"}</button></div>
+    </div></div>`;
 }
 
 function htmlHistorial(): string {
@@ -250,7 +350,7 @@ function htmlHistorial(): string {
       <div class="rb-lista">${h.hechos.map((r) => htmlHecho(r)).join("")}</div>`;
   }
   if (!h.recibidos.length) return `<p class="ar-tienda-nota">Nadie ha intentado robarte. Por ahora.</p>`;
-  return `<p class="ar-tienda-nota">Nunca sabrás quién fue.</p>
+  return `<p class="ar-tienda-nota">Nunca sabrás quién fue, pero puedes escribirle u ofrecerle un rescate.</p>
     <div class="rb-lista">${h.recibidos.map((r) => htmlRecibido(r)).join("")}</div>`;
 }
 
@@ -277,7 +377,8 @@ export function htmlRobos(): string {
         <div class="ar-tienda-lista">${estado.pestana === "robar" ? htmlLista() : htmlHistorial()}</div>
       </div>
     </section>
-    ${htmlRuleta()}`;
+    ${htmlRuleta()}
+    ${htmlDialogo()}`;
 }
 
 function nodo(): HTMLElement {
@@ -287,6 +388,13 @@ function nodo(): HTMLElement {
     n.id = "robos";
     document.body.appendChild(n);
     n.addEventListener("click", (ev) => void tocar(ev));
+    n.addEventListener("input", (ev) => {
+      const t = ev.target as HTMLTextAreaElement;
+      if (t.dataset.robosCampo !== "texto" || !estado.dialogo) return;
+      estado.dialogo.texto = t.value;
+      const c = n!.querySelector(".rb-cuenta");
+      if (c) c.textContent = `${[...t.value].length}/${LARGO_MENSAJE}`;
+    });
   }
   return n;
 }
@@ -298,6 +406,9 @@ function pintar(): void {
   n.innerHTML = htmlRobos();
   const nueva = n.querySelector<HTMLElement>(".ar-tienda-lista");
   if (nueva) nueva.scrollTop = scroll;
+  // Un repintado no le quita el teclado a quien está escribiendo.
+  const t = n.querySelector<HTMLTextAreaElement>(".rb-escribe");
+  if (t && !estado.dialogo?.enviando) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); }
   document.body.classList.toggle("con-robos", estado.abierto);
 }
 
@@ -320,6 +431,7 @@ export function abrirRobos(a: ApiRobos): void {
   estado.abierto = true;
   estado.pestana = "robar";
   estado.historial = null;
+  estado.dialogo = null;
   estado.aviso = null;
   estado.objetivo = null;
   cargar();
@@ -350,8 +462,67 @@ async function tocar(ev: Event): Promise<void> {
   const el = (ev.target as HTMLElement).closest<HTMLElement>("[data-robos]");
   if (!el) return;
   const que = el.dataset.robos;
-  if (que === "cerrar") { estado.abierto = false; estado.objetivo = null; pintar(); return; }
+  if (que === "cerrar") { estado.abierto = false; estado.objetivo = null; estado.dialogo = null; pintar(); return; }
   if (que === "reintentar") { if (estado.pestana === "robar") cargar(); else cargarHistorial(); pintar(); return; }
+  if (que === "escribir" || que === "contestar" || que === "ofrecer") {
+    const ref = el.dataset.ref ?? "";
+    const hecho = estado.historial?.hechos.find((r) => r.ref === ref);
+    const recibido = estado.historial?.recibidos.find((r) => r.ref === ref);
+    if (que === "contestar" && hecho) {
+      estado.dialogo = { tipo: "mensaje", ref, titulo: hecho.a === "alguien" ? "Contestarle a tu víctima" : `Contestarle a ${hecho.a}`, sub: "Le llega sin tu nombre. Puedes contestar 3 veces por robo.", texto: "", monedas: 0, enviando: false, error: null };
+    } else if (que === "escribir" && recibido) {
+      estado.dialogo = { tipo: "mensaje", ref, titulo: recibido.exito ? "Mensaje para quien te robó" : "Mensaje para quien lo intentó", sub: "Puedes mandar 3 mensajes por robo.", texto: "", monedas: 0, enviando: false, error: null };
+    } else if (que === "ofrecer" && recibido) {
+      const inicial = Math.max(1, Math.min(10, estado.lista?.monedas ?? 10));
+      estado.dialogo = { tipo: "rescate", ref, titulo: recibido.tipo === "mascota" ? `Rescate por ${recibido.objeto}` : `Rescate por tu ${recibido.objeto}`, sub: "Tiene 48 horas para aceptar o rechazar.", texto: "", monedas: inicial, enviando: false, error: null };
+    }
+    pintar();
+    return;
+  }
+  if (que === "monto" && estado.dialogo) {
+    estado.dialogo.monedas = Math.max(1, Math.min(RESCATE_MAXIMO, estado.dialogo.monedas + Number(el.dataset.paso ?? 0)));
+    estado.dialogo.error = null;
+    pintar();
+    return;
+  }
+  if (que === "dialogo-cerrar") { if (!estado.dialogo?.enviando) { estado.dialogo = null; pintar(); } return; }
+  if (que === "dialogo-enviar") {
+    const d = estado.dialogo;
+    if (!d || !api || d.enviando) return;
+    const texto = d.texto.replace(/\s+/g, " ").trim();
+    if (d.tipo === "mensaje" && !texto) { d.error = "Escribe algo primero."; pintar(); return; }
+    if (d.tipo === "rescate" && estado.lista && estado.lista.monedas < d.monedas) { d.error = MENSAJES.sin_monedas!; pintar(); return; }
+    d.enviando = true; d.error = null;
+    pintar();
+    try {
+      if (d.tipo === "mensaje") await api.mensaje(d.ref, texto); else await api.ofrecer(d.ref, d.monedas);
+      estado.dialogo = null;
+      estado.aviso = d.tipo === "mensaje" ? "Mensaje enviado." : "Oferta enviada. Te avisamos cuando conteste.";
+      cargarHistorial();
+    } catch (e) {
+      d.enviando = false;
+      d.error = MENSAJES[(e as { message?: string }).message ?? ""] ?? "No se pudo. Revisa tu conexión e intenta otra vez.";
+    }
+    pintar();
+    return;
+  }
+  if (que === "aceptar" || que === "rechazar") {
+    const ref = el.dataset.ref ?? "";
+    if (!api || !ref || estado.respondiendo) return;
+    estado.respondiendo = ref;
+    pintar();
+    try {
+      await api.responder(ref, que === "aceptar");
+      estado.aviso = que === "aceptar" ? "Trato hecho: lo regresaste y te pagaron el rescate." : "Rechazaste la oferta.";
+      if (que === "aceptar") { cargar(); api.alRobar(); }
+    } catch (e) {
+      estado.aviso = MENSAJES[(e as { message?: string }).message ?? ""] ?? "No se pudo. Revisa tu conexión e intenta otra vez.";
+    }
+    estado.respondiendo = null;
+    cargarHistorial();
+    pintar();
+    return;
+  }
   if (que === "pestana") {
     const p = el.dataset.pestana as PestanaRobos | undefined;
     if (!p || p === estado.pestana) return;

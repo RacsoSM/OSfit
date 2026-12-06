@@ -1,12 +1,12 @@
-import { randomInt } from "node:crypto";
+import { createHash, randomInt } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
-  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, carteraDesdeDoc, esBanner, esMascota,
-  refCartera, type Banner, type Cartera, type Mascota,
+  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, botinDe, carteraDesdeDoc, esBanner, esMascota,
+  refCartera, type Banner, type Botin, type Cartera, type Mascota,
 } from "./tiendaArcade";
 
 /**
@@ -62,7 +62,20 @@ export interface ObjetoRobable {
   cantidad: number;
   precio: number;
   costo: number;
+  /** Lo consiguió robando: `dueno` es "alguien" y `victima` un código que solo entiende el servidor. */
+  botin?: boolean;
 }
+
+/**
+ * El código con que se pide robar un botín, en lugar del id de su dueño (que nadie lo vea ni en
+ * las herramientas del navegador). Cambia según quién mira, así que no se pueden comparar entre
+ * personas.
+ */
+export function tokenBotin(quienMira: string, dueno: string): string {
+  return "b_" + createHash("sha256").update(`osfit-botin:${quienMira}:${dueno}`).digest("hex").slice(0, 24);
+}
+
+export const DUENO_BOTIN = "alguien";
 
 const ORDEN_TIPO: Record<TipoRobo, number> = { mascota: 0, banner: 1, comodin: 2, vida: 3 };
 export const MAXIMO_LISTA = 60;
@@ -72,12 +85,17 @@ export function armarLista(duenos: readonly { id: string; nombre: string; carter
   const o: ObjetoRobable[] = [];
   for (const d of duenos) {
     if (d.id === ladron) continue;
-    const base = (tipo: TipoRobo, id: string, cantidad: number): ObjetoRobable =>
-      ({ victima: d.id, dueno: d.nombre, tipo, id, nombre: nombreObjeto(tipo, id, d.cartera), cantidad, precio: PRECIOS[tipo], costo: costoRobo(PRECIOS[tipo]) });
-    for (const m of d.cartera.mascotas) o.push({ ...base("mascota", m.id, 1), raza: m.raza });
-    for (const b of d.cartera.banners) o.push(base("banner", b, 1));
-    if (d.cartera.comodines > 0) o.push(base("comodin", "", d.cartera.comodines));
-    if (d.cartera.vidas > 0) o.push(base("vida", "", d.cartera.vidas));
+    const b = botinDe(d.cartera);
+    const base = (tipo: TipoRobo, id: string, cantidad: number, botin: boolean): ObjetoRobable => ({
+      victima: botin ? tokenBotin(ladron, d.id) : d.id, dueno: botin ? DUENO_BOTIN : d.nombre, tipo, id,
+      nombre: nombreObjeto(tipo, id, d.cartera), cantidad, precio: PRECIOS[tipo], costo: costoRobo(PRECIOS[tipo]), ...(botin ? { botin: true } : {}),
+    });
+    for (const m of d.cartera.mascotas) o.push({ ...base("mascota", m.id, 1, b.mascotas.includes(m.id)), raza: m.raza });
+    for (const x of d.cartera.banners) o.push(base("banner", x, 1, b.banners.includes(x)));
+    if (d.cartera.comodines - b.comodines > 0) o.push(base("comodin", "", d.cartera.comodines - b.comodines, false));
+    if (b.comodines > 0) o.push(base("comodin", "", b.comodines, true));
+    if (d.cartera.vidas - b.vidas > 0) o.push(base("vida", "", d.cartera.vidas - b.vidas, false));
+    if (b.vidas > 0) o.push(base("vida", "", b.vidas, true));
   }
   return o
     .sort((a, b) => b.precio - a.precio || ORDEN_TIPO[a.tipo] - ORDEN_TIPO[b.tipo] || a.dueno.localeCompare(b.dueno, "es") || a.nombre.localeCompare(b.nombre, "es"))
@@ -89,6 +107,34 @@ export function tieneObjeto(c: Cartera, tipo: TipoRobo, id: string): boolean {
   if (tipo === "mascota") return c.mascotas.some((m) => m.id === id);
   if (tipo === "banner") return c.banners.includes(id as Banner);
   return tipo === "vida" ? c.vidas > 0 : c.comodines > 0;
+}
+
+/** Si tiene esa cosa y es (o no es) botín, como venía en la lista. */
+export function tieneParte(c: Cartera, tipo: TipoRobo, id: string, deBotin: boolean): boolean {
+  if (!tieneObjeto(c, tipo, id)) return false;
+  const b = botinDe(c);
+  if (tipo === "mascota") return b.mascotas.includes(id) === deBotin;
+  if (tipo === "banner") return b.banners.includes(id as Banner) === deBotin;
+  const total = tipo === "vida" ? c.vidas : c.comodines;
+  const robadas = tipo === "vida" ? b.vidas : b.comodines;
+  return deBotin ? robadas > 0 : total - robadas > 0;
+}
+
+/**
+ * El botín de los dos después de un robo que salió bien: lo robado entra al del ladrón; a la
+ * víctima se le quita de su botín si de ahí salió.
+ */
+export function moverBotin(ladron: Cartera, victima: Cartera, tipo: TipoRobo, id: string, deBotin: boolean): { ladron: Botin; victima: Botin } {
+  const l = botinDe(ladron), v = botinDe(victima);
+  if (tipo === "mascota") return { ladron: { ...l, mascotas: [...l.mascotas.filter((x) => x !== id), id] }, victima: { ...v, mascotas: v.mascotas.filter((x) => x !== id) } };
+  if (tipo === "banner") {
+    const b = id as Banner;
+    // Si ya lo tenía comprado, sigue siendo suyo y no botín.
+    const yaLoTenia = ladron.banners.includes(b) && !l.banners.includes(b);
+    return { ladron: yaLoTenia ? l : { ...l, banners: [...l.banners.filter((x) => x !== b), b] }, victima: { ...v, banners: v.banners.filter((x) => x !== b) } };
+  }
+  if (tipo === "vida") return { ladron: { ...l, vidas: l.vidas + 1 }, victima: { ...v, vidas: deBotin ? Math.max(0, v.vidas - 1) : v.vidas } };
+  return { ladron: { ...l, comodines: l.comodines + 1 }, victima: { ...v, comodines: deBotin ? Math.max(0, v.comodines - 1) : v.comodines } };
 }
 
 /** Las dos carteras después de un robo que salió bien. */
@@ -129,6 +175,19 @@ export function pagoDelRobo(costo: number, exito: boolean, gatoNegro: boolean, d
  * El aviso para la víctima: nunca dice quién fue. `que`: el nombre de la cosa; a una mascota se
  * le llama por su nombre ("Te robaron a Gilberto").
  */
+/** Manda un aviso a una sola persona; abre el Arcade. Si falla, solo se anota. */
+export async function avisarA(para: string, id: string, titulo: string, texto: string, automatico = "robo"): Promise<void> {
+  try {
+    await db().collection("notificaciones").doc(id).set({
+      id, titulo, texto, destino: "elegidas", clientesElegidos: [para],
+      creada: FieldValue.serverTimestamp(), estado: "pendiente", enviadas: 0, fallidas: 0,
+      automatico, abrir: { ventana: "arcade" },
+    });
+  } catch (error) {
+    logger.error("No se pudo mandar el aviso", { para, id, error });
+  }
+}
+
 export function avisoRobo(victima: string, tipo: TipoRobo, que: string, exito: boolean, robo: string, paraLaVictima = 0): { id: string; titulo: string; texto: string } {
   const mascota = tipo === "mascota";
   const id = `auto_robo_${robo}`;
@@ -160,21 +219,27 @@ export const listaRobos = onCall({ region: REGION }, async (request) => {
 export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const d = (request.data ?? {}) as { victima?: unknown; tipo?: unknown; id?: unknown };
-  const victima = typeof d.victima === "string" ? d.victima : "";
+  const pedida = typeof d.victima === "string" ? d.victima : "";
   const tipo = d.tipo;
   const id = typeof d.id === "string" ? d.id : "";
-  if (!victima || !esTipoRobo(tipo)) throw new HttpsError("invalid-argument", "objeto_invalido");
+  if (!pedida || !esTipoRobo(tipo)) throw new HttpsError("invalid-argument", "objeto_invalido");
   if ((tipo === "mascota" && !id) || (tipo === "banner" && !esBanner(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
-  if (victima === clienteId) throw new HttpsError("failed-precondition", "a_ti_mismo");
 
   const firestore = db();
+  // Un botín llega con su código: se busca de quién es sin que el teléfono lo sepa.
+  const deBotin = pedida.startsWith("b_");
+  const victima = deBotin
+    ? ((await firestore.collection("tiendaArcade").select().get()).docs.find((x) => tokenBotin(clienteId, x.id) === pedida)?.id ?? "")
+    : pedida;
+  if (!victima) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
+  if (victima === clienteId) throw new HttpsError("failed-precondition", "a_ti_mismo");
   const [rachaLadron, rachaVictima] = await Promise.all([rachaPoderesDe(clienteId), rachaPoderesDe(victima)]);
   const registro = firestore.collection("robos").doc();
   const r = await firestore.runTransaction(async (tx) => {
     const [docLadron, docVictima] = await Promise.all([tx.get(refCartera(clienteId)), tx.get(refCartera(victima))]);
     const ladron = carteraDesdeDoc(docLadron.data());
     const v = carteraDesdeDoc(docVictima.data());
-    if (!tieneObjeto(v, tipo, id)) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
+    if (!tieneParte(v, tipo, id, deBotin)) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
     const costo = costoConSiames(costoRobo(PRECIOS[tipo]), poderActivo(ladron, rachaLadron, "siames"));
     if (ladron.monedas < costo) throw new HttpsError("failed-precondition", "sin_monedas");
     // 50/50 exacto: `randomInt(2)` de node:crypto.
@@ -183,87 +248,22 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
     const pago = pagoDelRobo(costo, exito, poderActivo(ladron, rachaLadron, "negro"), poderActivo(v, rachaVictima, "doberman"));
     let nuevoLadron: Cartera = { ...ladron, monedas: ladron.monedas - costo + pago.devuelto };
     if (exito) {
+      const botin = moverBotin(ladron, v, tipo, id, deBotin);
       const m = moverObjeto(nuevoLadron, v, tipo, id);
-      nuevoLadron = m.ladron;
-      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines }, { merge: true });
+      nuevoLadron = { ...m.ladron, botin: botin.ladron };
+      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines, botin: botin.victima }, { merge: true });
     } else if (pago.paraLaVictima > 0) {
       tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
     }
-    tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines }, { merge: true });
-    tx.set(registro, { ladron: clienteId, victima, tipo, id, nombre: que, costo, exito, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
+    tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines, botin: botinDe(nuevoLadron) }, { merge: true });
+    tx.set(registro, { ladron: clienteId, victima, tipo, id, nombre: que, costo, exito, botin: deBotin, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
     return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, que };
   });
 
   // El aviso a la víctima: si falla, el robo ya quedó hecho.
-  try {
-    const a = avisoRobo(victima, tipo, r.que, r.exito, registro.id, r.paraLaVictima);
-    await firestore.collection("notificaciones").doc(a.id).set({
-      id: a.id, titulo: a.titulo, texto: a.texto,
-      destino: "elegidas", clientesElegidos: [victima],
-      creada: FieldValue.serverTimestamp(), estado: "pendiente", enviadas: 0, fallidas: 0,
-      automatico: "robo", abrir: { ventana: "arcade" },
-    });
-  } catch (error) {
-    logger.error("No se pudo avisar del robo", { victima, error });
-  }
+  const a = avisoRobo(victima, tipo, r.que, r.exito, registro.id, r.paraLaVictima);
+  await avisarA(victima, a.id, a.titulo, a.texto);
   const { paraLaVictima: _oculto, que, ...paraElLadron } = r;
   return { ...paraElLadron, objeto: que };
 });
 
-/** Cuántos renglones se mandan de cada lado del historial. */
-export const MAXIMO_HISTORIAL = 40;
-
-/** Un robo como lo guarda `intentarRobo` en `robos/{id}`. */
-export interface RegistroRobo {
-  ladron: string; victima: string; tipo: TipoRobo; nombre: string; costo: number; exito: boolean;
-  devuelto: number; paraLaVictima: number; fecha: string;
-}
-
-/** Lo que hiciste: a quién, qué, cuánto pagaste y cómo salió. */
-export interface RoboHecho { tipo: TipoRobo; objeto: string; a: string; costo: number; exito: boolean; devuelto: number; fecha: string }
-/** Lo que te intentaron robar: nunca dice quién fue. */
-export interface RoboRecibido { tipo: TipoRobo; objeto: string; exito: boolean; ganaste: number; fecha: string }
-
-const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
-
-/** Lee un documento de `robos`; `null` si no cuadra. `fecha` llega como Timestamp de Firestore. */
-export function registroRoboDesdeDoc(d: Record<string, unknown> | undefined): RegistroRobo | null {
-  if (!d || typeof d.ladron !== "string" || typeof d.victima !== "string" || !esTipoRobo(d.tipo)) return null;
-  const f = d.fecha as { toDate?: () => Date } | undefined;
-  const fecha = typeof f?.toDate === "function" ? f.toDate().toISOString() : "";
-  if (!fecha) return null;
-  return {
-    ladron: d.ladron, victima: d.victima, tipo: d.tipo, nombre: typeof d.nombre === "string" ? d.nombre : "",
-    costo: num(d.costo), exito: d.exito === true, devuelto: num(d.devuelto), paraLaVictima: num(d.paraLaVictima), fecha,
-  };
-}
-
-/** Los dos lados del historial, del más nuevo al más viejo. A la víctima no se le dice quién fue. */
-export function armarHistorial(registros: readonly RegistroRobo[], yo: string, nombres: ReadonlyMap<string, string>): { hechos: RoboHecho[]; recibidos: RoboRecibido[] } {
-  const orden = [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha));
-  const hechos = orden.filter((r) => r.ladron === yo).slice(0, MAXIMO_HISTORIAL).map((r) => ({
-    tipo: r.tipo, objeto: r.nombre, a: nombres.get(r.victima) ?? "Sin nombre", costo: r.costo, exito: r.exito, devuelto: r.devuelto, fecha: r.fecha,
-  }));
-  const recibidos = orden.filter((r) => r.victima === yo && r.ladron !== yo).slice(0, MAXIMO_HISTORIAL).map((r) => ({
-    tipo: r.tipo, objeto: r.nombre, exito: r.exito, ganaste: r.paraLaVictima, fecha: r.fecha,
-  }));
-  return { hechos, recibidos };
-}
-
-export const historialRobos = onCall({ region: REGION }, async (request) => {
-  const clienteId = await clienteDeLaSesion(request);
-  const firestore = db();
-  // Sin orderBy en la consulta: así no hace falta un índice compuesto; se ordena aquí.
-  const [hechos, recibidos] = await Promise.all([
-    firestore.collection("robos").where("ladron", "==", clienteId).get(),
-    firestore.collection("robos").where("victima", "==", clienteId).get(),
-  ]);
-  const registros = [...hechos.docs, ...recibidos.docs].map((d) => registroRoboDesdeDoc(d.data())).filter((r): r is RegistroRobo => r !== null);
-  const victimas = [...new Set(registros.filter((r) => r.ladron === clienteId).map((r) => r.victima))];
-  const nombres = new Map<string, string>();
-  if (victimas.length) {
-    const docs = await firestore.getAll(...victimas.map((v) => firestore.collection("clientes").doc(v)));
-    for (const d of docs) nombres.set(d.id, ((d.get("nombre") as string | undefined) ?? "").trim().replace(/\s+/g, " ") || "Sin nombre");
-  }
-  return armarHistorial(registros, clienteId, nombres);
-});

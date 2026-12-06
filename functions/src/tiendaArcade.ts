@@ -105,6 +105,30 @@ export interface Cartera {
   cofre?: PremioCofre[];
   /** Los ids de los premios ya cobrados (los últimos), para no pagar dos veces. */
   cobrados?: string[];
+  /** Lo que consiguió robando (`robos.ts`): en la lista de Robos sale como "Botín de alguien". */
+  botin?: Botin;
+}
+
+/**
+ * Lo robado (entrenador, 2026-12-06: que no se sepa quién robó). Al leer se recorta a lo que de
+ * verdad tiene: si gastó la vida robada, ya no hay botín de vidas.
+ */
+export interface Botin { mascotas: string[]; banners: Banner[]; vidas: number; comodines: number }
+
+export const BOTIN_VACIO: Botin = { mascotas: [], banners: [], vidas: 0, comodines: 0 };
+
+export function botinDe(c: Pick<Cartera, "botin">): Botin { return c.botin ?? BOTIN_VACIO; }
+
+function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vidas" | "comodines">): Botin {
+  const b = (x ?? {}) as Record<string, unknown>;
+  const ids = (y: unknown) => (Array.isArray(y) ? [...new Set(y.filter((z): z is string => typeof z === "string"))] : []);
+  const n = (y: unknown) => (typeof y === "number" && Number.isFinite(y) && y > 0 ? Math.floor(y) : 0);
+  return {
+    mascotas: ids(b.mascotas).filter((id) => c.mascotas.some((m) => m.id === id)),
+    banners: ids(b.banners).filter((id): id is Banner => c.banners.includes(id as Banner)),
+    vidas: Math.min(n(b.vidas), c.vidas),
+    comodines: Math.min(n(b.comodines), c.comodines),
+  };
 }
 
 /** Un premio del cofre. `id` único: `arcade_<lunes>_<juego>`, `entreno_<fecha>`, `semana_<lunes>`, `mes_<AAAA-MM>`. */
@@ -181,7 +205,8 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
     if (p && !cofre.some((y) => y.id === p.id)) cofre.push(p);
   }
   const cobrados = Array.isArray(d?.cobrados) ? (d!.cobrados as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados };
+  const botin = botinDesdeDoc(d?.botin, { mascotas, banners, vidas, comodines });
+  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados, botin };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */

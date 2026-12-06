@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, historialRobos, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -1154,6 +1154,9 @@ async function arrancar(): Promise<void> {
       const robos = {
         lista: async () => (await listaRobos({})).data,
         historial: async () => (await historialRobos({})).data,
+        mensaje: async (robo: string, texto: string) => (await mensajeRobo({ robo, texto })).data,
+        ofrecer: async (robo: string, monedas: number) => (await ofrecerRescate({ robo, monedas })).data,
+        responder: async (robo: string, acepta: boolean) => (await responderRescate({ robo, acepta })).data,
         robar: async (o: { victima: string; tipo: string; id: string }) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data,
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
       };

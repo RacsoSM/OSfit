@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarHistorial, armarLista, avisoRobo, costoRobo, moverObjeto, registroRoboDesdeDoc, tieneObjeto, pagoDelRobo, type RegistroRobo } from "./robos";
+import { armarLista, avisoRobo, costoRobo, moverBotin, moverObjeto, tieneObjeto, tieneParte, tokenBotin, pagoDelRobo } from "./robos";
 import type { Cartera } from "./tiendaArcade";
 
 const pugPancho = { id: "pancho01", raza: "pug" as const, nombre: "Pancho" };
@@ -91,30 +91,41 @@ describe("robar a una de la manada", () => {
   });
 });
 
-describe("historial de robos", () => {
-  const r = (x: Partial<RegistroRobo>): RegistroRobo => ({ ladron: "yo", victima: "ana", tipo: "banner", nombre: "banner Sakura", costo: 6, exito: true, devuelto: 0, paraLaVictima: 0, fecha: "2026-12-07T10:00:00.000Z", ...x });
-  const nombres = new Map([["ana", "Ana López"]]);
 
-  it("lo que hice: a quién, qué y cómo salió, del más nuevo al más viejo", () => {
-    const h = armarHistorial([r({ fecha: "2026-12-07T09:00:00.000Z", exito: false, devuelto: 2 }), r({})], "yo", nombres);
-    expect(h.hechos).toEqual([
-      { tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: true, devuelto: 0, fecha: "2026-12-07T10:00:00.000Z" },
-      { tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: false, devuelto: 2, fecha: "2026-12-07T09:00:00.000Z" },
-    ]);
-    expect(h.recibidos).toEqual([]);
+describe("el botín (lo robado sale sin dueño)", () => {
+  const ana = { ...vacia, mascotas: [siamesGil, pugPancho], banners: ["sakura", "dorado"] as Cartera["banners"], vidas: 3, comodines: 1,
+    botin: { mascotas: ["pancho01"], banners: ["sakura"] as Cartera["banners"], vidas: 1, comodines: 0 } };
+
+  it("en la lista, lo robado dice 'alguien' y no trae el id del dueño", () => {
+    const lista = armarLista([{ id: "ana", nombre: "Ana", cartera: ana }], "yo");
+    const pancho = lista.find((o) => o.id === "pancho01")!;
+    expect(pancho).toMatchObject({ dueno: "alguien", botin: true, victima: tokenBotin("yo", "ana") });
+    expect(lista.find((o) => o.id === "gilberto1")).toMatchObject({ dueno: "Ana", victima: "ana" });
+    expect(lista.find((o) => o.id === "sakura")).toMatchObject({ dueno: "alguien" });
+    expect(lista.filter((o) => o.tipo === "vida").map((o) => [o.cantidad, o.dueno])).toEqual([[1, "alguien"], [2, "Ana"]]);
+    expect(lista.filter((o) => o.botin).every((o) => o.victima !== "ana")).toBe(true);
   });
 
-  it("lo que me robaron no dice quién fue; con el Doberman dice cuánto gané", () => {
-    const h = armarHistorial([r({ ladron: "luis", victima: "yo", exito: false, paraLaVictima: 6 })], "yo", nombres);
-    expect(h.recibidos).toEqual([{ tipo: "banner", objeto: "banner Sakura", exito: false, ganaste: 6, fecha: "2026-12-07T10:00:00.000Z" }]);
-    expect(JSON.stringify(h)).not.toContain("luis");
-    expect(h.hechos).toEqual([]);
+  it("el código cambia según quién mira", () => {
+    expect(tokenBotin("yo", "ana")).not.toBe(tokenBotin("luis", "ana"));
+    expect(tokenBotin("yo", "ana")).toMatch(/^b_[0-9a-f]{24}$/);
   });
 
-  it("lee el documento y descarta lo que no cuadra", () => {
-    const fecha = { toDate: () => new Date("2026-12-07T10:00:00.000Z") };
-    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "vida", nombre: "vida extra", costo: 2, exito: true, fecha })).toMatchObject({ tipo: "vida", costo: 2, devuelto: 0, fecha: "2026-12-07T10:00:00.000Z" });
-    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "x", fecha })).toBeNull();
-    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "vida" })).toBeNull();
+  it("se pide la parte que era: botín o comprado", () => {
+    expect(tieneParte(ana, "mascota", "pancho01", true)).toBe(true);
+    expect(tieneParte(ana, "mascota", "pancho01", false)).toBe(false);
+    expect(tieneParte(ana, "vida", "", true)).toBe(true);
+    expect(tieneParte({ ...ana, vidas: 1 }, "vida", "", false)).toBe(false);
+  });
+
+  it("lo robado entra al botín del ladrón y sale del de la víctima", () => {
+    expect(moverBotin(vacia, ana, "mascota", "pancho01", true)).toEqual({
+      ladron: { mascotas: ["pancho01"], banners: [], vidas: 0, comodines: 0 },
+      victima: { mascotas: [], banners: ["sakura"], vidas: 1, comodines: 0 },
+    });
+    expect(moverBotin(vacia, ana, "vida", "", false).victima.vidas).toBe(1);
+    expect(moverBotin(vacia, ana, "vida", "", true)).toMatchObject({ ladron: { vidas: 1 }, victima: { vidas: 0 } });
+    // Si el ladrón ya tenía ese banner comprado, sigue siendo suyo.
+    expect(moverBotin({ ...vacia, banners: ["dorado"] }, ana, "banner", "dorado", false).ladron.banners).toEqual([]);
   });
 });

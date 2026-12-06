@@ -26,6 +26,7 @@ export { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejor
 export { guardarEsfuerzo } from "./esfuerzo";
 export { cambiarReinicioSemanal, elegirRutina, guardarRutinaPropia, volverARutinaAnterior } from "./miRutina";
 export { datosAdministrador, registrarVisita } from "./uso";
-export { historialRobos, intentarRobo, listaRobos } from "./robos";
+export { intentarRobo, listaRobos } from "./robos";
+export { historialRobos, mensajeRobo, ofrecerRescate, responderRescate } from "./rescateRobo";
 export { acompanarMascota, comprarBanner, comprarComodin, comprarMascota, comprarVida, miTiendaArcade, nombrarMascotaArcade, ponerBanner, ponerMascota, usarVida } from "./tiendaArcade";
 export { abrirCofre, repartirPremios } from "./cofre";
