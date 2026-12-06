@@ -4023,12 +4023,17 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), #07060c;
   animation: ar-tienda-entra 0.25s ease-out;
 }
+.ar-tienda.quieta { animation: none; }
 @keyframes ar-tienda-entra { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
 .ar-tienda-marco {
   height: 100%; max-width: 480px; margin: 0 auto; display: flex; flex-direction: column; box-sizing: border-box;
   padding: calc(14px + env(safe-area-inset-top)) 16px 0;
 }
-.ar-tienda-cabeza { flex: none; display: grid; grid-template-columns: 44px 1fr auto; align-items: center; gap: 12px; }
+/* 1fr a cada lado: el título queda al centro de la pantalla aunque las monedas sean más anchas
+   que la flecha (entrenador, 2026-12-06). */
+.ar-tienda-cabeza { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; }
+.ar-tienda-cabeza > :first-child { justify-self: start; }
+.ar-tienda-cabeza > :last-child { justify-self: end; }
 .ar-tienda-cabeza .jd-esquina { position: static; }
 .ar-tienda-titulo {
   margin: 0; text-align: center; font: 900 26px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 5px;

@@ -1,7 +1,7 @@
 import { escapar } from "./tarjetaDia";
 import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruletaGiro";
 import { ruedaAtraco } from "./ruedaAtraco";
-import { CARTA, renglon } from "./tiendaArcade";
+import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
@@ -90,7 +90,7 @@ function htmlLista(): string {
       ${estado.fallo ? `<button type="button" class="jd-boton" data-robos="reintentar">Reintentar</button>` : ""}`;
   }
   if (!l.objetos.length) return `<p class="ar-tienda-nota">Nadie tiene nada que robar todavía.</p>`;
-  return `<p class="ar-tienda-nota">Lo más valioso que puedes robar. Si la ruleta cae en ROBO te lo llevas; si cae en ATRAPADO, pierdes las monedas.</p>
+  return `<p class="ar-tienda-nota">En este apartado podrás robar los objetos más valiosos de los demás.</p>
     <div class="rb-lista">${l.objetos.map(htmlObjeto).join("")}</div>`;
 }
 
@@ -147,7 +147,7 @@ export function htmlRobos(): string {
   if (!estado.abierto) return "";
   const monedas = estado.lista ? estado.lista.monedas : "…";
   return `
-    <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Robos">
+    <section class="ar-tienda${yaSeVe("#robos .ar-tienda") ? " quieta" : ""}" role="dialog" aria-modal="true" aria-label="Robos">
       <div class="ar-tienda-marco">
         <header class="ar-tienda-cabeza">
           <button type="button" class="jd-esquina ar-tienda-cerrar" data-robos="cerrar" aria-label="Regresar al Arcade"><svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>

@@ -176,6 +176,15 @@ function contenido(nombre: string): string {
 const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
 /**
+ * Si [selector] ya está en la pantalla. La tienda entra deslizándose solo al abrirse: al cambiar
+ * de pestaña se repinta la página entera y, sin esto, volvía a entrar como si se hubiera salido
+ * al Arcade (entrenador, 2026-12-06).
+ */
+export function yaSeVe(selector: string): boolean {
+  return typeof document !== "undefined" && document.querySelector(selector) !== null;
+}
+
+/**
  * Las monedas, la barra de la izquierda con la tienda (y [otros] botones, como el de Robos) y,
  * si está abierta, la tienda a pantalla completa.
  */
@@ -188,7 +197,7 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
       ${otros}
     </nav>
     ${abierta ? `
-      <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
+      <section class="ar-tienda${yaSeVe("#contenido .ar-tienda") ? " quieta" : ""}" role="dialog" aria-modal="true" aria-label="Tienda">
         <div class="ar-tienda-marco">
           <header class="ar-tienda-cabeza">
             <button type="button" class="jd-esquina ar-tienda-cerrar" data-tienda-ar="cerrar" aria-label="Regresar al Arcade">${FLECHA}</button>
