@@ -14,6 +14,15 @@ export const MASCOTAS_ARCADE = [
 ] as const;
 export type IdMascotaArcade = (typeof MASCOTAS_ARCADE)[number]["id"];
 
+/**
+ * Las especies que se venden (entrenador, 2026-12-06): no se escoge la raza; se compra un perro o
+ * un gato y el servidor sortea cuál toca entre las que todavía no tienes.
+ */
+export const ESPECIES_ARCADE = [
+  { id: "perro", nombre: "Perro sorpresa", emoji: "🐶" },
+  { id: "gato", nombre: "Gato sorpresa", emoji: "🐱" },
+] as const;
+
 /** Por ahora a 1 moneda, como los banners, para probarla. GEMELO: `PRECIO_MASCOTA` en functions. */
 export const PRECIO_MASCOTA = 1;
 

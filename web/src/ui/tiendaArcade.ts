@@ -1,7 +1,7 @@
 import type { CarteraArcade } from "../acciones";
 import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
-import { MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
+import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): el cuadrito dorado debajo de la flecha de
@@ -15,7 +15,8 @@ export interface ApiTienda {
   cargar: () => Promise<CarteraArcade>;
   comprar: (banner: string) => Promise<CarteraArcade>;
   poner: (banner: string | null) => Promise<CarteraArcade>;
-  comprarMascota: (mascota: string) => Promise<CarteraArcade>;
+  /** Comprar un perro o un gato: el servidor sortea la raza (viene en `nueva`). */
+  comprarMascota: (especie: string) => Promise<CarteraArcade>;
   /** Elegir la que acompaña en la app, o ninguna (null). */
   ponerMascota: (mascota: string | null) => Promise<CarteraArcade>;
   /** Para que la mascota salga (o se vaya) en ese momento. */
@@ -31,10 +32,12 @@ let fallo = false;
 let abierta = false;
 let enviando: string | null = null;
 let aviso: string | null = null;
+/** La raza que acaba de tocar, para revelarla arriba de la sección. */
+let revelada: string | null = null;
 
 /** Para las pruebas. */
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: "banners" | "mascotas" = "banners"): void {
-  cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec;
+  cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null;
 }
 
 const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`;
@@ -84,28 +87,40 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
     ${items}`;
 }
 
+const CAJA = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="4" fill="#c2410c"/><rect x="5" y="18" width="54" height="12" rx="3" fill="#ea580c"/><rect x="28" y="18" width="8" height="40" fill="#fde047"/><path d="M32 18c-6-10-18-10-16-3 1 4 10 4 16 3zm0 0c6-10 18-10 16-3-1 4-10 4-16 3z" fill="#fde047"/></svg>`;
+
 /**
- * Las mascotas: una tarjeta por raza con su foto, para comprarla y elegir cuál te acompaña. Elegirla
- * es el permiso para que salga en la app (camina encima de la barra de abajo); "Que no me acompañe"
- * la quita.
+ * Las mascotas (entrenador, 2026-12-06): no se ve ni se escoge la raza. Se compra una caja de perro
+ * o de gato y toca una raza al azar de las que todavía no tienes; esa se desbloquea y ya se ve.
+ * Abajo, las tuyas, para elegir cuál te acompaña (elegirla es el permiso para que salga en la app).
  */
 function seccionMascotas(c: CarteraArcade): string {
   const tienes = c.mascotas ?? [], puesta = c.mascota ?? null;
   const ocupado = enviando !== null ? "disabled" : "";
-  const tarjetas = MASCOTAS_ARCADE.map((m) => {
-    const tiene = tienes.includes(m.id), suya = puesta === m.id;
-    const boton = !tiene
-      ? `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-mascota="${m.id}" ${enviando !== null || c.monedas < PRECIO_MASCOTA ? "disabled" : ""}>${enviando === m.id ? "…" : `🪙 ${PRECIO_MASCOTA}`}</button>`
-      : suya
-        ? `<button type="button" class="ar-tienda-accion puesto" disabled>Te acompaña</button>`
-        : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-mascota" data-mascota="${m.id}" ${ocupado}>${enviando === m.id ? "…" : "Que me acompañe"}</button>`;
-    return `<div class="ar-mascota${suya ? " puesta" : ""}">
+  const nueva = revelada ? MASCOTAS_ARCADE.find((m) => m.id === revelada) : undefined;
+  const cajas = ESPECIES_ARCADE.map((e) => {
+    const total = MASCOTAS_ARCADE.filter((m) => m.especie === e.id).length;
+    const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && tienes.includes(m.id)).length;
+    const boton = mias >= total
+      ? `<button type="button" class="ar-tienda-accion puesto" disabled>¡Completo!</button>`
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || c.monedas < PRECIO_MASCOTA ? "disabled" : ""}>${enviando === e.id ? "…" : `🪙 ${PRECIO_MASCOTA}`}</button>`;
+    return `<div class="ar-mascota ar-caja"><span class="ar-caja-dibujo">${CAJA}<i>${e.emoji}</i></span>
+      <b>${e.nombre}</b><small>Tienes ${mias} de ${total}</small>${boton}</div>`;
+  }).join("");
+  const mias = MASCOTAS_ARCADE.filter((m) => tienes.includes(m.id)).map((m) => {
+    const suya = puesta === m.id;
+    const boton = suya
+      ? `<button type="button" class="ar-tienda-accion puesto" disabled>Te acompaña</button>`
+      : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-mascota" data-mascota="${m.id}" ${ocupado}>${enviando === m.id ? "…" : "Que me acompañe"}</button>`;
+    return `<div class="ar-mascota${suya ? " puesta" : ""}${m.id === revelada ? " nueva" : ""}">
       <img src="/mascotas/${m.id}.webp" alt="" loading="lazy" width="160" height="160">
       <b>${escapar(m.nombre)}</b>${boton}</div>`;
   }).join("");
   return `
-    <p class="ar-tienda-nota ar-mascotas-nota">La que elijas te acompaña en la app: camina encima de la barra de abajo, se echa a dormir y, si la tocas, se pone feliz.</p>
-    <div class="ar-mascotas">${tarjetas}</div>
+    ${nueva ? `<div class="ar-mascota-revela" role="status"><img src="/mascotas/${nueva.id}.webp" alt="" width="160" height="160"><p>¡Te tocó <b>${escapar(nueva.nombre)}</b>!</p></div>` : ""}
+    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y te toca una raza al azar que todavía no tengas. La que elijas te acompaña en la app.</p>
+    <div class="ar-mascotas">${cajas}</div>
+    ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas</h3><div class="ar-mascotas">${mias}</div>` : ""}
     ${puesta ? `<button type="button" class="ar-tienda-accion ar-mascota-quitar" data-tienda-ar="poner-mascota" data-mascota="" ${ocupado}>${enviando === "ninguno" ? "…" : "Que no me acompañe"}</button>` : ""}`;
 }
 
@@ -158,6 +173,7 @@ const MENSAJES: Record<string, string> = {
   ya_lo_tienes: "Ese ya lo tienes.",
   no_lo_tienes: "Primero tienes que comprarlo.",
   solo_administrador: "Ese banner es solo del administrador.",
+  ya_las_tienes: "Ya tienes todas las razas de esa caja.",
 };
 
 async function hacer(api: ApiTienda, banner: string, accion: () => Promise<CarteraArcade>, poner: boolean | "mascota"): Promise<void> {
@@ -166,6 +182,7 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
   api.repintar();
   try {
     cartera = await accion();
+    revelada = cartera.nueva ?? null;
     if (poner === "mascota") api.alPonerMascota(cartera.mascota ?? null);
     else if (poner) api.alPonerBanner(cartera.banner);
   } catch (e) {
@@ -210,11 +227,11 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     const que = el.dataset.tiendaAr;
     ev.stopPropagation();
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
-    if (que === "cerrar") { abierta = false; api.repintar(); return; }
-    if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; api.repintar(); } return; }
+    if (que === "cerrar") { abierta = false; revelada = null; api.repintar(); return; }
+    if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; revelada = null; api.repintar(); } return; }
     if (que === "reintentar") { cargar(api); api.repintar(); return; }
-    const mascota = el.dataset.mascota ?? "";
-    if (que === "comprar-mascota" && mascota) { void hacer(api, mascota, () => api.comprarMascota(mascota), false); return; }
+    const mascota = el.dataset.mascota ?? "", especie = el.dataset.especie ?? "";
+    if (que === "comprar-mascota" && especie) { void hacer(api, especie, () => api.comprarMascota(especie), false); return; }
     if (que === "poner-mascota") { void hacer(api, mascota, () => api.ponerMascota(mascota || null), "mascota"); return; }
     const banner = el.dataset.banner ?? "";
     if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false);

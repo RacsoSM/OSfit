@@ -1122,7 +1122,7 @@ async function arrancar(): Promise<void> {
         cargar: async () => (await miTiendaArcade({})).data,
         comprar: async (banner: string) => (await comprarBanner({ banner })).data,
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
-        comprarMascota: async (mascota: string) => (await comprarMascota({ mascota })).data,
+        comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
         alPonerMascota: ponerCompanero,
         repintar: pintar,

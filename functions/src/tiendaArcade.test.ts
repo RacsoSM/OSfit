@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANNERS, BANNER_ADMIN, MASCOTAS, carteraDesdeDoc, comprar, comprarMascotaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, carteraDesdeDoc, comprar, comprarMascotaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
@@ -30,13 +30,23 @@ describe("tienda del Arcade", () => {
     expect(exclusivosDe(false)).toEqual([]);
   });
 
-  it("6 mascotas; se compran una vez y solo se elige una que ya es tuya", () => {
+  it("6 mascotas; se compra por especie, toca una que no tenías y no se repite", () => {
     expect(MASCOTAS).toHaveLength(6);
-    const c = { monedas: 1, banners: [], banner: null, mascotas: [], mascota: null };
-    const r = comprarMascotaEn(c, "pug");
-    expect(r).toEqual({ ...c, monedas: 0, mascotas: ["pug"] });
-    expect(comprarMascotaEn(r as typeof c, "pug")).toBe("ya_lo_tienes");
-    expect(comprarMascotaEn(r as typeof c, "golden")).toBe("sin_monedas");
+    const c = { monedas: 10, banners: [], banner: null, mascotas: [] as string[], mascota: null };
+    let cartera = c as Parameters<typeof comprarMascotaEn>[0];
+    const tocaron: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = comprarMascotaEn(cartera, "perro", () => 0.99);
+      if (typeof r === "string") throw new Error(r);
+      expect(ESPECIES.perro).toContain(r.nueva);
+      expect(tocaron).not.toContain(r.nueva);
+      tocaron.push(r.nueva); cartera = r.cartera;
+    }
+    expect(cartera.monedas).toBe(7);
+    expect(comprarMascotaEn(cartera, "perro")).toBe("ya_las_tienes");
+    const g = comprarMascotaEn(cartera, "gato", () => 0);
+    expect(typeof g !== "string" && g.nueva).toBe("naranja");
+    expect(comprarMascotaEn({ ...cartera, monedas: 0 }, "gato")).toBe("sin_monedas");
     expect(carteraDesdeDoc({ mascotas: ["pug", "dragon", "pug"], mascota: "pug" })).toMatchObject({ mascotas: ["pug"], mascota: "pug" });
     expect(carteraDesdeDoc({ mascotas: ["pug"], mascota: "golden" }).mascota).toBeNull();
   });

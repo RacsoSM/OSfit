@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import type { DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
@@ -39,6 +40,13 @@ export type BannerPuesto = Banner | typeof BANNER_ADMIN;
  */
 export const MASCOTAS = ["pug", "golden", "doberman", "naranja", "siames", "negro"] as const;
 export type Mascota = (typeof MASCOTAS)[number];
+/**
+ * No se escoge la raza (entrenador, 2026-12-06): se compra "un perro" o "un gato" y aquí se sortea
+ * cuál toca, entre las de esa especie que todavía no tiene. Así se van desbloqueando.
+ */
+export const ESPECIES = { perro: ["pug", "golden", "doberman"], gato: ["naranja", "siames", "negro"] } as const satisfies Record<string, readonly Mascota[]>;
+export type Especie = keyof typeof ESPECIES;
+export const esEspecie = (x: unknown): x is Especie => x === "perro" || x === "gato";
 export const PRECIO_MASCOTA = 1;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
@@ -64,11 +72,16 @@ export function comprar(c: Cartera, banner: Banner): Cartera | "ya_lo_tienes" | 
   return { ...c, monedas: c.monedas - PRECIO_BANNER, banners: [...c.banners, banner] };
 }
 
-/** Lo mismo para una mascota. */
-export function comprarMascotaEn(c: Cartera, mascota: Mascota): Cartera | "ya_lo_tienes" | "sin_monedas" {
-  if (c.mascotas.includes(mascota)) return "ya_lo_tienes";
+/**
+ * Comprar una mascota de esa especie: toca una al azar de las que todavía no tiene. Devuelve la
+ * cartera y la que tocó, o el motivo por el que no se puede.
+ */
+export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => number = Math.random): { cartera: Cartera; nueva: Mascota } | "ya_las_tienes" | "sin_monedas" {
+  const faltan = ESPECIES[especie].filter((m) => !c.mascotas.includes(m));
+  if (!faltan.length) return "ya_las_tienes";
   if (c.monedas < PRECIO_MASCOTA) return "sin_monedas";
-  return { ...c, monedas: c.monedas - PRECIO_MASCOTA, mascotas: [...c.mascotas, mascota] };
+  const nueva = faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!;
+  return { cartera: { ...c, monedas: c.monedas - PRECIO_MASCOTA, mascotas: [...c.mascotas, nueva] }, nueva };
 }
 
 async function esAdministrador(clienteId: string): Promise<boolean> {
@@ -141,13 +154,13 @@ export async function bannersPuestos(): Promise<Map<string, BannerPuesto>> {
 export const comprarMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
-  const mascota = (request.data as { mascota?: unknown } | null)?.mascota;
-  if (!esMascota(mascota)) throw new HttpsError("invalid-argument", "mascota_invalida");
+  const especie = (request.data as { especie?: unknown } | null)?.especie;
+  if (!esEspecie(especie)) throw new HttpsError("invalid-argument", "especie_invalida");
   return db().runTransaction(async (tx) => {
-    const r = comprarMascotaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), mascota);
+    const r = comprarMascotaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), especie, () => randomInt(1_000_000) / 1_000_000);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), { monedas: r.monedas, mascotas: r.mascotas }, { merge: true });
-    return { ...r, exclusivos: exclusivosDe(true) };
+    tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas }, { merge: true });
+    return { ...r.cartera, nueva: r.nueva, exclusivos: exclusivosDe(true) };
   });
 });
 
