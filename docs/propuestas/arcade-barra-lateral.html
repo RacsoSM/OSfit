@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Arcade: propuestas de barra lateral</title>
+<style>
+body{margin:0;background:#0c0716;font-family:system-ui,sans-serif;color:#fff;padding:24px}
+h1{font-size:20px;margin:0 0 18px;text-align:center}
+.fila{display:flex;gap:22px;justify-content:center}
+.op{display:flex;flex-direction:column;align-items:center;gap:10px}
+.op h2{font-size:15px;margin:0}.op p{margin:0;font-size:12px;color:#b9a9d6;max-width:300px;text-align:center}
+.tel{position:relative;width:390px;height:780px;border-radius:30px;overflow:hidden;border:3px solid #2b2140;background:url(arcade-fondo.png) top/390px auto}
+.barra{position:absolute;left:0;top:50%;transform:translateY(-50%);display:flex;flex-direction:column}
+.b{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;font-size:10px;letter-spacing:1px}
+svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+svg .ojo{fill:currentColor;stroke:none}
+/* 1: C dorada */
+.u .barra{background:rgba(14,8,24,.96);border:2px solid #ffd45c;border-left:0;border-radius:0 18px 18px 0;padding:8px 6px 8px 4px;box-shadow:0 0 14px rgba(255,212,92,.6)}
+.u .b{width:56px;padding:8px 0;color:#ffd45c}.u .b+.b{border-top:1px solid rgba(255,212,92,.35)}.u .r{color:#ff5a7a}
+/* 2: dorada sólida */
+.d .barra{background:linear-gradient(90deg,#e59a14,#ffd45c);border-radius:0 18px 18px 0;padding:6px 6px 6px 2px;box-shadow:inset 0 2px 0 rgba(255,255,255,.6),0 4px 0 #b3700c,0 8px 18px rgba(0,0,0,.6)}
+.d .b{width:58px;padding:9px 0;color:#5a3200}.d .b+.b{border-top:2px solid rgba(90,50,0,.25)}
+/* 3: dos colores */
+.t .barra{gap:0;filter:drop-shadow(0 6px 14px rgba(0,0,0,.6))}
+.t .b{width:60px;padding:10px 0;color:#fff}
+.t .tt{background:linear-gradient(90deg,#0fa3bd,#3fdcf2);border-radius:0 18px 0 0;box-shadow:inset 0 2px 0 rgba(255,255,255,.45)}
+.t .r{background:linear-gradient(90deg,#c41f3c,#ff4d6d);border-radius:0 0 18px 0;box-shadow:inset 0 -3px 0 rgba(0,0,0,.2)}
+/* 4: marco de maquinita */
+.m .barra{background:#1b1030;border:3px solid #ff3bd4;border-left:0;border-radius:0 16px 16px 0;padding:8px 8px 8px 6px;gap:8px;box-shadow:0 0 16px #ff3bd4,inset 0 0 10px rgba(255,59,212,.35)}
+.m .b{width:54px;padding:8px 0;border-radius:12px;color:#14101e}
+.m .tt{background:#ffd45c;box-shadow:0 3px 0 #b3700c}.m .r{background:#ff4d6d;box-shadow:0 3px 0 #8c1426}
+</style></head><body>
+<h1>Tienda y Robos como barra pegada a la izquierda, a media altura</h1>
+<div class="fila" id="fila"></div>
+<script>
+const TIENDA=`<svg viewBox="0 0 24 24"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
+const ROBOS=`<svg viewBox="0 0 24 24"><path d="M2 10c2-2 6-2 10 0 4-2 8-2 10 0-1 4-3 6-6 6-2 0-3-1-4-2-1 1-2 2-4 2-3 0-5-2-6-6z"/><circle class="ojo" cx="7.5" cy="11.5" r="1.4"/><circle class="ojo" cx="16.5" cy="11.5" r="1.4"/></svg>`;
+const ops=[
+ ["u","1. Pestaña neón dorada","La C de antes: fondo oscuro con borde dorado que brilla, y el nombre debajo de cada ícono."],
+ ["d","2. Pestaña dorada sólida","Del mismo dorado que tenían los cuadritos, en una sola pieza con relieve. Es la que más resalta."],
+ ["t","3. Dos colores","Mitad cian para la tienda y mitad roja para robos, sólidas y con letras blancas."],
+ ["m","4. Marco de maquinita","Marco rosa neón como el letrero ARCADE, con dos botones de color adentro."],
+];
+for(const [cl,t,d] of ops){const o=document.createElement("div");o.className="op "+cl;
+o.innerHTML=`<h2>${t}</h2><div class="tel"><div class="barra"><div class="b tt">${TIENDA}<span>TIENDA</span></div><div class="b r">${ROBOS}<span>ROBOS</span></div></div></div><p>${d}</p>`;
+document.getElementById("fila").appendChild(o);}
+</script></body></html>
