@@ -7,7 +7,7 @@
 import * as THREE from "three";
 
 // ── Texturas generadas ───────────────────────────────────────────────────────
-function lienzo(w, h, pinta) {
+export function lienzo(w, h, pinta) {
   const c = document.createElement("canvas"); c.width = w; c.height = h; pinta(c.getContext("2d"), w, h);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
 }
@@ -18,10 +18,10 @@ const RUIDO = (() => {
   const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.needsUpdate = true; return t;
 })();
-const liso = (color) => lienzo(4, 4, (x) => { x.fillStyle = color; x.fillRect(0, 0, 4, 4); });
+export const liso = (color) => lienzo(4, 4, (x) => { x.fillStyle = color; x.fillRect(0, 0, 4, 4); });
 
 /** Rayas para el cuerpo (franjas de arriba a abajo, onduladas). */
-function rayasCuerpo(fondo, raya, n, grosor, panza) {
+export function rayasCuerpo(fondo, raya, n, grosor, panza) {
   return lienzo(512, 256, (x, W, H) => {
     x.fillStyle = fondo; x.fillRect(0, 0, W, H);
     if (panza) { const g = x.createLinearGradient(0, H * 0.7, 0, H); g.addColorStop(0, fondo); g.addColorStop(1, panza); x.fillStyle = g; x.fillRect(0, H * 0.7, W, H * 0.3); }
@@ -39,7 +39,7 @@ function rayasCuerpo(fondo, raya, n, grosor, panza) {
  * La cara de una esfera de three: u=0.25 es el frente (+z), u=0 y 0.5 los lados; v=1 arriba.
  * Marcas en la frente, rayas en los cachetes y en la nuca.
  */
-function rayasCabeza(fondo, raya, { cachetes = true, nuca = true, frente = "tigre" } = {}) {
+export function rayasCabeza(fondo, raya, { cachetes = true, nuca = true, frente = "tigre" } = {}) {
   return lienzo(512, 256, (x, W, H) => {
     x.fillStyle = fondo; x.fillRect(0, 0, W, H);
     x.fillStyle = raya; x.strokeStyle = raya; x.lineCap = "round";
@@ -70,7 +70,7 @@ function texturaPlumas(base, claro) {
   });
 }
 /** Iris: degradado, fibras, pupila (redonda o rendija), anillo y un brillo pintado. */
-function texturaIris({ fuera, dentro, pupila = "redonda", tam = 0.42, brillo = true, anillo = "#0a0604" }) {
+export function texturaIris({ fuera, dentro, pupila = "redonda", tam = 0.42, brillo = true, anillo = "#0a0604" }) {
   return lienzo(256, 256, (x, W) => {
     const c = W / 2;
     x.fillStyle = anillo; x.fillRect(0, 0, W, W);
@@ -96,7 +96,7 @@ function texturaIris({ fuera, dentro, pupila = "redonda", tam = 0.42, brillo = t
 }
 
 // ── Materiales ───────────────────────────────────────────────────────────────
-const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
+export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
 /** Una capa del pelaje: se infla sobre la normal y tira los pixeles donde ya no hay pelo. */
 function matCapa(mapa, capa, largo, dens) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: mapa, roughness: 0.95 });
@@ -119,29 +119,29 @@ export function pelaje(mapa, largo = 0.045, dens = [5, 3]) {
   };
 }
 
-const esfera = new THREE.SphereGeometry(1, 48, 32);
-function grupo(p = [0, 0, 0], r = [0, 0, 0]) { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); return g; }
-function malla(geo, mat, { s = [1, 1, 1], p = [0, 0, 0], r = [0, 0, 0] } = {}) {
+export const esfera = new THREE.SphereGeometry(1, 48, 32);
+export function grupo(p = [0, 0, 0], r = [0, 0, 0]) { const g = new THREE.Group(); g.position.set(...p); g.rotation.set(...r); return g; }
+export function malla(geo, mat, { s = [1, 1, 1], p = [0, 0, 0], r = [0, 0, 0] } = {}) {
   const m = new THREE.Mesh(geo, mat); m.scale.set(...s); m.position.set(...p); m.rotation.set(...r); return m;
 }
 /** Una pieza peluda: la base sólida más sus capas de pelo (todas comparten la geometría). */
-function peluda(geo, pel, o = {}) {
+export function peluda(geo, pel, o = {}) {
   const base = malla(geo, pel.capa(0, o.dens, o.largo), o);
   // El largo del pelo va en unidades del mundo: se compensa la escala de la pieza.
   const esc = Math.max(...(o.s ?? [1, 1, 1]));
   for (let i = 1; i <= AJUSTES.capas; i++) base.add(new THREE.Mesh(geo, pel.capa(i, o.dens, (o.largo ?? 0.045) / esc)));
   return base;
 }
-const bolaPeluda = (radio, pel, o = {}) => peluda(esfera, pel, { ...o, s: (o.s ?? [1, 1, 1]).map((v) => v * radio) });
-const bola = (radio, mat, o = {}) => malla(esfera, mat, { ...o, s: (o.s ?? [1, 1, 1]).map((v) => v * radio) });
+export const bolaPeluda = (radio, pel, o = {}) => peluda(esfera, pel, { ...o, s: (o.s ?? [1, 1, 1]).map((v) => v * radio) });
+export const bola = (radio, mat, o = {}) => malla(esfera, mat, { ...o, s: (o.s ?? [1, 1, 1]).map((v) => v * radio) });
 
 /** Doblar una geometría: z += k·y² + kx·x² (orejas que se curvan, conchitas). */
-function doblar(geo, k, kx = 0) {
+export function doblar(geo, k, kx = 0) {
   const p = geo.attributes.position;
   for (let i = 0; i < p.count; i++) p.setZ(i, p.getZ(i) + k * p.getY(i) ** 2 + kx * p.getX(i) ** 2);
   geo.computeVertexNormals(); return geo;
 }
-function extruir(shape, grueso, bisel, seg = 24) {
+export function extruir(shape, grueso, bisel, seg = 24) {
   const g = new THREE.ExtrudeGeometry(shape, { depth: grueso, bevelEnabled: true, bevelThickness: bisel, bevelSize: bisel, bevelSegments: 4, curveSegments: seg });
   g.translate(0, 0, -grueso / 2);
   const uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 2);
@@ -153,7 +153,7 @@ function extruir(shape, grueso, bisel, seg = 24) {
  * Un ojo sobre la cabeza (elipsoide de radio R con escalas sy, sz) en (x, y): globo oscuro,
  * iris pintado, córnea brillante encima y la línea del párpado alrededor.
  */
-function ojo(R, sy, sz, x, y, o) {
+export function ojo(R, sy, sz, x, y, o) {
   const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
   const n = new THREE.Vector3(x / (R * R), y / (sy * sy * R * R), z / (sz * sz * R * R)).normalize();
   const g = grupo([x, y, z - 0.01]);
@@ -394,13 +394,13 @@ export function animar(rig, e, dt) {
   rig.raiz.scale.set(1 / Math.sqrt(estira), estira, 1 / Math.sqrt(estira));
   rig.torso.scale.set(1 + resp * 0.5, 1 + resp, 1 + resp * 0.5);
   if (rig.tipo === "cuadrupedo") {
-    rig.cadera.position.y = 0.32 - p.bajar * 0.17;
+    rig.cadera.position.y = (rig.alturaCadera ?? 0.32) - p.bajar * (rig.alturaCadera ?? 0.32) * 0.55;
     rig.cadera.rotation.x = p.inclinar;
     for (const { g, atras } of rig.patas) {
       const lado = g.position.x > 0 ? 1 : 0;
       const ph = f + ((lado + atras) % 2) * Math.PI;
       g.rotation.x = Math.sin(ph) * 0.65 * p.camina + (atras ? -1.35 : 1.35) * p.dobla;
-      g.position.y = 0.02 + Math.max(0, -Math.cos(ph)) * 0.04 * p.camina;
+      g.position.y = (g.userData.y0 ?? 0.02) + Math.max(0, -Math.cos(ph)) * 0.04 * p.camina;
     }
   } else {
     rig.cadera.position.y = 0.1 + Math.abs(Math.sin(f * 0.5)) * 0.08 * p.camina - p.bajar * 0.06;
@@ -416,7 +416,7 @@ export function animar(rig, e, dt) {
   rig.cabeza.position.x = m.boca === 1 && amenaza ? Math.sin(t * 40) * 0.006 : 0;
   if (rig.tipo === "cuadrupedo") {
     rig.quijada.rotation.x = p.boca * 0.45;
-    rig.boca.scale.set(0.11, 0.05 + p.boca * 0.07, 0.06);
+    const b0 = (rig.bocaBase ??= rig.boca.scale.clone()); rig.boca.scale.set(b0.x, b0.y * (1 + p.boca * 1.4), b0.z); rig.boca.visible = p.boca > 0.05;
   } else rig.quijada.rotation.x = p.boca * 0.5;
   e.parpadeo -= dt;
   let parp = 1;
