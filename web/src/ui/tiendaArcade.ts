@@ -165,7 +165,7 @@ function seccionMascotas(c: CarteraArcade): string {
       ${estado}${botones}</div>`;
   }).join("");
   return `
-    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y adopta una raza al azar que todavía no tengas: le pones un nombre que ya no se puede cambiar. Te pueden acompañar hasta ${MAX_MANADA} en la app. Cada raza tiene un poder, pero solo funciona el de tu líder, y solo si llevas 3 asistencias seguidas sin faltar (revivir una falta también la rompe).</p>
+    <p class="ar-tienda-nota ar-mascotas-nota">¡Adopta una raza al azar y descubre sus ventajas!</p>
     <div class="ar-mascotas">${cajas}</div>
     ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas <small>${manada.length} de ${MAX_MANADA} te acompañan</small></h3><div class="ar-mascotas">${mias}</div>` : ""}`;
 }
