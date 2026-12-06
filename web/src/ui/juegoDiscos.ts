@@ -1,7 +1,9 @@
 import {
-  ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida,
+  ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida, revivir,
 } from "../juegoDiscos";
 import { escapar } from "./tarjetaDia";
+import { crearVidas } from "./vidasJuego";
+import type { ApiVidas } from "./vidasJuego";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
@@ -34,6 +36,8 @@ export interface ApiJuego {
   tabla: () => Promise<TablaDiscos>;
   /** Su nombre, para ponerla en el marcador local antes de que conteste el servidor. */
   nombre: string;
+  /** Vidas extra para seguir al morir (solo si tiene la tienda del Arcade). */
+  vidas?: ApiVidas;
 }
 
 type Estado = "inicio" | "jugando" | "pausa" | "fin";
@@ -63,6 +67,8 @@ interface Letrero { texto: string; y: number; vida: number }
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
+/** Vidas extra para seguir la partida al morir (`vidasJuego.ts`). */
+const vidas = crearVidas(() => actualizar());
 let estado: Estado = "inicio";
 let partida: Partida = nuevaPartida();
 let inicio = 0;
@@ -160,7 +166,7 @@ export function htmlJuego(): string {
 }
 
 /** La capa sobre el juego: portada, pausa o el resultado. */
-export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardado, nuevoRecord: boolean): string {
+export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardado, nuevoRecord: boolean, seguir = ""): string {
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -186,7 +192,8 @@ export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardad
       <p class="jd-capa-puntos">${puntos}</p>
       <p class="jd-capa-texto">${puntos === 1 ? "disco apilado" : "discos apilados"}</p>
       ${nota}
-      <button type="button" class="jd-boton" data-jd="jugar">Reintentar</button>
+      ${seguir}
+      <button type="button" class="jd-boton${seguir ? " secundario" : ""}" data-jd="jugar">Reintentar</button>
       <button type="button" class="jd-boton secundario" data-jd="marcador">Ver marcador</button>
     </div>`;
 }
@@ -214,7 +221,7 @@ function actualizar(): void {
   q("#jd-pantalla")?.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#jd-capa");
   if (capa) {
-    const html = htmlCapa(estado, partida.puntos, partida.apilados, guardado, record);
+    const html = htmlCapa(estado, partida.puntos, partida.apilados, guardado, record, vidas.html("jd"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = estado === "jugando" || hoja;
   }
@@ -245,6 +252,7 @@ async function cargarTabla(): Promise<void> {
 
 /** Termina la partida: el resultado y el récord salen ya; guardar va por detrás. */
 function terminarPartida(): void {
+  vidas.alMorir();
   idPartida++;
   if (partida.apilados === 0 || !api) return;
   const envio: EnvioPartida = { puntos: partida.puntos, apilados: partida.apilados, duracionMs: Math.round(duracion) };
@@ -288,7 +296,11 @@ function reenviarPendientes(): void {
 
 // ── Juego ────────────────────────────────────────────────────────────────────
 
+/** Lo de la pantalla al seguir con una vida: sin sacudida, y el récord se vuelve a medir al morir. */
+function alRevivir(): void { sacudida = 0; record = false; }
+
 function jugar(): void {
+  vidas.nuevaPartida();
   partida = nuevaPartida();
   pedazos = []; ondas = []; chispas = []; letreros = [];
   sacudida = 0;
@@ -697,6 +709,7 @@ function ajustarMarco(): void {
 
 /** Muestra u oculta la ventana. La primera vez arma su DOM; al salir a media partida la pausa. */
 export function mostrarJuego(contenedor: HTMLElement, visible: boolean, conexion: ApiJuego): void {
+  vidas.conectar(conexion.vidas);
   const estaba = !contenedor.hidden;
   if (estaba === visible && caja) return;
   contenedor.hidden = !visible;
@@ -732,7 +745,10 @@ function conectar(c: HTMLElement): void {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-jd]");
     if (!b) return;
     const que = b.dataset.jd;
-    if (que === "jugar") jugar();
+    if (que === "jugar" && !vidas.estado.ocupado) jugar();
+    if (que === "usar-vida" || que === "comprar-vida") {
+      void vidas.usar(que === "comprar-vida", () => { revivir(partida); alRevivir(); estado = "pausa"; actualizar(); });
+    }
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; actualizar(); }
     if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
     if (que === "salir") salirDelJuego();

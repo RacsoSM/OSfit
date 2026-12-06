@@ -636,6 +636,21 @@ export function accion(c: Carrera, a: Accion): boolean {
   return true;
 }
 
+/** Cuántos metros por delante se despejan al seguir con una vida. */
+export const DESPEJE = 22;
+
+/**
+ * Seguir después de chocar (una vida extra): se quita lo que la tumbó y todo lo que hay en los
+ * siguientes metros (también las colchonetas en las que iba), y sigue corriendo desde el piso.
+ */
+export function revivir(c: Carrera): void {
+  c.obstaculos = c.obstaculos.filter((o) => o.z + largoDe(o) < c.z - 1 || o.z > c.z + DESPEJE);
+  c.y = 0; c.vy = 0; c.suelo = 0; c.despegue = 0;
+  c.barrida = 0; c.barrerAlCaer = false;
+  c.choque = null;
+  c.terminada = false;
+}
+
 export type Evento = "batido" | "choque" | null;
 
 /** ¿Va en el aire (más arriba de lo que tiene debajo)? */

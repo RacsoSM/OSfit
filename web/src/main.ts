@@ -42,7 +42,8 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida,
+  type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
@@ -138,6 +139,9 @@ ponerEstilo(estilo);
  * estilo se queda igual en este teléfono, que ya lo tiene en `localStorage`; no vale la pena
  * interrumpirla con un error por algo que vuelve a intentar la próxima vez que lo cambie.
  */
+/** Lo que los juegos necesitan de la cartera del Arcade para seguir con una vida. */
+const bolsa = (c: CarteraArcade) => ({ vidas: c.vidas ?? 0, monedas: c.monedas });
+
 function subirEstilo(id: IdEstilo): void {
   guardarEstiloEnLaCuenta({ estilo: id }).catch((error) => {
     console.warn("No se pudo guardar el estilo en la cuenta", error);
@@ -983,18 +987,23 @@ async function arrancar(): Promise<void> {
     // y se salían del juego (entrenador, 2026-12-01). Antes de montar el juego, para que su
     // marco (`ui/marcoJuego.ts`) se mida ya sin la barra y llegue hasta abajo.
     document.body.classList.toggle("sin-barra", ventanaDeBarra(activa.id) === "arcade");
+    // Vidas extra para seguir al morir: con la tienda, por ahora solo el administrador.
+    const vidas = cliente.esAdministrador === true ? {
+      cargar: async () => bolsa((await miTiendaArcade({})).data),
+      usar: async (comprar: boolean) => bolsa((await usarVida({ comprar })).data),
+    } : undefined;
     const cajaJuego = document.querySelector<HTMLElement>("#juego");
     const mDiscos = juego(parteDiscos, "juego");
-    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => (await guardarPartidaDiscos(p)).data, tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "" });
+    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => (await guardarPartidaDiscos(p)).data, tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaKettlebell = document.querySelector<HTMLElement>("#kettlebell");
     const mKettlebell = juego(parteKettlebell, "kettlebell");
-    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => (await guardarPartidaKettlebell(p)).data, tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "" });
+    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => (await guardarPartidaKettlebell(p)).data, tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaBoxJump = document.querySelector<HTMLElement>("#boxjump");
     const mBoxJump = juego(parteBoxJump, "boxjump");
-    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => (await guardarPartidaBoxJump(p)).data, tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "" });
+    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => (await guardarPartidaBoxJump(p)).data, tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaPesaRun = document.querySelector<HTMLElement>("#pesarun");
     const mPesaRun = juego(partePesaRun, "pesarun");
-    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => (await guardarPartidaPesaRun(p)).data, tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "" });
+    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => (await guardarPartidaPesaRun(p)).data, tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun";
     document.body.classList.toggle("con-juego", conJuego);
@@ -1124,6 +1133,7 @@ async function arrancar(): Promise<void> {
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
         comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
+        comprarVida: async () => (await comprarVida({})).data,
         alPonerMascota: ponerCompanero,
         repintar: pintar,
       } : null;

@@ -124,6 +124,23 @@ export function nuevoSalto(vistaAlto: number, azar: () => number = Math.random):
   return s;
 }
 
+/**
+ * Seguir después de caerse (una vida extra): aparece un cajón firme y ancho abajo de la
+ * pantalla, justo debajo de ella, y rebota desde ahí. El siguiente firme nunca queda a más de
+ * una separación de él, así que siempre se alcanza.
+ */
+export function revivir(s: Salto): void {
+  const ancho = 30;
+  const h = s.camara + 12;
+  const x = Math.max(0, Math.min(ANCHO - ancho, s.x - ancho / 2));
+  s.cajones.push({ x, h, ancho, tipo: "firme", vx: 0, trampolin: false, roto: false });
+  s.x = x + ancho / 2;
+  s.h = h;
+  s.vx = 0;
+  s.vh = SALTO;
+  s.terminada = false;
+}
+
 export type Evento = "rebote" | "trampolin" | "espuma" | "fin" | null;
 
 /**

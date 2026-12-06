@@ -1,9 +1,10 @@
 import {
-  ALTO, ANCHO_DISCO, ANCHO_TUBO, PISO, RADIO, aletear, avanzar, nivel, nuevoVuelo, type Vuelo,
+  ALTO, ANCHO_DISCO, ANCHO_TUBO, PISO, RADIO, aletear, avanzar, nivel, nuevoVuelo, type Vuelo, revivir,
 } from "../kettlebellBird";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ZONAS, pintarPolvo, pintarZona } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
+import { crearVidas } from "./vidasJuego";
 import { marcasDe, pintarEtiqueta } from "./marcasRecords";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 
@@ -25,6 +26,8 @@ interface Letrero { texto: string; x: number; y: number; vida: number }
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
+/** Vidas extra para seguir la partida al morir (`vidasJuego.ts`). */
+const vidas = crearVidas(() => actualizar());
 let estado: Estado = "inicio";
 let vuelo: Vuelo = nuevoVuelo(60);
 let inicio = 0;
@@ -91,7 +94,7 @@ export function htmlKettlebell(): string {
     </div>`;
 }
 
-export function htmlCapaKettlebell(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, nivelAlcanzado = 1): string {
+export function htmlCapaKettlebell(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, nivelAlcanzado = 1, seguir = ""): string {
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -117,7 +120,8 @@ export function htmlCapaKettlebell(e: Estado, puntos: number, g: Guardado, nuevo
       <p class="jd-capa-puntos">${puntos}</p>
       <p class="jd-capa-texto">${puntos === 1 ? "barra pasada" : "barras pasadas"} · Nivel ${nivelAlcanzado}, ${escapar(ZONAS[nivelAlcanzado - 1]?.nombre ?? "")}</p>
       ${nota}
-      <button type="button" class="jd-boton" data-kb="jugar">Reintentar</button>
+      ${seguir}
+      <button type="button" class="jd-boton${seguir ? " secundario" : ""}" data-kb="jugar">Reintentar</button>
       <button type="button" class="jd-boton secundario" data-kb="marcador">Ver marcador</button>
     </div>`;
 }
@@ -136,7 +140,7 @@ function actualizar(): void {
   q("#kb-pantalla")?.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#kb-capa");
   if (capa) {
-    const html = htmlCapaKettlebell(estado, vuelo.puntos, guardado, record, nivel(vuelo.puntos));
+    const html = htmlCapaKettlebell(estado, vuelo.puntos, guardado, record, nivel(vuelo.puntos), vidas.html("kb"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = estado === "jugando" || hoja;
   }
@@ -168,6 +172,7 @@ async function cargarTabla(): Promise<void> {
 }
 
 function terminarPartida(): void {
+  vidas.alMorir();
   idPartida++;
   if (vuelo.puntos === 0 || !api) return;
   const envio: EnvioPartida = { puntos: vuelo.puntos, apilados: vuelo.puntos, duracionMs: Math.round(duracion) };
@@ -215,7 +220,11 @@ function vistaAncho(): number {
   return c && c.clientHeight > 0 ? (c.clientWidth / c.clientHeight) * ALTO : 55;
 }
 
+/** Lo de la pantalla al seguir con una vida: sin sacudida, y el récord se vuelve a medir al morir. */
+function alRevivir(): void { sacudida = 0; record = false; destello = 0; aleteo = 0; }
+
 function jugar(): void {
+  vidas.nuevaPartida();
   vuelo = nuevoVuelo(vistaAncho());
   chispas = []; letreros = []; sacudida = 0; destello = 0;
   nivelVisto = 1; zonaAnterior = null; mezcla = 1;
@@ -696,6 +705,7 @@ function ajustarMarco(): void {
 
 /** Muestra u oculta el juego. La primera vez arma su DOM; al salir a media partida la pausa. */
 export function mostrarKettlebell(contenedor: HTMLElement, visible: boolean, conexion: ApiJuego): void {
+  vidas.conectar(conexion.vidas);
   const estaba = !contenedor.hidden;
   if (estaba === visible && caja) return;
   contenedor.hidden = !visible;
@@ -736,7 +746,10 @@ function conectar(c: HTMLElement): void {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-kb]");
     if (!b) return;
     const que = b.dataset.kb;
-    if (que === "jugar") jugar();
+    if (que === "jugar" && !vidas.estado.ocupado) jugar();
+    if (que === "usar-vida" || que === "comprar-vida") {
+      void vidas.usar(que === "comprar-vida", () => { revivir(vuelo); alRevivir(); estado = "pausa"; actualizar(); });
+    }
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; aletear(vuelo); aleteo = 0; actualizar(); }
     if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
     if (que === "salir") salirDelJuego();

@@ -50,7 +50,14 @@ export const esEspecie = (x: unknown): x is Especie => x === "perro" || x === "g
 export const PRECIO_MASCOTA = 1;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
-export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null }
+/**
+ * Vidas extra (entrenador, 2026-12-06): al morir en un juego del Arcade se gasta una para seguir
+ * la misma partida. Se compran en la tienda (se guardan) o ahí mismo al morir (se usan al
+ * instante). GEMELO: `PRECIO_VIDA` y `MAX_CONTINUAR` en `web/src/vidasArcade.ts`.
+ */
+export const PRECIO_VIDA = 1;
+
+export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number }
 /** Lo que ve la tienda: la cartera más los exclusivos que esta cuenta puede ponerse. */
 export interface CarteraConExclusivos extends Cartera { exclusivos: string[] }
 
@@ -62,7 +69,8 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
     : esBanner(d?.banner) && banners.includes(d!.banner as Banner) ? (d!.banner as Banner) : null;
   const mascotas = Array.isArray(d?.mascotas) ? [...new Set((d!.mascotas as unknown[]).filter(esMascota))] : [];
   const mascota = esMascota(d?.mascota) && mascotas.includes(d!.mascota as Mascota) ? (d!.mascota as Mascota) : null;
-  return { monedas, banners, banner, mascotas, mascota };
+  const vidas = typeof d?.vidas === "number" && Number.isFinite(d.vidas) && d.vidas > 0 ? Math.floor(d.vidas) : 0;
+  return { monedas, banners, banner, mascotas, mascota, vidas };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
@@ -82,6 +90,23 @@ export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => numbe
   if (c.monedas < PRECIO_MASCOTA) return "sin_monedas";
   const nueva = faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!;
   return { cartera: { ...c, monedas: c.monedas - PRECIO_MASCOTA, mascotas: [...c.mascotas, nueva] }, nueva };
+}
+
+/** Comprar una vida para guardarla. */
+export function comprarVidaEn(c: Cartera): Cartera | "sin_monedas" {
+  if (c.monedas < PRECIO_VIDA) return "sin_monedas";
+  return { ...c, monedas: c.monedas - PRECIO_VIDA, vidas: c.vidas + 1 };
+}
+
+/**
+ * Gastar una vida para seguir jugando: una de las guardadas o, con `comprar`, una pagada en ese
+ * momento. Sin `comprar` nunca toca las monedas, para no cobrar sin que se haya pedido.
+ */
+export function usarVidaEn(c: Cartera, comprar: boolean): Cartera | "sin_vidas" | "sin_monedas" {
+  if (c.vidas > 0) return { ...c, vidas: c.vidas - 1 };
+  if (!comprar) return "sin_vidas";
+  if (c.monedas < PRECIO_VIDA) return "sin_monedas";
+  return { ...c, monedas: c.monedas - PRECIO_VIDA };
 }
 
 async function esAdministrador(clienteId: string): Promise<boolean> {
@@ -175,5 +200,29 @@ export const ponerMascota = onCall({ region: REGION }, async (request) => {
     if (mascota !== null && !c.mascotas.includes(mascota)) throw new HttpsError("failed-precondition", "no_lo_tienes");
     tx.set(ref(clienteId), { mascota }, { merge: true });
     return { ...c, mascota, exclusivos: exclusivosDe(true) };
+  });
+});
+
+export const comprarVida = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  return db().runTransaction(async (tx) => {
+    const r = comprarVidaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()));
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true) };
+  });
+});
+
+/** Al morir en un juego: gastar una vida guardada o, con `comprar: true`, pagar una y usarla. */
+export const usarVida = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  const comprar = (request.data as { comprar?: unknown } | null)?.comprar === true;
+  return db().runTransaction(async (tx) => {
+    const r = usarVidaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), comprar);
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true) };
   });
 });

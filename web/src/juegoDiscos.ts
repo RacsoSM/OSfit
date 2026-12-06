@@ -123,6 +123,13 @@ export function soltar(p: Partida): Resultado {
   return resultado;
 }
 
+/** Seguir después de fallar (una vida extra): el disco que cayó se pierde y sale uno nuevo. */
+export function revivir(p: Partida): void {
+  p.terminada = false;
+  p.perfectosSeguidos = 0;
+  p.movil = nuevoMovil(p.torre[p.torre.length - 1]!, p.apilados);
+}
+
 /** Lo mínimo que tarda un disco en apilarse; lo usa el servidor para descartar trampas. */
 export const MS_MINIMOS_POR_DISCO = 250;
 

@@ -136,6 +136,25 @@ export function nuevoVuelo(vistaAncho: number, azar: () => number = Math.random)
   return v;
 }
 
+/**
+ * Seguir después de chocar (una vida extra): las barras que faltan se recorren hacia adelante
+ * para dejar aire, y la kettlebell queda quieta a la altura del hueco de la siguiente. Las ya
+ * pasadas se quedan: sus puntos ya cuentan.
+ */
+export function revivir(v: Vuelo): void {
+  const delante = v.barras.filter((b) => !b.pasada);
+  const primera = delante[0];
+  if (primera) {
+    const corre = Math.max(0, v.x + RADIO + 45 - primera.x);
+    for (const b of delante) b.x += corre;
+    v.y = primera.centro;
+  } else {
+    v.y = ALTO * 0.42;
+  }
+  v.vy = 0;
+  v.terminada = false;
+}
+
 export function aletear(v: Vuelo): void {
   if (!v.terminada) v.vy = IMPULSO;
 }

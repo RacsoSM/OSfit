@@ -1,9 +1,10 @@
 import {
-  ANCHO, ETAPAS, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nuevoSalto, piso, type Cajon, type Salto,
+  ANCHO, ETAPAS, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nuevoSalto, piso, type Cajon, type Salto, revivir,
 } from "../boxJump";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ruido } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
+import { crearVidas } from "./vidasJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
@@ -27,6 +28,8 @@ interface Letrero { texto: string; x: number; h: number; vida: number }
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
+/** Vidas extra para seguir la partida al morir (`vidasJuego.ts`). */
+const vidas = crearVidas(() => actualizar());
 let estado: Estado = "inicio";
 let salto: Salto = nuevoSalto(180);
 let inicio = 0;
@@ -99,7 +102,7 @@ export function htmlBoxJump(): string {
     </div>`;
 }
 
-export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, pisoAlcanzado = 1): string {
+export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, pisoAlcanzado = 1, seguir = ""): string {
   if (e === "jugando") return "";
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -125,7 +128,8 @@ export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRec
       <p class="jd-capa-puntos">${puntos} m</p>
       <p class="jd-capa-texto">${puntos === 1 ? "metro subido" : "metros subidos"} · Nivel ${pisoAlcanzado}, ${escapar(ETAPAS[pisoAlcanzado - 1] ?? "")}</p>
       ${nota}
-      <button type="button" class="jd-boton" data-bj="jugar">Reintentar</button>
+      ${seguir}
+      <button type="button" class="jd-boton${seguir ? " secundario" : ""}" data-bj="jugar">Reintentar</button>
       <button type="button" class="jd-boton secundario" data-bj="marcador">Ver marcador</button>
     </div>`;
 }
@@ -146,7 +150,7 @@ function actualizar(): void {
   q("#bj-pantalla")?.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#bj-capa");
   if (capa) {
-    const html = htmlCapaBoxJump(estado, m, guardado, record, piso(m));
+    const html = htmlCapaBoxJump(estado, m, guardado, record, piso(m), vidas.html("bj"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = estado === "jugando" || hoja;
   }
@@ -178,6 +182,7 @@ async function cargarTabla(): Promise<void> {
 }
 
 function terminarPartida(): void {
+  vidas.alMorir();
   idPartida++;
   const m = metros(salto);
   if (m === 0 || !api) return;
@@ -226,7 +231,11 @@ function vistaAlto(): number {
   return c && c.clientWidth > 0 ? (c.clientHeight / c.clientWidth) * ANCHO : 180;
 }
 
+/** Lo de la pantalla al seguir con una vida: sin sacudida, y el récord se vuelve a medir al morir. */
+function alRevivir(): void { sacudida = 0; record = false; destello = 0; objetivo = null; dedoX = null; }
+
 function jugar(): void {
+  vidas.nuevaPartida();
   salto = nuevoSalto(vistaAlto());
   particulas = []; pedazos = []; letreros = []; sacudida = 0; destello = 0; aplaste = 1;
   pisoVisto = 1;
@@ -758,6 +767,7 @@ function ajustarMarco(): void {
 
 /** Muestra u oculta el juego. La primera vez arma su DOM; al salir a media partida la pausa. */
 export function mostrarBoxJump(contenedor: HTMLElement, visible: boolean, conexion: ApiJuego): void {
+  vidas.conectar(conexion.vidas);
   const estaba = !contenedor.hidden;
   if (estaba === visible && caja) return;
   contenedor.hidden = !visible;
@@ -810,7 +820,10 @@ function conectar(c: HTMLElement): void {
     const b = (ev.target as HTMLElement).closest<HTMLElement>("[data-bj]");
     if (!b) return;
     const que = b.dataset.bj;
-    if (que === "jugar") jugar();
+    if (que === "jugar" && !vidas.estado.ocupado) jugar();
+    if (que === "usar-vida" || que === "comprar-vida") {
+      void vidas.usar(que === "comprar-vida", () => { revivir(salto); alRevivir(); estado = "pausa"; actualizar(); });
+    }
     if (que === "seguir") { estado = "jugando"; inicio = performance.now() - duracion; actualizar(); }
     if (que === "pausar" && estado === "jugando") { estado = "pausa"; duracion = performance.now() - inicio; actualizar(); }
     if (que === "salir") salirDelJuego();
