@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida, comprarComodin,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -81,7 +81,7 @@ import { indiceBanco, urlGif, type IndiceBanco } from "./banco";
 import { saludo, conectarSaludo, actualizarNombre } from "./ui/saludo";
 import { avisarRechazoCambio, conectarAccionDia, mensajeDeError } from "./ui/accionDia";
 import { indiceDeHoy } from "./ui/tarjetaDia";
-import { conectarAccionFalta } from "./ui/accionFalta";
+import { conectarAccionFalta, ponerComodinesTienda } from "./ui/accionFalta";
 import { moverMes } from "./ui/calendario";
 import { tarjetaVideos, ultimosRangoDescendente, firmaVideos, MAXIMO_VIDEOS } from "./ui/tarjetaVideos";
 import {
@@ -1134,6 +1134,11 @@ async function arrancar(): Promise<void> {
         comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
         comprarVida: async () => (await comprarVida({})).data,
+        comprarComodin: async () => {
+          const c = (await comprarComodin({})).data;
+          ponerComodinesTienda(c.comodines ?? 0);
+          return c;
+        },
         alPonerMascota: ponerCompanero,
         repintar: pintar,
       } : null;
@@ -1400,7 +1405,12 @@ async function arrancar(): Promise<void> {
     if (c?.esAdministrador === true && !mascotaRevisada) {
       mascotaRevisada = true;
       ponerCompanero(mascotaGuardada());
-      miTiendaArcade({}).then((r) => ponerCompanero(r.data.mascota ?? null), () => {});
+      miTiendaArcade({}).then((r) => {
+        ponerCompanero(r.data.mascota ?? null);
+        // Los comodines extra de la tienda, para la tarjeta de revivir la racha.
+        ponerComodinesTienda(r.data.comodines ?? 0);
+        pintar();
+      }, () => {});
     }
     seguirSede(c?.sede ?? null);
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no

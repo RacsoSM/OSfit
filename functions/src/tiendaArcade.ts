@@ -57,7 +57,14 @@ export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && 
  */
 export const PRECIO_VIDA = 1;
 
-export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number }
+/**
+ * Comodines extra para revivir la racha (entrenador, 2026-12-06): se compran y se guardan; se
+ * gastan en `revivirRacha` solo cuando ya no le quedan comodines del mes. GEMELO: `PRECIO_COMODIN`
+ * en `web/src/ui/tiendaArcade.ts`.
+ */
+export const PRECIO_COMODIN = 1;
+
+export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number; comodines: number }
 /** Lo que ve la tienda: la cartera más los exclusivos que esta cuenta puede ponerse. */
 export interface CarteraConExclusivos extends Cartera { exclusivos: string[] }
 
@@ -70,7 +77,8 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   const mascotas = Array.isArray(d?.mascotas) ? [...new Set((d!.mascotas as unknown[]).filter(esMascota))] : [];
   const mascota = esMascota(d?.mascota) && mascotas.includes(d!.mascota as Mascota) ? (d!.mascota as Mascota) : null;
   const vidas = typeof d?.vidas === "number" && Number.isFinite(d.vidas) && d.vidas > 0 ? Math.floor(d.vidas) : 0;
-  return { monedas, banners, banner, mascotas, mascota, vidas };
+  const comodines = typeof d?.comodines === "number" && Number.isFinite(d.comodines) && d.comodines > 0 ? Math.floor(d.comodines) : 0;
+  return { monedas, banners, banner, mascotas, mascota, vidas, comodines };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
@@ -109,6 +117,12 @@ export function usarVidaEn(c: Cartera, comprar: boolean): Cartera | "sin_vidas" 
   return { ...c, monedas: c.monedas - PRECIO_VIDA };
 }
 
+/** Comprar un comodín extra para revivir la racha. */
+export function comprarComodinEn(c: Cartera): Cartera | "sin_monedas" {
+  if (c.monedas < PRECIO_COMODIN) return "sin_monedas";
+  return { ...c, monedas: c.monedas - PRECIO_COMODIN, comodines: c.comodines + 1 };
+}
+
 async function esAdministrador(clienteId: string): Promise<boolean> {
   return (await db().collection("clientes").doc(clienteId).get()).get("esAdministrador") === true;
 }
@@ -117,6 +131,9 @@ async function esAdministrador(clienteId: string): Promise<boolean> {
 async function exigirAdministrador(clienteId: string): Promise<void> {
   if (!(await esAdministrador(clienteId))) throw new HttpsError("permission-denied", "sin_tienda");
 }
+
+/** Para `revivirRacha`: el doc de su cartera (las transacciones de allá lo leen y lo escriben). */
+export const refCartera = (clienteId: string) => db().collection("tiendaArcade").doc(clienteId);
 
 export const exclusivosDe = (admin: boolean): string[] => (admin ? [BANNER_ADMIN] : []);
 
@@ -223,6 +240,17 @@ export const usarVida = onCall({ region: REGION }, async (request) => {
     const r = usarVidaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), comprar);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true) };
+  });
+});
+
+export const comprarComodin = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  return db().runTransaction(async (tx) => {
+    const r = comprarComodinEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()));
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { monedas: r.monedas, comodines: r.comodines }, { merge: true });
     return { ...r, exclusivos: exclusivosDe(true) };
   });
 });

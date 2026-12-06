@@ -22,6 +22,8 @@ export interface ApiTienda {
   ponerMascota: (mascota: string | null) => Promise<CarteraArcade>;
   /** Comprar una vida extra para guardarla (se usa al morir en un juego). */
   comprarVida: () => Promise<CarteraArcade>;
+  /** Comprar un comodín extra para revivir la racha (avisa a la tarjeta de revivir). */
+  comprarComodin: () => Promise<CarteraArcade>;
   /** Para que la mascota salga (o se vaya) en ese momento. */
   alPonerMascota: (mascota: string | null) => void;
   /** Para que el marcador guardado en el teléfono ya lo traiga. */
@@ -53,7 +55,7 @@ const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22
 const SECCIONES = [
   { id: "banners", titulo: "Banners", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M6.5 12h6M16 12h1.5"/></svg>` },
   { id: "mascotas", titulo: "Mascotas", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="12" cy="16.5" rx="5" ry="4"/><ellipse cx="5.5" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="9" cy="5.8" rx="2.1" ry="2.7"/><ellipse cx="15" cy="5.8" rx="2.1" ry="2.7"/></svg>` },
-  { id: "vidas", titulo: "Vidas", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><path d="M12 20.5s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.7c0 5.6-7.5 10.2-7.5 10.2z"/></svg>` },
+  { id: "otros", titulo: "Otros", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>` },
 ] as const;
 type IdSeccion = (typeof SECCIONES)[number]["id"];
 let seccion: IdSeccion = "banners";
@@ -128,15 +130,34 @@ function seccionMascotas(c: CarteraArcade): string {
     ${puesta ? `<button type="button" class="ar-tienda-accion ar-mascota-quitar" data-tienda-ar="poner-mascota" data-mascota="" ${ocupado}>${enviando === "ninguno" ? "…" : "Que no me acompañe"}</button>` : ""}`;
 }
 
-function seccionVidas(c: CarteraArcade): string {
-  const vidas = c.vidas ?? 0;
-  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-vida" ${enviando !== null || c.monedas < PRECIO_VIDA ? "disabled" : ""}>${enviando === "vida" ? "…" : `🪙 ${PRECIO_VIDA}`}</button>`;
+/** GEMELO: `PRECIO_COMODIN` en `functions/src/tiendaArcade.ts`. */
+export const PRECIO_COMODIN = 1;
+
+/** Un artículo de "Otros": su dibujo, qué es, cuántos tiene y su botón de compra. */
+function articulo(icono: string, titulo: string, tienes: string, nota: string, que: string, clave: string, precio: number, monedas: number): string {
+  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null || monedas < precio ? "disabled" : ""}>${enviando === clave ? "…" : `🪙 ${precio}`}</button>`;
   return `
-    <p class="ar-tienda-nota">Cuando pierdas en un juego del Arcade, usa una vida para revivir y seguir la misma partida (hasta ${MAX_CONTINUAR} por partida). También puedes comprarla ahí mismo.</p>
     <div class="ar-vidas">
-      <span class="ar-vidas-corazon" aria-hidden="true">❤️</span>
-      <div class="ar-vidas-texto"><b>Vida extra</b><small>Tienes ${vidas === 1 ? "1 vida guardada" : `${vidas} vidas guardadas`}</small></div>
+      <span class="ar-vidas-corazon${clave === "comodin" ? " quieto" : ""}" aria-hidden="true">${icono}</span>
+      <div class="ar-vidas-texto"><b>${titulo}</b><small>${tienes}</small><small class="ar-vidas-nota">${nota}</small></div>
       ${boton}
+    </div>`;
+}
+
+/**
+ * "Otros" (entrenador, 2026-12-06): lo que no es para lucir. Vidas extra para los juegos del
+ * Arcade y comodines extra para revivir la racha cuando se acaban los del mes.
+ */
+function seccionOtros(c: CarteraArcade): string {
+  const vidas = c.vidas ?? 0, comodines = c.comodines ?? 0;
+  return `
+    <div class="ar-otros">
+      ${articulo("❤️", "Vida extra", `Tienes ${vidas === 1 ? "1 guardada" : `${vidas} guardadas`}`,
+        `Al perder en un juego del Arcade, revive y sigue la misma partida (hasta ${MAX_CONTINUAR} por partida).`,
+        "comprar-vida", "vida", PRECIO_VIDA, c.monedas)}
+      ${articulo("🃏", "Comodín extra", `Tienes ${comodines === 1 ? "1 guardado" : `${comodines} guardados`}`,
+        "Revive tu racha cuando ya usaste los comodines del mes.",
+        "comprar-comodin", "comodin", PRECIO_COMODIN, c.monedas)}
     </div>`;
 }
 
@@ -146,7 +167,7 @@ function contenido(nombre: string): string {
     return `<p class="ar-tienda-nota">${fallo ? "No se pudo cargar la tienda." : "Cargando…"}</p>
       ${fallo ? `<button type="button" class="jd-boton" data-tienda-ar="reintentar">Reintentar</button>` : ""}`;
   }
-  return `${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}${seccion === "mascotas" ? seccionMascotas(c) : seccion === "vidas" ? seccionVidas(c) : seccionBanners(c, nombre)}`;
+  return `${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}${seccion === "mascotas" ? seccionMascotas(c) : seccion === "otros" ? seccionOtros(c) : seccionBanners(c, nombre)}`;
 }
 
 const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -247,6 +268,7 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; revelada = null; api.repintar(); } return; }
     if (que === "reintentar") { cargar(api); api.repintar(); return; }
     if (que === "comprar-vida") { void hacer(api, "vida", () => api.comprarVida(), false); return; }
+    if (que === "comprar-comodin") { void hacer(api, "comodin", () => api.comprarComodin(), false); return; }
     const mascota = el.dataset.mascota ?? "", especie = el.dataset.especie ?? "";
     if (que === "comprar-mascota" && especie) { void hacer(api, especie, () => api.comprarMascota(especie), false); return; }
     if (que === "poner-mascota") { void hacer(api, mascota, () => api.ponerMascota(mascota || null), "mascota"); return; }

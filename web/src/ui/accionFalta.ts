@@ -28,7 +28,7 @@ import { abrirRuleta } from "./ruleta";
  */
 
 /** La fecha que se está por revivir. Solo "Revivir mi racha" confirma: avisar no cuesta nada. */
-type Pendiente = { fecha: string } | null;
+type Pendiente = { fecha: string; comodin?: boolean } | null;
 
 interface Estado {
   pendiente: Pendiente;
@@ -39,6 +39,24 @@ interface Estado {
 }
 
 const estado: Estado = { pendiente: null, enVuelo: false, exito: null, error: null };
+
+/**
+ * Los comodines extra comprados en la tienda del Arcade (entrenador, 2026-12-06), o null si no
+ * los tiene (la tienda, por ahora, solo la ve el administrador). Solo se ofrecen cuando ya no le
+ * quedan comodines del mes. Los pone `main.ts` al leer su cartera.
+ */
+let comodinesTienda: number | null = null;
+export function ponerComodinesTienda(n: number | null): void { comodinesTienda = n; }
+
+function confirmacionComodin(n: number): string {
+  return `
+    <p class="confirmar-titulo">¿Usar un comodín extra de la tienda?</p>
+    <p class="accion-nota">${n === 1 ? "Es el único que tienes." : `Tienes ${n}.`}</p>
+    <div class="fila-botones">
+      <button id="falta-cancelar" class="boton secundario" ${estado.enVuelo ? "disabled" : ""}>Cancelar</button>
+      <button id="falta-confirmar" class="boton" ${estado.enVuelo ? "disabled" : ""}>${estado.enVuelo ? "Enviando…" : "Sí, usar uno"}</button>
+    </div>`;
+}
 
 /**
  * El máximo real de revives de este mes: 3 (4 con el revive extra por racha de 30), uno menos
@@ -169,12 +187,20 @@ export function tarjetaRevivir(
   // Sin cupo y con la tirada ya gastada no queda nada que ofrecer, así que tampoco se pinta el
   // botón: un botón muerto es la pared lisa que esta tarjeta existe para tumbar.
   const sinNadaQueOfrecer = sinCupo && cliente.activo && !ofreceJuego;
+  // Sin cupo del mes pero con comodines comprados en la tienda: se ofrecen antes que nada.
+  const conComodin = sinCupo && cliente.activo && rota !== null && (comodinesTienda ?? 0) > 0;
+  const botonComodin = conComodin
+    ? `<button id="falta-comodin" class="boton" ${estado.enVuelo ? "disabled" : ""}>🃏 Revivir con un comodín extra</button>
+       <p class="accion-nota">Repara tu falta del ${escapar(enPalabras(rota as string))}. Tienes ${comodinesTienda} de la tienda.</p>`
+    : "";
 
   const cuerpo =
     estado.pendiente !== null
-      ? confirmacion(disponibles)
+      ? estado.pendiente.comodin ? confirmacionComodin(comodinesTienda ?? 0) : confirmacion(disponibles)
       : estado.exito === "revivir"
         ? ACUSE_REVIVIR
+        : conComodin
+          ? botonComodin + (ofreceJuego ? `<button id="falta-propuesta" class="boton secundario">O lee la propuesta de la ruleta</button>` : "")
         : ofreceJuego
           ? `<p class="accion-nota">💔 Te quedaste sin comodines para revivir tu racha… pero te
                tengo una propuesta.</p>
@@ -244,6 +270,15 @@ export function conectarAccionFalta(
     repintar();
   });
 
+  document.querySelector("#falta-comodin")?.addEventListener("click", () => {
+    const rota = faltaQueRompioLaRacha(asistencias, hoy);
+    if (rota === null) return;
+    estado.pendiente = { fecha: rota, comodin: true };
+    estado.error = null;
+    estado.exito = null;
+    repintar();
+  });
+
   document.querySelector("#falta-cancelar")?.addEventListener("click", () => {
     estado.pendiente = null;
     repintar();
@@ -256,7 +291,8 @@ export function conectarAccionFalta(
     estado.error = null;
     repintar();
     try {
-      await revivirRacha({ fecha: pendiente.fecha });
+      const r = await revivirRacha(pendiente.comodin ? { fecha: pendiente.fecha, comodin: true } : { fecha: pendiente.fecha });
+      if (typeof r.data.comodines === "number") comodinesTienda = r.data.comodines;
       estado.exito = "revivir";
       estado.pendiente = null;
     } catch (error) {
@@ -268,6 +304,8 @@ export function conectarAccionFalta(
         texto:
           codigo === "functions/resource-exhausted"
             ? `Ya usaste tus ${maximoDelMes} comodines de este mes.`
+            : (error as { message?: string }).message === "sin_comodines"
+            ? "Ya no tienes comodines extra."
             : "No pudimos registrar tu aviso. Inténtalo otra vez en un momento.",
       };
       estado.pendiente = null;

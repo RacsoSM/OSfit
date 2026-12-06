@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Asistencia, Cliente } from "../datos";
 import type { Tirada } from "../tirada";
-import { tarjetaRevivir } from "./accionFalta";
+import { ponerComodinesTienda, tarjetaRevivir } from "./accionFalta";
 
 const HOY = "2026-09-18"; // viernes
 const cliente = (activo = true): Cliente =>
@@ -89,5 +89,28 @@ describe("tarjetaRevivir", () => {
   it("con castigo y dos gastadas ya ofrece la propuesta", () => {
     const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(2), null, tirada({ gano: false }));
     expect(html).toContain("Leer propuesta");
+  });
+});
+
+describe("comodines extra de la tienda", () => {
+  it("sin cupo del mes y con comodines comprados, ofrece revivir con uno (y aún la ruleta)", () => {
+    ponerComodinesTienda(2);
+    const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(3), null, null);
+    expect(html).toContain('id="falta-comodin"');
+    expect(html).toContain("Tienes 2 de la tienda");
+    expect(html).toContain('id="falta-propuesta"');
+    ponerComodinesTienda(null);
+  });
+
+  it("con cupo del mes no se ofrecen: se usa primero el del mes", () => {
+    ponerComodinesTienda(2);
+    expect(tarjetaRevivir(cliente(), HOY, conFaltaRota(0), null, null)).not.toContain("falta-comodin");
+    ponerComodinesTienda(null);
+  });
+
+  it("sin comodines comprados queda como antes", () => {
+    ponerComodinesTienda(0);
+    expect(tarjetaRevivir(cliente(), HOY, conFaltaRota(3), tirada({ mes: "2026-09" }), null)).not.toContain("falta-comodin");
+    ponerComodinesTienda(null);
   });
 });

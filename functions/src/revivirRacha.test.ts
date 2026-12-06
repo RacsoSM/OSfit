@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cupoDelRevive } from "./revivirRacha";
+import { cupoDelRevive, pagoDelRevive } from "./revivirRacha";
 import { castigoDelMes } from "./reglasRuleta";
 
 /**
@@ -42,5 +42,14 @@ describe("cupoDelRevive", () => {
 
   it("nunca devuelve un cupo negativo", () => {
     expect(cupoDelRevive(5, 1, false, 3).disponibles).toBe(0);
+  });
+});
+
+describe("pagoDelRevive", () => {
+  it("con cupo usa el del mes; sin cupo solo con un comodín extra que se pidió", () => {
+    expect(pagoDelRevive(false, true)).toBe("cupo");
+    expect(pagoDelRevive(false, false)).toBe("cupo");
+    expect(pagoDelRevive(true, true)).toBe("comodin");
+    expect(pagoDelRevive(true, false)).toBe("sin_cupo");
   });
 });

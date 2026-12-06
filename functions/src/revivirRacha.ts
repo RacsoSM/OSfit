@@ -4,6 +4,7 @@ import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { faltaQueRompioLaRacha, type AsistenciaParaRacha } from "./faltaRompio";
 import { calcularDisponibles, maximoDeRevives } from "./jugarRuleta";
 import { castigoDelMes, mesAnterior, type TiradaParaCastigo } from "./reglasRuleta";
+import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 
 /**
  * El cupo de quien pide un revive: si le alcanza, y con cuantos queda despues de darselo.
@@ -28,6 +29,15 @@ export function cupoDelRevive(
   return { sinCupo: antes <= 0, disponibles: Math.max(yaGastada ? antes : antes - 1, 0) };
 }
 
+/**
+ * Con que se paga el revive: con el cupo del mes mientras quede; sin cupo, con un comodin extra
+ * de la tienda del Arcade (entrenador, 2026-12-06) si la pagina lo pidio; si no, no se puede.
+ */
+export function pagoDelRevive(sinCupo: boolean, pideComodin: boolean): "cupo" | "comodin" | "sin_cupo" {
+  if (!sinCupo) return "cupo";
+  return pideComodin ? "comodin" : "sin_cupo";
+}
+
 /** El historial que necesita esta funcion, con la referencia para poder escribirle encima. */
 interface AsistenciaConRef extends AsistenciaParaRacha {
   justificadaPorCliente: boolean;
@@ -45,7 +55,7 @@ interface AsistenciaConRef extends AsistenciaParaRacha {
 export const revivirRacha = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
 
-  const datos = request.data as { fecha?: unknown } | undefined;
+  const datos = request.data as { fecha?: unknown; comodin?: unknown } | undefined;
   const fecha = typeof datos?.fecha === "string" ? datos.fecha : "";
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
     throw new HttpsError("invalid-argument", "fecha_invalida");
@@ -100,13 +110,36 @@ export const revivirRacha = onCall({ region: REGION }, async (request) => {
     existente?.justificada === true &&
     fecha.startsWith(`${mes}-`);
   const cupo = cupoDelRevive(gastados, castigoDelMes(tiradaAnterior), yaGastada, maximoDeRevives(asistencias, otorgado));
-  if (cupo.sinCupo) {
+  const pago = pagoDelRevive(cupo.sinCupo, datos?.comodin === true);
+  if (pago === "sin_cupo") {
     throw new HttpsError("resource-exhausted", "sin_cupo");
   }
   // Justificar un dia al que si vino no significa nada. Misma condicion que ya aplica
   // `justificarFalta()` en Kotlin.
   if (existente?.asistio === true) {
     throw new HttpsError("failed-precondition", "ya_asistio");
+  }
+
+  if (pago === "comodin") {
+    // Un comodin extra de la tienda: se descuenta en la misma transaccion en que se justifica.
+    // La falta queda `justificada` pero NO `justificadaPorCliente`: asi no cuenta en el cupo del
+    // mes (ni aqui, ni en la web, ni en la app del entrenador), que ya estaba agotado.
+    const comodines = await firestore.runTransaction(async (tx) => {
+      const cartera = carteraDesdeDoc((await tx.get(refCartera(clienteId))).data());
+      if (existente?.justificada === true) return cartera.comodines;
+      if (cartera.comodines <= 0) throw new HttpsError("failed-precondition", "sin_comodines");
+      tx.set(refCartera(clienteId), { comodines: cartera.comodines - 1 }, { merge: true });
+      if (existente) {
+        tx.update(existente.ref, { justificada: true, justificadaPorCliente: false, comodinTienda: true });
+      } else {
+        tx.set(firestore.collection("asistencias").doc(), {
+          id: "", clienteId, fecha, asistio: false, justificada: true, justificadaPorCliente: false, comodinTienda: true,
+          diaRutinaRealizado: null, nota: "", horaLlegada: null, horaSalida: null, duracionMinutos: null,
+        });
+      }
+      return cartera.comodines - 1;
+    });
+    return { ok: true, disponibles: 0, comodines };
   }
 
   if (existente) {

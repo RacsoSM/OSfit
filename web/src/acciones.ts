@@ -44,9 +44,10 @@ export const cambiarDia = llamable<
 /** Cambiar en qué semana del bloque del ciclo de RPE va (`ciclo.ts`, `ui/rpe.ts`). */
 export const cambiarSemana = llamable<{ semana: number; desde: number }, { ok: true; semana: number; lunes: string }>("cambiarSemana");
 
+/** `comodin`: sin cupo del mes, pagar con un comodín extra de la tienda del Arcade. */
 export const revivirRacha = llamable<
-  { fecha: string },
-  { ok: true; disponibles: number }
+  { fecha: string; comodin?: boolean },
+  { ok: true; disponibles: number; comodines?: number }
 >("revivirRacha");
 
 /**
@@ -249,11 +250,12 @@ export const datosAdministrador = llamable<Record<string, never>, DatosAdministr
 
 /** La tienda del Arcade (`functions/src/tiendaArcade.ts`); por ahora solo para el administrador. */
 /** `exclusivos`: los banners que no se venden y esta cuenta sí puede ponerse (el del administrador). */
-export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: string[]; mascota?: string | null; /** La que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number }
+export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: string[]; mascota?: string | null; /** La que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number }
 export const miTiendaArcade = llamable<Record<string, never>, CarteraArcade>("miTiendaArcade", true);
 export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("comprarBanner");
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");
 export const comprarMascota = llamable<{ especie: string }, CarteraArcade>("comprarMascota");
 export const ponerMascota = llamable<{ mascota: string | null }, CarteraArcade>("ponerMascota");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");
+export const comprarComodin = llamable<Record<string, never>, CarteraArcade>("comprarComodin");
 export const usarVida = llamable<{ comprar: boolean }, CarteraArcade>("usarVida");
