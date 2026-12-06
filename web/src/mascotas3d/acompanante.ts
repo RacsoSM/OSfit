@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
-import { camino, zonas, type Punto } from "./recorrido";
+import { ORILLA, camino, zonas, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -119,16 +119,19 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
   const pantalla = (): { w: number; h: number; abajo: number } => {
     const barra = document.querySelector<HTMLElement>(".barra");
     const h = window.innerHeight;
-    const tope = barra && barra.offsetParent !== null ? barra.getBoundingClientRect().top : h;
-    return { w: window.innerWidth, h, abajo: Math.max(120, tope - 2) };
+    // La barra es `position: fixed`: no tiene offsetParent, así que se mide su caja.
+    const caja = barra?.getBoundingClientRect();
+    const tope = caja && caja.height > 0 ? caja.top : h;
+    return { w: window.innerWidth, h, abajo: Math.max(120, tope - 4) };
   };
 
+  /** A dónde ir: a una esquina de abajo, o a algún punto de la orilla de un lado. */
   function alAzar(): Punto {
     const { w, h, abajo } = pantalla();
     const z = zonas(w, h, abajo);
-    if (Math.random() < 0.4) return { x: 40 + Math.random() * (w - 80), y: abajo };
-    const [a, b] = Math.random() < 0.5 ? z.izq : z.der;
-    return { x: a + Math.random() * Math.max(0, b - a), y: z.arriba + Math.random() * Math.max(0, abajo - z.arriba) };
+    const izq = Math.random() < 0.5;
+    if (Math.random() < 0.35) return { x: izq ? z.izq + Math.random() * 30 : z.der - Math.random() * 30, y: abajo };
+    return { x: izq ? z.izq : z.der, y: z.arriba + Math.random() * Math.max(0, abajo - z.arriba) };
   }
 
   function decidir(): void {
@@ -154,7 +157,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     estado = nuevoEstado();
     if (pos.y === 0) {
       const { w, abajo } = pantalla();
-      pos.x = Math.random() < 0.5 ? 50 + Math.random() * 40 : w - 50 - Math.random() * 40; pos.y = abajo;
+      pos.x = Math.random() < 0.5 ? ORILLA : w - ORILLA; pos.y = abajo;
     }
     decidir();
   }
@@ -162,9 +165,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
   /** Ajusta la posición si cambió la pantalla (girar el teléfono, la barra que se oculta). */
   function acomodar(): void {
     const { w, abajo } = pantalla();
-    pos.x = Math.max(36, Math.min(w - 36, pos.x));
+    pos.x = Math.max(ORILLA, Math.min(w - ORILLA, pos.x));
     pos.y = Math.min(abajo, pos.y);
-    ruta = ruta.map((p) => ({ x: Math.max(36, Math.min(w - 36, p.x)), y: Math.min(abajo, p.y) }));
+    ruta = ruta.map((p) => ({ x: Math.max(ORILLA, Math.min(w - ORILLA, p.x)), y: Math.min(abajo, p.y) }));
   }
   addEventListener("resize", acomodar);
 

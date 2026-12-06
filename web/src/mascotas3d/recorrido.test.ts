@@ -1,12 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { camino, zonas } from "./recorrido";
+import { ORILLA, camino, zonas } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
-  it("las orillas de los lados no llegan al centro", () => {
+  it("va pegada a las orillas de los lados", () => {
     const z = zonas(W, 844, ABAJO);
-    expect(z.izq[1]).toBeLessThan(W * 0.3);
-    expect(z.der[0]).toBeGreaterThan(W * 0.7);
+    expect(z.izq).toBe(ORILLA);
+    expect(z.der).toBe(W - ORILLA);
+    expect(ORILLA).toBeLessThan(40);
     expect(z.arriba).toBeGreaterThan(0);
   });
 

@@ -4,13 +4,16 @@
  */
 export interface Punto { x: number; y: number }
 
+/** Qué tan pegada a la orilla va (px del borde al centro de la mascota). */
+export const ORILLA = 34;
+
 /**
- * Las orillas por donde anda, según el tamaño de la pantalla: franjas a los lados (fuera del 60%
- * de en medio) y la de abajo, encima de la barra.
+ * Las orillas por donde anda, según el tamaño de la pantalla (entrenador, 2026-12-06: "que cuando
+ * camine siempre sea pegado a los bordes"): sube y baja pegada a la orilla izquierda o a la
+ * derecha, y cruza pegada a la barra de abajo. Desde `arriba` (para no tapar el título).
  */
-export function zonas(w: number, h: number, abajo: number): { arriba: number; abajo: number; izq: [number, number]; der: [number, number] } {
-  const lado = Math.max(44, Math.min(w * 0.2, 120));
-  return { arriba: Math.min(h * 0.28, 170), abajo, izq: [38, lado], der: [w - lado, w - 38] };
+export function zonas(w: number, h: number, abajo: number): { arriba: number; abajo: number; izq: number; der: number } {
+  return { arriba: Math.min(h * 0.28, 170), abajo, izq: ORILLA, der: w - ORILLA };
 }
 
 /** De qué lado de la pantalla está un punto: -1 izquierda, 1 derecha, 0 en medio. */
