@@ -188,8 +188,11 @@ export function peluche(e) {
     cabeza.add(malla(new THREE.CylinderGeometry(R * 0.015, R * 0.015, R * 0.18 * k, 5), HILO(), { p: [0, R * (h.y - 0.03 * k), frente + afuera * 0.4], r: [0.3, 0, 0] }));
     quijada = grupo([0, R * (h.y - 0.25 * k), frente - R * 0.3]); cabeza.add(quijada);
     boca = bola(R * 0.13 * k, std(0x5a1e22, { roughness: 0.5 }), { s: [1.2, 0.4, 0.5], p: [0, R * (h.y - 0.18 * k), frente - R * 0.1 * k] }); cabeza.add(boca);
-    lengua = grupo([0, R * (h.y - 0.2 * k), frente - R * 0.06 * k]); cabeza.add(lengua);
-    lengua.add(bola(R * 0.11 * k, std(0xef7d8e, { roughness: 0.45 }), { s: [0.9, 1.3, 0.35], p: [0, -R * 0.11 * k, 0], r: [-0.25, 0, 0] }));
+    lengua = grupo([0, R * (h.y - (e.lenguaFuera ? 0.17 : 0.2) * k), frente - R * (e.lenguaFuera ? 0.02 : 0.06) * k]); cabeza.add(lengua);
+    // Con `lenguaFuera` (el pug) es más ancha y con su rayita al centro, colgando de la boca.
+    const lg = e.lenguaFuera ? 1.3 : 1;
+    lengua.add(bola(R * 0.11 * k * lg, std(0xef7d8e, { roughness: 0.45 }), { s: [1, 1.3, 0.35], p: [0, -R * 0.11 * k * lg, 0], r: [-0.25, 0, 0] }));
+    if (e.lenguaFuera) lengua.add(malla(new THREE.CylinderGeometry(R * 0.008, R * 0.008, R * 0.16 * k, 5), std(0xc9566a, { roughness: 0.6 }), { p: [0, -R * 0.13 * k, R * 0.04 * k], r: [-0.25, 0, 0] }));
   } else {
     for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.42, M.cabeza, { s: [1, 0.85, 0.8], p: [s * R * 0.58, -R * 0.38, R * 0.32], largo: 1.4 }));
     for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.2, M.hocico, { s: [1, 0.85, 0.85], p: [s * R * 0.16, -R * 0.38, R * 0.8], largo: 0.4 }));
@@ -270,14 +273,14 @@ export function peluche(e) {
     seg.add(K.bola(rc, mapa, { s: [1, (segL * 0.75) / rc + 0.6, 1], p: [0, segL / 2, 0], largo: t.felpa ?? 1.2 }));
     padre.add(seg); cola.push(seg); padre = seg;
   }
-  return { raiz, cadera, torso, cuello, cabeza, quijada, boca, ojos: ojosR, cejas: [], orejas, patas, cola, tipo: "cuadrupedo", colaBase: t.base, colaCurva: t.curva, alturaCadera: alto, lengua };
+  return { raiz, cadera, torso, cuello, cabeza, quijada, boca, ojos: ojosR, cejas: [], orejas, patas, cola, tipo: "cuadrupedo", colaBase: t.base, colaCurva: t.curva, alturaCadera: alto, lengua, lenguaFuera: !!e.lenguaFuera };
 }
 
 // ── Las razas ────────────────────────────────────────────────────────────────
 export const RAZAS = {
   pug: {
     nombre: "Pug", especie: "perro",
-    nota: "Chiquito, rechoncho y feíto: cara chata con máscara negra, ojos saltones muy separados, pliegues de piel en la frente y un rollo grueso arriba de la nariz, orejitas negras dobladas hacia adelante y la cola enroscada sobre la espalda.",
+    nota: "Chiquito, rechoncho y feíto: cara chata con máscara negra, ojos saltones muy separados, pliegues de piel en la frente y un rollo grueso arriba de la nariz, orejitas negras dobladas hacia adelante, siempre con la lengua de fuera y la cola enroscada sobre la espalda.",
     hacer: () => peluche({
       especie: "perro", escala: 0.85, pelo: 0.035,
       cuerpo: { R: 0.37, largo: 0.34, alto: 0.24, grueso: 0.3 }, pataGruesa: 1.15,
@@ -295,7 +298,7 @@ export const RAZAS = {
         ],
         nariz: { r: 0.14, s: [2.3, 0.62, 0.95], y: 0.32, atras: 0.0, color: "#3f332d" },
       },
-      ojoR: 0.092, ojoX: 0.45, ojoY: 0.04,
+      ojoR: 0.092, ojoX: 0.45, ojoY: 0.04, lenguaFuera: true,
     }),
   },
   golden: {

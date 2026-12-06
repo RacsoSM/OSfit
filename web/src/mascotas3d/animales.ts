@@ -419,8 +419,9 @@ export function animar(rig, e, dt) {
   rig.cabeza.position.x = m.boca === 1 && amenaza ? Math.sin(t * 40) * 0.006 : 0;
   if (rig.tipo === "cuadrupedo") {
     rig.quijada.rotation.x = p.boca * 0.45;
-    const b0 = (rig.bocaBase ??= rig.boca.scale.clone()); rig.boca.scale.set(b0.x, b0.y * (1 + p.boca * 1.4), b0.z); rig.boca.visible = p.boca > 0.05;
-    if (rig.lengua) { rig.lengua.visible = p.boca > 0.05; rig.lengua.scale.y = 0.6 + p.boca * 0.8; }
+    const b0 = (rig.bocaBase ??= rig.boca.scale.clone()); rig.boca.scale.set(b0.x, b0.y * (1 + p.boca * 1.4), b0.z); rig.boca.visible = rig.lenguaFuera || p.boca > 0.05;
+    // `lenguaFuera` (el pug): la punta de la lengua siempre afuera, y sale más al abrir la boca.
+    if (rig.lengua) { rig.lengua.visible = rig.lenguaFuera || p.boca > 0.05; rig.lengua.scale.y = (rig.lenguaFuera ? 0.85 : 0.6) + p.boca * 0.8; }
   } else rig.quijada.rotation.x = p.boca * 0.5;
   e.parpadeo -= dt;
   let parp = 1;
