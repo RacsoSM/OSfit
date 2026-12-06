@@ -1047,6 +1047,25 @@ implementan después.
 | 4. Visitas | Ver los espacios de los demás | Entrar al espacio de otra persona desde el Ranking o el Arcade |
 | 5. Más formas de ganar | Otras que se definan (logros, retos…) | Más maneras de juntar monedas |
 
+### Decisión 2026-12-06: economía de las monedas del Arcade (reemplaza el reparto diario)
+
+> "quiero que el arcade pese, pero quizá el doble que el gym [...] que los marcadores de los juegos
+> se dividan en dos, el histórico [...] y uno semanal [...] que cada semana esos 3 primeros lugares
+> les dé una recompensa" (2026-12-06)
+
+- **Mi espacio queda en pausa:** no se toca ni cuenta para la economía. Las monedas son las de la
+  cartera del Arcade (`tiendaArcade/{id}.monedas`).
+- **Tabla semanal en cada juego**, además de los Récords de siempre. Se reinicia cada lunes a las
+  00:00 de Mazatlán; cuenta tu mejor partida de la semana. Arranca el **lunes 2026-12-07**.
+- **Premios por juego, cada semana:** 1º = 10, 2º = 6, 3º = 3. **Empate: el premio completo a todos
+  los empatados.** Tope teórico de una persona: 4 juegos × 10 × 4 semanas = 160 al mes (el doble de
+  lo que da el gym con asistencia perfecta, ~74-82).
+- **El Arcade es para todos:** los premios no dependen de ir al gym.
+- **Cofre:** al cerrar la semana, el premio se entrega en un cofre la siguiente vez que abra el
+  Arcade (animación de monedas), **sin fecha límite**. Aviso: "Quedaste 1º en X esta semana".
+- **El gym** sigue con la tabla de abajo (1 por entrenamiento, 3 por semana sin faltas, 50 por mes
+  sin faltas).
+
 ### Fase 1 — Monedas (después de la base de Mi espacio)
 
 > "prefiero que cada 24 horas, el 3er lugar de cualquier juego gane 1 moneda, el 2do lugar gane 2
