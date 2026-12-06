@@ -26,7 +26,7 @@ label.girar {{ display: block; text-align: center; font-size: 13px; color: var(-
 </style>
 <main>
 <h1>Mascotas en 3D (prototipo)</h1>
-<p class="nota">Modelos 3D de verdad con sombreado de caricatura y contorno, para que conserven el estilo chibi. Gíralos con el dedo. Cambia de pose y fíjate en la transición: todo se mezcla suave, las orejas rebotan con resorte y la cola se mueve como onda.</p>
+<p class="nota">Proporciones chibi con pelaje de verdad (capas de pelo), ojos con iris y córnea brillante, y plumas una por una. Gíralos con el dedo. Cambia de pose y fíjate en la transición: todo se mezcla suave, las orejas rebotan con resorte y la cola se mueve como onda.</p>
 <div class="fila">
 <button data-animal="perro">Perro</button><button data-animal="gato">Gato</button><button data-animal="perico">Perico</button><button data-animal="tigre">Tigre</button>
 </div>

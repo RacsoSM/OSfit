@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { ANIMALES, animar, nuevoEstado, ponerPose } from "./animales.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { AJUSTES, ANIMALES, animar, nuevoEstado, ponerPose } from "./animales.js";
 
 // ── Partículas: zetas (dormir) y corazones (caricia, festejo) ───────────────
 function texturaTexto(txt, color) {
@@ -33,11 +34,15 @@ function particulas(escena) {
   };
 }
 
-function luces(escena) {
-  escena.add(new THREE.HemisphereLight(0xffffff, 0x5a5a6a, 1.6));
-  const sol = new THREE.DirectionalLight(0xffffff, 2.2); sol.position.set(2.5, 4, 3); escena.add(sol);
-  const rim = new THREE.DirectionalLight(0xbfd4ff, 1.0); rim.position.set(-3, 2, -3); escena.add(rim);
+function luces(escena, ren) {
+  const pm = new THREE.PMREMGenerator(ren);
+  escena.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  escena.environmentIntensity = 0.55;
+  escena.add(new THREE.HemisphereLight(0xfff4e8, 0x40404c, 0.9));
+  const sol = new THREE.DirectionalLight(0xfff1dc, 2.4); sol.position.set(2.5, 4, 3); escena.add(sol);
+  const rim = new THREE.DirectionalLight(0xbfd4ff, 1.6); rim.position.set(-3, 2.5, -3); escena.add(rim);
 }
+function tono(ren) { ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.1; }
 function sombra() {
   const c = document.createElement("canvas"); c.width = c.height = 128;
   const x = c.getContext("2d"); const g = x.createRadialGradient(64, 64, 4, 64, 64, 64);
@@ -50,7 +55,7 @@ function sombra() {
 const visor = document.getElementById("visor");
 const ren = new THREE.WebGLRenderer({ canvas: visor, antialias: true, alpha: true });
 ren.setPixelRatio(Math.min(2, devicePixelRatio));
-const escena = new THREE.Scene(); luces(escena);
+tono(ren); const escena = new THREE.Scene(); luces(escena, ren);
 const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 50); camara.position.set(2.1, 1.7, 4.1);
 const control = new OrbitControls(camara, visor); control.target.set(0, 0.72, 0); control.enableDamping = true; control.enablePan = false; control.minDistance = 2.2; control.maxDistance = 6; control.update();
 const piso = sombra(); escena.add(piso);
@@ -58,7 +63,7 @@ const fx = particulas(escena);
 let actual = null, estado = null, nombre = "perro";
 function elegir(n) {
   if (actual) escena.remove(actual.raiz);
-  nombre = n; actual = ANIMALES[n](); estado = nuevoEstado(); escena.add(actual.raiz);
+  nombre = n; AJUSTES.capas = 16; actual = ANIMALES[n](); estado = nuevoEstado(); escena.add(actual.raiz);
   document.querySelectorAll("[data-animal]").forEach((b) => b.classList.toggle("activo", b.dataset.animal === n));
   document.querySelector('[data-pose="grune"]').hidden = n !== "tigre";
   pose(n === "tigre" ? "reposo" : "reposo");
@@ -82,7 +87,7 @@ addEventListener("resize", tamano); tamano();
 const tira = document.getElementById("tira");
 const ren2 = new THREE.WebGLRenderer({ canvas: tira, antialias: true, alpha: true });
 ren2.setPixelRatio(Math.min(2, devicePixelRatio));
-const esc2 = new THREE.Scene(); luces(esc2);
+tono(ren2); const esc2 = new THREE.Scene(); luces(esc2, ren2);
 // Cámara ortográfica de 3/4: la tira mide 6 de ancho.
 const cam2 = new THREE.OrthographicCamera(-3, 3, 1.5, -0.2, 0.1, 50);
 cam2.position.set(0, 1.5, 6); cam2.lookAt(0, 0.72, 0);
@@ -91,7 +96,7 @@ let comp = null, est2 = null, sombra2 = sombra(); esc2.add(sombra2);
 const plan = { modo: "reposo", hasta: 0, x: 2.2, destino: 2.2 };
 function compa(n) {
   if (comp) esc2.remove(comp.raiz);
-  comp = ANIMALES[n](); comp.raiz.scale.setScalar(1); est2 = nuevoEstado(); esc2.add(comp.raiz);
+  AJUSTES.capas = 8; comp = ANIMALES[n](); comp.raiz.scale.setScalar(1); est2 = nuevoEstado(); esc2.add(comp.raiz);
   comp.raiz.position.x = plan.x;
 }
 function tamano2() { const w = tira.clientWidth, h = tira.clientHeight; ren2.setSize(w, h, false); const a = w / h; cam2.left = -1.66 * a / 2; cam2.right = -cam2.left; cam2.top = 0.86; cam2.bottom = -0.8; cam2.updateProjectionMatrix(); }
@@ -154,3 +159,4 @@ elegir("perro"); compa("perro"); decidir();
 requestAnimationFrame(ciclo);
 window.__listo = true;
 window.__poner = (n, p) => { elegir(n); pose(p); };
+window.__girar = (a) => { actual.raiz.rotation.y = a; };
