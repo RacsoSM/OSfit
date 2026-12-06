@@ -209,9 +209,22 @@ export function peluche(e) {
   if (e.frente) cabeza.add(K.bola(R * 0.22, M.crema, { s: [0.45, 1.1, 0.45], p: [0, R * 0.3, R * 0.76], largo: 0.4 }));
   if (e.cejas) for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.12, liso(e.cejas), { s: [1.3, 0.75, 0.6], p: [s * R * 0.36, R * 0.36, R * 0.78 * (e.cabezaZ ?? 1)], largo: 0.4 }));
   if (e.arrugas) {
-    // Arrugas del pug: tres costuras curvas en la frente.
-    for (const [y, w] of [[0.5, 0.24], [0.6, 0.18]]) cabeza.add(bordado(R, SY, SZ, afuera, [[-R * w, R * (y - 0.05)], [0, R * y], [R * w, R * (y - 0.05)]], 4, R * 0.018));
-    cabeza.add(bordado(R, SY, SZ, afuera, [[0, R * 0.42], [0, R * 0.3]], 2, R * 0.018));
+    // Arrugas del pug (entrenador, 2026-12-06: "el pug es más feo"): pliegues de felpa de verdad,
+    // no costuras. Rollos curvos sobre la frente, con su surco oscuro abajo, y el rollo grueso de
+    // piel arriba de la nariz.
+    const ar = e.arrugas;
+    const enCara = ([x, y], mas) => new THREE.Vector3(x * R, y * R, R * SZ * Math.sqrt(Math.max(0, 1 - (x / 1.05) ** 2 - (y / SY) ** 2)) + mas);
+    const rollo = (pts, r, color) => cabeza.add(K.pieza(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => enCara(q, afuera * 0.7))), 24, R * r, 10, false), liso(color), { largo: 0.35 }));
+    const surco = (pts) => cabeza.add(malla(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((q) => enCara(q, afuera * 0.75))), 24, R * 0.013, 6, false), HILO()));
+    for (const f of ar.frente) {
+      rollo(f.pts, f.r, ar.color);
+      surco(f.pts.map(([x, y]) => [x, y - f.r * 1.05]));
+    }
+    if (perro && ar.nariz) {
+      const h = e.hocico, k = h.r / 0.4, frente = R * (h.z + h.r * h.s[2]);
+      const n = ar.nariz;
+      cabeza.add(K.bola(R * n.r, liso(n.color), { s: n.s, p: [0, R * (h.y + n.y * k), frente - R * n.atras], largo: 0.35 }));
+    }
   }
   // Ojos de botón.
   const ojosR = [-1, 1].map((s) => {
@@ -264,16 +277,25 @@ export function peluche(e) {
 export const RAZAS = {
   pug: {
     nombre: "Pug", especie: "perro",
-    nota: "Chiquito y rechoncho: patas cortas y gruesas, cara chata con máscara negra, arrugas bordadas en la frente, orejitas dobladas y la cola enroscada sobre la espalda.",
+    nota: "Chiquito, rechoncho y feíto: cara chata con máscara negra, ojos saltones muy separados, pliegues de piel en la frente y un rollo grueso arriba de la nariz, orejitas negras dobladas hacia adelante y la cola enroscada sobre la espalda.",
     hacer: () => peluche({
       especie: "perro", escala: 0.85, pelo: 0.035,
-      cuerpo: { R: 0.36, largo: 0.34, alto: 0.24, grueso: 0.29 }, pataGruesa: 1.15,
-      c: { base: "#d9ad72", crema: "#e8c896", hocico: "#2e2622", oreja: "#2e2622", parpado: "#3a302b", pie: "#d9ad72", calcetin: 0.9 },
-      mascara: "#3a302b", mascaraTam: 0.8,
-      hocico: { r: 0.36, s: [1.2, 0.8, 0.62], y: -0.3, z: 0.72, nariz: 1.15 },
-      oreja: { tipo: "triangulo", w: 0.26, h: 0.36, pos: [0.62, 0.55, 0.05], rot: [1.35, -0.4, -0.5] },
+      cuerpo: { R: 0.37, largo: 0.34, alto: 0.24, grueso: 0.3 }, pataGruesa: 1.15,
+      c: { base: "#d9ad72", crema: "#e8c896", hocico: "#2e2622", oreja: "#241d1a", parpado: "#3a302b", pie: "#d9ad72", calcetin: 0.9 },
+      mascara: "#3a302b", mascaraTam: 0.78,
+      hocico: { r: 0.36, s: [1.3, 0.82, 0.42], y: -0.3, z: 0.74, nariz: 1.2, mejillas: 1.3 },
+      oreja: { tipo: "triangulo", w: 0.3, h: 0.4, pos: [0.6, 0.62, 0.22], rot: [1.75, -0.35, -0.55] },
       cola: { n: 5, largo: 0.75, grosor: 1.25, afina: 0.1, base: -0.15, curva: 0.75 },
-      arrugas: true, ojoR: 0.072, ojoX: 0.4, ojoY: 0.08,
+      arrugas: {
+        color: "#c99c63",
+        frente: [
+          { pts: [[-0.4, 0.36], [-0.22, 0.48], [-0.06, 0.44], [0, 0.4], [0.06, 0.44], [0.22, 0.48], [0.4, 0.36]], r: 0.062 },
+          { pts: [[-0.3, 0.6], [-0.12, 0.68], [0, 0.64], [0.12, 0.68], [0.3, 0.6]], r: 0.052 },
+          { pts: [[-0.05, 0.3], [0, 0.22], [0.05, 0.3]], r: 0.04 },
+        ],
+        nariz: { r: 0.14, s: [2.3, 0.62, 0.95], y: 0.32, atras: 0.0, color: "#3f332d" },
+      },
+      ojoR: 0.092, ojoX: 0.45, ojoY: 0.04,
     }),
   },
   golden: {
