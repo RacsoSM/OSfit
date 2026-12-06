@@ -28,3 +28,4 @@ export { cambiarReinicioSemanal, elegirRutina, guardarRutinaPropia, volverARutin
 export { datosAdministrador, registrarVisita } from "./uso";
 export { intentarRobo, listaRobos } from "./robos";
 export { acompanarMascota, comprarBanner, comprarComodin, comprarMascota, comprarVida, miTiendaArcade, nombrarMascotaArcade, ponerBanner, ponerMascota, usarVida } from "./tiendaArcade";
+export { abrirCofre, repartirPremios } from "./cofre";

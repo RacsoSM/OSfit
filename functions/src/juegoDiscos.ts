@@ -3,6 +3,7 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { poderActivo, rachaPoderesDe } from "./poderesMascota";
+import { cierreDe, lugares, lunesDe, semanasViejas } from "./semanaArcade";
 import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
 
 /**
@@ -91,13 +92,31 @@ export function nombreVisible(nombre: string): string {
   return limpio === "" ? "Sin nombre" : limpio;
 }
 
-/** `revividas`: las vidas extra que usó en la partida de su récord. */
-export interface Registro { clienteId: string; nombre: string; mejor: number; revividas?: number }
+/** `revividas`: las vidas extra que usó en la partida de su récord. `semanal`: su mejor de cada semana (por su lunes). */
+export interface Registro { clienteId: string; nombre: string; mejor: number; revividas?: number; semanal?: Record<string, number> }
 
 /** `banner`: el de la tienda del Arcade que trae puesto (`tiendaArcade.ts`), si trae. */
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
-/** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
+/** La tabla de la semana (`semanaArcade.ts`): `semana` es su lunes y `cierra` cuándo se reparten los premios (ISO). */
+export interface TablaSemana { semana: string; cierra: string; filas: FilaTabla[]; tuMejor: number }
+/** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. Y la de la semana. */
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
+
+/** La tabla de la semana del lunes `semana`: la mejor partida de cada quien en esa semana. */
+export function armarSemana(registros: readonly Registro[], clienteId: string, semana: string, banners: ReadonlyMap<string, string> = new Map()): TablaSemana {
+  const puntajes = registros.map((r) => ({ clienteId: r.clienteId, nombre: nombreVisible(r.nombre), puntos: r.semanal?.[semana] ?? 0 }))
+    .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre, "es"));
+  const filas = lugares(puntajes).map((p) => {
+    const banner = banners.get(p.clienteId);
+    return { puesto: p.puesto, nombre: p.nombre, puntos: p.puntos, esTuyo: p.clienteId === clienteId, ...(banner ? { banner } : {}) };
+  });
+  return { semana, cierra: cierreDe(semana), filas, tuMejor: registros.find((r) => r.clienteId === clienteId)?.semanal?.[semana] ?? 0 };
+}
+
+/** Las dos tablas: la de siempre y la de esta semana. */
+export function armarTablas(registros: readonly Registro[], clienteId: string, banners: ReadonlyMap<string, string>, hoy: string): TablaDiscos {
+  return { ...armarTabla(registros, clienteId, banners), semana: armarSemana(registros, clienteId, lunesDe(hoy), banners) };
+}
 
 export function armarTabla(registros: readonly Registro[], clienteId: string, banners: ReadonlyMap<string, string> = new Map()): TablaDiscos {
   const o = registros.filter((r) => r.mejor > 0)
@@ -118,8 +137,19 @@ export function armarTabla(registros: readonly Registro[], clienteId: string, ba
   return { filas, tuMejor: registros.find((r) => r.clienteId === clienteId)?.mejor ?? 0 };
 }
 
-function registroDesdeDoc(id: string, d: Record<string, unknown>): Registro {
+function semanalDesdeDoc(x: unknown): Record<string, number> {
+  const r: Record<string, number> = {};
+  if (x && typeof x === "object") {
+    for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+      if (/^\d{4}-\d{2}-\d{2}$/.test(k) && typeof v === "number" && Number.isFinite(v) && v > 0) r[k] = v;
+    }
+  }
+  return r;
+}
+
+export function registroDesdeDoc(id: string, d: Record<string, unknown>): Registro {
   return {
+    semanal: semanalDesdeDoc(d.semanal),
     clienteId: id,
     nombre: typeof d.nombre === "string" ? d.nombre : "",
     mejor: typeof d.mejor === "number" && Number.isFinite(d.mejor) ? d.mejor : 0,
@@ -129,7 +159,7 @@ function registroDesdeDoc(id: string, d: Record<string, unknown>): Registro {
 
 async function leerTabla(juego: Juego, clienteId: string): Promise<TablaDiscos> {
   const [snap, banners] = await Promise.all([db().collection(juego.coleccion).get(), bannersPuestos()]);
-  return armarTabla(snap.docs.map((d) => registroDesdeDoc(d.id, d.data())), clienteId, banners);
+  return armarTablas(snap.docs.map((d) => registroDesdeDoc(d.id, d.data())), clienteId, banners, hoyEnMazatlan());
 }
 
 /**
@@ -177,11 +207,16 @@ function guardarPartida(juego: Juego) {
     // El nombre de hoy: si el entrenador lo corrige, la tabla se pone al día en su próxima partida.
     const nombre = ((await firestore.collection("clientes").doc(clienteId).get()).get("nombre") as string | undefined)?.trim() || "";
     const ref = firestore.collection(juego.coleccion).doc(clienteId);
+    const semana = lunesDe(hoyEnMazatlan());
     const { record, mejorAntes } = await firestore.runTransaction(async (tx) => {
       const antes = registroDesdeDoc(clienteId, (await tx.get(ref)).data() ?? {});
       const revividas = revividasDelRecord(antes, partida);
+      // La tabla semanal: su mejor de esta semana, y fuera las semanas que ya no se guardan.
+      const semanal: Record<string, number | FieldValue> = { [semana]: Math.max(antes.semanal?.[semana] ?? 0, partida.apilados) };
+      for (const vieja of semanasViejas(antes.semanal ?? {}, semana)) semanal[vieja] = FieldValue.delete();
       tx.set(ref, {
         nombre,
+        semanal,
         mejor: Math.max(antes.mejor, partida.apilados),
         partidas: FieldValue.increment(1),
         ultima: FieldValue.serverTimestamp(),
@@ -203,7 +238,7 @@ function guardarPartida(juego: Juego) {
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
     const monedaGloton = record ? await monedaDelGloton(clienteId) : false;
-    return { record, tabla: armarTabla(registros, clienteId, banners), ...(monedaGloton ? { monedaGloton } : {}) };
+    return { record, tabla: armarTablas(registros, clienteId, banners, hoyEnMazatlan()), ...(monedaGloton ? { monedaGloton } : {}) };
   });
 }
 

@@ -26,7 +26,7 @@ export interface AsistenciaParaPoderes {
 /** Con cuánta racha de poderes se activa el poder de la mascota. */
 export const RACHA_MINIMA_PODER = 3;
 
-type Dia = "suma" | "rompe" | "neutro";
+export type Dia = "suma" | "rompe" | "neutro";
 
 function esDiaHabil(fecha: string): boolean {
   const dia = new Date(`${fecha}T12:00:00Z`).getUTCDay();
@@ -40,7 +40,7 @@ function moverDias(fecha: string, dias: number): string {
 }
 
 /** Qué hace cada registro. Con varios el mismo día, gana el mejor: venir, luego neutro. */
-function clasificar(a: AsistenciaParaPoderes): Dia {
+export function clasificar(a: AsistenciaParaPoderes): Dia {
   if (a.asistio) return "suma";
   if (a.justificada || a.comodinTienda === true || a.ganadaEnRuleta === true) return "neutro";
   return "rompe";

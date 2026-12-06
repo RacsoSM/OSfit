@@ -101,6 +101,21 @@ export interface Cartera {
    * es la única cuyo poder cuenta.
    */
   manada?: string[];
+  /** Premios por abrir (`cofre.ts`): de la tabla semanal del Arcade y del gym. */
+  cofre?: PremioCofre[];
+  /** Los ids de los premios ya cobrados (los últimos), para no pagar dos veces. */
+  cobrados?: string[];
+}
+
+/** Un premio del cofre. `id` único: `arcade_<lunes>_<juego>`, `entreno_<fecha>`, `semana_<lunes>`, `mes_<AAAA-MM>`. */
+export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes"; texto: string; monedas: number; vidas: number }
+
+function premioDesdeDoc(x: unknown): PremioCofre | null {
+  const p = x as Partial<PremioCofre> | null;
+  if (!p || typeof p.id !== "string" || !p.id || typeof p.texto !== "string") return null;
+  if (p.tipo !== "arcade" && p.tipo !== "entreno" && p.tipo !== "semana" && p.tipo !== "mes") return null;
+  const n = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : 0);
+  return { id: p.id, tipo: p.tipo, texto: p.texto, monedas: n(p.monedas), vidas: n(p.vidas) };
 }
 
 /** Cuántas lo acompañan a la vez. GEMELO: `MAX_MANADA` en `web/src/poderesMascota.ts`. */
@@ -160,7 +175,13 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   const siestaUsada = typeof d?.siestaUsada === "string" ? d.siestaUsada : null;
   const manadaCruda = Array.isArray(d?.manada) ? (d!.manada as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const manada = manadaDe({ mascota, mascotas, manada: manadaCruda });
-  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada };
+  const cofre: PremioCofre[] = [];
+  for (const x of Array.isArray(d?.cofre) ? (d!.cofre as unknown[]) : []) {
+    const p = premioDesdeDoc(x);
+    if (p && !cofre.some((y) => y.id === p.id)) cofre.push(p);
+  }
+  const cobrados = Array.isArray(d?.cobrados) ? (d!.cobrados as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
