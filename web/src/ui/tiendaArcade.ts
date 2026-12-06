@@ -251,7 +251,7 @@ export function htmlLeyenda(): string {
        <ul class="ar-leyenda-lista">
          <li>Funciona si es tu líder: te pueden acompañar hasta 3, pero solo cuenta el poder de una.</li>
          <li>Necesitas <b>3 asistencias seguidas</b> al gym, sin faltar.</li>
-         <li>Si faltas, o revives una falta con un comodín o con la ruleta, la cuenta vuelve a empezar.</li>
+         <li>Si faltas, o revives una falta con la ruleta, la cuenta vuelve a empezar. Si la revives con un comodín, no se rompe.</li>
          <li>Las faltas que justifica tu entrenador y los fines de semana no la rompen.</li>
          <li>Mientras no tengas la racha, tu mascota se pone triste y su poder se apaga.</li>
        </ul>

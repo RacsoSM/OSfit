@@ -22,11 +22,11 @@ describe("rachaDePoderes", () => {
   it("la falta que justificó el entrenador ni suma ni rompe", () => {
     expect(rachaDePoderes([vino("2026-12-07"), entrenador("2026-12-08"), vino("2026-12-09")], "2026-12-09")).toBe(2);
   });
-  it("el comodín del mes rompe", () => {
-    expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), justificadaPorCliente: true }, vino("2026-12-09")], "2026-12-09")).toBe(1);
+  it("el comodín del mes ni suma ni rompe", () => {
+    expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), justificadaPorCliente: true }, vino("2026-12-09")], "2026-12-09")).toBe(2);
   });
-  it("el comodín de la tienda rompe", () => {
-    expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), comodinTienda: true }, vino("2026-12-09")], "2026-12-09")).toBe(1);
+  it("el comodín de la tienda ni suma ni rompe", () => {
+    expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), comodinTienda: true }, vino("2026-12-09")], "2026-12-09")).toBe(2);
   });
   it("el premio de la ruleta rompe", () => {
     expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), ganadaEnRuleta: true }, vino("2026-12-09")], "2026-12-09")).toBe(1);

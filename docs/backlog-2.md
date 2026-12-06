@@ -1063,8 +1063,13 @@ implementan después.
 - **El Arcade es para todos:** los premios no dependen de ir al gym.
 - **Cofre:** al cerrar la semana, el premio se entrega en un cofre la siguiente vez que abra el
   Arcade (animación de monedas), **sin fecha límite**. Aviso: "Quedaste 1º en X esta semana".
-- **El gym** sigue con la tabla de abajo (1 por entrenamiento, 3 por semana sin faltas, 50 por mes
-  sin faltas).
+- **El gym:** 1 por entrenamiento, 3 por semana sin faltas y **20 por mes sin faltas** (bajó de 50,
+  2026-12-06). Con asistencia perfecta da ~44-52 al mes.
+- **Los comodines de racha protegen** (2026-12-06): una falta revivida con un comodín (el del mes o
+  el de la tienda) no rompe la racha de poderes de las mascotas ni la semana o el mes sin faltas.
+  Ya está en `functions/src/rachaPoderes.ts`. Pendiente decidir la ruleta (hoy sí rompe).
+- **Precios:** banner 10, vida 3, comodín 15, mascota 50. Robo = mitad + 1: banner 6, vida 2,
+  comodín 8, mascota 26.
 
 ### Fase 1 — Monedas (después de la base de Mi espacio)
 
