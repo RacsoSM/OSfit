@@ -186,10 +186,10 @@ function terminarPartida(): void {
   idPartida++;
   const m = metros(salto);
   if (m === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: m, apilados: m, duracionMs: Math.round(duracion) };
+  const envio: EnvioPartida = { puntos: m, apilados: m, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
   porConfirmar = Math.max(porConfirmar, m);
   if (tabla) {
-    const local = conPartida(tabla, m, api.nombre);
+    const local = conPartida(tabla, m, api.nombre, vidas.estado.usadas);
     tabla = local.tabla;
     record = local.record;
     recordarTabla(tabla);

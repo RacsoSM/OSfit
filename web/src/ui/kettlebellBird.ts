@@ -175,10 +175,10 @@ function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   if (vuelo.puntos === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: vuelo.puntos, apilados: vuelo.puntos, duracionMs: Math.round(duracion) };
+  const envio: EnvioPartida = { puntos: vuelo.puntos, apilados: vuelo.puntos, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
   porConfirmar = Math.max(porConfirmar, vuelo.puntos);
   if (tabla) {
-    const local = conPartida(tabla, vuelo.puntos, api.nombre);
+    const local = conPartida(tabla, vuelo.puntos, api.nombre, vidas.estado.usadas);
     tabla = local.tabla;
     record = local.record;
     recordarTabla(tabla);

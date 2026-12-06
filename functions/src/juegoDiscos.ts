@@ -61,7 +61,12 @@ export const KETTLEBELL_BIRD: Juego = {
 export const MAXIMO_DISCOS = 2000;
 const MAXIMA_DURACION_MS = 3 * 60 * 60 * 1000;
 
-export interface Partida { puntos: number; apilados: number; duracionMs: number }
+/**
+ * `revividas`: cuántas vidas extra usó (entrenador, 2026-12-06: que el récord diga "30 ❤️-2").
+ * Las páginas de antes no la mandan: cuenta como 0. GEMELO: `MAX_CONTINUAR` en la web.
+ */
+export const MAX_REVIVIDAS = 3;
+export interface Partida { puntos: number; apilados: number; duracionMs: number; revividas: number }
 
 /**
  * La partida si es posible, o null. Cada disco tarda un mínimo en apilarse. La puntuación es el
@@ -70,13 +75,13 @@ export interface Partida { puntos: number; apilados: number; duracionMs: number 
  */
 export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida | null {
   if (!x || typeof x !== "object") return null;
-  const { puntos, apilados, duracionMs } = x as Record<string, unknown>;
+  const { puntos, apilados, duracionMs, revividas = 0 } = x as Record<string, unknown>;
   const entero = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
-  if (!entero(puntos) || !entero(apilados) || !entero(duracionMs)) return null;
+  if (!entero(puntos) || !entero(apilados) || !entero(duracionMs) || !entero(revividas) || revividas > MAX_REVIVIDAS) return null;
   if (apilados > juego.maximo || duracionMs > MAXIMA_DURACION_MS) return null;
   if (puntos < apilados || puntos > apilados * juego.puntosPorPunto) return null;
   if (duracionMs < apilados * juego.msMinimos) return null;
-  return { puntos, apilados, duracionMs };
+  return { puntos, apilados, duracionMs, revividas };
 }
 
 /** Su nombre completo, con los espacios en orden (entrenador, 2026-11-24: "nombre completo"). */
@@ -85,10 +90,11 @@ export function nombreVisible(nombre: string): string {
   return limpio === "" ? "Sin nombre" : limpio;
 }
 
-export interface Registro { clienteId: string; nombre: string; mejor: number }
+/** `revividas`: las vidas extra que usó en la partida de su récord. */
+export interface Registro { clienteId: string; nombre: string; mejor: number; revividas?: number }
 
 /** `banner`: el de la tienda del Arcade que trae puesto (`tiendaArcade.ts`), si trae. */
-export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string }
+export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
 
@@ -96,7 +102,10 @@ export function armarTabla(registros: readonly Registro[], clienteId: string, ba
   const o = registros.filter((r) => r.mejor > 0)
     .map((r) => {
       const banner = banners.get(r.clienteId);
-      return { nombre: nombreVisible(r.nombre), puntos: r.mejor, esTuyo: r.clienteId === clienteId, ...(banner ? { banner } : {}) };
+      return {
+        nombre: nombreVisible(r.nombre), puntos: r.mejor, esTuyo: r.clienteId === clienteId,
+        ...(banner ? { banner } : {}), ...(r.revividas ? { revividas: r.revividas } : {}),
+      };
     })
     .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre, "es"));
   // Empates: mismo puesto ("1, 1, 3").
@@ -113,6 +122,7 @@ function registroDesdeDoc(id: string, d: Record<string, unknown>): Registro {
     clienteId: id,
     nombre: typeof d.nombre === "string" ? d.nombre : "",
     mejor: typeof d.mejor === "number" && Number.isFinite(d.mejor) ? d.mejor : 0,
+    revividas: typeof d.revividas === "number" && Number.isInteger(d.revividas) && d.revividas > 0 ? d.revividas : 0,
   };
 }
 
@@ -145,6 +155,16 @@ export function avisoSuperada(superadaId: string, jugadoraId: string, nombre: st
   };
 }
 
+/**
+ * Con cuántas revividas queda su récord tras esta partida, o undefined si no cambia: un récord
+ * nuevo trae las suyas, y empatarlo con menos lo deja más limpio.
+ */
+export function revividasDelRecord(antes: Registro, p: Partida): number | undefined {
+  if (p.apilados > antes.mejor) return p.revividas;
+  if (p.apilados === antes.mejor && p.apilados > 0 && p.revividas < (antes.revividas ?? 0)) return p.revividas;
+  return undefined;
+}
+
 /** Guarda la partida (si mejora algo) y devuelve la tabla al día, con si fue récord. */
 function guardarPartida(juego: Juego) {
   return onCall({ region: REGION }, async (request) => {
@@ -158,12 +178,14 @@ function guardarPartida(juego: Juego) {
     const ref = firestore.collection(juego.coleccion).doc(clienteId);
     const { record, mejorAntes } = await firestore.runTransaction(async (tx) => {
       const antes = registroDesdeDoc(clienteId, (await tx.get(ref)).data() ?? {});
+      const revividas = revividasDelRecord(antes, partida);
       tx.set(ref, {
         nombre,
         mejor: Math.max(antes.mejor, partida.apilados),
         partidas: FieldValue.increment(1),
         ultima: FieldValue.serverTimestamp(),
         ...(partida.apilados > antes.mejor ? { mejorEn: hoyEnMazatlan() } : {}),
+        ...(revividas !== undefined ? { revividas } : {}),
       }, { merge: true });
       return { record: partida.apilados > antes.mejor, mejorAntes: antes.mejor };
     });

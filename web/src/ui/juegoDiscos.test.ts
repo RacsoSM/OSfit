@@ -70,3 +70,22 @@ describe("conPartida: el marcador se pone al día sin esperar al servidor", () =
     expect(r.tabla.filas.map((f) => [f.puesto, f.nombre, f.esTuyo])).toEqual([[1, "Bety Cruz", false], [1, "Zoe Paz", true]]);
   });
 });
+
+describe("revividas en el marcador", () => {
+  it("sale el corazón con cuántas usó, solo si usó alguna", () => {
+    const t: TablaDiscos = { tuMejor: 0, filas: [
+      { puesto: 1, nombre: "Oscar Said", puntos: 30, esTuyo: false, revividas: 2 },
+      { puesto: 2, nombre: "Grecia", puntos: 25, esTuyo: false },
+    ] };
+    const html = htmlLista(t, false);
+    expect(html).toContain("<b>30<small class=\"jd-revividas\"");
+    expect(html).toContain("❤️-2");
+    expect(html.match(/❤️/g)).toHaveLength(1);
+  });
+
+  it("la partida local ya lo trae antes de que conteste el servidor", () => {
+    const t: TablaDiscos = { tuMejor: 0, filas: [] };
+    expect(conPartida(t, 12, "Oscar", 1).tabla.filas[0]).toMatchObject({ puntos: 12, revividas: 1 });
+    expect(conPartida(t, 12, "Oscar").tabla.filas[0]).not.toHaveProperty("revividas");
+  });
+});

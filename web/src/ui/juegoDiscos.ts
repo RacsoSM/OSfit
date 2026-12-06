@@ -25,10 +25,11 @@ import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
  */
 
 /** `banner`: el de la tienda del Arcade que trae puesto (`bannersArcade.ts`), si trae. */
-export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string }
+/** `revividas`: las vidas extra que usó en la partida de su récord (sale "30 ❤️-2"). */
+export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
-export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number }
+export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number }
 export interface RespuestaPartida { record: boolean; tabla: TablaDiscos }
 
 export interface ApiJuego {
@@ -112,12 +113,13 @@ export function reiniciarJuego(): void {
  * El marcador con su partida ya puesta, sin esperar al servidor: si mejoró su récord, su fila
  * sube (o entra, con su nombre) y se reacomodan los lugares. El servidor después manda la buena.
  */
-export function conPartida(t: TablaDiscos, apilados: number, nombre: string): { tabla: TablaDiscos; record: boolean } {
+export function conPartida(t: TablaDiscos, apilados: number, nombre: string, revividas = 0): { tabla: TablaDiscos; record: boolean } {
   if (apilados <= t.tuMejor) return { tabla: t, record: false };
   const otras = t.filas.filter((f) => !f.esTuyo);
   const mia = t.filas.find((f) => f.esTuyo);
   const visible = mia?.nombre ?? (nombre.trim().replace(/\s+/g, " ") || "Tú");
-  const o = [...otras, { puesto: 0, nombre: visible, puntos: apilados, esTuyo: true }]
+  const nueva: FilaTabla = { puesto: 0, nombre: visible, puntos: apilados, esTuyo: true, ...(mia?.banner ? { banner: mia.banner } : {}), ...(revividas > 0 ? { revividas } : {}) };
+  const o = [...otras, nueva]
     .sort((a, b) => b.puntos - a.puntos || a.nombre.localeCompare(b.nombre, "es"));
   let puesto = 0;
   const filas = o.map((f, i) => {
@@ -198,13 +200,18 @@ export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardad
     </div>`;
 }
 
+/** "❤️-2" junto a la puntuación si el récord se hizo usando vidas extra. */
+export function htmlRevividas(n: number | undefined): string {
+  return n && n > 0 ? `<small class="jd-revividas" title="Con ${n} ${n === 1 ? "vida extra" : "vidas extra"}">❤️-${n}</small>` : "";
+}
+
 export function htmlLista(t: TablaDiscos | null, error: boolean): string {
   if (error && !t) return `<li class="jd-vacio">No se pudo cargar el marcador.</li>`;
   if (!t) return `<li class="jd-vacio">Cargando…</li>`;
   if (t.filas.length === 0) return `<li class="jd-vacio">Todavía nadie ha jugado. ¡Pon el primer récord!</li>`;
   return t.filas.map((f, i) => `
     <li class="i${i}${f.esTuyo ? " tuyo" : ""}${f.puesto <= 3 ? ` podio p${f.puesto}` : ""}${claseBanner(f.banner)}">
-      ${selloBanner(f.banner)}${f.puesto === 1 ? `<span class="jd-corona" aria-hidden="true">👑</span>` : ""}<span class="jd-puesto">${f.puesto}</span><span class="jd-nombre">${escapar(f.nombre)}${f.esTuyo ? " (tú)" : ""}</span>${zonaBanner(f.banner)}<b>${f.puntos}</b>
+      ${selloBanner(f.banner)}${f.puesto === 1 ? `<span class="jd-corona" aria-hidden="true">👑</span>` : ""}<span class="jd-puesto">${f.puesto}</span><span class="jd-nombre">${escapar(f.nombre)}${f.esTuyo ? " (tú)" : ""}</span>${zonaBanner(f.banner)}<b>${f.puntos}${htmlRevividas(f.revividas)}</b>
     </li>`).join("");
 }
 
@@ -255,10 +262,10 @@ function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   if (partida.apilados === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: partida.puntos, apilados: partida.apilados, duracionMs: Math.round(duracion) };
+  const envio: EnvioPartida = { puntos: partida.puntos, apilados: partida.apilados, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
   porConfirmar = Math.max(porConfirmar, partida.apilados);
   if (tabla) {
-    const local = conPartida(tabla, partida.apilados, api.nombre);
+    const local = conPartida(tabla, partida.apilados, api.nombre, vidas.estado.usadas);
     tabla = local.tabla;
     record = local.record;
     recordarTabla(tabla);

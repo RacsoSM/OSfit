@@ -209,10 +209,10 @@ function terminarPartida(): void {
   idPartida++;
   const total = puntos(carrera);
   if (total === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: total, apilados: total, duracionMs: Math.round(duracion) };
+  const envio: EnvioPartida = { puntos: total, apilados: total, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
   porConfirmar = Math.max(porConfirmar, total);
   if (tabla) {
-    const local = conPartida(tabla, total, api.nombre);
+    const local = conPartida(tabla, total, api.nombre, vidas.estado.usadas);
     tabla = local.tabla;
     record = local.record;
     recordarTabla(tabla);

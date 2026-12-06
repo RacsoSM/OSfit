@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, armarTabla, avisoSuperada, nombreVisible, partidaValida, superadas, type Registro } from "./juegoDiscos";
+import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, armarTabla, avisoSuperada, nombreVisible, partidaValida, revividasDelRecord, superadas, type Registro } from "./juegoDiscos";
 
 describe("partidaValida", () => {
   it("acepta una partida posible", () => {
-    expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000 })).toEqual({ puntos: 30, apilados: 20, duracionMs: 40_000 });
+    expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000 })).toEqual({ puntos: 30, apilados: 20, duracionMs: 40_000, revividas: 0 });
   });
   it("rechaza puntos imposibles, discos demasiado rápidos o datos raros", () => {
     expect(partidaValida({ puntos: 50, apilados: 20, duracionMs: 40_000 })).toBeNull(); // más del doble
@@ -69,7 +69,7 @@ describe("avisoSuperada", () => {
 
 describe("Kettlebell Bird", () => {
   it("cada barra es un punto y tarda al menos 0.35 s (el nivel más alto va a ~0.47 s)", () => {
-    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 15_000 }, KETTLEBELL_BIRD)).toEqual({ puntos: 20, apilados: 20, duracionMs: 15_000 });
+    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 15_000 }, KETTLEBELL_BIRD)).toEqual({ puntos: 20, apilados: 20, duracionMs: 15_000, revividas: 0 });
     expect(partidaValida({ puntos: 40, apilados: 20, duracionMs: 15_000 }, KETTLEBELL_BIRD)).toBeNull();
     expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 9_500 }, KETTLEBELL_BIRD)).not.toBeNull();
     expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 5_000 }, KETTLEBELL_BIRD)).toBeNull();
@@ -128,5 +128,33 @@ describe("armarTabla con banners", () => {
     const t = armarTabla([{ clienteId: "a", nombre: "Ana", mejor: 5 }, { clienteId: "b", nombre: "Beto", mejor: 3 }], "a", new Map([["b", "sakura"]]));
     expect(t.filas[0]).not.toHaveProperty("banner");
     expect(t.filas[1].banner).toBe("sakura");
+  });
+});
+
+describe("revividas en el récord", () => {
+  it("se aceptan de 0 a 3; las páginas viejas no la mandan y cuenta como 0", () => {
+    expect(partidaValida({ puntos: 10, apilados: 10, duracionMs: 20_000, revividas: 2 })?.revividas).toBe(2);
+    expect(partidaValida({ puntos: 10, apilados: 10, duracionMs: 20_000 })?.revividas).toBe(0);
+    expect(partidaValida({ puntos: 10, apilados: 10, duracionMs: 20_000, revividas: 4 })).toBeNull();
+    expect(partidaValida({ puntos: 10, apilados: 10, duracionMs: 20_000, revividas: 1.5 })).toBeNull();
+  });
+
+  it("un récord nuevo trae las suyas; empatarlo con menos lo limpia; lo demás no las cambia", () => {
+    const antes = { clienteId: "a", nombre: "A", mejor: 30, revividas: 2 };
+    const p = (apilados: number, revividas: number) => ({ puntos: apilados, apilados, duracionMs: 1e6, revividas });
+    expect(revividasDelRecord(antes, p(31, 0))).toBe(0);
+    expect(revividasDelRecord(antes, p(31, 3))).toBe(3);
+    expect(revividasDelRecord(antes, p(30, 1))).toBe(1);
+    expect(revividasDelRecord(antes, p(30, 3))).toBeUndefined();
+    expect(revividasDelRecord(antes, p(12, 0))).toBeUndefined();
+  });
+
+  it("la tabla las muestra solo si usó alguna", () => {
+    const t = armarTabla([
+      { clienteId: "a", nombre: "Oscar Said", mejor: 30, revividas: 2 },
+      { clienteId: "b", nombre: "Grecia", mejor: 25, revividas: 0 },
+    ], "a");
+    expect(t.filas[0]).toMatchObject({ nombre: "Oscar Said", puntos: 30, revividas: 2 });
+    expect(t.filas[1]).not.toHaveProperty("revividas");
   });
 });

@@ -3037,6 +3037,9 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-hoja .jd-boton { flex: none; margin: 0; }
 .jd-lista li { flex: none; display: flex; align-items: center; gap: 10px; padding: 11px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.05); font-size: 15px; color: #fff; }
 .jd-lista li b { margin-left: auto; font-size: 17px; font-weight: 900; font-variant-numeric: tabular-nums; }
+/* Las vidas extra que usó para su récord ("30 ❤️-2"). */
+.jd-lista li b:has(.jd-revividas) { flex-shrink: 0; white-space: nowrap; }
+:root .jd-lista li b .jd-revividas { margin-left: 6px; text-shadow: none; -webkit-text-fill-color: currentColor; font-size: 12px; font-weight: 800; line-height: 1; font-family: system-ui, sans-serif; color: #ff5a7a; letter-spacing: 0; vertical-align: 2px; white-space: nowrap; }
 .jd-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .jd-puesto { flex: none; width: 28px; height: 28px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
   font-size: 13px; font-weight: 900; background: rgba(255, 255, 255, 0.08); color: rgba(255, 255, 255, 0.6); }
