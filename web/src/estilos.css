@@ -4296,3 +4296,53 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .rb-monto b { min-width: 74px; display: inline-flex; align-items: center; justify-content: center; gap: 4px; font: 900 26px system-ui, sans-serif; color: #ffd45c; font-variant-numeric: tabular-nums; }
 .rb-monto b .sem-moneda { width: 20px; height: 20px; }
 .rb-dialogo-error { margin: 0; font-size: 13px; color: #ff8aa8; }
+
+/* Bienvenida al Arcade (propuesta B, entrenador 2026-12-06): 4 pantallas, la última abre el cofre. */
+.ar-bienvenida { position: relative; width: min(360px, 100%); min-height: 430px; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px; padding: 24px 20px 20px;
+  border-radius: 22px; color: #fff; background: #23113f; border: 2px solid #ff3bd4; box-shadow: 0 0 40px rgba(255, 59, 212, 0.3);
+  animation: ar-cofre-entra 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.ar-bienvenida.quieta { animation: none; }
+.ar-bv-paso { margin: 0; font: 800 12px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: #ff8adf; }
+.ar-bv-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 12px; }
+.ar-bv-cuerpo h3 { margin: 0; font: 900 26px system-ui, sans-serif; }
+.ar-bv-cuerpo p { margin: 0; font-size: 16px; line-height: 1.5; color: rgba(255, 255, 255, 0.85); }
+.ar-bv-cuerpo p.chico { font-size: 14px; color: rgba(255, 255, 255, 0.7); }
+.ar-bv-cuerpo p b { color: #ffd45c; }
+.ar-bv-tabla { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.ar-bv-tabla span { display: flex; flex-direction: column; gap: 2px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 255, 255, 0.07); font-size: 14px; }
+.ar-bv-tabla b { color: #ffd45c; font-size: 16px; }
+.ar-bv-puntos { display: flex; justify-content: center; gap: 6px; }
+.ar-bv-puntos i { width: 8px; height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.25); transition: width 0.2s; }
+.ar-bv-puntos i.activo { width: 22px; background: #ffd45c; }
+.ar-bv-botones { display: flex; gap: 10px; }
+.ar-bv-botones .jd-boton { flex: 1; margin: 0; }
+.ar-bv-botones .jd-boton.secundario { flex: none; padding: 0 18px; width: auto; }
+
+/* La hoja de las monedas: se abre al tocar el contador. */
+.ar-mn-fondo { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 2, 12, 0.6); }
+.ar-mn-hoja { width: min(480px, 100%); max-height: 86%; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; color: #fff; background: #1b0f30;
+  box-shadow: 0 -2px 0 #ffd45c, 0 -20px 50px rgba(0, 0, 0, 0.6); animation: ar-mn-sube 0.25s ease-out both; }
+@keyframes ar-mn-sube { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+.ar-mn-hoja header { display: flex; align-items: center; justify-content: space-between; }
+.ar-mn-hoja h3 { margin: 0; font: 900 22px system-ui, sans-serif; }
+.ar-mn-cerrar { width: 40px; height: 40px; border: 0; border-radius: 12px; background: rgba(255, 255, 255, 0.08); color: #fff; font-size: 18px; cursor: pointer; }
+.ar-mn-saldo { display: flex; gap: 14px; align-items: center; padding: 14px; border-radius: 16px; background: rgba(255, 212, 92, 0.1); box-shadow: inset 0 0 0 1px rgba(255, 212, 92, 0.3); }
+.ar-mn-moneda { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #ffc928; box-shadow: inset 0 0 0 4px #b8860b, 0 0 20px rgba(255, 201, 40, 0.4); }
+.ar-mn-cifra { margin: 0; font: 900 30px system-ui, sans-serif; color: #ffd45c; }
+.ar-mn-cifra small { font-size: 15px; color: rgba(255, 255, 255, 0.7); }
+.ar-mn-que { margin: 2px 0 0; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, 0.7); }
+.ar-mn-botones { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.ar-mn-boton { min-height: 52px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; border: 0; border-radius: 14px;
+  background: rgba(255, 255, 255, 0.1); color: #fff; font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.ar-mn-boton small { font-size: 11px; font-weight: 700; color: rgba(255, 255, 255, 0.55); }
+.ar-mn-boton:disabled { cursor: default; opacity: 0.75; }
+.ar-mn-boton.si { background: #ffd45c; color: #2a1600; font-weight: 900; }
+.ar-mn-boton.dinero { background: rgba(92, 230, 140, 0.16); color: #7ff0a8; font-size: 18px; font-weight: 900; }
+.ar-mn-chiste { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(92, 230, 140, 0.12); font-size: 14px; line-height: 1.4; color: #c9f7d8; }
+.ar-mn-titulo { margin: 4px 0 0; font-size: 12px; font-weight: 900; letter-spacing: 2px; color: rgba(255, 255, 255, 0.5); }
+.ar-mn-pronto { margin: 0; padding: 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); text-align: center; color: rgba(255, 255, 255, 0.55); font-weight: 700; }
+.ar-mn-tabla { display: flex; flex-direction: column; gap: 8px; }
+.ar-mn-tabla div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); font-size: 15px; }
+.ar-mn-tabla b { flex: none; color: #ffd45c; }
+.ar-mn-nota { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); }

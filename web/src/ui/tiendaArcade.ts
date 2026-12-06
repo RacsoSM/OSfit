@@ -50,6 +50,15 @@ const RECARGAR_TRAS_MS = 5 * 60_000;
  * monedas vuelan al contador, con lo que traía en `cofreAbierto`.
  */
 let faseCofre: "cerrado" | "abriendo" | "abierto" = "cerrado";
+/**
+ * La bienvenida (entrenador, 2026-12-06, propuesta B): 4 pantallas la primera vez que entra al
+ * Arcade, mientras el regalo de bienvenida siga en su cofre. La última abre el cofre.
+ */
+let pasoBienvenida = 1;
+export const ID_BIENVENIDA = "bienvenida";
+/** La hoja que se abre al tocar las monedas: `null` cerrada. */
+let hojaMonedas: null | "inicio" | "conseguir" = null;
+let chisteMonedas = false;
 let cofreAbierto: PremioCofre[] = [];
 let errorCofre = false;
 let fallo = false;
@@ -70,6 +79,12 @@ let errorNombre: string | null = null;
 /** Para las pruebas. */
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSeccion = "banners"): void {
   cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null; leyenda = revelada ? 1 : 0;
+  pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado";
+}
+
+/** Para las pruebas. */
+export function _ponerHojaMonedas(h: null | "inicio" | "conseguir", chiste = false, paso = 1): void {
+  hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso;
 }
 
 const ICONO_TIENDA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
@@ -319,12 +334,13 @@ export function yaSeVe(selector: string): boolean {
 export function htmlTiendaArcade(nombre: string, otros = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
+    <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
     <nav class="ar-barra" aria-label="Tienda y Robos">
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
     </nav>
-    ${htmlCofre()}
+    ${htmlBienvenida() || htmlCofre()}
+    ${htmlHojaMonedas()}
     ${abierta ? `
       <section class="ar-tienda${yaSeVe("#contenido .ar-tienda") ? " quieta" : ""}" role="dialog" aria-modal="true" aria-label="Tienda">
         <div class="ar-tienda-marco">
@@ -339,6 +355,90 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
         </div>
         ${htmlLeyenda()}
       </section>` : ""}`;
+}
+
+/** Si toca mostrar la bienvenida: el regalo sigue en el cofre sin abrir. */
+export function hayBienvenida(): boolean {
+  return faseCofre === "cerrado" && !!cartera?.cofre?.some((p) => p.id === ID_BIENVENIDA);
+}
+
+const PANTALLAS_BIENVENIDA = [
+  `<h3>Bienvenido al Arcade</h3>
+   <p>Entrena, juega y gana monedas. Aquí se gastan, se apuestan y se roban.</p>`,
+  `<h3>Cómo ganar monedas</h3>
+   <div class="ar-bv-tabla">
+     <span>Entrenamiento<b>+1</b></span><span>Semana sin faltas<b>+3</b></span>
+     <span>Mes sin faltas<b>+20</b></span><span>Top semanal<b>10 · 6 · 3</b></span>
+   </div>
+   <p class="chico">Cada lunes cierran las tablas de los 4 juegos. El 4º y el 5º lugar se llevan una vida extra.</p>`,
+  `<h3>En qué gastarlas</h3>
+   <p><b>Banners</b> para presumir en los marcadores, <b>mascotas</b> con poderes que te acompañan, <b>vidas extra</b> para seguir jugando y <b>comodines</b> para salvar tu racha.</p>`,
+  `<h3>Robos</h3>
+   <p>Paga para intentar robarle algo a otra persona: 50% de que te salga. Nadie sabrá que fuiste tú.</p>
+   <p>Si te roban, puedes mandarle un mensaje u ofrecer un rescate.</p>`,
+];
+
+/** La bienvenida en 4 pantallas (propuesta B); la última abre el cofre con el regalo. */
+export function htmlBienvenida(): string {
+  if (!hayBienvenida()) return "";
+  const n = PANTALLAS_BIENVENIDA.length;
+  const paso = Math.min(Math.max(1, pasoBienvenida), n);
+  const regalo = cartera?.cofre?.find((p) => p.id === ID_BIENVENIDA)?.monedas ?? 10;
+  const puntos = Array.from({ length: n }, (_, i) => `<i class="${i + 1 === paso ? "activo" : ""}"></i>`).join("");
+  return `
+    <div class="ar-cofre-fondo" role="dialog" aria-modal="true" aria-label="Bienvenida al Arcade">
+      <div class="ar-bienvenida${yaSeVe("#contenido .ar-bienvenida") ? " quieta" : ""}">
+        <p class="ar-bv-paso">${paso} DE ${n}</p>
+        <div class="ar-bv-cuerpo">${PANTALLAS_BIENVENIDA[paso - 1]}</div>
+        <div class="ar-bv-puntos" aria-hidden="true">${puntos}</div>
+        <div class="ar-bv-botones">
+          ${paso > 1 ? `<button type="button" class="jd-boton secundario" data-tienda-ar="bv-atras">Atrás</button>` : ""}
+          ${paso < n
+            ? `<button type="button" class="jd-boton" data-tienda-ar="bv-siguiente">Siguiente</button>`
+            : `<button type="button" class="jd-boton" data-tienda-ar="abrir-cofre">Abrir mi regalo de ${regalo} monedas</button>`}
+        </div>
+      </div>
+    </div>`;
+}
+
+/** GEMELO de lo que paga el servidor (`functions/src/cofre.ts` y `semanaArcade.ts`). */
+const CONSEGUIR: readonly [string, string][] = [
+  ["Cada entrenamiento", "+1"],
+  ["Semana sin faltas", "+3"],
+  ["Mes sin faltas", "+20"],
+  ["1º de la semana en un juego", "+10"],
+  ["2º de la semana", "+6"],
+  ["3º de la semana", "+3"],
+  ["4º y 5º de la semana", "1 vida"],
+];
+
+/** La hoja de las monedas: saldo, Conseguir más, Pedir monedas (próximamente), $$$ e historial (próximamente). */
+export function htmlHojaMonedas(): string {
+  if (!hojaMonedas) return "";
+  const monedas = cartera ? cartera.monedas : "…";
+  const inicio = hojaMonedas === "inicio";
+  const cuerpo = inicio
+    ? `<div class="ar-mn-saldo"><i class="ar-mn-moneda" aria-hidden="true"></i><div>
+         <p class="ar-mn-cifra">${monedas} <small>monedas</small></p>
+         <p class="ar-mn-que">Se ganan entrenando y jugando. Se gastan en la Tienda y en Robos.</p></div></div>
+       <div class="ar-mn-botones">
+         <button type="button" class="ar-mn-boton si" data-tienda-ar="mn-conseguir">Conseguir más</button>
+         <button type="button" class="ar-mn-boton" disabled>Pedir monedas<small>Próximamente</small></button>
+         <button type="button" class="ar-mn-boton dinero" data-tienda-ar="mn-chiste">$$$</button>
+       </div>
+       ${chisteMonedas ? `<p class="ar-mn-chiste" role="status">En esta aplicación no somos vendidos. Si deseas más monedas, consíguelas por tus propios medios...</p>` : ""}
+       <p class="ar-mn-titulo">HISTORIAL</p>
+       <p class="ar-mn-pronto">Próximamente</p>`
+    : `<div class="ar-mn-tabla">${CONSEGUIR.map(([q, c]) => `<div><span>${q}</span><b>${c}</b></div>`).join("")}</div>
+       <p class="ar-mn-nota">Las faltas que revives con un comodín o con la ruleta no rompen tus bonos. Los premios llegan a tu cofre.</p>`;
+  return `
+    <div class="ar-mn-fondo" data-tienda-ar="mn-cerrar">
+      <section class="ar-mn-hoja" role="dialog" aria-modal="true" aria-label="Mis monedas">
+        <header><h3>${inicio ? "Tus monedas" : "Conseguir más"}</h3>
+          <button type="button" class="ar-mn-cerrar" data-tienda-ar="${inicio ? "mn-cerrar" : "mn-inicio"}" aria-label="${inicio ? "Cerrar" : "Regresar"}">${inicio ? "✕" : "‹"}</button></header>
+        ${cuerpo}
+      </section>
+    </div>`;
 }
 
 /** El cofre dibujado (sin emoji): cerrado o abierto. */
@@ -465,6 +565,17 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     const que = el.dataset.tiendaAr;
     ev.stopPropagation();
     if (que === "abrir-cofre") { void abrirElCofre(api); return; }
+    if (que === "bv-siguiente") { pasoBienvenida += 1; api.repintar(); return; }
+    if (que === "bv-atras") { pasoBienvenida = Math.max(1, pasoBienvenida - 1); api.repintar(); return; }
+    if (que === "monedas") { hojaMonedas = "inicio"; chisteMonedas = false; api.repintar(); return; }
+    if (que === "mn-cerrar") {
+      // El fondo cierra; un toque dentro de la hoja no.
+      if (el.classList.contains("ar-mn-fondo") && (ev.target as HTMLElement).closest(".ar-mn-hoja")) return;
+      hojaMonedas = null; api.repintar(); return;
+    }
+    if (que === "mn-inicio") { hojaMonedas = "inicio"; api.repintar(); return; }
+    if (que === "mn-conseguir") { hojaMonedas = "conseguir"; chisteMonedas = false; api.repintar(); return; }
+    if (que === "mn-chiste") { chisteMonedas = !chisteMonedas; api.repintar(); return; }
     if (que === "cofre-listo") { faseCofre = "cerrado"; cofreAbierto = []; api.repintar(); return; }
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
     if (que === "adoptar" && el.dataset.mascota) { void adoptar(api, el.dataset.mascota); return; }

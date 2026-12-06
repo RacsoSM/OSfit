@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+import { BANNERS, PREMIO_BIENVENIDA, cofreConBienvenida, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
@@ -155,5 +155,16 @@ describe("la manada (varias mascotas que acompañan)", () => {
       { id: "ccc333", raza: "negro", nombre: "Luna" }, { id: "ddd444", raza: "golden", nombre: "Toby" }, { id: "eee555", raza: "doberman", nombre: null },
     ] };
     expect(carteraDesdeDoc(d)).toMatchObject({ mascota: "ddd444", manada: ["ddd444", "aaa111", "bbb222"] });
+  });
+});
+
+describe("regalo de bienvenida", () => {
+  it("entra al cofre una sola vez, delante de lo demás", () => {
+    const premio = { id: "entreno_2026-12-07", tipo: "entreno" as const, texto: "Entrenamiento", monedas: 1, vidas: 0 };
+    expect(cofreConBienvenida(carteraDesdeDoc({ cofre: [premio] }), false)).toEqual([PREMIO_BIENVENIDA, premio]);
+    expect(PREMIO_BIENVENIDA).toMatchObject({ monedas: 10, tipo: "regalo" });
+    expect(cofreConBienvenida(carteraDesdeDoc({}), true)).toBeNull();
+    expect(cofreConBienvenida(carteraDesdeDoc({ cobrados: ["bienvenida"] }), false)).toBeNull();
+    expect(cofreConBienvenida(carteraDesdeDoc({ cofre: [PREMIO_BIENVENIDA] }), false)).toBeNull();
   });
 });

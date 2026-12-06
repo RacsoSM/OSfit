@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerTienda, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _ponerHojaMonedas, _ponerTienda, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -174,5 +174,48 @@ describe("el cofre de premios", () => {
     _ponerTienda({ monedas: 24, banners: [], banner: null, cofre: [] });
     expect(htmlTiendaArcade("Oscar")).not.toContain("ar-cofre");
     _ponerTienda(null);
+  });
+});
+
+describe("bienvenida y hoja de monedas", () => {
+  const regalo = { id: "bienvenida", tipo: "regalo" as const, texto: "Regalo de bienvenida", monedas: 10, vidas: 0 };
+  const base = { monedas: 0, banners: [], banner: null };
+
+  it("con el regalo en el cofre sale la bienvenida (no el cofre); la última pantalla abre el cofre", () => {
+    _ponerTienda({ ...base, cofre: [regalo] });
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).toContain("Bienvenido al Arcade");
+    expect(h).toContain("1 DE 4");
+    expect(h).not.toContain("¡Tienes premios!");
+    _ponerHojaMonedas(null, false, 4);
+    const u = htmlTiendaArcade("Oscar");
+    expect(u).toContain("Robos</h3>");
+    expect(u).toContain('data-tienda-ar="abrir-cofre">Abrir mi regalo de 10 monedas');
+    expect(u).toContain('data-tienda-ar="bv-atras"');
+  });
+
+  it("sin el regalo, el cofre de siempre", () => {
+    _ponerTienda({ ...base, cofre: [{ ...regalo, id: "semana_2026-12-07", tipo: "semana" as const, texto: "Semana sin faltas", monedas: 3 }] });
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).not.toContain("Bienvenido al Arcade");
+    expect(h).toContain("¡Tienes premios!");
+  });
+
+  it("las monedas abren su hoja: saldo, Conseguir más, Pedir y el historial próximamente, $$$", () => {
+    _ponerTienda({ ...base, monedas: 34 });
+    expect(htmlTiendaArcade("Oscar")).toContain('class="ar-monedas" data-tienda-ar="monedas"');
+    _ponerHojaMonedas("inicio");
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).toContain("34 <small>monedas</small>");
+    expect(h).toContain("Pedir monedas<small>Próximamente</small>");
+    expect(h.match(/Próximamente/g)).toHaveLength(2);
+    expect(h).not.toContain("no somos vendidos");
+    _ponerHojaMonedas("inicio", true);
+    expect(htmlTiendaArcade("Oscar")).toContain("En esta aplicación no somos vendidos");
+    _ponerHojaMonedas("conseguir");
+    const c = htmlTiendaArcade("Oscar");
+    expect(c).toContain("<span>Mes sin faltas</span><b>+20</b>");
+    expect(c).toContain("<span>4º y 5º de la semana</span><b>1 vida</b>");
+    _ponerHojaMonedas(null);
   });
 });

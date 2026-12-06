@@ -252,7 +252,7 @@ export const datosAdministrador = llamable<Record<string, never>, DatosAdministr
 /** La tienda del Arcade (`functions/src/tiendaArcade.ts`); por ahora solo para el administrador. */
 /** `exclusivos`: los banners que no se venden y esta cuenta sí puede ponerse (el del administrador). */
 /** Un premio del cofre: de la tabla semanal del Arcade o del gym. */
-export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes"; texto: string; monedas: number; vidas: number }
+export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes" | "regalo"; texto: string; monedas: number; vidas: number }
 /** Una mascota adoptada: única, con nombre que no cambia (null solo antes de nombrarla). */
 export interface MascotaAdoptada { id: string; raza: string; nombre: string | null }
 export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: MascotaAdoptada[]; /** El id de la líder (la única con poder). */ mascota?: string | null; /** Las que acompañan (ids, con la líder; máximo 3). */ manada?: string[]; /** Premios por abrir (`functions/src/cofre.ts`). */ cofre?: PremioCofre[]; /** Al abrir el cofre: lo que traía. */ abiertos?: PremioCofre[]; /** El id de la que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number;

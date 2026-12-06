@@ -132,12 +132,26 @@ function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vi
 }
 
 /** Un premio del cofre. `id` único: `arcade_<lunes>_<juego>`, `entreno_<fecha>`, `semana_<lunes>`, `mes_<AAAA-MM>`. */
-export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes"; texto: string; monedas: number; vidas: number }
+export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes" | "regalo"; texto: string; monedas: number; vidas: number }
+
+/**
+ * El regalo de bienvenida (entrenador, 2026-12-06: "le daremos a todos 10 monedas solo por
+ * empezar"): llega al cofre la primera vez que abre el Arcade, una sola vez por persona (también a
+ * quien se inscriba después). Mientras siga en el cofre, la web muestra la bienvenida.
+ */
+export const MONEDAS_BIENVENIDA = 10;
+export const PREMIO_BIENVENIDA: PremioCofre = { id: "bienvenida", tipo: "regalo", texto: "Regalo de bienvenida", monedas: MONEDAS_BIENVENIDA, vidas: 0 };
+
+/** El cofre con el regalo, si todavía no se le ha dado; `null` si ya se le dio. */
+export function cofreConBienvenida(c: Cartera, yaSeDio: boolean): PremioCofre[] | null {
+  if (yaSeDio || (c.cobrados ?? []).includes(PREMIO_BIENVENIDA.id) || (c.cofre ?? []).some((p) => p.id === PREMIO_BIENVENIDA.id)) return null;
+  return [PREMIO_BIENVENIDA, ...(c.cofre ?? [])];
+}
 
 function premioDesdeDoc(x: unknown): PremioCofre | null {
   const p = x as Partial<PremioCofre> | null;
   if (!p || typeof p.id !== "string" || !p.id || typeof p.texto !== "string") return null;
-  if (p.tipo !== "arcade" && p.tipo !== "entreno" && p.tipo !== "semana" && p.tipo !== "mes") return null;
+  if (p.tipo !== "arcade" && p.tipo !== "entreno" && p.tipo !== "semana" && p.tipo !== "mes" && p.tipo !== "regalo") return null;
   const n = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : 0);
   return { id: p.id, tipo: p.tipo, texto: p.texto, monedas: n(p.monedas), vidas: n(p.vidas) };
 }
@@ -284,7 +298,19 @@ const ref = (clienteId: string) => db().collection("tiendaArcade").doc(clienteId
 export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const [doc, admin, racha] = await Promise.all([ref(clienteId).get(), esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
-  const c: CarteraConExclusivos = { ...carteraDesdeDoc(doc.data()), exclusivos: exclusivosDe(admin) };
+  let cartera = carteraDesdeDoc(doc.data());
+  // La primera vez: el regalo de bienvenida al cofre (en transacción, para no darlo dos veces).
+  if (doc.get("bienvenidaDada") !== true) {
+    cartera = await db().runTransaction(async (tx) => {
+      const d = await tx.get(ref(clienteId));
+      const actual = carteraDesdeDoc(d.data());
+      const cofre = cofreConBienvenida(actual, d.get("bienvenidaDada") === true);
+      if (!cofre) return actual;
+      tx.set(ref(clienteId), { cofre, bienvenidaDada: true }, { merge: true });
+      return { ...actual, cofre };
+    });
+  }
+  const c: CarteraConExclusivos = { ...cartera, exclusivos: exclusivosDe(admin) };
   return { ...c, rachaPoderes: racha, hoy: hoyEnMazatlan() };
 });
 
