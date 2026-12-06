@@ -56,12 +56,12 @@ function kit(e) {
  */
 function matIris(o) {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 });
-  const u = { uFuera: { value: new THREE.Color(o.fuera) }, uDentro: { value: new THREE.Color(o.dentro) }, uOro: { value: new THREE.Color(o.oro) }, uEsclera: { value: new THREE.Color(o.esclera) }, uTam: { value: o.tam }, uPupila: { value: 0.3 } };
+  const u = { uFuera: { value: new THREE.Color(o.fuera) }, uDentro: { value: new THREE.Color(o.dentro) }, uOro: { value: new THREE.Color(o.oro) }, uEsclera: { value: new THREE.Color(o.esclera) }, uTam: { value: o.tam }, uPupila: { value: 0.3 }, uRedonda: { value: o.redonda ?? 0 } };
   m.userData.u = u;
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u);
     sh.vertexShader = "varying vec3 vOjoP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vOjoP = normalize(position);");
-    sh.fragmentShader = "uniform vec3 uFuera, uDentro, uOro, uEsclera; uniform float uTam, uPupila; varying vec3 vOjoP;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+    sh.fragmentShader = "uniform vec3 uFuera, uDentro, uOro, uEsclera; uniform float uTam, uPupila, uRedonda; varying vec3 vOjoP;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
       vec3 d = normalize(vOjoP);
       float th = acos(clamp(d.z, -1.0, 1.0));
       float r = th / uTam;
@@ -74,7 +74,7 @@ function matIris(o) {
         col = mix(col, uOro, smoothstep(0.55, 0.3, r) * 0.75);
         col = mix(col, vec3(0.02), smoothstep(0.84, 1.0, r));
         vec2 q = d.xy / sin(uTam);
-        float pup = length(vec2(q.x / (0.1 + 0.58 * uPupila), q.y / (0.78 + 0.1 * uPupila)));
+        float pup = length(vec2(q.x / mix(0.1 + 0.58 * uPupila, 0.34 + 0.22 * uPupila, uRedonda), q.y / mix(0.78 + 0.1 * uPupila, 0.34 + 0.22 * uPupila, uRedonda)));
         col = mix(vec3(0.008), col, smoothstep(0.93, 1.04, pup));
         col = mix(col, uEsclera, smoothstep(1.0, 1.06, r));
       }
@@ -268,29 +268,55 @@ export function gato(e) {
   const cuello = grupo([0, grueso * 0.55, largo * 0.42 + grueso * 0.35]); cadera.add(cuello);
   cuello.add(K.bola(grueso * 0.62, pCuerpo, { s: [0.9, 1, 0.9], p: [0, 0.04, 0.02] }));
   const cabeza = grupo([0, R * 0.95, R * 0.35]); cuello.add(cabeza);
-  const SY = 0.88, SZ = 0.9;
+  const SY = 0.88, SZ = 0.9, perro = e.especie === "perro";
   // Huecos en el pelo donde van los ojos expresivos (en las coordenadas de la esfera de la cabeza).
   const huecos = e.ojos === "expresivo" ? [-1, 1].map((s) => {
-    const x = s * R * e.ojoX, y = R * 0.06, z = SZ * Math.sqrt(Math.max(0, R * R - x * x - (y / SY) ** 2));
+    const x = s * R * e.ojoX, y = R * (e.ojoY ?? 0.06), z = SZ * Math.sqrt(Math.max(0, R * R - x * x - (y / SY) ** 2));
     return new THREE.Vector4(x / (R * 1.05), y / (R * SY), z / (R * SZ), (e.ojo.r * 1.2) / R);
   }) : undefined;
   cabeza.add(K.bola(R, pCabeza, { s: [1.05, SY, SZ], huecos }));
-  // Cachetes esponjados, cojinetes de los bigotes, barbilla, nariz.
-  for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.42, pCabeza, { s: [1, 0.85, 0.8], p: [s * R * 0.58, -R * 0.38, R * 0.32], largo: 1.4 }));
-  for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.2, pCrema, { s: [1, 0.85, 0.85], p: [s * R * 0.16, -R * 0.38, R * 0.8], largo: 0.4 }));
-  cabeza.add(K.bola(R * 0.16, pCrema, { s: [1.1, 0.7, 0.9], p: [0, -R * 0.58, R * 0.7], largo: 0.4 }));
-  const quijada = grupo([0, -R * 0.55, R * 0.6]); cabeza.add(quijada);
-  const boca = bola(R * 0.12, std(0x5a1e22, { roughness: 0.5 }), { s: [1.1, 0.4, 0.5], p: [0, -R * 0.55, R * 0.82] }); cabeza.add(boca);
-  const nariz = new THREE.Shape(); nariz.moveTo(-R * 0.1, 0); nariz.lineTo(R * 0.1, 0); nariz.lineTo(0, -R * 0.11); nariz.lineTo(-R * 0.1, 0);
-  cabeza.add(malla(new THREE.ExtrudeGeometry(nariz, { depth: R * 0.05, bevelEnabled: true, bevelThickness: R * 0.03, bevelSize: R * 0.03, bevelSegments: 3 }), e.modo === "facetas" ? new THREE.MeshStandardMaterial({ color: ROSA, flatShading: true }) : new THREE.MeshPhysicalMaterial({ color: e.nariz ?? ROSA, roughness: 0.4, clearcoat: 0.3 }), { p: [0, -R * 0.2, R * 0.86], r: [-0.3, 0, 0] }));
-  if (e.costuras) cabeza.add(malla(new THREE.CylinderGeometry(R * 0.015, R * 0.015, R * 0.2, 5), std(0x333333), { p: [0, -R * 0.38, R * 0.93], r: [0.3, 0, 0] }));
-  if (e.bigotes) for (const s of [-1, 1]) for (const dy of [-0.03, 0, 0.03]) cabeza.add(malla(new THREE.CylinderGeometry(R * 0.008, R * 0.004, R * 1.4, 4), std(0xf6f2ea, { roughness: 0.4 }), { p: [s * R * 0.62, -R * 0.36 + dy * R * 2, R * 0.82], r: [0, -s * 0.3, Math.PI / 2 + s * dy * 5] }));
+  let lengua = null, boca, quijada;
+  if (perro) {
+    // Hocico redondo color crema, barbilla, nariz negra brillante y la lengua para jadear contento.
+    cabeza.add(K.bola(R * 0.4, pCrema, { s: [1.08, 0.78, 1], p: [0, -R * 0.3, R * 0.7], largo: 0.5 }));
+    for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.24, pCrema, { s: [1, 0.85, 0.9], p: [s * R * 0.16, -R * 0.34, R * 0.88], largo: 0.4 }));
+    cabeza.add(K.bola(R * 0.2, pCrema, { s: [1.1, 0.6, 1], p: [0, -R * 0.56, R * 0.74], largo: 0.4 }));
+    if (e.frente) cabeza.add(K.bola(R * 0.22, pCrema, { s: [0.45, 1.1, 0.45], p: [0, R * 0.3, R * 0.76], largo: 0.4 }));
+    cabeza.add(bola(R * 0.13, new THREE.MeshPhysicalMaterial({ color: 0x1a1210, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }), { s: [1.4, 0.95, 0.95], p: [0, -R * 0.16, R * 1.1] }));
+    for (const s of [-1, 1]) cabeza.add(bola(R * 0.03, new THREE.MeshBasicMaterial({ color: 0x050302 }), { s: [1.2, 0.8, 0.5], p: [s * R * 0.06, -R * 0.2, R * 1.22] }));
+    quijada = grupo([0, -R * 0.55, R * 0.7]); cabeza.add(quijada);
+    boca = bola(R * 0.13, std(0x5a1e22, { roughness: 0.5 }), { s: [1.2, 0.4, 0.5], p: [0, -R * 0.5, R * 0.98] }); cabeza.add(boca);
+    lengua = grupo([0, -R * 0.52, R * 1.02]); cabeza.add(lengua);
+    lengua.add(bola(R * 0.11, std(0xef7d8e, { roughness: 0.45 }), { s: [0.9, 1.3, 0.35], p: [0, -R * 0.11, 0], r: [-0.25, 0, 0] }));
+    if (e.costuras) cabeza.add(malla(new THREE.CylinderGeometry(R * 0.015, R * 0.015, R * 0.22, 5), std(0x333333), { p: [0, -R * 0.33, R * 1.12], r: [0.3, 0, 0] }));
+  } else {
+    // Cachetes esponjados, cojinetes de los bigotes, barbilla, nariz.
+    for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.42, pCabeza, { s: [1, 0.85, 0.8], p: [s * R * 0.58, -R * 0.38, R * 0.32], largo: 1.4 }));
+    for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.2, pCrema, { s: [1, 0.85, 0.85], p: [s * R * 0.16, -R * 0.38, R * 0.8], largo: 0.4 }));
+    cabeza.add(K.bola(R * 0.16, pCrema, { s: [1.1, 0.7, 0.9], p: [0, -R * 0.58, R * 0.7], largo: 0.4 }));
+    quijada = grupo([0, -R * 0.55, R * 0.6]); cabeza.add(quijada);
+    boca = bola(R * 0.12, std(0x5a1e22, { roughness: 0.5 }), { s: [1.1, 0.4, 0.5], p: [0, -R * 0.55, R * 0.82] }); cabeza.add(boca);
+    const nariz = new THREE.Shape(); nariz.moveTo(-R * 0.1, 0); nariz.lineTo(R * 0.1, 0); nariz.lineTo(0, -R * 0.11); nariz.lineTo(-R * 0.1, 0);
+    cabeza.add(malla(new THREE.ExtrudeGeometry(nariz, { depth: R * 0.05, bevelEnabled: true, bevelThickness: R * 0.03, bevelSize: R * 0.03, bevelSegments: 3 }), e.modo === "facetas" ? new THREE.MeshStandardMaterial({ color: ROSA, flatShading: true }) : new THREE.MeshPhysicalMaterial({ color: e.nariz ?? ROSA, roughness: 0.4, clearcoat: 0.3 }), { p: [0, -R * 0.2, R * 0.86], r: [-0.3, 0, 0] }));
+    if (e.costuras) cabeza.add(malla(new THREE.CylinderGeometry(R * 0.015, R * 0.015, R * 0.2, 5), std(0x333333), { p: [0, -R * 0.38, R * 0.93], r: [0.3, 0, 0] }));
+    if (e.bigotes) for (const s of [-1, 1]) for (const dy of [-0.03, 0, 0.03]) cabeza.add(malla(new THREE.CylinderGeometry(R * 0.008, R * 0.004, R * 1.4, 4), std(0xf6f2ea, { roughness: 0.4 }), { p: [s * R * 0.62, -R * 0.36 + dy * R * 2, R * 0.82], r: [0, -s * 0.3, Math.PI / 2 + s * dy * 5] }));
+  }
   // Ojos.
-  const ojosR = [-1, 1].map((s) => ojos(e, R, SY, SZ, s * R * e.ojoX, R * 0.06, s));
+  const ojosR = [-1, 1].map((s) => ojos(e, R, SY, SZ, s * R * e.ojoX, R * (e.ojoY ?? 0.06), s));
   ojosR.forEach((o) => cabeza.add(o.g));
   // Orejas: triángulo curvo con su interior rosa y mechones.
   const orejas = [];
-  for (const s of [-1, 1]) {
+  if (perro) for (const s of [-1, 1]) {
+    // Oreja caída: hoja larga y suave, más oscura, que cuelga a los lados y rebota.
+    const k = R / 0.5 * (e.orejaTam ?? 1);
+    const sh = new THREE.Shape();
+    sh.moveTo(0, 0); sh.bezierCurveTo(0.17, 0.0, 0.2, -0.28, 0.08, -0.44); sh.bezierCurveTo(0.02, -0.5, -0.1, -0.48, -0.13, -0.36); sh.bezierCurveTo(-0.17, -0.2, -0.13, 0.0, 0, 0);
+    const piv = grupo([s * R * 0.9, R * 0.5, R * 0.12], [0, 0, s * 0.22]);
+    piv.add(K.pieza(doblar(extruir(sh, 0.03, 0.02, 24), 0.55, 0.6), e.mapas.oreja, { r: [0, s * Math.PI * 0.36, s * 0.2], s: [k, k, k], largo: 0.8 }));
+    cabeza.add(piv);
+    orejas.push({ g: piv, s, base: piv.rotation.z, baseX: piv.rotation.x, ang: 0, vel: 0 });
+  }
+  else for (const s of [-1, 1]) {
     const piv = grupo([s * R * 0.55, R * 0.62, -R * 0.05], [-0.15, s * -0.25, -s * 0.38]);
     const w = R * e.oreja[0], h = R * e.oreja[1];
     const sh = new THREE.Shape(); sh.moveTo(-w, 0); sh.quadraticCurveTo(-w * 0.45, h * 0.55, -w * 0.05, h * 0.98); sh.quadraticCurveTo(0, h * 1.03, w * 0.08, h * 0.96); sh.quadraticCurveTo(w * 0.6, h * 0.5, w, 0); sh.lineTo(-w, 0);
@@ -304,14 +330,14 @@ export function gato(e) {
   // Cola larga.
   const cola = [];
   let padre = grupo([0, grueso * 0.35, -largo * 0.4 - grueso * 0.8]); cadera.add(padre);
-  const nSeg = 11, segL = e.cola * 0.09;
+  const nSeg = perro ? 7 : 11, segL = e.cola * 0.09;
   for (let i = 0; i < nSeg; i++) {
     const seg = grupo(i === 0 ? [0, 0, 0] : [0, segL, 0]);
-    const rc = grueso * 0.19 * (1 - i * 0.03) * (e.colaGruesa ?? 1);
-    seg.add(K.bola(rc, pCola, { s: [1, (segL * 0.75) / rc + 0.6, 1], p: [0, segL / 2, 0], largo: 1.2 }));
+    const rc = grueso * 0.19 * (1 - i * (perro ? 0.08 : 0.03)) * (e.colaGruesa ?? 1);
+    seg.add(K.bola(rc, perro && i >= nSeg - 2 ? pCrema : pCola, { s: [1, (segL * 0.75) / rc + 0.6, 1], p: [0, segL / 2, 0], largo: 1.2 }));
     padre.add(seg); cola.push(seg); padre = seg;
   }
-  return { raiz, cadera, torso, cuello, cabeza, quijada, boca, ojos: ojosR, cejas: [], orejas, patas, cola, tipo: "cuadrupedo", colaBase: -1.0, colaCurva: 0.2, alturaCadera: alto };
+  return { raiz, cadera, torso, cuello, cabeza, quijada, boca, ojos: ojosR, cejas: [], orejas, patas, cola, tipo: "cuadrupedo", colaBase: perro ? -0.55 : -1.0, colaCurva: perro ? 0.16 : 0.2, alturaCadera: alto, lengua };
 }
 
 // ── Los cinco estilos ────────────────────────────────────────────────────────
@@ -320,6 +346,24 @@ const mapas = (fondo = GRIS, raya = RAYA, crema = CREMA) => ({
   cola: rayasAnillos(fondo, raya), crema: liso(crema), pata: liso(fondo),
 });
 const iris = () => texturaIris({ fuera: "#4f8f25", dentro: "#d8c64a", pupila: "rendija", tam: 0.45 });
+
+// ── El perro en los estilos B y C ───────────────────────────────────────────
+const CANELA = "#c98d4e", OSCURO = "#8a5528", CREMA_P = "#f6ecdc";
+const mapasPerro = (fondo = CANELA, oscuro = OSCURO, crema = CREMA_P) => ({
+  cuerpo: rayasCuerpo(fondo, fondo, 0, 0, crema), cabeza: liso(fondo), cola: liso(fondo), crema: liso(crema), pata: liso(fondo), oreja: liso(oscuro),
+});
+export const PERRO = {
+  animacion: {
+    nombre: "Película animada", nota: "El perro de película: cabeza grande, hocico redondo, orejas caídas que rebotan, ojos cafés grandes con pupila redonda. Saca la lengua cuando está contento.",
+    hacer: () => gato({ especie: "perro", modo: "pelo", largo: 0.025, dens: [6, 4], capas: 12, mapas: mapasPerro(), cuerpo: { R: 0.32, largo: 0.5, alto: 0.36, grueso: 0.25 }, ojos: "expresivo", ojo: { r: 0.1, fuera: "#4a2810", dentro: "#9a6230", oro: "#d9a24a", esclera: "#f1e8d8", tam: 1.05, redonda: 1, piel: "#b17a40" }, ojoR: 0.1, ojoX: 0.38, ojoY: 0.1, frente: true, cola: 0.9, colaGruesa: 1.2 }),
+    camara: 1,
+  },
+  peluche: {
+    nombre: "Peluche", nota: "El perrito de peluche: felpa larga, orejas de tela que cuelgan, ojos de botón cosidos y costura en el hocico.",
+    hacer: () => gato({ especie: "perro", modo: "pelo", largo: 0.045, dens: [9, 6], capas: 18, mapas: mapasPerro("#cf9a60", "#94603a", "#f7efe2"), cuerpo: { R: 0.34, largo: 0.42, alto: 0.3, grueso: 0.27 }, ojos: "boton", piel: "#cf9a60", ojoR: 0.06, ojoX: 0.36, ojoY: 0.1, frente: true, orejaTam: 1.05, cola: 0.8, colaGruesa: 1.4, costuras: true }),
+    camara: 1,
+  },
+};
 
 export const ESTILOS = {
   realista: {

@@ -2,7 +2,8 @@ import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { animar, nuevoEstado, ponerPose } from "./animales.js";
-import { ESTILOS } from "./gatos.js";
+import { ESTILOS, PERRO } from "./gatos.js";
+const TABLAS = { gato: ESTILOS, perro: PERRO };
 
 const visor = document.getElementById("visor");
 const ren = new THREE.WebGLRenderer({ canvas: visor, antialias: true, alpha: true });
@@ -18,26 +19,30 @@ const piso = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.6), new THREE.MeshBasic
 piso.rotation.x = -Math.PI / 2; piso.position.y = 0.002; escena.add(piso);
 const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 const control = new OrbitControls(camara, visor); control.enableDamping = true; control.enablePan = false; control.minDistance = 1.6; control.maxDistance = 7;
-let gato = null, estado = null, estilo = "realista", cerca = false;
+let gato = null, estado = null, estilo = "animacion", cerca = false, animal = "gato";
 function elegir(k) {
   cerca = false; document.getElementById("cerca").classList.remove("activo");
   if (gato) escena.remove(gato.raiz);
-  estilo = k; gato = ESTILOS[k].hacer(); estado = nuevoEstado(); escena.add(gato.raiz);
-  const d = ESTILOS[k].camara; camara.position.set(2.3 * d, 1.5 * d, 3.6 * d); control.target.set(0, 0.55, 0); control.update();
+  const T = TABLAS[animal]; if (!T[k]) k = "animacion";
+  document.querySelectorAll("[data-estilo]").forEach((b) => (b.hidden = !T[b.dataset.estilo]));
+  document.querySelectorAll("[data-animal]").forEach((b) => b.classList.toggle("activo", b.dataset.animal === animal));
+  estilo = k; gato = T[k].hacer(); estado = nuevoEstado(); escena.add(gato.raiz);
+  const d = T[k].camara; camara.position.set(2.3 * d, 1.5 * d, 3.6 * d); control.target.set(0, 0.55, 0); control.update();
   document.querySelectorAll("[data-estilo]").forEach((b) => b.classList.toggle("activo", b.dataset.estilo === k));
-  document.getElementById("nota").textContent = ESTILOS[k].nota;
+  document.getElementById("nota").textContent = T[k].nota;
   pose(estado.pose ?? "reposo");
 }
 function pose(p) { ponerPose(estado, p); document.querySelectorAll("[data-pose]").forEach((b) => b.classList.toggle("activo", b.dataset.pose === p)); }
 document.querySelectorAll("[data-estilo]").forEach((b) => (b.onclick = () => elegir(b.dataset.estilo)));
 document.querySelectorAll("[data-pose]").forEach((b) => (b.onclick = () => pose(b.dataset.pose)));
+document.querySelectorAll("[data-animal]").forEach((b) => (b.onclick = () => { animal = b.dataset.animal; elegir(estilo); }));
 document.getElementById("girar").onchange = (ev) => { control.autoRotate = ev.target.checked; };
 function tamano() { const w = visor.clientWidth, h = visor.clientHeight; ren.setSize(w, h, false); camara.aspect = w / h; camara.updateProjectionMatrix(); }
 addEventListener("resize", tamano); tamano();
 let antes = performance.now();
 function ciclo(t) { const dt = Math.min(0.05, (t - antes) / 1000); antes = t; animar(gato, estado, dt); control.update(); ren.render(escena, camara); requestAnimationFrame(ciclo); }
-elegir("realista"); requestAnimationFrame(ciclo);
-window.__poner = (k, p) => { elegir(k); pose(p); };
+elegir("animacion"); requestAnimationFrame(ciclo);
+window.__poner = (k, p, a) => { if (a) animal = a; elegir(k); pose(p); };
 window.__girar = (a) => { gato.raiz.rotation.y = a; };
 document.getElementById("cerca").onclick = () => {
   cerca = !cerca;

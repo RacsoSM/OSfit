@@ -418,6 +418,7 @@ export function animar(rig, e, dt) {
   if (rig.tipo === "cuadrupedo") {
     rig.quijada.rotation.x = p.boca * 0.45;
     const b0 = (rig.bocaBase ??= rig.boca.scale.clone()); rig.boca.scale.set(b0.x, b0.y * (1 + p.boca * 1.4), b0.z); rig.boca.visible = p.boca > 0.05;
+    if (rig.lengua) { rig.lengua.visible = p.boca > 0.05; rig.lengua.scale.y = 0.6 + p.boca * 0.8; }
   } else rig.quijada.rotation.x = p.boca * 0.5;
   e.parpadeo -= dt;
   let parp = 1;
