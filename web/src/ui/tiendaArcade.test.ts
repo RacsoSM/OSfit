@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerTienda, htmlTiendaArcade } from "./tiendaArcade";
+import { _ponerTienda, htmlLeyenda, htmlTiendaArcade, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -51,13 +51,26 @@ describe("tienda del Arcade", () => {
   it("al comprar se revela la que tocó; con todas las de una caja, ya no se vende", () => {
     _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: ["pug", "golden", "doberman", "siames"], mascota: null, nueva: "siames" }, true, "mascotas");
     const html = htmlTiendaArcade("Oscar");
-    expect(html).toMatch(/ar-mascota-revela[\s\S]*?¡Te tocó <b>Siamés<\/b>!/);
+    expect(html).toMatch(/ar-leyenda[\s\S]*?¡Te tocó <b>Siamés<\/b>![\s\S]*?Sigiloso/);
+    expect(html).toContain('data-tienda-ar="leyenda-siguiente"');
     expect(html).not.toContain('data-especie="perro"');
     expect(html).toContain("¡Completo!");
     expect(html).toContain('data-especie="gato"');
     expect(html).not.toContain("Que no me acompañe");
     _ponerTienda({ monedas: 0, banners: [], banner: null }, true, "mascotas");
     expect(htmlTiendaArcade("Oscar")).toMatch(/data-especie="perro" disabled/);
+    _ponerTienda(null);
+  });
+
+  it("la segunda leyenda explica la racha de 3 y dice cuánto lleva", () => {
+    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: ["pug"], mascota: null, nueva: "pug", rachaPoderes: 1 }, true, "mascotas");
+    expect(htmlLeyenda()).toContain("Siesta");
+    siguienteLeyenda();
+    expect(htmlLeyenda()).toContain("3 asistencias seguidas");
+    expect(htmlLeyenda()).toContain("Llevas 1 de 3.");
+    expect(htmlLeyenda()).toContain('data-tienda-ar="leyenda-cerrar"');
+    siguienteLeyenda();
+    expect(htmlLeyenda()).toBe("");
     _ponerTienda(null);
   });
 

@@ -1,5 +1,5 @@
 import type { CarteraArcade } from "../acciones";
-import { PODERES, estadoPoder, poderActivo, siguienteGratis } from "../poderesMascota";
+import { PODERES, RACHA_MINIMA_PODER, estadoPoder, poderActivo, siguienteGratis } from "../poderesMascota";
 import { companeroTriste } from "./companero";
 import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
@@ -39,12 +39,17 @@ let fallo = false;
 let abierta = false;
 let enviando: string | null = null;
 let aviso: string | null = null;
-/** La raza que acaba de tocar, para revelarla arriba de la sección. */
+/** La raza que acaba de tocar, para resaltarla en "Tus mascotas". */
 let revelada: string | null = null;
+/**
+ * Las leyendas al comprar una mascota (entrenador, 2026-12-06): primero la que te tocó y su poder,
+ * luego cómo se activa con la racha de 3 días. 0 = ninguna.
+ */
+let leyenda: 0 | 1 | 2 = 0;
 
 /** Para las pruebas. */
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSeccion = "banners"): void {
-  cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null;
+  cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null; leyenda = revelada ? 1 : 0;
 }
 
 const ICONO_TIENDA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
@@ -115,7 +120,6 @@ function noAlcanza(monedas: number, precio: number): boolean {
 function seccionMascotas(c: CarteraArcade): string {
   const tienes = c.mascotas ?? [], puesta = c.mascota ?? null;
   const ocupado = enviando !== null ? "disabled" : "";
-  const nueva = revelada ? MASCOTAS_ARCADE.find((m) => m.id === revelada) : undefined;
   const cajas = ESPECIES_ARCADE.map((e) => {
     const total = MASCOTAS_ARCADE.filter((m) => m.especie === e.id).length;
     const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && tienes.includes(m.id)).length;
@@ -139,7 +143,6 @@ function seccionMascotas(c: CarteraArcade): string {
       ${estado}${boton}</div>`;
   }).join("");
   return `
-    ${nueva ? `<div class="ar-mascota-revela" role="status"><img src="/mascotas/${nueva.id}.webp" alt="" width="160" height="160"><p>¡Te tocó <b>${escapar(nueva.nombre)}</b>!</p></div>` : ""}
     <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y te toca una raza al azar que todavía no tengas. La que elijas te acompaña en la app. Cada raza tiene un poder: funciona con la que te acompaña, si llevas 3 asistencias seguidas sin faltar (revivir una falta también la rompe).</p>
     <div class="ar-mascotas">${cajas}</div>
     ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas</h3><div class="ar-mascotas">${mias}</div>` : ""}
@@ -178,6 +181,35 @@ function seccionOtros(c: CarteraArcade): string {
         "Revive tu racha cuando ya usaste los comodines del mes.",
         "comprar-comodin", "comodin", PRECIO_COMODIN, c.monedas)}
     </div>`;
+}
+
+/** De la leyenda del poder a la de la racha, y de esa a ninguna. */
+export function siguienteLeyenda(): void {
+  leyenda = leyenda === 1 ? 2 : 0;
+}
+
+/** Las leyendas al comprar una mascota, en una ventanita encima de la tienda. */
+export function htmlLeyenda(): string {
+  const m = revelada ? MASCOTAS_ARCADE.find((x) => x.id === revelada) : undefined;
+  if (!leyenda || !m) return "";
+  const poder = PODERES[m.id];
+  const r = cartera?.rachaPoderes ?? 0;
+  const cuerpo = leyenda === 1
+    ? `<img src="/mascotas/${m.id}.webp" alt="" width="160" height="160">
+       <p class="ar-leyenda-titulo">¡Te tocó <b>${escapar(m.nombre)}</b>!</p>
+       ${poder ? `<p class="ar-leyenda-poder">Su poder: <b>${escapar(poder.nombre)}</b></p><p>${escapar(poder.texto)}</p>` : ""}
+       <button type="button" class="jd-boton" data-tienda-ar="leyenda-siguiente">Siguiente</button>`
+    : `<p class="ar-leyenda-titulo">Cómo se activa su poder</p>
+       <ul class="ar-leyenda-lista">
+         <li>Funciona con la mascota que te acompaña.</li>
+         <li>Necesitas <b>3 asistencias seguidas</b> al gym, sin faltar.</li>
+         <li>Si faltas, o revives una falta con un comodín o con la ruleta, la cuenta vuelve a empezar.</li>
+         <li>Las faltas que justifica tu entrenador y los fines de semana no la rompen.</li>
+         <li>Mientras no tengas la racha, tu mascota se pone triste y su poder se apaga.</li>
+       </ul>
+       <p class="ar-leyenda-llevas">${r >= RACHA_MINIMA_PODER ? `Llevas ${r}: su poder ya puede funcionar.` : `Llevas ${r} de ${RACHA_MINIMA_PODER}.`}</p>
+       <button type="button" class="jd-boton" data-tienda-ar="leyenda-cerrar">Entendido</button>`;
+  return `<div class="ar-leyenda-fondo"><div class="ar-leyenda${leyenda === 1 ? " primera" : ""}" role="dialog" aria-modal="true">${cuerpo}</div></div>`;
 }
 
 function contenido(nombre: string): string {
@@ -224,6 +256,7 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
             `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}"><span class="espacio-cuadro">${x.icono}</span><small>${x.titulo}</small></button>`).join("")}</nav>
           <div class="ar-tienda-lista">${contenido(nombre)}</div>
         </div>
+        ${htmlLeyenda()}
       </section>` : ""}`;
 }
 
@@ -254,6 +287,7 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
   try {
     cartera = await accion();
     revelada = cartera.nueva ?? null;
+    if (revelada) leyenda = 1;
     if (cartera.gratis) aviso = "Tu Golden te regaló esta compra.";
     if (poner === "mascota") { api.alPonerMascota(cartera.mascota ?? null); companeroTriste(!poderActivo(cartera)); }
     else if (poner) api.alPonerBanner(cartera.banner);
@@ -281,6 +315,8 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     const que = el.dataset.tiendaAr;
     ev.stopPropagation();
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
+    if (que === "leyenda-siguiente") { siguienteLeyenda(); api.repintar(); return; }
+    if (que === "leyenda-cerrar") { siguienteLeyenda(); api.repintar(); return; }
     if (que === "cerrar") { abierta = false; revelada = null; api.repintar(); return; }
     if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; revelada = null; api.repintar(); } return; }
     if (que === "reintentar") { cargar(api); api.repintar(); return; }

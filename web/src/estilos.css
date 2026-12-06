@@ -4131,7 +4131,24 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mascota-revela p { margin: 4px 0 0; color: #fff; font: 700 17px system-ui, sans-serif; }
 .ar-mascota-revela b { color: #ffd45c; }
 @keyframes ar-revela { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .ar-caja-dibujo svg, .ar-mascota-revela { animation: none; } }
+/* Las leyendas al comprar una mascota (entrenador, 2026-12-06): su poder y luego cómo se activa. */
+.ar-leyenda-fondo { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 20px; background: rgba(5, 3, 10, 0.78); }
+.ar-leyenda {
+  width: 100%; max-width: 340px; padding: 20px 18px 10px; border: 2px solid #ffd45c; border-radius: 20px; text-align: center; color: #fff;
+  background: radial-gradient(circle at 50% 20%, rgba(255, 212, 92, 0.22), rgba(20, 14, 30, 0.98) 60%), #140e1e;
+  box-shadow: 0 0 24px rgba(255, 212, 92, 0.35); font: 15px/1.4 system-ui, sans-serif;
+  animation: ar-revela 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
+}
+.ar-leyenda img { width: 150px; height: 150px; object-fit: contain; }
+.ar-leyenda p { margin: 0 0 10px; }
+.ar-leyenda b { color: #ffd45c; }
+.ar-leyenda-titulo { font-size: 19px; font-weight: 800; }
+.ar-leyenda-poder { font-weight: 700; }
+.ar-leyenda-lista { margin: 0 0 12px; padding: 0 0 0 18px; text-align: left; }
+.ar-leyenda-lista li { margin: 0 0 6px; }
+.ar-leyenda-llevas { color: #7dffb0; font-weight: 700; }
+.ar-leyenda .jd-boton { margin-top: 4px; }
+@media (prefers-reduced-motion: reduce) { .ar-caja-dibujo svg, .ar-mascota-revela, .ar-leyenda { animation: none; } }
 /* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */
 :root .jd-lista li.banner.tuyo .jd-puesto::before { content: none; }
 
