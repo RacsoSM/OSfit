@@ -97,7 +97,13 @@ export function pintarSeguro(pintar: () => void): void {
  * partida ya arranca a la densidad que ese teléfono aguanta.
  */
 const TOPES = [1.5, 1.25, 1, 0.8] as const;
-const LLAVE_CALIDAD = "osfit:calidad-juegos";
+/**
+ * `-2` (2026-12-06): las mascotas 3D que acompañan cargaban el teléfono al entrar a los juegos y
+ * a varios les bajó la calidad para siempre; con la llave nueva todos arrancan otra vez arriba.
+ */
+const LLAVE_CALIDAD = "osfit:calidad-juegos-2";
+/** Ventanas fluidas seguidas (unos 20 s jugando) para volver a subir un nivel. */
+const VENTANAS_PARA_SUBIR = 10;
 
 function nivelGuardado(): number {
   try {
@@ -128,12 +134,14 @@ const CUADROS_IGNORADOS = 45;
 const PROPORCION_TIRONES = 0.08;
 
 let intervalos: number[] = [];
+let fluidas = 0;
 let ignorar = CUADROS_IGNORADOS;
 let anterior = 0;
 
 /** Al arrancar o reanudar un juego: lo de antes (otra ventana, pausa) no se mide. */
 export function reiniciarMedicion(): void {
   intervalos = [];
+  fluidas = 0;
   ignorar = CUADROS_IGNORADOS;
   anterior = 0;
 }
@@ -158,8 +166,20 @@ export function registrarCuadro(ahora: number): void {
   if (intervalos.length < CUADROS_VENTANA) return;
   const lento = evaluarCuadros(intervalos);
   intervalos = [];
-  if (!lento || nivelActual() >= TOPES.length - 1) return;
-  nivelCalidad = nivelActual() + 1;
+  if (!lento) {
+    // Un tirón pasajero no la deja abajo para siempre: si va fluido un rato, sube un nivel.
+    if (++fluidas < VENTANAS_PARA_SUBIR || nivelActual() === 0) return;
+    fluidas = 0;
+    cambiarNivel(nivelActual() - 1);
+    return;
+  }
+  fluidas = 0;
+  if (nivelActual() >= TOPES.length - 1) return;
+  cambiarNivel(nivelActual() + 1);
+}
+
+function cambiarNivel(n: number): void {
+  nivelCalidad = n;
   try { localStorage.setItem(LLAVE_CALIDAD, String(nivelCalidad)); } catch { /* sin almacenamiento, solo esta vez */ }
   // El cambio de tamaño del lienzo cuesta un cuadro: se deja asentar antes de volver a medir.
   ignorar = CUADROS_IGNORADOS;

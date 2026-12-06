@@ -221,9 +221,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
 
   let antes = performance.now(), zz = 0, cuadro = 0, pedido = 0;
   function ciclo(ahora: number): void {
+    // Escondida (en los juegos y los videos) no pide más cuadros: así no le quita fluidez al juego.
+    if (!visible) { pedido = 0; return; }
     pedido = requestAnimationFrame(ciclo);
     const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora;
-    if (!visible || document.hidden || !rig) return;
+    if (document.hidden || !rig) return;
     reloj += dt;
     if (++cuadro % 30 === 0) acomodar();
     const raiz = rig.raiz;
@@ -277,7 +279,10 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     mostrar(si: boolean): void {
       if (si === visible) return;
       visible = si; caja.hidden = !si;
-      if (si) { antes = performance.now(); acomodar(); }
+      if (si) {
+        antes = performance.now(); acomodar();
+        if (!pedido) pedido = requestAnimationFrame(ciclo);
+      }
     },
     destruir(): void {
       cancelAnimationFrame(pedido);
