@@ -90,9 +90,9 @@ export function htmlBoxJump(): string {
       </div>
       <p class="jd-hud-nivel jd-nivel-abajo" id="bj-piso"></p>
       <div class="jd-capa" id="bj-capa"></div>
-      <section class="jd-hoja" id="bj-hoja" hidden aria-label="Records">
+      <section class="jd-hoja" id="bj-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
-          <p class="jd-hoja-titulo">Records</p>
+          <p class="jd-hoja-titulo">Marcador</p>
           <button type="button" class="jd-cerrar" data-bj="cerrar-hoja" aria-label="Cerrar">✕</button>
         </div>
         <p class="jd-hoja-tuyo" id="bj-tuyo"></p>

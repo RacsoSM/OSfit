@@ -5,6 +5,7 @@ import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import type { ApiVidas } from "./vidasJuego";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
+import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 
@@ -27,8 +28,8 @@ import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 /** `banner`: el de la tienda del Arcade que trae puesto (`bannersArcade.ts`), si trae. */
 /** `revividas`: las vidas extra que usó en la partida de su récord (sale "30 ❤️-2"). */
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
-/** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
+/** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. Y la tabla de la semana. */
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
 export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number }
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;
@@ -118,7 +119,8 @@ export function reiniciarJuego(): void {
  * sube (o entra, con su nombre) y se reacomodan los lugares. El servidor después manda la buena.
  */
 export function conPartida(t: TablaDiscos, apilados: number, nombre: string, revividas = 0): { tabla: TablaDiscos; record: boolean } {
-  if (apilados <= t.tuMejor) return { tabla: t, record: false };
+  const semana = t.semana ? { semana: semanaConPartida(t.semana, apilados, nombre) } : {};
+  if (apilados <= t.tuMejor) return { tabla: t.semana ? { ...t, ...semana } : t, record: false };
   const otras = t.filas.filter((f) => !f.esTuyo);
   const mia = t.filas.find((f) => f.esTuyo);
   const visible = mia?.nombre ?? (nombre.trim().replace(/\s+/g, " ") || "Tú");
@@ -130,7 +132,7 @@ export function conPartida(t: TablaDiscos, apilados: number, nombre: string, rev
     if (i === 0 || o[i - 1]!.puntos !== f.puntos) puesto = i + 1;
     return { ...f, puesto };
   });
-  return { tabla: { filas, tuMejor: apilados }, record: true };
+  return { tabla: { filas, tuMejor: apilados, ...semana }, record: true };
 }
 
 /** El último marcador, guardado en el teléfono: al abrir el juego sale al instante. */
@@ -159,9 +161,9 @@ export function htmlJuego(): string {
         <p class="jd-hud-record">Récord <b id="jd-record">—</b></p>
       </div>
       <div class="jd-capa" id="jd-capa"></div>
-      <section class="jd-hoja" id="jd-hoja" hidden aria-label="Records">
+      <section class="jd-hoja" id="jd-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
-          <p class="jd-hoja-titulo">Records</p>
+          <p class="jd-hoja-titulo">Marcador</p>
           <button type="button" class="jd-cerrar" data-jd="cerrar-hoja" aria-label="Cerrar">✕</button>
         </div>
         <p class="jd-hoja-tuyo" id="jd-tuyo"></p>
@@ -209,15 +211,51 @@ export function htmlRevividas(n: number | undefined): string {
   return n && n > 0 ? `<small class="jd-revividas" title="Con ${n} ${n === 1 ? "vida extra" : "vidas extra"}">❤️-${n}</small>` : "";
 }
 
-export function htmlLista(t: TablaDiscos | null, error: boolean): string {
+function fila(f: FilaTabla, i: number, clase: string, extra: string, despues = ""): string {
+  return `
+    <li class="${clase} i${i}${f.esTuyo ? " tuyo" : ""}${f.puesto <= 3 ? ` podio p${f.puesto}` : ""}${claseBanner(f.banner)}">
+      ${selloBanner(f.banner)}${f.puesto === 1 ? `<span class="jd-corona" aria-hidden="true">👑</span>` : ""}<span class="jd-puesto">${f.puesto}</span><span class="jd-nombre">${escapar(f.nombre)}${f.esTuyo ? " (tú)" : ""}</span>${zonaBanner(f.banner)}<b>${f.puntos}${extra}</b>${despues}
+    </li>`;
+}
+
+/**
+ * El marcador: la semana (entrenador, 2026-12-06) y los records de siempre. Van los dos en la
+ * lista y la pestaña solo cambia cuál se ve (`.jd-hoja.ver-records`, ver `elegirMarcador`), así
+ * no hay que volver a pintar el juego al cambiar.
+ */
+export function htmlLista(t: TablaDiscos | null, error: boolean, ahora: number = Date.now()): string {
   if (error && !t) return `<li class="jd-vacio">No se pudo cargar el marcador.</li>`;
   if (!t) return `<li class="jd-vacio">Cargando…</li>`;
-  if (t.filas.length === 0) return `<li class="jd-vacio">Todavía nadie ha jugado. ¡Pon el primer récord!</li>`;
-  return t.filas.map((f, i) => `
-    <li class="i${i}${f.esTuyo ? " tuyo" : ""}${f.puesto <= 3 ? ` podio p${f.puesto}` : ""}${claseBanner(f.banner)}">
-      ${selloBanner(f.banner)}${f.puesto === 1 ? `<span class="jd-corona" aria-hidden="true">👑</span>` : ""}<span class="jd-puesto">${f.puesto}</span><span class="jd-nombre">${escapar(f.nombre)}${f.esTuyo ? " (tú)" : ""}</span>${zonaBanner(f.banner)}<b>${f.puntos}${htmlRevividas(f.revividas)}</b>
-    </li>`).join("");
+  const records = t.filas.length === 0
+    ? `<li class="rec jd-vacio">Todavía nadie ha jugado. ¡Pon el primer récord!</li>`
+    : t.filas.map((f, i) => fila(f, i, "rec", htmlRevividas(f.revividas))).join("");
+  if (!t.semana) return records;
+  const s = t.semana;
+  const cabeza = `
+    <li class="sem-cabeza">
+      <div class="sem-tabs" role="tablist">
+        <button type="button" class="sem-tab sem" data-marcador="semana" role="tab">Semana</button>
+        <button type="button" class="sem-tab rec" data-marcador="records" role="tab">Récords</button>
+      </div>
+      <div class="sem sem-reloj"><span>Premios de esta semana</span><span>Cierra en <b>${faltaPara(s.cierra, ahora)}</b></span></div>
+      <div class="sem sem-premios"><span>1º ${MONEDA}10</span><span>2º ${MONEDA}6</span><span>3º ${MONEDA}3</span><span>4º y 5º ${CORAZON}1</span></div>
+      <p class="sem sem-tuyo">${escapar(tuLugarSemana(s))}</p>
+    </li>`;
+  const semana = s.filas.length === 0
+    ? `<li class="sem jd-vacio">Nadie ha jugado esta semana. ¡Pon el primer puntaje!</li>`
+    : s.filas.map((f, i) => fila(f, i, "sem", "", etiquetaPremio(f.puesto))).join("");
+  return cabeza + semana + records;
 }
+
+/** Cambia la pestaña del marcador de cualquier juego (escucha una sola vez en toda la página). */
+export function elegirMarcador(ev: Event): void {
+  const b = (ev.target as Element | null)?.closest?.<HTMLElement>("[data-marcador]");
+  const hoja = b?.closest(".jd-hoja");
+  if (!b || !hoja) return;
+  ev.stopPropagation();
+  hoja.classList.toggle("ver-records", b.dataset.marcador === "records");
+}
+if (typeof document !== "undefined") document.addEventListener("click", elegirMarcador);
 
 function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
 

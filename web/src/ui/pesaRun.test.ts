@@ -3,10 +3,10 @@ import { htmlCapaPesaRun, htmlPesaRun } from "./pesaRun";
 import { ventanaArcade } from "./arcade";
 
 describe("Correle pa: la ventana", () => {
-  it("toda la pestaña es el juego, con su marcador Records", () => {
+  it("toda la pestaña es el juego, con su marcador", () => {
     const html = htmlPesaRun();
     expect(html).toContain('id="pr-pantalla"');
-    expect(html).toContain(">Records<");
+    expect(html).toContain(">Marcador<");
   });
   it("al chocar: puntos, metros, batidos, zona alcanzada, Reintentar y Ver marcador", () => {
     const fin = htmlCapaPesaRun("fin", 640, 600, 8, "nada", true, 3);

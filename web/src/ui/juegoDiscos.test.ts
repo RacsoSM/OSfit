@@ -11,18 +11,18 @@ const tabla: TablaDiscos = {
 };
 
 describe("Torre de discos: la ventana", () => {
-  it("toda la pestaña es el juego, con el marcador Records en una hoja, sin pestañas", () => {
+  it("toda la pestaña es el juego, con el marcador en una hoja, sin pestañas", () => {
     const html = htmlJuego();
     expect(html).toContain('id="jd-pantalla"');
-    expect(html).toContain(">Records<");
+    expect(html).toContain(">Marcador<");
     expect(html).not.toMatch(/Histórico|Este mes|role="tab"/);
   });
 
   it("la tabla: nombre completo escapado, su fila marcada y el podio", () => {
     const html = htmlLista(tabla, false);
     expect(html).toContain("Bety Cruz &lt;b&gt;");
-    expect(html).toMatch(/class="i\d tuyo podio p2"[\s\S]*Ana Soto Ruiz \(tú\)/);
-    expect(html).toMatch(/class="i\d"[\s\S]*Eva Luna/);
+    expect(html).toMatch(/class="rec i\d tuyo podio p2"[\s\S]*Ana Soto Ruiz \(tú\)/);
+    expect(html).toMatch(/class="rec i\d"[\s\S]*Eva Luna/);
     // Solo el primer lugar lleva corona.
     expect(html.match(/jd-corona/g)).toHaveLength(1);
     expect(htmlLista({ filas: [], tuMejor: 0 }, false)).toContain("Todavía nadie ha jugado");

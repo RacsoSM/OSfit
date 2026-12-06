@@ -82,9 +82,9 @@ export function htmlKettlebell(): string {
       </div>
       <p class="jd-hud-nivel jd-nivel-abajo" id="kb-nivel"></p>
       <div class="jd-capa" id="kb-capa"></div>
-      <section class="jd-hoja" id="kb-hoja" hidden aria-label="Records">
+      <section class="jd-hoja" id="kb-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
-          <p class="jd-hoja-titulo">Records</p>
+          <p class="jd-hoja-titulo">Marcador</p>
           <button type="button" class="jd-cerrar" data-kb="cerrar-hoja" aria-label="Cerrar">✕</button>
         </div>
         <p class="jd-hoja-tuyo" id="kb-tuyo"></p>

@@ -102,9 +102,9 @@ export function htmlPesaRun(): string {
       </div>
       <p class="jd-hud-nivel jd-nivel-abajo" id="pr-nivel"></p>
       <div class="jd-capa" id="pr-capa"></div>
-      <section class="jd-hoja" id="pr-hoja" hidden aria-label="Records">
+      <section class="jd-hoja" id="pr-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
-          <p class="jd-hoja-titulo">Records</p>
+          <p class="jd-hoja-titulo">Marcador</p>
           <button type="button" class="jd-cerrar" data-pr="cerrar-hoja" aria-label="Cerrar">✕</button>
         </div>
         <p class="jd-hoja-tuyo" id="pr-tuyo"></p>

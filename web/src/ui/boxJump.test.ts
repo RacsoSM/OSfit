@@ -3,10 +3,10 @@ import { htmlBoxJump, htmlCapaBoxJump } from "./boxJump";
 import { ventanaArcade } from "./arcade";
 
 describe("Box Jump: la ventana", () => {
-  it("toda la pestaña es el juego, con su marcador Records", () => {
+  it("toda la pestaña es el juego, con su marcador", () => {
     const html = htmlBoxJump();
     expect(html).toContain('id="bj-pantalla"');
-    expect(html).toContain(">Records<");
+    expect(html).toContain(">Marcador<");
   });
   it("al caer: metros, nivel alcanzado (de la Tierra a la galaxia), Reintentar y Ver marcador", () => {
     const fin = htmlCapaBoxJump("fin", 87, "nada", true, 3);

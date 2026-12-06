@@ -4189,3 +4189,26 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 }
 @keyframes aviso-gloton { 0% { opacity: 0; transform: translate(-50%, -12px); } 8%, 85% { opacity: 1; transform: translate(-50%, 0); } 100% { opacity: 0; transform: translate(-50%, -6px); } }
 @media (prefers-reduced-motion: reduce) { .aviso-gloton { animation: none; } }
+
+/* Tabla semanal del Arcade (entrenador, 2026-12-06): en el marcador de cada juego, la pestaña
+   "Semana" (por defecto) y "Récords". Las dos listas van juntas; `.ver-records` en la hoja elige
+   cuál se ve (`elegirMarcador` en `ui/juegoDiscos.ts`). */
+.jd-hoja:not(.ver-records) .jd-lista li.rec, .jd-hoja:not(.ver-records) .jd-hoja-tuyo { display: none; }
+.jd-hoja.ver-records .jd-lista li.sem, .jd-hoja.ver-records .sem-cabeza .sem { display: none; }
+.jd-lista li.sem-cabeza { display: block; padding: 0; background: none; position: sticky; top: 0; z-index: 2; background: inherit; }
+.sem-tabs { display: flex; gap: 6px; margin: 0 0 8px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); }
+.sem-tabs .sem-tab { flex: 1; height: 36px; border: 0; border-radius: 999px; background: transparent; color: rgba(255, 255, 255, 0.6); font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.jd-hoja:not(.ver-records) .sem-tab.sem, .jd-hoja.ver-records .sem-tab.rec { background: #ffd45c; color: #2a1600; }
+.sem-reloj { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 0 0 8px; padding: 8px 12px; border-radius: 12px;
+  background: rgba(255, 212, 92, 0.1); border: 1px solid rgba(255, 212, 92, 0.35); font-size: 13px; color: #fff; }
+.sem-reloj b { color: #ffd45c; font-variant-numeric: tabular-nums; }
+.sem-premios { display: flex; gap: 6px; margin: 0 0 8px; }
+.sem-premios span { flex: 1; display: flex; align-items: center; justify-content: center; gap: 3px; padding: 6px 0; border-radius: 10px;
+  background: rgba(255, 255, 255, 0.06); color: #fff; font: 800 12px system-ui, sans-serif; white-space: nowrap; }
+.sem-tuyo { margin: 0 0 10px; font-size: 14px; color: rgba(255, 255, 255, 0.65); }
+.sem-moneda { display: inline-block; flex: none; width: 13px; height: 13px; border-radius: 50%; vertical-align: -2px;
+  background: radial-gradient(circle at 35% 35%, #fff3b0, #ffd45c 45%, #c98a00); box-shadow: inset 0 0 0 1.5px #a86e00; }
+.sem-corazon { display: inline-block; flex: none; width: 14px; height: 14px; vertical-align: -2px; fill: #ff4d7d; stroke: #8a0f33; stroke-width: 1.5; }
+.jd-lista li .sem-premio { flex: none; display: inline-flex; align-items: center; gap: 3px; margin-left: 8px; padding: 3px 8px; border-radius: 999px;
+  background: rgba(255, 212, 92, 0.16); color: #ffd45c; font: 800 12px system-ui, sans-serif; }
+.jd-lista li .sem-premio.vida { background: rgba(255, 77, 125, 0.16); color: #ff8aa8; }
