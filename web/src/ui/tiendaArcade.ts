@@ -232,7 +232,7 @@ export function htmlLeyenda(): string {
     return `<div class="ar-leyenda-fondo"><div class="ar-leyenda primera" role="dialog" aria-modal="true">
       <img src="/mascotas/${sinNombre.raza}.webp" alt="" width="160" height="160">
       <p class="ar-leyenda-titulo">¡Adoptaste un <b>${escapar(raza?.nombre ?? "")}</b>!</p>
-      <p>Ponle nombre. Ya no se podrá cambiar, y si te lo roban, se va con él.</p>
+      <p>Ponle nombre. Ya no se podrá cambiar.</p>
       <input class="ar-leyenda-nombre" id="ar-nombre-mascota" maxlength="14" autocomplete="off" placeholder="Su nombre" value="${escapar(nombreEscrito)}"${espera}>
       ${errorNombre ? `<p class="ar-leyenda-error">${escapar(errorNombre)}</p>` : ""}
       <button type="button" class="jd-boton" data-tienda-ar="adoptar" data-mascota="${sinNombre.id}"${espera}>${enviando === "nombre" ? "…" : "Adoptar"}</button>
