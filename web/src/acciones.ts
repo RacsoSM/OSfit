@@ -251,9 +251,11 @@ export const datosAdministrador = llamable<Record<string, never>, DatosAdministr
 
 /** La tienda del Arcade (`functions/src/tiendaArcade.ts`); por ahora solo para el administrador. */
 /** `exclusivos`: los banners que no se venden y esta cuenta sí puede ponerse (el del administrador). */
+/** Un premio del cofre: de la tabla semanal del Arcade o del gym. */
+export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes"; texto: string; monedas: number; vidas: number }
 /** Una mascota adoptada: única, con nombre que no cambia (null solo antes de nombrarla). */
 export interface MascotaAdoptada { id: string; raza: string; nombre: string | null }
-export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: MascotaAdoptada[]; /** El id de la líder (la única con poder). */ mascota?: string | null; /** Las que acompañan (ids, con la líder; máximo 3). */ manada?: string[]; /** El id de la que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number;
+export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: MascotaAdoptada[]; /** El id de la líder (la única con poder). */ mascota?: string | null; /** Las que acompañan (ids, con la líder; máximo 3). */ manada?: string[]; /** Premios por abrir (`functions/src/cofre.ts`). */ cofre?: PremioCofre[]; /** Al abrir el cofre: lo que traía. */ abiertos?: PremioCofre[]; /** El id de la que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number;
   /** Poderes de las mascotas: la racha de poderes de hoy (la calcula el servidor). */ rachaPoderes?: number;
   /** Golden: compras desde la última gratis. */ comprasGolden?: number;
   /** Pug: el día en que ya usó la revivida gratis. */ siestaUsada?: string | null;
@@ -265,6 +267,7 @@ export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("compra
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");
 export const comprarMascota = llamable<{ especie: string }, CarteraArcade>("comprarMascota");
 export const ponerMascota = llamable<{ mascota: string | null }, CarteraArcade>("ponerMascota");
+export const abrirCofre = llamable<Record<string, never>, CarteraArcade>("abrirCofre");
 export const acompanarMascota = llamable<{ mascota: string; si: boolean }, CarteraArcade>("acompanarMascota");
 export const nombrarMascotaArcade = llamable<{ mascota: string; nombre: string }, CarteraArcade>("nombrarMascotaArcade");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");

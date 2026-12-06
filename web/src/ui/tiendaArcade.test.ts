@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerTienda, htmlLeyenda, htmlTiendaArcade, siguienteLeyenda } from "./tiendaArcade";
+import { _ponerTienda, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -140,5 +140,39 @@ describe("banners en el marcador", () => {
     const html = htmlLista({ filas: [{ puesto: 1, nombre: "Oscar", puntos: 9, esTuyo: true, banner: "admin" }] } as never, false);
     expect(html).toContain("b-adm");
     expect(html).toContain("adm-simbolo");
+  });
+});
+
+describe("el cofre de premios", () => {
+  const cofre = [
+    { id: "arcade_2026-12-07_pesaRun", tipo: "arcade" as const, texto: "1º en Correle pa", monedas: 10, vidas: 0 },
+    { id: "arcade_2026-12-07_kettlebellBird", tipo: "arcade" as const, texto: "4º en Fit Bird", monedas: 0, vidas: 1 },
+    { id: "entreno_2026-12-08", tipo: "entreno" as const, texto: "Entrenamiento", monedas: 1, vidas: 0 },
+    { id: "entreno_2026-12-09", tipo: "entreno" as const, texto: "Entrenamiento", monedas: 1, vidas: 0 },
+    { id: "semana_2026-12-07", tipo: "semana" as const, texto: "Semana sin faltas", monedas: 3, vidas: 0 },
+  ];
+
+  it("los entrenamientos van juntos en un renglón", () => {
+    expect(renglonesCofre(cofre)).toEqual([
+      { texto: "1º en Correle pa", monedas: 10, vidas: 0 },
+      { texto: "4º en Fit Bird", monedas: 0, vidas: 1 },
+      { texto: "Semana sin faltas", monedas: 3, vidas: 0 },
+      { texto: "2 entrenamientos", monedas: 2, vidas: 0 },
+    ]);
+  });
+
+  it("al entrar al Arcade con premios sale el cofre cerrado con todo y el total", () => {
+    _ponerTienda({ monedas: 24, banners: [], banner: null, cofre });
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toMatch(/ar-cofre-fondo[\s\S]*¡Tienes premios![\s\S]*1º en Correle pa[\s\S]*\+10[\s\S]*4º en Fit Bird[\s\S]*\+1 vida[\s\S]*2 entrenamientos/);
+    expect(html).toContain("Total <b>+15 monedas</b> y <b class=\"vida\">+1 vida</b>");
+    expect(html).toContain('data-tienda-ar="abrir-cofre"');
+    _ponerTienda(null);
+  });
+
+  it("sin premios no sale", () => {
+    _ponerTienda({ monedas: 24, banners: [], banner: null, cofre: [] });
+    expect(htmlTiendaArcade("Oscar")).not.toContain("ar-cofre");
+    _ponerTienda(null);
   });
 });

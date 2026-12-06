@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, acompanarMascota, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -1136,6 +1136,11 @@ async function arrancar(): Promise<void> {
         comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
         acompanarMascota: async (mascota: string, si: boolean) => (await acompanarMascota({ mascota, si })).data,
+        abrirCofre: async () => {
+          const c = (await abrirCofre({})).data;
+          ponerComodinesTienda(c.comodines ?? 0);
+          return c;
+        },
         nombrarMascota: async (mascota: string, nombre: string) => (await nombrarMascotaArcade({ mascota, nombre })).data,
         comprarVida: async () => (await comprarVida({})).data,
         comprarComodin: async () => {

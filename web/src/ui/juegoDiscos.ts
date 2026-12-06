@@ -234,10 +234,10 @@ export function htmlLista(t: TablaDiscos | null, error: boolean, ahora: number =
   const cabeza = `
     <li class="sem-cabeza">
       <div class="sem-tabs" role="tablist">
-        <button type="button" class="sem-tab sem" data-marcador="semana" role="tab">Semana</button>
-        <button type="button" class="sem-tab rec" data-marcador="records" role="tab">Récords</button>
+        <button type="button" class="sem-tab tab-sem" data-marcador="semana" role="tab">Semana</button>
+        <button type="button" class="sem-tab tab-rec" data-marcador="records" role="tab">Récords</button>
       </div>
-      <div class="sem sem-reloj"><span>Premios de esta semana</span><span>Cierra en <b>${faltaPara(s.cierra, ahora)}</b></span></div>
+      <div class="sem sem-reloj"><span>Premios</span><span>Cierra en <b>${faltaPara(s.cierra, ahora)}</b></span></div>
       <div class="sem sem-premios"><span>1º ${MONEDA}10</span><span>2º ${MONEDA}6</span><span>3º ${MONEDA}3</span><span>4º y 5º ${CORAZON}1</span></div>
       <p class="sem sem-tuyo">${escapar(tuLugarSemana(s))}</p>
     </li>`;

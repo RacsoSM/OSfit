@@ -1,4 +1,4 @@
-import type { CarteraArcade, MascotaAdoptada } from "../acciones";
+import type { CarteraArcade, PremioCofre, MascotaAdoptada } from "../acciones";
 import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderActivo, siguienteGratis } from "../poderesMascota";
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
@@ -22,6 +22,8 @@ export interface ApiTienda {
   comprarMascota: (especie: string) => Promise<CarteraArcade>;
   /** Hacer líder a una (su id; si no acompañaba, entra a la manada), o guardar todas (null). */
   ponerMascota: (mascota: string | null) => Promise<CarteraArcade>;
+  /** Abrir el cofre de premios: cobra todo lo que trae. */
+  abrirCofre: () => Promise<CarteraArcade>;
   /** Que una acompañe en la app (`si`) o se quede guardada. */
   acompanarMascota: (mascota: string, si: boolean) => Promise<CarteraArcade>;
   /** Ponerle nombre a la recién adoptada (una sola vez). */
@@ -39,6 +41,17 @@ export interface ApiTienda {
 
 let cartera: CarteraArcade | null = null;
 let cargando = false;
+/** Cuándo se pidió la cartera: al volver al Arcade después de un rato se vuelve a pedir (por el cofre). */
+let cargadaEn = 0;
+const RECARGAR_TRAS_MS = 5 * 60_000;
+/**
+ * El cofre (entrenador, 2026-12-06): "se entregue la siguiente vez que abran el arcade, sin fecha
+ * límite". `cerrado`: se ve con lo que trae; `abriendo`: esperando al servidor; `abierto`: las
+ * monedas vuelan al contador, con lo que traía en `cofreAbierto`.
+ */
+let faseCofre: "cerrado" | "abriendo" | "abierto" = "cerrado";
+let cofreAbierto: PremioCofre[] = [];
+let errorCofre = false;
 let fallo = false;
 let abierta = false;
 let enviando: string | null = null;
@@ -311,6 +324,7 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
     </nav>
+    ${htmlCofre()}
     ${abierta ? `
       <section class="ar-tienda${yaSeVe("#contenido .ar-tienda") ? " quieta" : ""}" role="dialog" aria-modal="true" aria-label="Tienda">
         <div class="ar-tienda-marco">
@@ -327,12 +341,78 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
       </section>` : ""}`;
 }
 
+/** El cofre dibujado (sin emoji): cerrado o abierto. */
+function dibujoCofre(abierto: boolean): string {
+  const tapa = abierto
+    ? `<path d="M22 54 Q30 4 82 10 Q128 18 132 50 Z" fill="#a85a22" stroke="#3a1c06" stroke-width="4" transform="rotate(-24 22 54)"/><ellipse cx="75" cy="60" rx="50" ry="10" fill="#ffe58a"/>`
+    : `<path d="M18 58 Q18 20 75 20 Q132 20 132 58 Z" fill="#a85a22" stroke="#3a1c06" stroke-width="4"/>`;
+  return `<svg class="ar-cofre-dibujo" viewBox="0 0 150 130" aria-hidden="true">
+    <rect x="18" y="58" width="114" height="62" rx="8" fill="#8a4a1c" stroke="#3a1c06" stroke-width="4"/>${tapa}
+    <rect x="14" y="54" width="122" height="12" rx="4" fill="#ffd45c" stroke="#3a1c06" stroke-width="3"/>
+    ${abierto ? "" : `<rect x="62" y="50" width="26" height="34" rx="5" fill="#ffd45c" stroke="#3a1c06" stroke-width="3"/><circle cx="75" cy="66" r="4" fill="#3a1c06"/><rect x="30" y="26" width="10" height="94" fill="#ffd45c" opacity=".85"/><rect x="110" y="26" width="10" height="94" fill="#ffd45c" opacity=".85"/>`}
+  </svg>`;
+}
+
+/** Los renglones del cofre: los entrenamientos van juntos en uno. */
+export function renglonesCofre(premios: readonly PremioCofre[]): { texto: string; monedas: number; vidas: number }[] {
+  const entrenos = premios.filter((p) => p.tipo === "entreno");
+  const otros = premios.filter((p) => p.tipo !== "entreno").map((p) => ({ texto: p.texto, monedas: p.monedas, vidas: p.vidas }));
+  if (entrenos.length) otros.push({ texto: entrenos.length === 1 ? "1 entrenamiento" : `${entrenos.length} entrenamientos`, monedas: entrenos.reduce((s, p) => s + p.monedas, 0), vidas: 0 });
+  return otros;
+}
+
+function totalCofre(premios: readonly PremioCofre[]): string {
+  const m = premios.reduce((s, p) => s + p.monedas, 0), v = premios.reduce((s, p) => s + p.vidas, 0);
+  const partes = [m ? `<b>+${m} ${m === 1 ? "moneda" : "monedas"}</b>` : "", v ? `<b class="vida">+${v} ${v === 1 ? "vida" : "vidas"}</b>` : ""].filter(Boolean);
+  return partes.join(" y ");
+}
+
+/** La ventana del cofre, si hay premios por abrir (o se acaba de abrir). */
+export function htmlCofre(): string {
+  const premios = faseCofre === "abierto" ? cofreAbierto : cartera?.cofre ?? [];
+  if (!premios.length) return "";
+  const abierto = faseCofre === "abierto";
+  const lista = renglonesCofre(premios).map((r) =>
+    `<li><span>${escapar(r.texto)}</span><b class="${r.vidas && !r.monedas ? "vida" : ""}">${r.monedas ? `+${r.monedas}` : ""}${r.vidas ? `${r.monedas ? " " : ""}+${r.vidas} ${r.vidas === 1 ? "vida" : "vidas"}` : ""}</b></li>`).join("");
+  const monedas = abierto ? Array.from({ length: 12 }, (_, i) => `<i class="ar-cofre-moneda" style="--i:${i}"></i>`).join("") : "";
+  return `
+    <div class="ar-cofre-fondo${abierto ? " abierto" : ""}" role="dialog" aria-modal="true" aria-label="Premios">
+      <div class="ar-cofre${yaSeVe("#contenido .ar-cofre") ? " quieto" : ""}">
+        <div class="ar-cofre-rayos" aria-hidden="true"></div>
+        ${dibujoCofre(abierto)}${monedas}
+        <h3>${abierto ? "¡Cobrado!" : "¡Tienes premios!"}</h3>
+        <ul class="ar-cofre-lista">${lista}</ul>
+        <p class="ar-cofre-total">Total ${totalCofre(premios)}</p>
+        ${errorCofre ? `<p class="ar-leyenda-error">No se pudo abrir. Revisa tu conexión e intenta otra vez.</p>` : ""}
+        ${abierto
+          ? `<button type="button" class="jd-boton" data-tienda-ar="cofre-listo">¡Listo!</button>`
+          : `<button type="button" class="jd-boton" data-tienda-ar="abrir-cofre"${faseCofre === "abriendo" ? " disabled" : ""}>${faseCofre === "abriendo" ? "…" : "Abrir cofre"}</button>`}
+      </div>
+    </div>`;
+}
+
+async function abrirElCofre(api: ApiTienda): Promise<void> {
+  if (faseCofre !== "cerrado") return;
+  faseCofre = "abriendo"; errorCofre = false;
+  api.repintar();
+  try {
+    const c = await api.abrirCofre();
+    cofreAbierto = c.abiertos ?? cartera?.cofre ?? [];
+    cartera = { ...c, cofre: [] };
+    faseCofre = "abierto";
+  } catch {
+    faseCofre = "cerrado"; errorCofre = true;
+  }
+  api.repintar();
+}
+
 let listaScroll = 0;
 
 function cargar(api: ApiTienda): void {
   if (cargando) return;
   cargando = true;
   fallo = false;
+  cargadaEn = Date.now();
   api.cargar().then(
     (c) => { cartera = c; },
     () => { fallo = true; },
@@ -375,7 +455,7 @@ export function recargarTiendaArcade(): void { if (apiActual) { cargando = false
 
 export function conectarTiendaArcade(api: ApiTienda): void {
   apiActual = api;
-  if (!cartera && !fallo) cargar(api);
+  if ((!cartera && !fallo) || (cartera && Date.now() - cargadaEn > RECARGAR_TRAS_MS && faseCofre === "cerrado")) cargar(api);
   const lista = document.querySelector<HTMLElement>(".ar-tienda-lista");
   if (lista) {
     lista.scrollTop = listaScroll;
@@ -384,6 +464,8 @@ export function conectarTiendaArcade(api: ApiTienda): void {
   document.querySelectorAll<HTMLElement>("#contenido [data-tienda-ar]").forEach((el) => el.addEventListener("click", (ev) => {
     const que = el.dataset.tiendaAr;
     ev.stopPropagation();
+    if (que === "abrir-cofre") { void abrirElCofre(api); return; }
+    if (que === "cofre-listo") { faseCofre = "cerrado"; cofreAbierto = []; api.repintar(); return; }
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
     if (que === "adoptar" && el.dataset.mascota) { void adoptar(api, el.dataset.mascota); return; }
     if (que === "nombrar" && el.dataset.mascota) { revelada = el.dataset.mascota; leyenda = 1; nombreEscrito = ""; errorNombre = null; api.repintar(); return; }
