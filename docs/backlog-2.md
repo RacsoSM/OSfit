@@ -1057,11 +1057,12 @@ implementan después.
   cartera del Arcade (`tiendaArcade/{id}.monedas`).
 - **Tabla semanal en cada juego**, además de los Récords de siempre. Se reinicia cada lunes a las
   00:00 de Mazatlán; cuenta tu mejor partida de la semana. Arranca el **lunes 2026-12-07**.
-- **Premios por juego, cada semana:** 1º = 10, 2º = 6, 3º = 3. **Empate: el premio completo a todos
+- **Premios por juego, cada semana:** 1º = 10, 2º = 6, 3º = 3 monedas; **4º y 5º = 1 vida extra**
+  cada uno (2026-12-06). **Empate: el premio completo a todos
   los empatados.** Tope teórico de una persona: 4 juegos × 10 × 4 semanas = 160 al mes (el doble de
   lo que da el gym con asistencia perfecta, ~74-82).
 - **El Arcade es para todos:** los premios no dependen de ir al gym.
-- **Cofre:** al cerrar la semana, el premio se entrega en un cofre la siguiente vez que abra el
+- **Cofre:** al cerrar la semana, el premio (monedas y vidas) se entrega en un cofre la siguiente vez que abra el
   Arcade (animación de monedas), **sin fecha límite**. Aviso: "Quedaste 1º en X esta semana".
 - **El gym:** 1 por entrenamiento, 3 por semana sin faltas y **20 por mes sin faltas** (bajó de 50,
   2026-12-06). Con asistencia perfecta da ~44-52 al mes.

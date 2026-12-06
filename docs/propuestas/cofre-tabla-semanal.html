@@ -17,6 +17,8 @@
     background: radial-gradient(circle at 35% 35%, #fff3b0, #ffd45c 45%, #c98a00); box-shadow: inset 0 0 0 1.5px #a86e00; }
   .premio { margin-left: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(255,212,92,.16); color: #ffd45c; font: 800 12px system-ui; white-space: nowrap; }
   .jd-lista li b { margin-left: auto; }
+  .vida { width: 15px; height: 15px; vertical-align: -3px; margin-right: 3px; }
+  .premio.vida-chip { background: rgba(255,77,125,.16); color: #ff8aa8; }
   .empate { font-size: 11px; color: rgba(255,255,255,.55); margin-left: 6px; }
   /* Arcade de fondo */
   .arcade-fondo { position: absolute; inset: 0; padding: 90px 20px; display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-content: start; filter: blur(2px) brightness(.5); }
@@ -53,15 +55,15 @@
     </div>
     <div class="sem-tabs"><button class="activa">Semana</button><button>Récords</button></div>
     <div class="sem-reloj"><span>Premios de esta semana</span><span>Cierra en <b>4d 11h 32m</b></span></div>
-    <div class="sem-premios"><span>1º <i class="moneda"></i>10</span><span>2º <i class="moneda"></i>6</span><span>3º <i class="moneda"></i>3</span></div>
+    <div class="sem-premios"><span>1º <i class="moneda"></i>10</span><span>2º <i class="moneda"></i>6</span><span>3º <i class="moneda"></i>3</span><span>4º y 5º <svg class="vida" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#ff4d7d" stroke="#8a0f33" stroke-width="1.5"/></svg>1</span></div>
     <p class="jd-hoja-tuyo">Vas en el lugar #2 con 38 discos. ¡Empatado!</p>
     <ol class="jd-lista">
       <li class="podio p1"><span class="jd-puesto">1</span><span class="jd-nombre">Ana López</span><b>45</b><span class="premio"><i class="moneda"></i>10</span></li>
       <li class="podio p2 tuyo"><span class="jd-puesto">2</span><span class="jd-nombre">Oscar (tú)<span class="empate">empate</span></span><b>38</b><span class="premio"><i class="moneda"></i>6</span></li>
       <li class="podio p2"><span class="jd-puesto">2</span><span class="jd-nombre">Luis M.<span class="empate">empate</span></span><b>38</b><span class="premio"><i class="moneda"></i>6</span></li>
       <li class="podio p3"><span class="jd-puesto">3</span><span class="jd-nombre">Carla R.</span><b>31</b><span class="premio"><i class="moneda"></i>3</span></li>
-      <li><span class="jd-puesto">4</span><span class="jd-nombre">Said</span><b>27</b></li>
-      <li><span class="jd-puesto">5</span><span class="jd-nombre">Mónica</span><b>19</b></li>
+      <li><span class="jd-puesto">4</span><span class="jd-nombre">Said</span><b>27</b><span class="premio vida-chip"><svg class="vida" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#ff4d7d" stroke="#8a0f33" stroke-width="1.5"/></svg>1</span></li>
+      <li><span class="jd-puesto">5</span><span class="jd-nombre">Mónica</span><b>19</b><span class="premio vida-chip"><svg class="vida" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.2 0 3.6 1.2 4.3 2.4.7-1.2 2.1-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z" fill="#ff4d7d" stroke="#8a0f33" stroke-width="1.5"/></svg>1</span></li>
       <li><span class="jd-puesto">6</span><span class="jd-nombre">Pedro</span><b>12</b></li>
     </ol>
     <button type="button" class="jd-boton">Jugar</button>
@@ -89,8 +91,9 @@
     <ul>
       <li><span>1º en Correle pa</span><b>+10</b></li>
       <li><span>2º en Torre de discos (empate)</span><b>+6</b></li>
+      <li><span>4º en Fit Bird</span><b style="color:#ff8aa8">+1 vida</b></li>
     </ul>
-    <p class="total">Total <b>+16 monedas</b></p>
+    <p class="total">Total <b>+16 monedas</b> y <b style="color:#ff8aa8">+1 vida</b></p>
     <button type="button" class="jd-boton">Abrir cofre</button>
   </div>
 </div>
