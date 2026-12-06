@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NIVELES, POR_NIVEL, nivel, separacion, ANCHO_DISCO, ANCHO_TUBO, DISCO_HASTA, IMPULSO, PISO, RADIO, aletear, avanzar, choca, chocaConBarra, hueco, nuevoVuelo, salto, velocidad } from "./kettlebellBird";
+import { NIVELES, POR_NIVEL, BAJA_POR_SEGUNDO, SUBE_POR_SEGUNDO, cambioPosible, nivel, separacion, ANCHO_DISCO, ANCHO_TUBO, DISCO_HASTA, IMPULSO, PISO, RADIO, aletear, avanzar, choca, chocaConBarra, hueco, nuevoVuelo, salto, velocidad } from "./kettlebellBird";
 
 const fijo = () => 0.5; // el hueco siempre a media altura
 
@@ -46,7 +46,7 @@ describe("Kettlebell Bird", () => {
     expect(velocidad(20)).toBeGreaterThan(velocidad(0));
     expect(velocidad(999)).toBe(64);
     expect(hueco(30)).toBeLessThan(hueco(0));
-    expect(hueco(999)).toBe(23);
+    expect(hueco(999)).toBe(25);
     expect(salto(20)).toBeGreaterThan(salto(0));
     expect(salto(999)).toBe(34);
   });
@@ -54,9 +54,34 @@ describe("Kettlebell Bird", () => {
   it("cada 8 barras sube de nivel (hasta el 6): más juntas y más rápido", () => {
     expect([0, 7, 8, 16, 40, 200].map(nivel)).toEqual([1, 1, 2, 3, 6, NIVELES]);
     expect(separacion(POR_NIVEL)).toBeLessThan(separacion(0));
-    expect(separacion(999)).toBe(30);
+    expect(separacion(999)).toBe(36);
     // El salto de velocidad al pasar de nivel es mayor que el de una barra cualquiera.
     expect(velocidad(8) - velocidad(7)).toBeGreaterThan(velocidad(7) - velocidad(6));
+  });
+
+  it("de una barra a la siguiente el hueco no cambia más de lo que da tiempo de moverse", () => {
+    // Al principio manda el salto; ya rápido, el tiempo entre barras. Bajar se limita más que subir.
+    expect(cambioPosible(0)).toEqual({ sube: salto(0), baja: salto(0) });
+    const tarde = cambioPosible(80), t = separacion(80) / velocidad(83);
+    expect(tarde.sube).toBeCloseTo(SUBE_POR_SEGUNDO * t);
+    expect(tarde.baja).toBeCloseTo(BAJA_POR_SEGUNDO * t);
+    expect(tarde.baja).toBeLessThan(tarde.sube);
+    expect(tarde.sube).toBeLessThan(salto(80));
+    // Con el azar en los extremos, ninguna barra se pasa del tope.
+    let k = 0;
+    const v = nuevoVuelo(60, () => [0, 1][k++ % 2]!);
+    for (let i = 0; i < 60 * 120; i++) {
+      v.y = v.barras.find((b) => !b.pasada)!.centro; v.vy = 0; v.terminada = false;
+      const antes = v.barras.length, puntos = v.puntos;
+      avanzar(v, 1 / 60);
+      if (v.barras.length > antes) {
+        const [a, b] = v.barras.slice(-2) as [typeof v.barras[0], typeof v.barras[0]];
+        const { sube, baja } = cambioPosible(puntos);
+        expect(b.centro - a.centro).toBeLessThanOrEqual(baja + 1e-9);
+        expect(a.centro - b.centro).toBeLessThanOrEqual(sube + 1e-9);
+      }
+    }
+    expect(v.puntos).toBeGreaterThan(60);
   });
 
   it("los huecos siempre quedan entre el techo y el piso", () => {

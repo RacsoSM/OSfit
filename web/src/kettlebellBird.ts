@@ -35,8 +35,12 @@ export const DISCO_HASTA = 3.9;
 /** Barras por nivel, y cuántos niveles hay. */
 export const POR_NIVEL = 8;
 export const NIVELES = 6;
-/** De una barra a la siguiente, en cada nivel: cada vez más juntas. */
-export const SEPARACIONES = [44, 40, 37, 34, 32, 30] as const;
+/**
+ * De una barra a la siguiente, en cada nivel: cada vez más juntas, pero no tanto que no quede
+ * espacio para acomodarse entre una y otra (entrenador, 2026-12-05: con 30–32 en los niveles 5 y 6
+ * salían secuencias que ni un jugador perfecto podía pasar).
+ */
+export const SEPARACIONES = [44, 42, 40, 38, 37, 36] as const;
 export const SEPARACION = SEPARACIONES[0];
 
 export function nivel(puntos: number): number {
@@ -76,9 +80,12 @@ export function velocidad(puntos: number): number {
   return Math.min(64, 32 * (1 + 0.018 * puntos) + (nivel(puntos) - 1) * 2.5);
 }
 
-/** El alto del hueco: se cierra con los puntos, sin bajar de 23. */
+/**
+ * El alto del hueco: se cierra con los puntos, sin bajar de 25 (antes 23: con la kettlebell de ~6
+ * de ancho y cada toque subiéndola ~13, no quedaba holgura para acomodarse entre barras).
+ */
 export function hueco(puntos: number): number {
-  return Math.max(23, 36 - puntos * 0.35);
+  return Math.max(25, 36 - puntos * 0.35);
 }
 
 /** Cuánto puede cambiar la altura del hueco de una barra a la siguiente. */
@@ -86,12 +93,35 @@ export function salto(puntos: number): number {
   return Math.min(34, 14 + puntos * 0.6);
 }
 
+/**
+ * Lo más que se puede subir o bajar el hueco por cada segundo que hay de una barra a la siguiente
+ * (entrenador, 2026-12-05: salían secuencias imposibles). Se midió con un jugador perfecto que
+ * busca todas las formas de aletear (un toque cada 0.15 s como mucho): con estos topes siempre hay
+ * un camino. Bajar cuesta más que subir: el toque sube al instante, pero para caer hay que dejar
+ * de aletear y agarrar vuelo dentro del hueco.
+ */
+export const SUBE_POR_SEGUNDO = 36;
+export const BAJA_POR_SEGUNDO = 24;
+
+/**
+ * Cuánto puede subir y bajar el hueco de una barra a la siguiente, sin pasarse de lo que da tiempo.
+ * La barra nueva sale fuera de la pantalla y se cruza unas barras después, ya más rápido: se mide
+ * con la velocidad de 3 barras adelante.
+ */
+export function cambioPosible(puntos: number): { sube: number; baja: number } {
+  const t = separacion(puntos) / velocidad(puntos + 3);
+  const s = salto(puntos);
+  return { sube: Math.min(s, SUBE_POR_SEGUNDO * t), baja: Math.min(s, BAJA_POR_SEGUNDO * t) };
+}
+
 function nuevaBarra(x: number, anterior: Barra | undefined, puntos: number, azar: () => number): Barra {
   const h = hueco(puntos);
   const min = 10 + h / 2, max = PISO - 8 - h / 2;
   const base = anterior?.centro ?? (min + max) / 2;
-  const s = salto(puntos);
-  const centro = Math.max(min, Math.min(max, base + (azar() * 2 - 1) * s));
+  const { sube, baja } = cambioPosible(puntos);
+  // El centro crece hacia abajo: subir es restar.
+  const r = azar() * 2 - 1;
+  const centro = Math.max(min, Math.min(max, base + (r < 0 ? r * sube : r * baja)));
   return { x, centro, hueco: h, pasada: false, n: (anterior?.n ?? 0) + 1 };
 }
 
