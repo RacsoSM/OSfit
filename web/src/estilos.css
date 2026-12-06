@@ -3992,15 +3992,11 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 /* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */
 :root .jd-lista li.banner.tuyo .jd-puesto::before { content: none; }
 
-/* La mascota que acompaña (`ui/companero.ts`): una tira transparente encima de la barra de abajo.
-   No recibe toques salvo el cuadrito invisible que va sobre la mascota. Debajo de la barra (z 10)
-   y de las hojas que suben, para no tapar nada. */
+/* La mascota que acompaña (`ui/companero.ts`): un recuadro chico y transparente que pasea por las
+   orillas de la pantalla (lo mueve un transform). No recibe toques: los toques siguen de largo a la
+   app. Debajo de la barra (z 10) y de las hojas que suben, para no tapar nada. */
 .acompanante {
-  position: fixed; left: 0; right: 0; height: 118px; z-index: 9; pointer-events: none;
+  position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; will-change: transform;
 }
 .acompanante[hidden] { display: none; }
 .acompanante canvas { display: block; }
-.acompanante-toque {
-  position: absolute; left: 0; top: 0; width: 60px; height: 60px; padding: 0; border: 0;
-  background: transparent; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
-}

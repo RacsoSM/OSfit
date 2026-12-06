@@ -2,22 +2,33 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
+import { camino, zonas, type Punto } from "./recorrido";
 
 /**
- * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06): una tira transparente
- * encima de la barra de abajo donde la mascota de peluche camina de un lado a otro, se sienta, se
- * echa a dormir y, si se le toca, se pone contenta (corazones). No estorba: la tira no recibe
- * toques, solo el cuadrito invisible que va sobre la mascota.
+ * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
+ *
+ * Anda por toda la pantalla pero por las orillas (entrenador: "que puedan estar por toda la app
+ * [...] que no estén en el centro para no estorbar"): pasea por la franja de la izquierda, la de
+ * la derecha y la de abajo (encima de la barra). Para pasar de un lado al otro baja y cruza por
+ * abajo, nunca por en medio. La pantalla se toma como un piso visto desde arriba: hacia arriba es
+ * "hacia el fondo" (se le ve la espalda) y hacia abajo viene de frente.
+ *
+ * Para que se vea fluida: el lienzo de three.js es un recuadro chico que solo dibuja a la mascota
+ * (a los cuadros por segundo de la pantalla), y lo que lo mueve por la pantalla es un `transform`
+ * de CSS, que el navegador anima sin costo. No recibe toques: el toque se detecta escuchando la
+ * pantalla, y sigue de largo a lo que haya debajo.
  *
  * Aquí está todo lo de three.js; se carga aparte (solo quien tiene mascota lo descarga).
  */
 
-/** Alto de la tira en px y lo que mide en unidades del mundo (la mascota mide ~1). */
-const ALTO_PX = 118;
-const ALTO_MUNDO = 1.6;
-const PISO_MUNDO = -0.18;
-/** Cuadros por segundo: con 30 se ve fluido y gasta la mitad de batería. */
-const CUADRO = 1 / 30;
+/** Píxeles por unidad del mundo (la mascota mide ~1 unidad) y el tamaño del recuadro. */
+const PX = 74;
+const ANCHO = 156;
+const ALTO = 176;
+/** Desde el fondo del recuadro hasta las patas. */
+const PIE = 12;
+/** Velocidad al caminar, en px por segundo (hacia arriba o abajo, un poco menos: es "fondo"). */
+const PASO = 40;
 
 type Rig = ReturnType<(typeof RAZAS)[keyof typeof RAZAS]["hacer"]>;
 
@@ -26,7 +37,7 @@ export interface Acompanante {
   poner: (raza: string) => void;
   /** Se pone a festejar un momento (por ejemplo al terminar una serie). */
   festejar: () => void;
-  /** Muestra u oculta la tira (en los juegos va oculta). */
+  /** Muestra u oculta la mascota (en los juegos va oculta). */
   mostrar: (si: boolean) => void;
   destruir: () => void;
 }
@@ -43,22 +54,30 @@ function sombra(): THREE.Mesh {
   const c = document.createElement("canvas"); c.width = c.height = 64;
   const x = c.getContext("2d")!, g = x.createRadialGradient(32, 32, 2, 32, 32, 32);
   g.addColorStop(0, "rgba(0,0,0,.4)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.fillRect(0, 0, 64, 64);
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.7), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+  const m = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.002; return m;
 }
 
+/** Ángulo `a` acercándose a `b` por el lado corto. */
+function girar(a: number, b: number, dt: number, k = 7): number {
+  let d = b - a;
+  while (d > Math.PI) d -= Math.PI * 2;
+  while (d < -Math.PI) d += Math.PI * 2;
+  return a + d * (1 - Math.exp(-dt * k));
+}
+
 export function crearAcompanante(raza: string, alTocar: () => void = () => {}): Acompanante {
-  const tira = document.createElement("div");
-  tira.className = "acompanante";
-  tira.setAttribute("aria-hidden", "true");
+  const caja = document.createElement("div");
+  caja.className = "acompanante";
+  caja.setAttribute("aria-hidden", "true");
   const lienzo = document.createElement("canvas");
-  const toque = document.createElement("button");
-  toque.type = "button"; toque.className = "acompanante-toque"; toque.tabIndex = -1;
-  tira.append(lienzo, toque);
-  document.body.append(tira);
+  caja.append(lienzo);
+  document.body.append(caja);
 
   const ren = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: "low-power" });
-  ren.setPixelRatio(Math.min(1.75, devicePixelRatio));
+  ren.setPixelRatio(Math.min(2.5, devicePixelRatio));
+  ren.setSize(ANCHO, ALTO, false);
+  lienzo.style.width = `${ANCHO}px`; lienzo.style.height = `${ALTO}px`;
   ren.toneMapping = THREE.ACESFilmicToneMapping; ren.toneMappingExposure = 1.05;
   const escena = new THREE.Scene();
   const pm = new THREE.PMREMGenerator(ren);
@@ -67,133 +86,166 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
   escena.add(new THREE.HemisphereLight(0xfff4e8, 0x40404c, 0.9));
   const sol = new THREE.DirectionalLight(0xfff1dc, 2.4); sol.position.set(2.5, 4, 3); escena.add(sol);
   const rim = new THREE.DirectionalLight(0xbfd4ff, 1.4); rim.position.set(-3, 2.5, -3); escena.add(rim);
-  const camara = new THREE.OrthographicCamera(-1, 1, ALTO_MUNDO + PISO_MUNDO, PISO_MUNDO, 0.1, 50);
-  camara.position.set(0, 1.1, 6); camara.lookAt(0, 0.5, 0);
-  const piso = sombra(); escena.add(piso);
+  // Cámara fija sobre la mascota, que se queda en el origen: lo que camina es el recuadro.
+  const camara = new THREE.OrthographicCamera(-ANCHO / 2 / PX, ANCHO / 2 / PX, (ALTO - PIE) / PX, -PIE / PX, 0.1, 50);
+  camara.position.set(0, 1.4, 6); camara.lookAt(0, 0.55, 0);
+  // La cámara ve un poco desde arriba: el piso (el origen) no queda en el centro de su vista. Se
+  // acomoda el encuadre para que las patas queden a `PIE` px del fondo del recuadro.
+  camara.updateMatrixWorld();
+  const piso = new THREE.Vector3().applyMatrix4(camara.matrixWorldInverse).y;
+  camara.top = piso + (ALTO - PIE) / PX; camara.bottom = piso - PIE / PX; camara.updateProjectionMatrix();
+  escena.add(sombra());
 
-  // Corazones y zetas.
+  // Corazones, chispas y zetas.
   const TEX = { z: texturaTexto("z", "#ffffff"), corazon: texturaTexto("♥", "#ff4d7d"), chispa: texturaTexto("✦", "#ffd84a") };
   const particulas: { s: THREE.Sprite; vida: number; dur: number; tipo: keyof typeof TEX; vx: number }[] = [];
   const soltar = (tipo: keyof typeof TEX, pos: THREE.Vector3, n = 1): void => {
     for (let i = 0; i < n; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: TEX[tipo], transparent: true, depthWrite: false }));
       s.position.copy(pos).add(new THREE.Vector3((Math.random() - 0.5) * 0.3, 0, 0));
-      escena.add(s); particulas.push({ s, vida: 0, dur: tipo === "z" ? 2.4 : 1.4, tipo, vx: (Math.random() - 0.5) * 0.3 });
+      escena.add(s); particulas.push({ s, vida: 0, dur: tipo === "z" ? 2.2 : 1.3, tipo, vx: (Math.random() - 0.5) * 0.25 });
     }
   };
 
   let rig: Rig | null = null;
   let estado = nuevoEstado();
-  let ancho = 1;
-  const plan = { modo: "reposo", hasta: 0, destino: 0 };
   let reloj = 0;
+  /** Dónde están sus patas, en px de la pantalla. */
+  const pos: Punto = { x: 60, y: 0 };
+  let ruta: Punto[] = [];
+  let modo = "reposo", hasta = 0;
+  let visible = true;
+
+  const pantalla = (): { w: number; h: number; abajo: number } => {
+    const barra = document.querySelector<HTMLElement>(".barra");
+    const h = window.innerHeight;
+    const tope = barra && barra.offsetParent !== null ? barra.getBoundingClientRect().top : h;
+    return { w: window.innerWidth, h, abajo: Math.max(120, tope - 2) };
+  };
+
+  function alAzar(): Punto {
+    const { w, h, abajo } = pantalla();
+    const z = zonas(w, h, abajo);
+    if (Math.random() < 0.4) return { x: 40 + Math.random() * (w - 80), y: abajo };
+    const [a, b] = Math.random() < 0.5 ? z.izq : z.der;
+    return { x: a + Math.random() * Math.max(0, b - a), y: z.arriba + Math.random() * Math.max(0, abajo - z.arriba) };
+  }
+
+  function decidir(): void {
+    const r = Math.random();
+    if (r < 0.5) {
+      const { w, abajo } = pantalla();
+      ruta = camino(pos, alAzar(), w, abajo);
+      modo = "camina";
+    } else if (r < 0.78) { modo = "reposo"; hasta = reloj + 3 + Math.random() * 5; }
+    else { modo = "duerme"; hasta = reloj + 9 + Math.random() * 10; }
+    ponerPose(estado, modo);
+  }
 
   function poner(r: string): void {
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
-    // Menos capas de pelo que en la vista grande: se ve igual de chiquito y cuesta la mitad.
-    AJUSTES.tope = 9;
+    // Un poco menos de capas de pelo que en la vista grande: a este tamaño se ve igual.
+    AJUSTES.tope = 12;
     rig = def.hacer();
     AJUSTES.tope = undefined;
-    const x = (Math.random() * 2 - 1) * (ancho - 0.6);
-    rig.raiz.position.x = x;
     escena.add(rig.raiz);
     estado = nuevoEstado();
+    if (pos.y === 0) {
+      const { w, abajo } = pantalla();
+      pos.x = Math.random() < 0.5 ? 50 + Math.random() * 40 : w - 50 - Math.random() * 40; pos.y = abajo;
+    }
     decidir();
   }
 
-  function decidir(): void {
-    const lim = Math.max(0.2, ancho - 0.6), r = Math.random();
-    if (r < 0.45) { plan.modo = "camina"; plan.destino = (Math.random() * 2 - 1) * lim; }
-    else if (r < 0.72) { plan.modo = "reposo"; plan.hasta = reloj + 3 + Math.random() * 4; }
-    else { plan.modo = "duerme"; plan.hasta = reloj + 8 + Math.random() * 8; }
-    ponerPose(estado, plan.modo);
-  }
-
-  function tamano(): void {
-    const w = window.innerWidth;
-    ren.setSize(w, ALTO_PX, false);
-    lienzo.style.width = `${w}px`; lienzo.style.height = `${ALTO_PX}px`;
-    ancho = (w / ALTO_PX) * ALTO_MUNDO / 2;
-    camara.left = -ancho; camara.right = ancho; camara.updateProjectionMatrix();
-  }
-  /** La tira va justo encima de la barra de abajo (o del fondo, si no hay barra). */
+  /** Ajusta la posición si cambió la pantalla (girar el teléfono, la barra que se oculta). */
   function acomodar(): void {
-    const barra = document.querySelector<HTMLElement>(".barra");
-    const arriba = barra ? barra.getBoundingClientRect().top : window.innerHeight;
-    tira.style.bottom = `${Math.max(0, window.innerHeight - arriba - 6)}px`;
+    const { w, abajo } = pantalla();
+    pos.x = Math.max(36, Math.min(w - 36, pos.x));
+    pos.y = Math.min(abajo, pos.y);
+    ruta = ruta.map((p) => ({ x: Math.max(36, Math.min(w - 36, p.x)), y: Math.min(abajo, p.y) }));
   }
-  addEventListener("resize", tamano); tamano(); acomodar();
+  addEventListener("resize", acomodar);
 
-  toque.addEventListener("click", (ev) => {
-    ev.stopPropagation();
-    if (!rig) return;
-    plan.modo = "caricia"; plan.hasta = reloj + 2.6; ponerPose(estado, "caricia");
+  // El toque: se mira dónde fue, sin taparle nada a la app (el toque sigue de largo).
+  const alApuntar = (ev: PointerEvent): void => {
+    if (!rig || !visible) return;
+    const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
+    if (Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto) return;
+    ruta = []; modo = "caricia"; hasta = reloj + 2.6; ponerPose(estado, "caricia");
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
-    soltar("corazon", c.add(new THREE.Vector3(0, 0.35, 0)), 3);
+    soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
     alTocar();
-  });
+  };
+  document.addEventListener("pointerdown", alApuntar, { capture: true, passive: true });
 
-  const acercarAng = (a: number, b: number, dt: number): number => a + (b - a) * (1 - Math.exp(-dt * 6));
-  let antes = performance.now(), acumulado = 0, zz = 0, visible = true, cuadro = 0;
-  let pedido = 0;
+  let antes = performance.now(), zz = 0, cuadro = 0, pedido = 0;
   function ciclo(ahora: number): void {
     pedido = requestAnimationFrame(ciclo);
-    acumulado += Math.min(0.1, (ahora - antes) / 1000); antes = ahora;
-    if (acumulado < CUADRO || !visible || document.hidden || !rig) return;
-    const dt = Math.min(0.05, acumulado); acumulado = 0; reloj += dt;
-    if (++cuadro % 15 === 0) acomodar();
+    const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora;
+    if (!visible || document.hidden || !rig) return;
+    reloj += dt;
+    if (++cuadro % 30 === 0) acomodar();
     const raiz = rig.raiz;
-    if (plan.modo === "camina") {
-      const d = plan.destino - raiz.position.x, v = 0.45 * dt;
-      raiz.rotation.y = acercarAng(raiz.rotation.y, Math.sign(d) * Math.PI / 2 * 0.78, dt);
-      if (Math.abs(d) < v) { raiz.position.x = plan.destino; decidir(); }
-      else raiz.position.x += Math.sign(d) * v;
-    } else {
-      raiz.rotation.y = acercarAng(raiz.rotation.y, plan.modo === "duerme" ? 0.35 : 0.15, dt);
-      if (reloj > plan.hasta) decidir();
-    }
+    // Caminar: el recuadro avanza hacia el siguiente punto y la mascota voltea hacia allá.
+    let rumbo: number | null = null;
+    if (modo === "camina") {
+      const meta = ruta[0];
+      if (!meta) decidir();
+      else {
+        const dx = meta.x - pos.x, dy = meta.y - pos.y, d = Math.hypot(dx, dy);
+        const v = PASO * (0.75 + 0.25 * Math.abs(dx) / Math.max(d, 1e-6)) * dt;
+        if (d <= v) { pos.x = meta.x; pos.y = meta.y; ruta.shift(); if (!ruta.length) decidir(); }
+        else { pos.x += (dx / d) * v; pos.y += (dy / d) * v; }
+        // Hacia abajo de la pantalla viene de frente (+z); hacia arriba se va de espaldas.
+        if (d > 0.5) rumbo = Math.atan2(dx, dy);
+      }
+    } else if (reloj > hasta) decidir();
+    // Quieta, mira un poco hacia el centro de la pantalla (hacia quien la ve).
+    const { w } = pantalla();
+    raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
     animar(rig, estado, dt);
-    piso.position.x = raiz.position.x; piso.scale.setScalar((rig.raiz.scale.x) * (1 - raiz.position.y * 0.8));
+    caja.style.transform = `translate3d(${(pos.x - ANCHO / 2).toFixed(1)}px, ${(pos.y - ALTO + PIE).toFixed(1)}px, 0)`;
+
     zz -= dt;
     if (zz < 0) {
       zz = 1.1;
       const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
-      if (estado.pose === "duerme") soltar("z", c.add(new THREE.Vector3(0.18, 0.3, 0)));
-      if (estado.pose === "festeja") soltar("chispa", c.add(new THREE.Vector3(0, 0.4, 0)), 2);
+      if (estado.pose === "duerme") soltar("z", c.add(new THREE.Vector3(0.15, 0.28, 0)));
+      if (estado.pose === "festeja") soltar("chispa", c.add(new THREE.Vector3(0, 0.35, 0)), 2);
     }
     for (let i = particulas.length - 1; i >= 0; i--) {
       const q = particulas[i]!; q.vida += dt; const f = q.vida / q.dur;
       if (f >= 1) { escena.remove(q.s); q.s.material.dispose(); particulas.splice(i, 1); continue; }
-      q.s.position.y += dt * (q.tipo === "z" ? 0.22 : 0.5);
-      q.s.position.x += dt * (q.tipo === "z" ? 0.12 : q.vx);
-      q.s.scale.setScalar(q.tipo === "z" ? 0.12 + f * 0.1 : 0.15);
+      q.s.position.y += dt * (q.tipo === "z" ? 0.2 : 0.45);
+      q.s.position.x += dt * (q.tipo === "z" ? 0.1 : q.vx);
+      q.s.scale.setScalar(q.tipo === "z" ? 0.12 + f * 0.08 : 0.15);
       q.s.material.opacity = Math.sin(f * Math.PI);
     }
-    // El cuadrito que recibe el toque sigue a la mascota.
-    const px = ((raiz.position.x + ancho) / (2 * ancho)) * window.innerWidth;
-    const alto = 0.95 * raiz.scale.x * (ALTO_PX / ALTO_MUNDO);
-    toque.style.transform = `translate(${px - alto * 0.45}px, ${ALTO_PX - alto - (-PISO_MUNDO) * (ALTO_PX / ALTO_MUNDO)}px)`;
-    toque.style.width = toque.style.height = `${alto * 0.9}px`;
     ren.render(escena, camara);
   }
-  pedido = requestAnimationFrame(ciclo);
   poner(raza);
+  pedido = requestAnimationFrame(ciclo);
 
   return {
     poner,
     festejar(): void {
       if (!rig) return;
-      plan.modo = "festeja"; plan.hasta = reloj + 2.2; ponerPose(estado, "festeja");
+      ruta = []; modo = "festeja"; hasta = reloj + 2.2; ponerPose(estado, "festeja");
     },
-    mostrar(si: boolean): void { visible = si; tira.hidden = !si; if (si) acomodar(); },
+    mostrar(si: boolean): void {
+      if (si === visible) return;
+      visible = si; caja.hidden = !si;
+      if (si) { antes = performance.now(); acomodar(); }
+    },
     destruir(): void {
       cancelAnimationFrame(pedido);
-      removeEventListener("resize", tamano);
+      removeEventListener("resize", acomodar);
+      document.removeEventListener("pointerdown", alApuntar, { capture: true });
       if (rig) liberar(rig.raiz);
       ren.dispose();
-      tira.remove();
+      caja.remove();
     },
   };
 }
