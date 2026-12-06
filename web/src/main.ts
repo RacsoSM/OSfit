@@ -42,13 +42,13 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida, comprarComodin, listaRobos, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
 import { companeroTriste, mascotaGuardada, ponerCompanero } from "./ui/companero";
-import { poderActivo, siestaDisponible } from "./poderesMascota";
+import { poderActivo, razaPuesta, siestaDisponible } from "./poderesMascota";
 import { avisarGloton } from "./ui/avisoGloton";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
@@ -1135,6 +1135,7 @@ async function arrancar(): Promise<void> {
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
         comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
+        nombrarMascota: async (mascota: string, nombre: string) => (await nombrarMascotaArcade({ mascota, nombre })).data,
         comprarVida: async () => (await comprarVida({})).data,
         comprarComodin: async () => {
           const c = (await comprarComodin({})).data;
@@ -1413,7 +1414,7 @@ async function arrancar(): Promise<void> {
       mascotaRevisada = true;
       ponerCompanero(mascotaGuardada());
       miTiendaArcade({}).then((r) => {
-        ponerCompanero(r.data.mascota ?? null);
+        ponerCompanero(razaPuesta(r.data));
         companeroTriste(!poderActivo(r.data));
         // Los comodines extra de la tienda, para la tarjeta de revivir la racha.
         ponerComodinesTienda(r.data.comodines ?? 0);

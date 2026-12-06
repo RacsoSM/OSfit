@@ -4148,6 +4148,12 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-leyenda-lista li { margin: 0 0 6px; }
 .ar-leyenda-llevas { color: #7dffb0; font-weight: 700; }
 .ar-leyenda .jd-boton { margin-top: 4px; }
+/* Ponerle nombre al adoptar (entrenador, 2026-12-06): obligatorio y para siempre. */
+.ar-leyenda-nombre { width: 100%; box-sizing: border-box; height: 48px; margin: 2px 0 10px; padding: 0 14px; border: 2px solid #ffd45c; border-radius: 14px;
+  background: rgba(0, 0, 0, 0.35); color: #fff; font: 700 18px system-ui, sans-serif; text-align: center; }
+.ar-leyenda-nombre:focus { outline: none; box-shadow: 0 0 0 3px rgba(255, 212, 92, 0.35); }
+.ar-leyenda-error { color: #ff8a9b; font-weight: 700; }
+.ar-mascota .ar-mascota-raza { margin-top: -4px; }
 @media (prefers-reduced-motion: reduce) { .ar-caja-dibujo svg, .ar-mascota-revela, .ar-leyenda { animation: none; } }
 /* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */
 :root .jd-lista li.banner.tuyo .jd-puesto::before { content: none; }

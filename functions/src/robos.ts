@@ -27,7 +27,7 @@ const PRECIOS: Record<TipoRobo, number> = { mascota: PRECIO_MASCOTA, banner: PRE
 /** La mitad del precio de la tienda más 1 (entrenador: "por la mitad de precio y un poquito más"). */
 export const costoRobo = (precio: number): number => Math.floor(precio / 2) + 1;
 
-const NOMBRES_MASCOTA: Record<Mascota, string> = {
+export const NOMBRES_MASCOTA: Record<Mascota, string> = {
   pug: "Pug", golden: "Golden", doberman: "Doberman", naranja: "Gato naranja", siames: "Siamés", negro: "Gato negro",
 };
 const NOMBRES_BANNER: Record<Banner, string> = {
@@ -36,8 +36,15 @@ const NOMBRES_BANNER: Record<Banner, string> = {
   sakura: "Sakura", ranita: "Ranita",
 };
 
-export function nombreObjeto(tipo: TipoRobo, id: string): string {
-  if (tipo === "mascota") return NOMBRES_MASCOTA[id as Mascota] ?? id;
+/**
+ * Cómo se llama la cosa. Las mascotas, por su nombre (entrenador, 2026-12-06: "te robaron a
+ * Gilberto"); si todavía no tiene, por su raza. `c`: la cartera donde está la mascota.
+ */
+export function nombreObjeto(tipo: TipoRobo, id: string, c?: Pick<Cartera, "mascotas">): string {
+  if (tipo === "mascota") {
+    const m = c?.mascotas.find((x) => x.id === id);
+    return m?.nombre || (m ? NOMBRES_MASCOTA[m.raza] : "mascota");
+  }
   if (tipo === "banner") return `banner ${NOMBRES_BANNER[id as Banner] ?? id}`;
   return tipo === "vida" ? "vida extra" : "comodín extra";
 }
@@ -46,9 +53,11 @@ export interface ObjetoRobable {
   victima: string;
   dueno: string;
   tipo: TipoRobo;
-  /** La raza o el banner; vacío en vidas y comodines. */
+  /** El id de la mascota, el banner; vacío en vidas y comodines. */
   id: string;
   nombre: string;
+  /** Solo mascotas: su raza, para el dibujo. */
+  raza?: Mascota;
   /** Cuántas tiene (vidas y comodines); 1 en lo demás. */
   cantidad: number;
   precio: number;
@@ -64,8 +73,8 @@ export function armarLista(duenos: readonly { id: string; nombre: string; carter
   for (const d of duenos) {
     if (d.id === ladron) continue;
     const base = (tipo: TipoRobo, id: string, cantidad: number): ObjetoRobable =>
-      ({ victima: d.id, dueno: d.nombre, tipo, id, nombre: nombreObjeto(tipo, id), cantidad, precio: PRECIOS[tipo], costo: costoRobo(PRECIOS[tipo]) });
-    for (const m of d.cartera.mascotas) o.push(base("mascota", m, 1));
+      ({ victima: d.id, dueno: d.nombre, tipo, id, nombre: nombreObjeto(tipo, id, d.cartera), cantidad, precio: PRECIOS[tipo], costo: costoRobo(PRECIOS[tipo]) });
+    for (const m of d.cartera.mascotas) o.push({ ...base("mascota", m.id, 1), raza: m.raza });
     for (const b of d.cartera.banners) o.push(base("banner", b, 1));
     if (d.cartera.comodines > 0) o.push(base("comodin", "", d.cartera.comodines));
     if (d.cartera.vidas > 0) o.push(base("vida", "", d.cartera.vidas));
@@ -77,7 +86,7 @@ export function armarLista(duenos: readonly { id: string; nombre: string; carter
 
 /** Si la víctima todavía tiene esa cosa. */
 export function tieneObjeto(c: Cartera, tipo: TipoRobo, id: string): boolean {
-  if (tipo === "mascota") return c.mascotas.includes(id as Mascota);
+  if (tipo === "mascota") return c.mascotas.some((m) => m.id === id);
   if (tipo === "banner") return c.banners.includes(id as Banner);
   return tipo === "vida" ? c.vidas > 0 : c.comodines > 0;
 }
@@ -85,10 +94,11 @@ export function tieneObjeto(c: Cartera, tipo: TipoRobo, id: string): boolean {
 /** Las dos carteras después de un robo que salió bien. */
 export function moverObjeto(ladron: Cartera, victima: Cartera, tipo: TipoRobo, id: string): { ladron: Cartera; victima: Cartera } {
   if (tipo === "mascota") {
-    const m = id as Mascota;
+    // Se va con su nombre; el ladrón puede quedar con varias de la misma raza.
+    const m = victima.mascotas.find((x) => x.id === id)!;
     return {
-      ladron: { ...ladron, mascotas: ladron.mascotas.includes(m) ? ladron.mascotas : [...ladron.mascotas, m] },
-      victima: { ...victima, mascotas: victima.mascotas.filter((x) => x !== m), mascota: victima.mascota === m ? null : victima.mascota },
+      ladron: { ...ladron, mascotas: [...ladron.mascotas, m] },
+      victima: { ...victima, mascotas: victima.mascotas.filter((x) => x.id !== id), mascota: victima.mascota === id ? null : victima.mascota },
     };
   }
   if (tipo === "banner") {
@@ -113,15 +123,20 @@ export function pagoDelRobo(costo: number, exito: boolean, gatoNegro: boolean, d
   return { devuelto, paraLaVictima: doberman ? costo - devuelto : 0 };
 }
 
-/** El aviso para la víctima: nunca dice quién fue. */
-export function avisoRobo(victima: string, tipo: TipoRobo, id: string, exito: boolean, robo: string, paraLaVictima = 0): { id: string; titulo: string; texto: string } {
-  const que = nombreObjeto(tipo, id);
-  if (exito) return { id: `auto_robo_${robo}`, titulo: `Te robaron tu ${que}`, texto: "Alguien se lo llevó en Robos del Arcade." };
+/**
+ * El aviso para la víctima: nunca dice quién fue. `que`: el nombre de la cosa; a una mascota se
+ * le llama por su nombre ("Te robaron a Gilberto").
+ */
+export function avisoRobo(victima: string, tipo: TipoRobo, que: string, exito: boolean, robo: string, paraLaVictima = 0): { id: string; titulo: string; texto: string } {
+  const mascota = tipo === "mascota";
+  const id = `auto_robo_${robo}`;
+  const sigue = mascota ? `${que} sigue contigo.` : "Sigue siendo tuyo.";
+  if (exito) return { id, titulo: mascota ? `Te robaron a ${que}` : `Te robaron tu ${que}`, texto: mascota ? `Alguien se llevó a ${que} en Robos del Arcade.` : "Alguien se lo llevó en Robos del Arcade." };
   if (paraLaVictima > 0) {
-    return { id: `auto_robo_${robo}`, titulo: "Tu Doberman atrapó a alguien que te quiso robar",
-      texto: `Te quedaste con ${paraLaVictima} ${paraLaVictima === 1 ? "moneda" : "monedas"}. Tu ${que} sigue siendo tuyo.` };
+    return { id, titulo: "Tu Doberman atrapó a alguien que te quiso robar",
+      texto: `Te quedaste con ${paraLaVictima} ${paraLaVictima === 1 ? "moneda" : "monedas"}. ${mascota ? sigue : `Tu ${que} sigue siendo tuyo.`}` };
   }
-  return { id: `auto_robo_${robo}`, titulo: `Alguien intentó robarte tu ${que}`, texto: "Pero no pudo. Sigue siendo tuyo." };
+  return { id, titulo: mascota ? `Alguien intentó robarte a ${que}` : `Alguien intentó robarte tu ${que}`, texto: `Pero no pudo. ${sigue}` };
 }
 
 export const listaRobos = onCall({ region: REGION }, async (request) => {
@@ -149,7 +164,7 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const tipo = d.tipo;
   const id = typeof d.id === "string" ? d.id : "";
   if (!victima || !esTipoRobo(tipo)) throw new HttpsError("invalid-argument", "objeto_invalido");
-  if ((tipo === "mascota" && !esMascota(id)) || (tipo === "banner" && !esBanner(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
+  if ((tipo === "mascota" && !id) || (tipo === "banner" && !esBanner(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
   if (victima === clienteId) throw new HttpsError("failed-precondition", "a_ti_mismo");
 
   const firestore = db();
@@ -164,6 +179,7 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
     if (ladron.monedas < costo) throw new HttpsError("failed-precondition", "sin_monedas");
     // 50/50 exacto: `randomInt(2)` de node:crypto.
     const exito = randomInt(2) === 1;
+    const que = nombreObjeto(tipo, id, v);
     const pago = pagoDelRobo(costo, exito, poderActivo(ladron, rachaLadron, "negro"), poderActivo(v, rachaVictima, "doberman"));
     let nuevoLadron: Cartera = { ...ladron, monedas: ladron.monedas - costo + pago.devuelto };
     if (exito) {
@@ -174,13 +190,13 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
       tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
     }
     tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines }, { merge: true });
-    tx.set(registro, { ladron: clienteId, victima, tipo, id, costo, exito, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
-    return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima };
+    tx.set(registro, { ladron: clienteId, victima, tipo, id, nombre: que, costo, exito, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
+    return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, que };
   });
 
   // El aviso a la víctima: si falla, el robo ya quedó hecho.
   try {
-    const a = avisoRobo(victima, tipo, id, r.exito, registro.id, r.paraLaVictima);
+    const a = avisoRobo(victima, tipo, r.que, r.exito, registro.id, r.paraLaVictima);
     await firestore.collection("notificaciones").doc(a.id).set({
       id: a.id, titulo: a.titulo, texto: a.texto,
       destino: "elegidas", clientesElegidos: [victima],
@@ -190,6 +206,6 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   } catch (error) {
     logger.error("No se pudo avisar del robo", { victima, error });
   }
-  const { paraLaVictima: _oculto, ...paraElLadron } = r;
-  return { ...paraElLadron, objeto: nombreObjeto(tipo, id) };
+  const { paraLaVictima: _oculto, que, ...paraElLadron } = r;
+  return { ...paraElLadron, objeto: que };
 });

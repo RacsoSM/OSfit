@@ -1,6 +1,6 @@
 import { db, hoyEnMazatlan } from "./comun";
 import { RACHA_MINIMA_PODER, rachaDePoderes, type AsistenciaParaPoderes } from "./rachaPoderes";
-import type { Cartera, Mascota } from "./tiendaArcade";
+import { razaPuesta, type Cartera, type Mascota } from "./tiendaArcade";
 
 /**
  * Los poderes de las mascotas (entrenador, 2026-12-06; plan en
@@ -11,8 +11,8 @@ import type { Cartera, Mascota } from "./tiendaArcade";
  */
 
 /** Si el poder de [raza] está activo para quien tiene esta cartera y esta racha. */
-export function poderActivo(c: Pick<Cartera, "mascota">, racha: number, raza: Mascota): boolean {
-  return c.mascota === raza && racha >= RACHA_MINIMA_PODER;
+export function poderActivo(c: Pick<Cartera, "mascota" | "mascotas">, racha: number, raza: Mascota): boolean {
+  return razaPuesta(c) === raza && racha >= RACHA_MINIMA_PODER;
 }
 
 /** Siamés: los robos cuestan 20% menos, redondeado hacia abajo, nunca menos de 1. */

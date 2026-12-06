@@ -2,6 +2,9 @@ import { describe, expect, it } from "vitest";
 import { armarLista, avisoRobo, costoRobo, moverObjeto, tieneObjeto, pagoDelRobo } from "./robos";
 import type { Cartera } from "./tiendaArcade";
 
+const pugPancho = { id: "pancho01", raza: "pug" as const, nombre: "Pancho" };
+const siamesGil = { id: "gilberto1", raza: "siames" as const, nombre: "Gilberto" };
+const pugGil = { id: "gilberto2", raza: "pug" as const, nombre: "Gilberto" };
 const vacia: Cartera = { monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
 
 describe("robos", () => {
@@ -13,30 +16,30 @@ describe("robos", () => {
 
   it("la lista no trae lo del ladrón y va de lo más valioso a lo menos", () => {
     const lista = armarLista([
-      { id: "yo", nombre: "Oscar", cartera: { ...vacia, mascotas: ["pug"] } },
-      { id: "ana", nombre: "Ana", cartera: { ...vacia, vidas: 3, banners: ["sakura"], mascotas: ["siames"], comodines: 1 } },
+      { id: "yo", nombre: "Oscar", cartera: { ...vacia, mascotas: [pugPancho] } },
+      { id: "ana", nombre: "Ana", cartera: { ...vacia, vidas: 3, banners: ["sakura"], mascotas: [siamesGil], comodines: 1 } },
     ], "yo");
     expect(lista.map((o) => o.tipo)).toEqual(["mascota", "banner", "comodin", "vida"]);
     expect(lista.every((o) => o.victima === "ana" && o.dueno === "Ana")).toBe(true);
     expect(lista.find((o) => o.tipo === "vida")).toMatchObject({ cantidad: 3, nombre: "vida extra", costo: 1 });
-    expect(lista[0]).toMatchObject({ id: "siames", nombre: "Siamés" });
+    expect(lista[0]).toMatchObject({ id: "gilberto1", nombre: "Gilberto", raza: "siames" });
   });
 
   it("si sale bien, la víctima pierde la cosa (y deja de traerla puesta) y el ladrón la gana", () => {
-    const v = { ...vacia, mascotas: ["siames", "pug"] as Cartera["mascotas"], mascota: "siames" as const, banners: ["dorado"] as Cartera["banners"], banner: "dorado" as const, vidas: 2 };
-    const m = moverObjeto(vacia, v, "mascota", "siames");
-    expect(m.victima.mascotas).toEqual(["pug"]);
+    const v = { ...vacia, mascotas: [siamesGil, pugPancho], mascota: "gilberto1", banners: ["dorado"] as Cartera["banners"], banner: "dorado" as const, vidas: 2 };
+    const m = moverObjeto(vacia, v, "mascota", "gilberto1");
+    expect(m.victima.mascotas).toEqual([pugPancho]);
     expect(m.victima.mascota).toBeNull();
-    expect(m.ladron.mascotas).toEqual(["siames"]);
+    expect(m.ladron.mascotas).toEqual([siamesGil]);
     const b = moverObjeto(vacia, v, "banner", "dorado");
     expect(b.victima).toMatchObject({ banners: [], banner: null });
     expect(b.ladron.banners).toEqual(["dorado"]);
     expect(moverObjeto(vacia, v, "vida", "")).toMatchObject({ ladron: { vidas: 1 }, victima: { vidas: 1 } });
   });
 
-  it("si el ladrón ya la tenía, la víctima la pierde igual y al ladrón no se le repite", () => {
-    const m = moverObjeto({ ...vacia, mascotas: ["pug"] }, { ...vacia, mascotas: ["pug"] }, "mascota", "pug");
-    expect(m.ladron.mascotas).toEqual(["pug"]);
+  it("si el ladrón ya tenía esa raza, se queda con las dos, cada una con su nombre", () => {
+    const m = moverObjeto({ ...vacia, mascotas: [pugPancho] }, { ...vacia, mascotas: [pugGil] }, "mascota", "gilberto2");
+    expect(m.ladron.mascotas).toEqual([pugPancho, pugGil]);
     expect(m.victima.mascotas).toEqual([]);
   });
 
@@ -47,9 +50,11 @@ describe("robos", () => {
   });
 
   it("el aviso nunca dice quién fue", () => {
-    const a = avisoRobo("ana", "mascota", "siames", true, "r1");
-    expect(a.titulo).toBe("Te robaron tu Siamés");
-    const f = avisoRobo("ana", "banner", "sakura", false, "r2");
+    const a = avisoRobo("ana", "mascota", "Gilberto", true, "r1");
+    expect(a.titulo).toBe("Te robaron a Gilberto");
+    expect(avisoRobo("ana", "mascota", "Gilberto", false, "r3").titulo).toBe("Alguien intentó robarte a Gilberto");
+    expect(avisoRobo("ana", "mascota", "Gilberto", false, "r4", 2).texto).toBe("Te quedaste con 2 monedas. Gilberto sigue contigo.");
+    const f = avisoRobo("ana", "banner", "banner Sakura", false, "r2");
     expect(f.titulo).toBe("Alguien intentó robarte tu banner Sakura");
     expect(JSON.stringify([a, f])).not.toMatch(/Oscar/);
   });
@@ -71,7 +76,7 @@ describe("poderes en los robos", () => {
     expect(p.devuelto + p.paraLaVictima).toBe(5);
   });
   it("el aviso del Doberman es anónimo y dice cuánto", () => {
-    const a = avisoRobo("v", "banner", "sakura", false, "r1", 3);
+    const a = avisoRobo("v", "banner", "banner Sakura", false, "r1", 3);
     expect(a.titulo).toBe("Tu Doberman atrapó a alguien que te quiso robar");
     expect(a.texto).toContain("3 monedas");
   });

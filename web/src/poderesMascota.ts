@@ -21,6 +21,11 @@ export const PODERES: Record<string, { nombre: string; texto: string }> = {
   negro: { nombre: "Siete vidas", texto: "Si te sale ATRAPADO en un robo, recuperas la mitad de lo que pagaste." },
 };
 
+/** La raza de la mascota que acompaña, o null. */
+export function razaPuesta(c: Pick<CarteraArcade, "mascota" | "mascotas"> | null): string | null {
+  return c?.mascotas?.find((m) => m.id === c.mascota)?.raza ?? null;
+}
+
 /** Si el poder de la mascota puesta está activo. */
 export function poderActivo(c: Pick<CarteraArcade, "mascota" | "rachaPoderes"> | null): boolean {
   return !!c?.mascota && (c.rachaPoderes ?? 0) >= RACHA_MINIMA_PODER;
@@ -35,11 +40,11 @@ export function estadoPoder(c: Pick<CarteraArcade, "rachaPoderes">): string {
 }
 
 /** Golden activo y ya con sus compras: la siguiente sale gratis. */
-export function siguienteGratis(c: Pick<CarteraArcade, "mascota" | "rachaPoderes" | "comprasGolden"> | null): boolean {
-  return c?.mascota === "golden" && poderActivo(c) && (c.comprasGolden ?? 0) >= COMPRAS_GOLDEN;
+export function siguienteGratis(c: Pick<CarteraArcade, "mascota" | "mascotas" | "rachaPoderes" | "comprasGolden"> | null): boolean {
+  return !!c && razaPuesta(c) === "golden" && poderActivo(c) && (c.comprasGolden ?? 0) >= COMPRAS_GOLDEN;
 }
 
 /** Pug activo y sin usar la revivida de hoy. */
-export function siestaDisponible(c: Pick<CarteraArcade, "mascota" | "rachaPoderes" | "siestaUsada" | "hoy"> | null): boolean {
-  return c?.mascota === "pug" && poderActivo(c) && !!c.hoy && c.siestaUsada !== c.hoy;
+export function siestaDisponible(c: Pick<CarteraArcade, "mascota" | "mascotas" | "rachaPoderes" | "siestaUsada" | "hoy"> | null): boolean {
+  return !!c && razaPuesta(c) === "pug" && poderActivo(c) && !!c.hoy && c.siestaUsada !== c.hoy;
 }

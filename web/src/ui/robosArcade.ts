@@ -2,6 +2,7 @@ import { escapar } from "./tarjetaDia";
 import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruletaGiro";
 import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
+import { MASCOTAS_ARCADE } from "../mascotasArcade";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
@@ -16,6 +17,8 @@ import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
 export type TipoRobo = "mascota" | "banner" | "comodin" | "vida";
 export interface ObjetoRobable {
   victima: string; dueno: string; tipo: TipoRobo; id: string; nombre: string; cantidad: number; precio: number; costo: number;
+  /** Solo mascotas: su raza (el `id` es el de esa mascota, que tiene nombre). */
+  raza?: string;
 }
 export interface ListaRobos { monedas: number; objetos: ObjetoRobable[] }
 export interface ResultadoRobo {
@@ -62,7 +65,7 @@ export function _ponerRobos(e: Partial<Estado>): void { Object.assign(estado, e)
 export const ICONO_ROBOS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10c2-2 6-2 10 0 4-2 8-2 10 0-1 4-3 6-6 6-2 0-3-1-4-2-1 1-2 2-4 2-3 0-5-2-6-6z"/><circle class="ojo" cx="7.5" cy="11.5" r="1.4"/><circle class="ojo" cx="16.5" cy="11.5" r="1.4"/></svg>`;
 
 function dibujo(o: ObjetoRobable): string {
-  if (o.tipo === "mascota") return `<img src="/mascotas/${escapar(o.id)}.webp" alt="" width="64" height="64" loading="lazy">`;
+  if (o.tipo === "mascota") return `<img src="/mascotas/${escapar(o.raza ?? "")}.webp" alt="" width="64" height="64" loading="lazy">`;
   if (o.tipo === "vida") return `<span class="rb-corazon">❤️</span>`;
   if (o.tipo === "comodin") return CARTA;
   return "";
@@ -72,9 +75,18 @@ function titulo(o: ObjetoRobable): string {
   return o.nombre.charAt(0).toUpperCase() + o.nombre.slice(1);
 }
 
-/** "De Ana López", o "De Ana López · tiene 3" en vidas y comodines. */
+const razaDe = (o: ObjetoRobable) => MASCOTAS_ARCADE.find((m) => m.id === o.raza)?.nombre ?? "Mascota";
+
+/** "De Ana López", "Pug de Ana López" en mascotas, o "De Ana López · tiene 3" en vidas y comodines. */
 function deQuien(o: ObjetoRobable): string {
+  if (o.tipo === "mascota") return `${razaDe(o)} de ${o.dueno}`;
   return `De ${o.dueno}${o.cantidad > 1 ? ` · tiene ${o.cantidad}` : ""}`;
+}
+
+/** El título de la ruleta: "Robar a Gilberto, el Pug de Ana López" o "Robar banner Sakura a Ana López". */
+export function tituloRuleta(o: ObjetoRobable): string {
+  if (o.tipo === "mascota") return `Robar a ${o.nombre}, el ${razaDe(o)} de ${o.dueno}`;
+  return `Robar ${o.nombre} a ${o.dueno}`;
 }
 
 export function htmlObjeto(o: ObjetoRobable, i: number): string {
@@ -131,7 +143,7 @@ function htmlRuleta(): string {
   const lado = estado.fase === "gano" ? "robo" : estado.fase === "perdio" ? "atrapado" : null;
   const monedas = `${o.costo} ${o.costo === 1 ? "moneda" : "monedas"}`;
   const resultado = estado.fase === "gano"
-    ? `<b>ROBO</b><span>${escapar(o.tipo === "vida" || o.tipo === "comodin" ? `Te llevaste una ${o.nombre}.` : `${titulo(o)} ahora es tuyo.`)}</span>`
+    ? `<b>ROBO</b><span>${escapar(o.tipo === "vida" || o.tipo === "comodin" ? `Te llevaste una ${o.nombre}.` : o.tipo === "mascota" ? `${o.nombre} ahora es tuyo.` : `${titulo(o)} ahora es tuyo.`)}</span>`
     : estado.fase === "perdio"
       ? `<b>ATRAPADO</b><span>${perdida(o.costo, estado.resultado?.devuelto ?? 0)} ${escapar(o.dueno)} no sabrá que fuiste tú.</span>`
       : `<span>${girando ? "Girando…" : "Si cae en ROBO, te lo llevas. Si cae en ATRAPADO, pierdes las monedas."}</span>`;
@@ -143,7 +155,7 @@ function htmlRuleta(): string {
       <div class="rb-reflector"></div>${CIUDAD}<div class="rb-torreta"></div>
       <div class="rb-atraco-caja">
         ${girando ? "" : `<button type="button" class="rb-cerrar" data-robos="cancelar" aria-label="Cerrar">✕</button>`}
-        <h2 class="rb-atraco-titulo">Robar ${escapar(o.nombre)} a ${escapar(o.dueno)}</h2>
+        <h2 class="rb-atraco-titulo">${escapar(tituloRuleta(o))}</h2>
         <p class="rb-atraco-sub">Esta acción es anónima</p>
         <div class="rb-marco">
           ${ruedaAtraco(estado.angulo, lado)}

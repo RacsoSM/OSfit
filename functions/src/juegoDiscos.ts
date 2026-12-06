@@ -3,7 +3,7 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { poderActivo, rachaPoderesDe } from "./poderesMascota";
-import { bannersPuestos, carteraDesdeDoc, refCartera } from "./tiendaArcade";
+import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -214,7 +214,7 @@ function guardarPartida(juego: Juego) {
 async function monedaDelGloton(clienteId: string): Promise<boolean> {
   try {
     const ref = refCartera(clienteId);
-    if (carteraDesdeDoc((await ref.get()).data()).mascota !== "naranja") return false;
+    if (razaPuesta(carteraDesdeDoc((await ref.get()).data())) !== "naranja") return false;
     const racha = await rachaPoderesDe(clienteId);
     return await db().runTransaction(async (tx) => {
       const c = carteraDesdeDoc((await tx.get(ref)).data());

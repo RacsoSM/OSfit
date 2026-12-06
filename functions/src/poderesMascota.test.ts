@@ -3,10 +3,11 @@ import { costoConSiames, devolucionGatoNegro, poderActivo, precioConGolden, sies
 
 describe("poderes de las mascotas", () => {
   it("solo con la mascota puesta y racha de 3 o más", () => {
-    expect(poderActivo({ mascota: "pug" }, 3, "pug")).toBe(true);
-    expect(poderActivo({ mascota: "pug" }, 2, "pug")).toBe(false);
-    expect(poderActivo({ mascota: "golden" }, 9, "pug")).toBe(false);
-    expect(poderActivo({ mascota: null }, 9, "pug")).toBe(false);
+    const mascotas = [{ id: "pug001", raza: "pug" as const, nombre: "Gilberto" }, { id: "gold01", raza: "golden" as const, nombre: "Rex" }];
+    expect(poderActivo({ mascotas, mascota: "pug001" }, 3, "pug")).toBe(true);
+    expect(poderActivo({ mascotas, mascota: "pug001" }, 2, "pug")).toBe(false);
+    expect(poderActivo({ mascotas, mascota: "gold01" }, 9, "pug")).toBe(false);
+    expect(poderActivo({ mascotas, mascota: null }, 9, "pug")).toBe(false);
   });
   it("Siamés: 20% menos hacia abajo, nunca menos de 1", () => {
     expect(costoConSiames(10, true)).toBe(8);

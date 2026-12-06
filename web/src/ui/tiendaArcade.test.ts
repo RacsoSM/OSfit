@@ -32,7 +32,7 @@ describe("tienda del Arcade", () => {
   });
 
   it("mascotas: cajas de perro y gato sin ver las razas; solo se ven las que ya tienes", () => {
-    _ponerTienda({ monedas: 1, banners: [], banner: null, mascotas: ["pug", "negro"], mascota: "negro" }, true, "mascotas");
+    _ponerTienda({ monedas: 1, banners: [], banner: null, mascotas: [{ id: "pug001", raza: "pug", nombre: "Gilberto" }, { id: "neg001", raza: "negro", nombre: "Sombra" }], mascota: "neg001" }, true, "mascotas");
     const html = htmlTiendaArcade("Oscar");
     expect(html).toMatch(/ar-tienda-seccion activa[\s\S]*?<small>Mascotas<\/small>/);
     expect(html).toContain('data-tienda-ar="comprar-mascota" data-especie="perro"');
@@ -42,17 +42,20 @@ describe("tienda del Arcade", () => {
     for (const no of ["golden", "doberman", "naranja", "siames"]) expect(html).not.toContain(`/mascotas/${no}.webp`);
     expect(html).not.toContain("Doberman");
     expect(html).toContain('src="/mascotas/pug.webp"');
-    expect(html).toContain('data-tienda-ar="poner-mascota" data-mascota="pug"');
-    expect(html).toMatch(/ar-mascota puesta[\s\S]*?Gato negro[\s\S]*?Te acompaña/);
+    expect(html).toContain('data-tienda-ar="poner-mascota" data-mascota="pug001"');
+    expect(html).toMatch(/ar-mascota puesta[\s\S]*?Sombra[\s\S]*?Gato negro[\s\S]*?Te acompaña/);
+    expect(html).toContain("<b>Gilberto</b>");
     expect(html).toContain('data-tienda-ar="poner-mascota" data-mascota=""');
     expect(html).not.toContain("ar-mascota-revela");
   });
 
-  it("al comprar se revela la que tocó; con todas las de una caja, ya no se vende", () => {
-    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: ["pug", "golden", "doberman", "siames"], mascota: null, nueva: "siames" }, true, "mascotas");
+  it("al adoptar, primero hay que ponerle nombre; con todas las de una caja, ya no se vende", () => {
+    const mascotas = [{ id: "a1", raza: "pug", nombre: "A" }, { id: "a2", raza: "golden", nombre: "B" }, { id: "a3", raza: "doberman", nombre: "C" }, { id: "s1", raza: "siames", nombre: null }];
+    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas, mascota: null, nueva: "s1" }, true, "mascotas");
     const html = htmlTiendaArcade("Oscar");
-    expect(html).toMatch(/ar-leyenda[\s\S]*?¡Te tocó <b>Siamés<\/b>![\s\S]*?Sigiloso/);
-    expect(html).toContain('data-tienda-ar="leyenda-siguiente"');
+    expect(html).toMatch(/ar-leyenda[\s\S]*?¡Adoptaste un <b>Siamés<\/b>![\s\S]*?id="ar-nombre-mascota"[\s\S]*?data-tienda-ar="adoptar" data-mascota="s1"/);
+    expect(html).not.toContain('data-tienda-ar="leyenda-siguiente"');
+    expect(html).toContain('data-tienda-ar="nombrar" data-mascota="s1"');
     expect(html).not.toContain('data-especie="perro"');
     expect(html).toContain("¡Completo!");
     expect(html).toContain('data-especie="gato"');
@@ -62,8 +65,18 @@ describe("tienda del Arcade", () => {
     _ponerTienda(null);
   });
 
+  it("puede tener dos de la misma raza, cada una con su nombre", () => {
+    _ponerTienda({ monedas: 0, banners: [], banner: null, mascotas: [{ id: "p1", raza: "pug", nombre: "Pancho" }, { id: "p2", raza: "pug", nombre: "Gilberto" }], mascota: "p2" }, true, "mascotas");
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("<b>Pancho</b>");
+    expect(html).toContain("<b>Gilberto</b>");
+    expect(html).toContain("Tienes 1 de 3");
+    _ponerTienda(null);
+  });
+
   it("la segunda leyenda explica la racha de 3 y dice cuánto lleva", () => {
-    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: ["pug"], mascota: null, nueva: "pug", rachaPoderes: 1 }, true, "mascotas");
+    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: [{ id: "p1", raza: "pug", nombre: "Gilberto" }], mascota: null, nueva: "p1", rachaPoderes: 1 }, true, "mascotas");
+    expect(htmlLeyenda()).toContain("<b>Gilberto</b> ya es tuyo");
     expect(htmlLeyenda()).toContain("Siesta");
     siguienteLeyenda();
     expect(htmlLeyenda()).toContain("3 asistencias seguidas");

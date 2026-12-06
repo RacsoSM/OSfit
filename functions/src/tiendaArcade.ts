@@ -1,7 +1,8 @@
-import { randomInt } from "node:crypto";
+import { randomBytes, randomInt } from "node:crypto";
 import type { DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { limpiarNombre } from "./espacioTienda";
 import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
 
 /**
@@ -52,6 +53,28 @@ export const PRECIO_MASCOTA = 1;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
 /**
+ * Cada mascota es única y tiene nombre (entrenador, 2026-12-06): al adoptarla se le pone un nombre
+ * que ya no se puede cambiar, y viaja con ella si se la roban. Se puede tener varias de la misma
+ * raza (robadas). `nombre` es null solo entre la compra y el momento de nombrarla.
+ */
+export interface MascotaAdoptada { id: string; raza: Mascota; nombre: string | null }
+
+const ID_MASCOTA = /^[a-z0-9]{6,24}$/;
+export const nuevoIdMascota = (): string => randomBytes(6).toString("hex");
+
+function mascotaDesdeDoc(x: unknown): MascotaAdoptada | null {
+  if (!x || typeof x !== "object") return null;
+  const { id, raza, nombre } = x as Record<string, unknown>;
+  if (typeof id !== "string" || !ID_MASCOTA.test(id) || !esMascota(raza)) return null;
+  return { id, raza, nombre: limpiarNombre(nombre) };
+}
+
+/** La raza de la mascota que trae puesta, o null. */
+export function razaPuesta(c: Pick<Cartera, "mascota" | "mascotas">): Mascota | null {
+  return c.mascotas.find((m) => m.id === c.mascota)?.raza ?? null;
+}
+
+/**
  * Vidas extra (entrenador, 2026-12-06): al morir en un juego del Arcade se gasta una para seguir
  * la misma partida. Se compran en la tienda (se guardan) o ahí mismo al morir (se usan al
  * instante). GEMELO: `PRECIO_VIDA` y `MAX_CONTINUAR` en `web/src/vidasArcade.ts`.
@@ -66,7 +89,8 @@ export const PRECIO_VIDA = 1;
 export const PRECIO_COMODIN = 1;
 
 export interface Cartera {
-  monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number; comodines: number;
+  /** `mascota`: el id de la que acompaña. */
+  monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: MascotaAdoptada[]; mascota: string | null; vidas: number; comodines: number;
   /** Golden: compras hechas con su poder activo desde la última gratis. */
   comprasGolden?: number;
   /** Pug: el día (AAAA-MM-DD) en que ya se usó la revivida gratis. */
@@ -81,8 +105,13 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   // El del administrador no está en `banners`: solo `ponerBanner` lo deja poner, y solo a él.
   const banner = d?.banner === BANNER_ADMIN ? BANNER_ADMIN
     : esBanner(d?.banner) && banners.includes(d!.banner as Banner) ? (d!.banner as Banner) : null;
-  const mascotas = Array.isArray(d?.mascotas) ? [...new Set((d!.mascotas as unknown[]).filter(esMascota))] : [];
-  const mascota = esMascota(d?.mascota) && mascotas.includes(d!.mascota as Mascota) ? (d!.mascota as Mascota) : null;
+  // Las de antes de los nombres (solo la raza, un string) ya no cuentan.
+  const mascotas: MascotaAdoptada[] = [];
+  for (const x of Array.isArray(d?.mascotas) ? (d!.mascotas as unknown[]) : []) {
+    const m = mascotaDesdeDoc(x);
+    if (m && !mascotas.some((y) => y.id === m.id)) mascotas.push(m);
+  }
+  const mascota = typeof d?.mascota === "string" && mascotas.some((m) => m.id === d.mascota) ? (d.mascota as string) : null;
   const vidas = typeof d?.vidas === "number" && Number.isFinite(d.vidas) && d.vidas > 0 ? Math.floor(d.vidas) : 0;
   const comodines = typeof d?.comodines === "number" && Number.isFinite(d.comodines) && d.comodines > 0 ? Math.floor(d.comodines) : 0;
   const comprasGolden = typeof d?.comprasGolden === "number" && Number.isFinite(d.comprasGolden) && d.comprasGolden > 0 ? Math.floor(d.comprasGolden) : 0;
@@ -101,12 +130,22 @@ export function comprar(c: Cartera, banner: Banner, precio = PRECIO_BANNER): Car
  * Comprar una mascota de esa especie: toca una al azar de las que todavía no tiene. Devuelve la
  * cartera y la que tocó, o el motivo por el que no se puede.
  */
-export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => number = Math.random, precio = PRECIO_MASCOTA): { cartera: Cartera; nueva: Mascota } | "ya_las_tienes" | "sin_monedas" {
-  const faltan = ESPECIES[especie].filter((m) => !c.mascotas.includes(m));
+export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => number = Math.random, precio = PRECIO_MASCOTA, id: string = nuevoIdMascota()): { cartera: Cartera; nueva: MascotaAdoptada } | "ya_las_tienes" | "sin_monedas" {
+  const faltan = ESPECIES[especie].filter((r) => !c.mascotas.some((m) => m.raza === r));
   if (!faltan.length) return "ya_las_tienes";
   if (c.monedas < precio) return "sin_monedas";
-  const nueva = faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!;
+  const nueva: MascotaAdoptada = { id, raza: faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!, nombre: null };
   return { cartera: { ...c, monedas: c.monedas - precio, mascotas: [...c.mascotas, nueva] }, nueva };
+}
+
+/** Ponerle nombre a una mascota que todavía no tiene: una sola vez, ya no se puede cambiar. */
+export function nombrarMascotaEn(c: Cartera, id: string, nombreCrudo: unknown): Cartera | "no_la_tienes" | "ya_tiene_nombre" | "nombre_invalido" {
+  const m = c.mascotas.find((x) => x.id === id);
+  if (!m) return "no_la_tienes";
+  if (m.nombre) return "ya_tiene_nombre";
+  const nombre = limpiarNombre(nombreCrudo);
+  if (!nombre) return "nombre_invalido";
+  return { ...c, mascotas: c.mascotas.map((x) => (x.id === id ? { ...x, nombre } : x)) };
 }
 
 /** Comprar una vida para guardarla. */
@@ -220,20 +259,37 @@ export const comprarMascota = onCall({ region: REGION }, async (request) => {
     const r = comprarMascotaEn(c, especie, () => randomInt(1_000_000) / 1_000_000, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas, comprasGolden: g.comprasGolden }, { merge: true });
-    return { ...r.cartera, comprasGolden: g.comprasGolden, nueva: r.nueva, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
+    return { ...r.cartera, comprasGolden: g.comprasGolden, nueva: r.nueva.id, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
 
-/** Elegir la mascota que acompaña en la app (una de las suyas), o ninguna (`mascota: null`). */
+/** Ponerle nombre a la que acaba de adoptar: `{mascota: id, nombre}`. Una sola vez. */
+export const nombrarMascotaArcade = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  const d = (request.data ?? {}) as { mascota?: unknown; nombre?: unknown };
+  const id = typeof d.mascota === "string" ? d.mascota : "";
+  const racha = rachaPoderesDe(clienteId);
+  return db().runTransaction(async (tx) => {
+    const r = nombrarMascotaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), id, d.nombre);
+    if (typeof r === "string") throw new HttpsError(r === "nombre_invalido" ? "invalid-argument" : "failed-precondition", r);
+    tx.set(ref(clienteId), { mascotas: r.mascotas }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
+  });
+});
+
+/** Elegir la mascota que acompaña en la app (el id de una de las suyas, ya con nombre), o ninguna (`mascota: null`). */
 export const ponerMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
   const mascota = (request.data as { mascota?: unknown } | null)?.mascota ?? null;
-  if (mascota !== null && !esMascota(mascota)) throw new HttpsError("invalid-argument", "mascota_invalida");
+  if (mascota !== null && typeof mascota !== "string") throw new HttpsError("invalid-argument", "mascota_invalida");
   const racha = rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
-    if (mascota !== null && !c.mascotas.includes(mascota)) throw new HttpsError("failed-precondition", "no_lo_tienes");
+    const m = mascota === null ? null : c.mascotas.find((x) => x.id === mascota);
+    if (mascota !== null && !m) throw new HttpsError("failed-precondition", "no_lo_tienes");
+    if (m && !m.nombre) throw new HttpsError("failed-precondition", "sin_nombre");
     tx.set(ref(clienteId), { mascota }, { merge: true });
     return { ...c, mascota, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });

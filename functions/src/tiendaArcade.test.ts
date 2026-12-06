@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, carteraDesdeDoc, comprar, comprarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, carteraDesdeDoc, comprar, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
@@ -32,23 +32,39 @@ describe("tienda del Arcade", () => {
 
   it("6 mascotas; se compra por especie, toca una que no tenías y no se repite", () => {
     expect(MASCOTAS).toHaveLength(6);
-    const c = { monedas: 10, banners: [], banner: null, mascotas: [] as string[], mascota: null, vidas: 0, comodines: 0 };
+    const c = { monedas: 10, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     let cartera = c as Parameters<typeof comprarMascotaEn>[0];
     const tocaron: string[] = [];
     for (let i = 0; i < 3; i++) {
-      const r = comprarMascotaEn(cartera, "perro", () => 0.99);
+      const r = comprarMascotaEn(cartera, "perro", () => 0.99, 1, `perro${i}xx`);
       if (typeof r === "string") throw new Error(r);
-      expect(ESPECIES.perro).toContain(r.nueva);
-      expect(tocaron).not.toContain(r.nueva);
-      tocaron.push(r.nueva); cartera = r.cartera;
+      expect(ESPECIES.perro).toContain(r.nueva.raza);
+      expect(r.nueva).toMatchObject({ id: `perro${i}xx`, nombre: null });
+      expect(tocaron).not.toContain(r.nueva.raza);
+      tocaron.push(r.nueva.raza); cartera = r.cartera;
     }
     expect(cartera.monedas).toBe(7);
     expect(comprarMascotaEn(cartera, "perro")).toBe("ya_las_tienes");
     const g = comprarMascotaEn(cartera, "gato", () => 0);
-    expect(typeof g !== "string" && g.nueva).toBe("naranja");
+    expect(typeof g !== "string" && g.nueva.raza).toBe("naranja");
     expect(comprarMascotaEn({ ...cartera, monedas: 0 }, "gato")).toBe("sin_monedas");
-    expect(carteraDesdeDoc({ mascotas: ["pug", "dragon", "pug"], mascota: "pug" })).toMatchObject({ mascotas: ["pug"], mascota: "pug" });
-    expect(carteraDesdeDoc({ mascotas: ["pug"], mascota: "golden" }).mascota).toBeNull();
+  });
+
+  it("las mascotas se leen con su id, raza y nombre; las de antes (solo la raza) ya no cuentan", () => {
+    const d = { mascotas: ["pug", { id: "abc123", raza: "pug", nombre: "  Gilberto  " }, { id: "abc123", raza: "golden", nombre: "x" }, { id: "zz", raza: "pug" }, { id: "def456", raza: "dragon" }], mascota: "abc123" };
+    expect(carteraDesdeDoc(d)).toMatchObject({ mascotas: [{ id: "abc123", raza: "pug", nombre: "Gilberto" }], mascota: "abc123" });
+    expect(carteraDesdeDoc({ mascotas: [{ id: "abc123", raza: "pug", nombre: "G" }], mascota: "otra11" }).mascota).toBeNull();
+  });
+
+  it("el nombre se pone una vez y ya no se cambia", () => {
+    const c = carteraDesdeDoc({ mascotas: [{ id: "abc123", raza: "pug", nombre: null }] });
+    const r = nombrarMascotaEn(c, "abc123", " Gilberto ");
+    expect(typeof r !== "string" && r.mascotas[0]!.nombre).toBe("Gilberto");
+    if (typeof r === "string") throw new Error(r);
+    expect(nombrarMascotaEn(r, "abc123", "Pancho")).toBe("ya_tiene_nombre");
+    expect(nombrarMascotaEn(c, "abc123", "   ")).toBe("nombre_invalido");
+    expect(nombrarMascotaEn(c, "abc123", "x".repeat(15))).toBe("nombre_invalido");
+    expect(nombrarMascotaEn(c, "otra11", "Gilberto")).toBe("no_la_tienes");
   });
 
   it("las vidas: se leen del doc, se compran con monedas y se usan las guardadas antes de cobrar", () => {
