@@ -1,0 +1,343 @@
+<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mascotas chibi — propuestas</title><style>:root {
+  --fondo: #121212;
+  --superficie: #1C1C1E;
+  --superficie-alta: #2C2C2E;
+  --texto: #E6E6E6;
+  --texto-tenue: #8A8A8A;
+  --primario: #B388FF;
+  --sobre-primario: #2A0064;
+  --primario-oscuro: #6A1B9A;
+  --primario-claro: #E3D2FF;
+  --verde: #2E9E4F;
+  --rojo: #C4453D;
+  --ambar: #C99A2E;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--texto); font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 16px; line-height: 1.45; }
+main { max-width: 560px; margin: 0 auto; padding: calc(16px + env(safe-area-inset-top)) 14px calc(48px + env(safe-area-inset-bottom)); }
+h1 { font-size: 24px; margin: 6px 0 4px; } h2 { font-size: 19px; margin: 22px 0 2px; }
+.nota { color: var(--texto-tenue); font-size: 14px; margin: 0; }
+
+.mascota { width: 100%; height: auto; display: block; overflow: visible; }
+.piso { fill: rgba(0,0,0,.28); }
+.cu { fill: var(--cu); stroke: var(--ln); stroke-width: 3.2; stroke-linejoin: round; }
+.cr { fill: var(--cr); stroke: var(--ln); stroke-width: 3; }
+.os { fill: var(--os); stroke: var(--ln); stroke-width: 3.2; stroke-linejoin: round; }
+.cel { fill: rgba(60, 30, 10, .2); }
+.interior { fill: var(--interior); }
+.panza { fill: var(--panza); stroke: var(--ln); stroke-width: 2.5; }
+.cara { fill: var(--cara); }
+.pico { fill: var(--pico); stroke: var(--ln); stroke-width: 3; stroke-linejoin: round; }
+.pico-b { fill: var(--pico-b); }
+.ala-c { fill: var(--ala); stroke: var(--ln); stroke-width: 3; stroke-linejoin: round; }
+.punta-ala { fill: var(--punta); }
+.cola1 { fill: var(--cola1); stroke: var(--ln); stroke-width: 3; stroke-linejoin: round; }
+.cola2 { fill: var(--cola2); stroke: var(--ln); stroke-width: 3; stroke-linejoin: round; }
+.cresta { fill: var(--cresta); stroke: var(--ln); stroke-width: 3; stroke-linejoin: round; }
+.pata { fill: none; stroke: var(--pata); stroke-width: 4; stroke-linecap: round; }
+.collar { fill: var(--collar); stroke: var(--ln); stroke-width: 2.5; }
+.collar2 { fill: var(--collar2); stroke: var(--ln); stroke-width: 2.5; }
+.placa { fill: #ffd84a; stroke: var(--ln); stroke-width: 2; }
+.nariz { fill: var(--nariz, #2a1a10); stroke: var(--ln); stroke-width: 1.5; stroke-linejoin: round; }
+.pupila { fill: #1e140c; }
+.iris { fill: var(--iris); stroke: var(--ln); stroke-width: 2; }
+.brillo { fill: #fff; }
+.linea { fill: none; stroke: var(--ln); stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.linea.fina { stroke-width: 1.8; opacity: .6; }
+.bigote { fill: none; stroke: var(--ln); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
+.raya { fill: none; stroke: var(--raya); stroke-width: 3; stroke-linecap: round; }
+.raya.gruesa { stroke-width: 4.5; }
+.trazo { fill: none; stroke: var(--cu); stroke-width: 11; stroke-linecap: round; }
+.trazoOs { fill: none; stroke: var(--ln); stroke-width: 17; stroke-linecap: round; }
+.puntaCola { fill: none; stroke: var(--os); stroke-width: 11; stroke-linecap: round; }
+.rubor { fill: #ff7f9c; opacity: .55; }
+
+.respira { transform-origin: 100px 182px; animation: respira 2.8s ease-in-out infinite; }
+@keyframes respira { 50% { transform: scale(1.012, 1.03); } }
+.cola { animation: cola .42s ease-in-out infinite alternate; }
+@keyframes cola { from { transform: rotate(-14deg); } to { transform: rotate(16deg); } }
+.colaLenta { animation: colaLenta 2.4s ease-in-out infinite alternate; }
+@keyframes colaLenta { from { transform: rotate(-8deg); } to { transform: rotate(8deg); } }
+.ojo { animation: parpadeo 4.2s infinite; }
+@keyframes parpadeo { 0%, 92%, 100% { transform: scaleY(1); } 95% { transform: scaleY(.08); } }
+.oreja { animation: oreja 5.5s ease-in-out infinite; }
+.oreja2 { animation: oreja2 5.5s ease-in-out infinite; }
+@keyframes oreja { 0%, 78%, 92%, 100% { transform: rotate(0); } 83% { transform: rotate(-9deg); } 87% { transform: rotate(3deg); } }
+@keyframes oreja2 { 0%, 78%, 92%, 100% { transform: rotate(0); } 83% { transform: rotate(9deg); } 87% { transform: rotate(-3deg); } }
+.ala { animation: ala 3.6s ease-in-out infinite; }
+.ala2 { animation: ala2 3.6s ease-in-out infinite; }
+@keyframes ala { 0%, 70%, 100% { transform: rotate(0); } 76%, 84% { transform: rotate(22deg); } 80% { transform: rotate(4deg); } }
+@keyframes ala2 { 0%, 70%, 100% { transform: rotate(0); } 76%, 84% { transform: rotate(-22deg); } 80% { transform: rotate(-4deg); } }
+.cabeza { animation: ladea 8s ease-in-out infinite; }
+@keyframes ladea { 0%, 40%, 80%, 100% { transform: rotate(0); } 50%, 70% { transform: rotate(-7deg); } }
+@media (prefers-reduced-motion: reduce) { .mascota * { animation: none !important; } }
+
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 10px 0 24px; }
+.tarjeta { background: var(--superficie); border-radius: 16px; padding: 12px; }
+.tarjeta .lienzo { background: radial-gradient(circle at 50% 35%, #34343a, #1c1c1e 70%); border-radius: 12px; padding: 10px 14px 4px; }
+.tarjeta h3 { margin: 10px 0 2px; font-size: 15px; }
+.tarjeta h3 b { color: var(--primario); margin-right: 6px; }
+.tarjeta p { margin: 0; font-size: 13px; color: var(--texto-tenue); }
+.chico { display: flex; gap: 8px; align-items: end; margin-top: 8px; }
+.chico .mascota { width: 44px; }
+.chico span { font-size: 11px; color: var(--texto-tenue); }
+.familia { display: flex; align-items: end; justify-content: center; gap: 4px; background: radial-gradient(circle at 50% 40%, #34343a, #1c1c1e 70%); border-radius: 16px; padding: 18px 8px 8px; margin: 10px 0 24px; }
+.familia .mascota { width: 24%; }
+.familia .tig .mascota { width: 100%; }
+.familia .tig { width: 27%; }
+</style>
+<main>
+<h1>Mascotas en estilo chibi</h1>
+<p class="nota">Dos opciones de color para cada una. Todas respiran y parpadean; el gato y el tigre mecen la cola despacio, el perro la menea rápido y el perico sacude las alas de vez en cuando.</p>
+<h2>La familia</h2>
+<div class="familia"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#9aa3b2;--cr:#f4f5f8;--os:#5b6372;--ln:#3a404b;--raya:#5b6372;--iris:#8bd35a;--interior:#ffb3c4;--nariz:#ff8fa8;--collar2:#ff5f8a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya" d="M70 142 l9 3 M132 142 l-9 3"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:66px 60px"><path class="cu" d="M50 74 L56 24 L90 50 Z"/><path class="interior" d="M59 64 L61 37 L80 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:134px 60px"><path class="cu" d="M150 74 L144 24 L110 50 Z"/><path class="interior" d="M141 64 L139 37 L120 52 Z"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="raya" d="M92 43 L94 56 M100 41 L100 56 M108 43 L106 56"/>
+  <ellipse class="cr" cx="100" cy="108" rx="17" ry="11"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><svg class="mascota" viewBox="0 0 200 200" style="--cu:#d9a066;--cr:#fff2dc;--os:#8a542a;--ln:#5a3418;--collar:#4aa3ff" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="cola" style="transform-origin:72px 160px"><path class="cu" d="M74 162 C56 158 48 138 56 126 C61 119 68 124 65 133 C62 146 70 152 82 154 Z"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="35" ry="29"/><ellipse class="cr" cx="102" cy="158" rx="20" ry="18"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <ellipse class="cu" cx="100" cy="86" rx="54" ry="47"/>
+  <path class="cel" d="M50 96 C56 124 84 134 112 132 C82 140 50 126 47 100 Z"/>
+  <path class="cr" d="M100 46 C108 52 110 64 108 76 L92 76 C90 64 92 52 100 46 Z"/>
+  <ellipse class="cr" cx="100" cy="106" rx="25" ry="18"/>
+  <ellipse class="nariz" cx="100" cy="98" rx="9" ry="6.5"/><ellipse class="brillo" cx="97" cy="95.5" rx="3" ry="1.6"/>
+  <path class="linea" d="M100 104 L100 108 M89 108 Q94.5 115 100 108 Q105.5 115 111 108"/><g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <g class="oreja" style="transform-origin:58px 58px"><path class="os" d="M60 52 C36 50 26 86 38 110 C45 122 58 116 60 102 C62 86 68 64 60 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:142px 58px"><path class="os" d="M140 52 C164 50 174 86 162 110 C155 122 142 116 140 102 C138 86 132 64 140 52 Z"/></g>
+ </g><path class="collar" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><svg class="mascota" viewBox="0 0 200 200" style="--cu:#4cc35a;--os:#2a8f36;--ln:#1f5e28;--panza:#b8ec7a;--cara:#ffe066;--pico:#ffe9b8;--pico-b:#c9a46a;--ala:#2f9e3e;--punta:#2a6fd1;--cola1:#2a6fd1;--cola2:#e23b3b;--cresta:#e23b3b;--pata:#ff9e5a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:100px 168px"><path class="cola1" d="M88 160 C70 166 58 176 52 186 C62 188 76 184 94 170 Z"/><path class="cola1" d="M112 160 C130 166 142 176 148 186 C138 188 124 184 106 170 Z"/><path class="cola2" d="M94 164 C88 174 86 182 88 190 C96 188 104 188 112 190 C114 182 112 174 106 164 Z"/></g>
+ <ellipse class="cu" cx="100" cy="150" rx="35" ry="32"/>
+ <ellipse class="panza" cx="100" cy="158" rx="21" ry="20"/>
+ <path class="linea fina" d="M92 152 Q96 156 100 152 Q104 156 108 152 M92 162 Q96 166 100 162 Q104 166 108 162"/>
+ <g class="ala" style="transform-origin:72px 128px"><path class="ala-c" d="M72 126 C56 132 54 162 66 176 C74 170 80 150 80 134 Z"/><path class="punta-ala" d="M66 176 C60 168 58 158 60 150 C64 160 68 168 74 170 Z"/></g>
+ <g class="ala2" style="transform-origin:128px 128px"><path class="ala-c" d="M128 126 C144 132 146 162 134 176 C126 170 120 150 120 134 Z"/><path class="punta-ala" d="M134 176 C140 168 142 158 140 150 C136 160 132 168 126 170 Z"/></g>
+ <path class="pata" d="M88 180 l-5 5 M88 180 l0 6 M88 180 l5 5 M112 180 l-5 5 M112 180 l0 6 M112 180 l5 5"/>
+ <g class="cabeza" style="transform-origin:100px 128px">
+  <g class="oreja" style="transform-origin:100px 44px"><path class="cresta" d="M98 44 C90 26 94 14 102 10 C100 22 104 32 104 44 Z"/><path class="cresta" d="M104 44 C108 28 118 22 124 24 C116 30 112 38 108 46 Z"/></g>
+  <circle class="cu" cx="100" cy="86" r="50"/>
+  <path class="cel" d="M52 98 C58 124 84 134 112 132 C82 140 50 126 50 100 Z"/>
+  <path class="cara" d="M54 88 C54 70 70 62 84 70 C92 76 92 96 84 108 C74 118 56 110 54 88 Z M146 88 C146 70 130 62 116 70 C108 76 108 96 116 108 C126 118 144 110 146 88 Z"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <path class="pico" d="M88 96 Q100 88 112 96 Q112 112 100 120 Q88 112 88 96 Z"/>
+  <path class="pico-b" d="M92 108 Q100 112 108 108 Q106 118 100 120 Q94 118 92 108 Z"/>
+  <ellipse class="brillo" cx="95" cy="97" rx="3.5" ry="1.8"/>
+ </g>
+</g></svg><div class="tig"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#ff9a2e;--cr:#fff6ea;--os:#2a1a10;--ln:#5a2c08;--raya:#2a1a10;--iris:#ffcf3d;--interior:#ffe2c4;--nariz:#ff8fa8;--collar2:#e23b3b" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="raya" d="M150 132 l9 -3 M148 146 l10 0 M156 118 l8 -5"/><path class="puntaCola" d="M155 120 C152 113 158 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya gruesa" d="M68 140 l10 4 M66 152 l10 2 M132 140 l-10 4 M134 152 l-10 2"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:62px 54px"><circle class="cu" cx="58" cy="50" r="17"/><circle class="interior" cx="58" cy="51" r="9"/></g>
+  <g class="oreja2" style="transform-origin:138px 54px"><circle class="cu" cx="142" cy="50" r="17"/><circle class="interior" cx="142" cy="51" r="9"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="cr" d="M56 100 C60 122 82 130 100 126 C118 130 140 122 144 100 C134 110 118 112 100 108 C82 112 66 110 56 100 Z"/><path class="raya gruesa" d="M100 42 L100 56 M88 45 Q92 52 90 58 M112 45 Q108 52 110 58"/>
+  <path class="raya gruesa" d="M47 84 L62 88 M48 96 L60 97 M153 84 L138 88 M152 96 L140 97"/>
+  <ellipse class="cr" cx="100" cy="108" rx="20" ry="14"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg></div></div>
+<h2>Gato</h2><div class="grid"><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#9aa3b2;--cr:#f4f5f8;--os:#5b6372;--ln:#3a404b;--raya:#5b6372;--iris:#8bd35a;--interior:#ffb3c4;--nariz:#ff8fa8;--collar2:#ff5f8a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya" d="M70 142 l9 3 M132 142 l-9 3"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:66px 60px"><path class="cu" d="M50 74 L56 24 L90 50 Z"/><path class="interior" d="M59 64 L61 37 L80 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:134px 60px"><path class="cu" d="M150 74 L144 24 L110 50 Z"/><path class="interior" d="M141 64 L139 37 L120 52 Z"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="raya" d="M92 43 L94 56 M100 41 L100 56 M108 43 L106 56"/>
+  <ellipse class="cr" cx="100" cy="108" rx="17" ry="11"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg></div><h3><b>1</b>Gato · gris atigrado</h3><p>Ojos verdes, rayitas en la frente y cola larga que se mece despacio.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#9aa3b2;--cr:#f4f5f8;--os:#5b6372;--ln:#3a404b;--raya:#5b6372;--iris:#8bd35a;--interior:#ffb3c4;--nariz:#ff8fa8;--collar2:#ff5f8a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya" d="M70 142 l9 3 M132 142 l-9 3"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:66px 60px"><path class="cu" d="M50 74 L56 24 L90 50 Z"/><path class="interior" d="M59 64 L61 37 L80 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:134px 60px"><path class="cu" d="M150 74 L144 24 L110 50 Z"/><path class="interior" d="M141 64 L139 37 L120 52 Z"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="raya" d="M92 43 L94 56 M100 41 L100 56 M108 43 L106 56"/>
+  <ellipse class="cr" cx="100" cy="108" rx="17" ry="11"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><span>← tamaño real</span></div></div><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#f5a54a;--cr:#fff4e6;--os:#c06a1c;--ln:#6a3810;--raya:#d97a24;--iris:#ffc83d;--interior:#ffc0c8;--nariz:#ff8fa8;--collar2:#3fc3a0" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya" d="M70 142 l9 3 M132 142 l-9 3"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:66px 60px"><path class="cu" d="M50 74 L56 24 L90 50 Z"/><path class="interior" d="M59 64 L61 37 L80 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:134px 60px"><path class="cu" d="M150 74 L144 24 L110 50 Z"/><path class="interior" d="M141 64 L139 37 L120 52 Z"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="raya" d="M92 43 L94 56 M100 41 L100 56 M108 43 L106 56"/>
+  <ellipse class="cr" cx="100" cy="108" rx="17" ry="11"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg></div><h3><b>2</b>Gato · naranja</h3><p>Gatito naranja con panza blanca y ojos ámbar.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#f5a54a;--cr:#fff4e6;--os:#c06a1c;--ln:#6a3810;--raya:#d97a24;--iris:#ffc83d;--interior:#ffc0c8;--nariz:#ff8fa8;--collar2:#3fc3a0" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya" d="M70 142 l9 3 M132 142 l-9 3"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:66px 60px"><path class="cu" d="M50 74 L56 24 L90 50 Z"/><path class="interior" d="M59 64 L61 37 L80 52 Z"/></g>
+  <g class="oreja2" style="transform-origin:134px 60px"><path class="cu" d="M150 74 L144 24 L110 50 Z"/><path class="interior" d="M141 64 L139 37 L120 52 Z"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="raya" d="M92 43 L94 56 M100 41 L100 56 M108 43 L106 56"/>
+  <ellipse class="cr" cx="100" cy="108" rx="17" ry="11"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><span>← tamaño real</span></div></div></div><h2>Perico</h2><div class="grid"><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#4cc35a;--os:#2a8f36;--ln:#1f5e28;--panza:#b8ec7a;--cara:#ffe066;--pico:#ffe9b8;--pico-b:#c9a46a;--ala:#2f9e3e;--punta:#2a6fd1;--cola1:#2a6fd1;--cola2:#e23b3b;--cresta:#e23b3b;--pata:#ff9e5a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:100px 168px"><path class="cola1" d="M88 160 C70 166 58 176 52 186 C62 188 76 184 94 170 Z"/><path class="cola1" d="M112 160 C130 166 142 176 148 186 C138 188 124 184 106 170 Z"/><path class="cola2" d="M94 164 C88 174 86 182 88 190 C96 188 104 188 112 190 C114 182 112 174 106 164 Z"/></g>
+ <ellipse class="cu" cx="100" cy="150" rx="35" ry="32"/>
+ <ellipse class="panza" cx="100" cy="158" rx="21" ry="20"/>
+ <path class="linea fina" d="M92 152 Q96 156 100 152 Q104 156 108 152 M92 162 Q96 166 100 162 Q104 166 108 162"/>
+ <g class="ala" style="transform-origin:72px 128px"><path class="ala-c" d="M72 126 C56 132 54 162 66 176 C74 170 80 150 80 134 Z"/><path class="punta-ala" d="M66 176 C60 168 58 158 60 150 C64 160 68 168 74 170 Z"/></g>
+ <g class="ala2" style="transform-origin:128px 128px"><path class="ala-c" d="M128 126 C144 132 146 162 134 176 C126 170 120 150 120 134 Z"/><path class="punta-ala" d="M134 176 C140 168 142 158 140 150 C136 160 132 168 126 170 Z"/></g>
+ <path class="pata" d="M88 180 l-5 5 M88 180 l0 6 M88 180 l5 5 M112 180 l-5 5 M112 180 l0 6 M112 180 l5 5"/>
+ <g class="cabeza" style="transform-origin:100px 128px">
+  <g class="oreja" style="transform-origin:100px 44px"><path class="cresta" d="M98 44 C90 26 94 14 102 10 C100 22 104 32 104 44 Z"/><path class="cresta" d="M104 44 C108 28 118 22 124 24 C116 30 112 38 108 46 Z"/></g>
+  <circle class="cu" cx="100" cy="86" r="50"/>
+  <path class="cel" d="M52 98 C58 124 84 134 112 132 C82 140 50 126 50 100 Z"/>
+  <path class="cara" d="M54 88 C54 70 70 62 84 70 C92 76 92 96 84 108 C74 118 56 110 54 88 Z M146 88 C146 70 130 62 116 70 C108 76 108 96 116 108 C126 118 144 110 146 88 Z"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <path class="pico" d="M88 96 Q100 88 112 96 Q112 112 100 120 Q88 112 88 96 Z"/>
+  <path class="pico-b" d="M92 108 Q100 112 108 108 Q106 118 100 120 Q94 118 92 108 Z"/>
+  <ellipse class="brillo" cx="95" cy="97" rx="3.5" ry="1.8"/>
+ </g>
+</g></svg></div><h3><b>1</b>Perico · verde</h3><p>Como el perico mexicano: verde, carita amarilla y cola roja y azul.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#4cc35a;--os:#2a8f36;--ln:#1f5e28;--panza:#b8ec7a;--cara:#ffe066;--pico:#ffe9b8;--pico-b:#c9a46a;--ala:#2f9e3e;--punta:#2a6fd1;--cola1:#2a6fd1;--cola2:#e23b3b;--cresta:#e23b3b;--pata:#ff9e5a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:100px 168px"><path class="cola1" d="M88 160 C70 166 58 176 52 186 C62 188 76 184 94 170 Z"/><path class="cola1" d="M112 160 C130 166 142 176 148 186 C138 188 124 184 106 170 Z"/><path class="cola2" d="M94 164 C88 174 86 182 88 190 C96 188 104 188 112 190 C114 182 112 174 106 164 Z"/></g>
+ <ellipse class="cu" cx="100" cy="150" rx="35" ry="32"/>
+ <ellipse class="panza" cx="100" cy="158" rx="21" ry="20"/>
+ <path class="linea fina" d="M92 152 Q96 156 100 152 Q104 156 108 152 M92 162 Q96 166 100 162 Q104 166 108 162"/>
+ <g class="ala" style="transform-origin:72px 128px"><path class="ala-c" d="M72 126 C56 132 54 162 66 176 C74 170 80 150 80 134 Z"/><path class="punta-ala" d="M66 176 C60 168 58 158 60 150 C64 160 68 168 74 170 Z"/></g>
+ <g class="ala2" style="transform-origin:128px 128px"><path class="ala-c" d="M128 126 C144 132 146 162 134 176 C126 170 120 150 120 134 Z"/><path class="punta-ala" d="M134 176 C140 168 142 158 140 150 C136 160 132 168 126 170 Z"/></g>
+ <path class="pata" d="M88 180 l-5 5 M88 180 l0 6 M88 180 l5 5 M112 180 l-5 5 M112 180 l0 6 M112 180 l5 5"/>
+ <g class="cabeza" style="transform-origin:100px 128px">
+  <g class="oreja" style="transform-origin:100px 44px"><path class="cresta" d="M98 44 C90 26 94 14 102 10 C100 22 104 32 104 44 Z"/><path class="cresta" d="M104 44 C108 28 118 22 124 24 C116 30 112 38 108 46 Z"/></g>
+  <circle class="cu" cx="100" cy="86" r="50"/>
+  <path class="cel" d="M52 98 C58 124 84 134 112 132 C82 140 50 126 50 100 Z"/>
+  <path class="cara" d="M54 88 C54 70 70 62 84 70 C92 76 92 96 84 108 C74 118 56 110 54 88 Z M146 88 C146 70 130 62 116 70 C108 76 108 96 116 108 C126 118 144 110 146 88 Z"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <path class="pico" d="M88 96 Q100 88 112 96 Q112 112 100 120 Q88 112 88 96 Z"/>
+  <path class="pico-b" d="M92 108 Q100 112 108 108 Q106 118 100 120 Q94 118 92 108 Z"/>
+  <ellipse class="brillo" cx="95" cy="97" rx="3.5" ry="1.8"/>
+ </g>
+</g></svg><span>← tamaño real</span></div></div><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#3a8eea;--os:#1f5fb3;--ln:#173f73;--panza:#ffd84a;--cara:#ffffff;--pico:#3a3a3a;--pico-b:#1c1c1c;--ala:#1f6fd0;--punta:#22b573;--cola1:#1f5fb3;--cola2:#ffd84a;--cresta:#22b573;--pata:#9a9a9a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:100px 168px"><path class="cola1" d="M88 160 C70 166 58 176 52 186 C62 188 76 184 94 170 Z"/><path class="cola1" d="M112 160 C130 166 142 176 148 186 C138 188 124 184 106 170 Z"/><path class="cola2" d="M94 164 C88 174 86 182 88 190 C96 188 104 188 112 190 C114 182 112 174 106 164 Z"/></g>
+ <ellipse class="cu" cx="100" cy="150" rx="35" ry="32"/>
+ <ellipse class="panza" cx="100" cy="158" rx="21" ry="20"/>
+ <path class="linea fina" d="M92 152 Q96 156 100 152 Q104 156 108 152 M92 162 Q96 166 100 162 Q104 166 108 162"/>
+ <g class="ala" style="transform-origin:72px 128px"><path class="ala-c" d="M72 126 C56 132 54 162 66 176 C74 170 80 150 80 134 Z"/><path class="punta-ala" d="M66 176 C60 168 58 158 60 150 C64 160 68 168 74 170 Z"/></g>
+ <g class="ala2" style="transform-origin:128px 128px"><path class="ala-c" d="M128 126 C144 132 146 162 134 176 C126 170 120 150 120 134 Z"/><path class="punta-ala" d="M134 176 C140 168 142 158 140 150 C136 160 132 168 126 170 Z"/></g>
+ <path class="pata" d="M88 180 l-5 5 M88 180 l0 6 M88 180 l5 5 M112 180 l-5 5 M112 180 l0 6 M112 180 l5 5"/>
+ <g class="cabeza" style="transform-origin:100px 128px">
+  <g class="oreja" style="transform-origin:100px 44px"><path class="cresta" d="M98 44 C90 26 94 14 102 10 C100 22 104 32 104 44 Z"/><path class="cresta" d="M104 44 C108 28 118 22 124 24 C116 30 112 38 108 46 Z"/></g>
+  <circle class="cu" cx="100" cy="86" r="50"/>
+  <path class="cel" d="M52 98 C58 124 84 134 112 132 C82 140 50 126 50 100 Z"/>
+  <path class="cara" d="M54 88 C54 70 70 62 84 70 C92 76 92 96 84 108 C74 118 56 110 54 88 Z M146 88 C146 70 130 62 116 70 C108 76 108 96 116 108 C126 118 144 110 146 88 Z"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <path class="pico" d="M88 96 Q100 88 112 96 Q112 112 100 120 Q88 112 88 96 Z"/>
+  <path class="pico-b" d="M92 108 Q100 112 108 108 Q106 118 100 120 Q94 118 92 108 Z"/>
+  <ellipse class="brillo" cx="95" cy="97" rx="3.5" ry="1.8"/>
+ </g>
+</g></svg></div><h3><b>2</b>Perico · guacamaya azul</h3><p>Azul con pecho amarillo, carita blanca y cresta verde.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#3a8eea;--os:#1f5fb3;--ln:#173f73;--panza:#ffd84a;--cara:#ffffff;--pico:#3a3a3a;--pico-b:#1c1c1c;--ala:#1f6fd0;--punta:#22b573;--cola1:#1f5fb3;--cola2:#ffd84a;--cresta:#22b573;--pata:#9a9a9a" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:100px 168px"><path class="cola1" d="M88 160 C70 166 58 176 52 186 C62 188 76 184 94 170 Z"/><path class="cola1" d="M112 160 C130 166 142 176 148 186 C138 188 124 184 106 170 Z"/><path class="cola2" d="M94 164 C88 174 86 182 88 190 C96 188 104 188 112 190 C114 182 112 174 106 164 Z"/></g>
+ <ellipse class="cu" cx="100" cy="150" rx="35" ry="32"/>
+ <ellipse class="panza" cx="100" cy="158" rx="21" ry="20"/>
+ <path class="linea fina" d="M92 152 Q96 156 100 152 Q104 156 108 152 M92 162 Q96 166 100 162 Q104 166 108 162"/>
+ <g class="ala" style="transform-origin:72px 128px"><path class="ala-c" d="M72 126 C56 132 54 162 66 176 C74 170 80 150 80 134 Z"/><path class="punta-ala" d="M66 176 C60 168 58 158 60 150 C64 160 68 168 74 170 Z"/></g>
+ <g class="ala2" style="transform-origin:128px 128px"><path class="ala-c" d="M128 126 C144 132 146 162 134 176 C126 170 120 150 120 134 Z"/><path class="punta-ala" d="M134 176 C140 168 142 158 140 150 C136 160 132 168 126 170 Z"/></g>
+ <path class="pata" d="M88 180 l-5 5 M88 180 l0 6 M88 180 l5 5 M112 180 l-5 5 M112 180 l0 6 M112 180 l5 5"/>
+ <g class="cabeza" style="transform-origin:100px 128px">
+  <g class="oreja" style="transform-origin:100px 44px"><path class="cresta" d="M98 44 C90 26 94 14 102 10 C100 22 104 32 104 44 Z"/><path class="cresta" d="M104 44 C108 28 118 22 124 24 C116 30 112 38 108 46 Z"/></g>
+  <circle class="cu" cx="100" cy="86" r="50"/>
+  <path class="cel" d="M52 98 C58 124 84 134 112 132 C82 140 50 126 50 100 Z"/>
+  <path class="cara" d="M54 88 C54 70 70 62 84 70 C92 76 92 96 84 108 C74 118 56 110 54 88 Z M146 88 C146 70 130 62 116 70 C108 76 108 96 116 108 C126 118 144 110 146 88 Z"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="pupila" cx="76" cy="86" rx="11" ry="13"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="pupila" cx="124" cy="86" rx="11" ry="13"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+  <path class="pico" d="M88 96 Q100 88 112 96 Q112 112 100 120 Q88 112 88 96 Z"/>
+  <path class="pico-b" d="M92 108 Q100 112 108 108 Q106 118 100 120 Q94 118 92 108 Z"/>
+  <ellipse class="brillo" cx="95" cy="97" rx="3.5" ry="1.8"/>
+ </g>
+</g></svg><span>← tamaño real</span></div></div></div><h2>Tigre</h2><div class="grid"><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#ff9a2e;--cr:#fff6ea;--os:#2a1a10;--ln:#5a2c08;--raya:#2a1a10;--iris:#ffcf3d;--interior:#ffe2c4;--nariz:#ff8fa8;--collar2:#e23b3b" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="raya" d="M150 132 l9 -3 M148 146 l10 0 M156 118 l8 -5"/><path class="puntaCola" d="M155 120 C152 113 158 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya gruesa" d="M68 140 l10 4 M66 152 l10 2 M132 140 l-10 4 M134 152 l-10 2"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:62px 54px"><circle class="cu" cx="58" cy="50" r="17"/><circle class="interior" cx="58" cy="51" r="9"/></g>
+  <g class="oreja2" style="transform-origin:138px 54px"><circle class="cu" cx="142" cy="50" r="17"/><circle class="interior" cx="142" cy="51" r="9"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="cr" d="M56 100 C60 122 82 130 100 126 C118 130 140 122 144 100 C134 110 118 112 100 108 C82 112 66 110 56 100 Z"/><path class="raya gruesa" d="M100 42 L100 56 M88 45 Q92 52 90 58 M112 45 Q108 52 110 58"/>
+  <path class="raya gruesa" d="M47 84 L62 88 M48 96 L60 97 M153 84 L138 88 M152 96 L140 97"/>
+  <ellipse class="cr" cx="100" cy="108" rx="20" ry="14"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg></div><h3><b>1</b>Tigre · naranja</h3><p>Tigre bebé: orejas redondas, rayas en la frente y cachetes blancos.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#ff9a2e;--cr:#fff6ea;--os:#2a1a10;--ln:#5a2c08;--raya:#2a1a10;--iris:#ffcf3d;--interior:#ffe2c4;--nariz:#ff8fa8;--collar2:#e23b3b" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="raya" d="M150 132 l9 -3 M148 146 l10 0 M156 118 l8 -5"/><path class="puntaCola" d="M155 120 C152 113 158 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya gruesa" d="M68 140 l10 4 M66 152 l10 2 M132 140 l-10 4 M134 152 l-10 2"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:62px 54px"><circle class="cu" cx="58" cy="50" r="17"/><circle class="interior" cx="58" cy="51" r="9"/></g>
+  <g class="oreja2" style="transform-origin:138px 54px"><circle class="cu" cx="142" cy="50" r="17"/><circle class="interior" cx="142" cy="51" r="9"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="cr" d="M56 100 C60 122 82 130 100 126 C118 130 140 122 144 100 C134 110 118 112 100 108 C82 112 66 110 56 100 Z"/><path class="raya gruesa" d="M100 42 L100 56 M88 45 Q92 52 90 58 M112 45 Q108 52 110 58"/>
+  <path class="raya gruesa" d="M47 84 L62 88 M48 96 L60 97 M153 84 L138 88 M152 96 L140 97"/>
+  <ellipse class="cr" cx="100" cy="108" rx="20" ry="14"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><span>← tamaño real</span></div></div><div class="tarjeta"><div class="lienzo"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#f4f1ea;--cr:#ffffff;--os:#3c3f4a;--ln:#4a4d58;--raya:#3c3f4a;--iris:#6cc4ff;--interior:#ffd3dc;--nariz:#ff9fb4;--collar2:#7a5cff" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="raya" d="M150 132 l9 -3 M148 146 l10 0 M156 118 l8 -5"/><path class="puntaCola" d="M155 120 C152 113 158 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya gruesa" d="M68 140 l10 4 M66 152 l10 2 M132 140 l-10 4 M134 152 l-10 2"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:62px 54px"><circle class="cu" cx="58" cy="50" r="17"/><circle class="interior" cx="58" cy="51" r="9"/></g>
+  <g class="oreja2" style="transform-origin:138px 54px"><circle class="cu" cx="142" cy="50" r="17"/><circle class="interior" cx="142" cy="51" r="9"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="cr" d="M56 100 C60 122 82 130 100 126 C118 130 140 122 144 100 C134 110 118 112 100 108 C82 112 66 110 56 100 Z"/><path class="raya gruesa" d="M100 42 L100 56 M88 45 Q92 52 90 58 M112 45 Q108 52 110 58"/>
+  <path class="raya gruesa" d="M47 84 L62 88 M48 96 L60 97 M153 84 L138 88 M152 96 L140 97"/>
+  <ellipse class="cr" cx="100" cy="108" rx="20" ry="14"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg></div><h3><b>2</b>Tigre · blanco</h3><p>Tigre blanco de rayas grises y ojos azules.</p><div class="chico"><svg class="mascota" viewBox="0 0 200 200" style="--cu:#f4f1ea;--cr:#ffffff;--os:#3c3f4a;--ln:#4a4d58;--raya:#3c3f4a;--iris:#6cc4ff;--interior:#ffd3dc;--nariz:#ff9fb4;--collar2:#7a5cff" aria-hidden="true"><ellipse class="piso" cx="100" cy="184" rx="50" ry="7"/><g class="respira">
+ <g class="colaLenta" style="transform-origin:128px 166px"><path class="trazoOs" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="trazo" d="M126 166 C150 166 162 148 154 130 C149 119 156 108 166 110"/><path class="raya" d="M150 132 l9 -3 M148 146 l10 0 M156 118 l8 -5"/><path class="puntaCola" d="M155 120 C152 113 158 108 166 110"/></g>
+ <ellipse class="cu" cx="100" cy="152" rx="34" ry="29"/><ellipse class="cr" cx="100" cy="158" rx="19" ry="18"/><path class="raya gruesa" d="M68 140 l10 4 M66 152 l10 2 M132 140 l-10 4 M134 152 l-10 2"/><ellipse class="cr" cx="85" cy="178" rx="12" ry="7.5"/><ellipse class="cr" cx="115" cy="178" rx="12" ry="7.5"/><path class="linea" d="M82 183 L82 178 M88 183 L88 178 M112 183 L112 178 M118 183 L118 178"/>
+ <g class="cabeza" style="transform-origin:100px 130px">
+  <g class="oreja" style="transform-origin:62px 54px"><circle class="cu" cx="58" cy="50" r="17"/><circle class="interior" cx="58" cy="51" r="9"/></g>
+  <g class="oreja2" style="transform-origin:138px 54px"><circle class="cu" cx="142" cy="50" r="17"/><circle class="interior" cx="142" cy="51" r="9"/></g>
+  <ellipse class="cu" cx="100" cy="88" rx="57" ry="46"/>
+  <path class="cel" d="M47 98 C54 124 84 134 112 132 C82 140 48 126 45 102 Z"/>
+  <path class="cr" d="M56 100 C60 122 82 130 100 126 C118 130 140 122 144 100 C134 110 118 112 100 108 C82 112 66 110 56 100 Z"/><path class="raya gruesa" d="M100 42 L100 56 M88 45 Q92 52 90 58 M112 45 Q108 52 110 58"/>
+  <path class="raya gruesa" d="M47 84 L62 88 M48 96 L60 97 M153 84 L138 88 M152 96 L140 97"/>
+  <ellipse class="cr" cx="100" cy="108" rx="20" ry="14"/>
+  <path class="nariz" d="M93 99 Q100 96 107 99 L100 106 Z"/>
+  <path class="linea" d="M100 106 L100 108 M91 108 Q95.5 114 100 108 Q104.5 114 109 108"/>
+  <path class="bigote" d="M78 104 L50 99 M78 109 L50 111 M122 104 L150 99 M122 109 L150 111"/>
+  <g class="ojo" style="transform-origin:76px 86px"><ellipse class="iris" cx="76" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="76" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="80.5" cy="80.5" r="4.6"/><circle class="brillo" cx="72.5" cy="92" r="2.1"/></g><g class="ojo" style="transform-origin:124px 86px"><ellipse class="iris" cx="124" cy="86" rx="11.5" ry="13.5"/><ellipse class="pupila" cx="124" cy="87" rx="5.5" ry="10"/><circle class="brillo" cx="128.5" cy="80.5" r="4.6"/><circle class="brillo" cx="120.5" cy="92" r="2.1"/></g><ellipse class="rubor" cx="62" cy="106" rx="9" ry="5"/><ellipse class="rubor" cx="138" cy="106" rx="9" ry="5"/>
+ </g><path class="collar2" d="M72 128 Q100 141 128 128 L128 136 Q100 149 72 136 Z"/><circle class="placa" cx="100" cy="146" r="6.5"/><path class="linea fina" d="M96 147 L104 147"/><circle class="brillo" cx="98" cy="144" r="1.9"/></g></svg><span>← tamaño real</span></div></div></div>
+</main></html>
