@@ -3923,6 +3923,30 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   left: calc(max(0px, 50% - 240px) + 6px + env(safe-area-inset-left));
   width: 44px; height: 44px;
 }
+/* Robos (entrenador, 2026-12-06): el cuadrito debajo del de la tienda y su lista. */
+.espacio-cuadro.ar-robos-boton {
+  position: fixed; z-index: 8; top: calc(16px + 44px + 14px + 44px + 10px + env(safe-area-inset-top));
+  left: calc(max(0px, 50% - 240px) + 6px + env(safe-area-inset-left));
+  width: 44px; height: 44px;
+}
+#robos .ar-tienda { z-index: 31; }
+.rb-titulo { color: #ff5a7a; text-shadow: 0 0 12px rgba(255, 45, 85, 0.7); }
+.rb-lista { display: flex; flex-direction: column; gap: 10px; padding-bottom: 24px; }
+.rb-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px;
+  background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.rb-item .ar-tienda-accion { width: auto; margin: 0; flex: none; }
+.rb-dibujo { flex: none; width: 56px; height: 56px; display: flex; align-items: center; justify-content: center; }
+.rb-dibujo img { width: 56px; height: 56px; object-fit: contain; }
+.rb-corazon { font-size: 34px; line-height: 1; }
+.rb-texto, .rb-pie > span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.rb-texto small, .rb-pie small { color: rgba(255, 255, 255, 0.6); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rb-banner { flex-direction: column; align-items: stretch; }
+.rb-banner .ar-muestra { margin: 0; }
+.rb-pie { display: flex; align-items: center; gap: 12px; }
+.rb-acuse { margin: 8px 0 14px; text-align: center; font-weight: 800; }
+.rb-acuse.gano { color: #3ddc84; }
+.rb-acuse.perdio { color: #ff8a80; }
+
 /* La tienda a pantalla completa (entrenador, 2026-12-03): cabeza con flecha, título y monedas;
    pestañas de secciones (por ahora solo Banners) y la lista. Cada banner, sin nombre: el renglón
    de muestra y su botón a un lado. */

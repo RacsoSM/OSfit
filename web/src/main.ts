@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida, comprarComodin,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, comprarVida, usarVida, comprarComodin, listaRobos, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -1142,7 +1142,12 @@ async function arrancar(): Promise<void> {
         alPonerMascota: ponerCompanero,
         repintar: pintar,
       } : null;
-      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda);
+      const robos = tienda ? {
+        lista: async () => (await listaRobos({})).data,
+        robar: async (o: { victima: string; tipo: string; id: string }, color: string) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id, color })).data,
+        alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
+      } : null;
+      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos);
       return;
     }
     if (activa.id === "ranking") {

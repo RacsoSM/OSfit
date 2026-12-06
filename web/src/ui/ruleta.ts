@@ -191,7 +191,7 @@ function degradado(color: Color, claro: string, medio: string, oscuro: string): 
  *
  * `aria-hidden` porque es decoración: quien no lo ve se entera por el acuse, que es texto.
  */
-function rueda(): string {
+export function rueda(): string {
   const casillas = SECTORES.map(
     (s) => `<path class="ruleta-sector ${s.color}" d="${arcoDelSector(s)}"></path>`
   ).join("");

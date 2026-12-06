@@ -128,7 +128,7 @@ async function esAdministrador(clienteId: string): Promise<boolean> {
 }
 
 /** Mientras se prueba, solo el administrador. Quitarlo es borrar esta revisión y la de la web. */
-async function exigirAdministrador(clienteId: string): Promise<void> {
+export async function exigirAdministrador(clienteId: string): Promise<void> {
   if (!(await esAdministrador(clienteId))) throw new HttpsError("permission-denied", "sin_tienda");
 }
 

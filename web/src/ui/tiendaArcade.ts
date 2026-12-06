@@ -60,7 +60,7 @@ const SECCIONES = [
 type IdSeccion = (typeof SECCIONES)[number]["id"];
 let seccion: IdSeccion = "banners";
 
-function renglon(id: string | null, nombre: string): string {
+export function renglon(id: string | null, nombre: string): string {
   return `<ol class="jd-lista ar-muestra"><li class="i0${claseBanner(id)}">${selloBanner(id)}<span class="jd-puesto">1</span><span class="jd-nombre">${escapar(nombre)}</span>${zonaBanner(id)}<b>99</b></li></ol>`;
 }
 
@@ -134,7 +134,7 @@ function seccionMascotas(c: CarteraArcade): string {
 export const PRECIO_COMODIN = 1;
 
 /** El comodín extra: una carta con una estrella (sin emoji, a petición del entrenador). */
-const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2" width="28" height="36" rx="4" fill="#fff" stroke="#ffd45c" stroke-width="2.5"/><path d="M16 11l2.6 5.3 5.8.8-4.2 4.1 1 5.8L16 24.3 10.8 27l1-5.8-4.2-4.1 5.8-.8z" fill="#ffb703"/></svg>`;
+export const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2" width="28" height="36" rx="4" fill="#fff" stroke="#ffd45c" stroke-width="2.5"/><path d="M16 11l2.6 5.3 5.8.8-4.2 4.1 1 5.8L16 24.3 10.8 27l1-5.8-4.2-4.1 5.8-.8z" fill="#ffb703"/></svg>`;
 
 /** Un artículo de "Otros": su dibujo, qué es, cuántos tiene y su botón de compra. */
 function articulo(icono: string, titulo: string, tienes: string, nota: string, que: string, clave: string, precio: number, monedas: number): string {
@@ -255,7 +255,12 @@ function vigilarLetrero(): void {
   vigia.observe(letrero);
 }
 
+let apiActual: ApiTienda | null = null;
+/** Para Robos: tras un robo cambian las monedas y lo que tiene; se vuelve a pedir la cartera. */
+export function recargarTiendaArcade(): void { if (apiActual) { cargando = false; cargar(apiActual); } }
+
 export function conectarTiendaArcade(api: ApiTienda): void {
+  apiActual = api;
   vigilarLetrero();
   if (!cartera && !fallo) cargar(api);
   const lista = document.querySelector<HTMLElement>(".ar-tienda-lista");
