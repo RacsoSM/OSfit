@@ -3976,5 +3976,31 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-tienda-accion:disabled:not(.puesto) { opacity: 0.45; }
 .ar-tienda-aviso { margin: 0 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255, 59, 59, 0.15); color: #ffb3b3; font-size: 14px; }
 .ar-tienda-nota { margin: 16px 0; text-align: center; color: rgba(255, 255, 255, 0.6); }
+/* Mascotas (entrenador, 2026-12-06): tarjetas de 2 en 2 con la foto del peluche, su nombre y botón. */
+.ar-mascotas-nota { margin: 14px 4px 12px; font-size: 14px; }
+.ar-mascotas { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+.ar-mascota {
+  display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px 8px 12px;
+  border: 1px solid rgba(126, 243, 255, 0.22); border-radius: 16px;
+  background: radial-gradient(circle at 50% 38%, rgba(126, 243, 255, 0.12), rgba(255, 255, 255, 0.02) 70%);
+}
+.ar-mascota.puesta { border-color: #ffd45c; box-shadow: 0 0 14px rgba(255, 212, 92, 0.35); }
+.ar-mascota img { width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: contain; }
+.ar-mascota b { color: #fff; font: 800 15px system-ui, sans-serif; }
+.ar-mascota .ar-tienda-accion { min-width: 0; width: 100%; font-size: 13px; }
+.ar-mascota-quitar { display: block; margin: 16px auto 0; width: auto; }
 /* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */
 :root .jd-lista li.banner.tuyo .jd-puesto::before { content: none; }
+
+/* La mascota que acompaña (`ui/companero.ts`): una tira transparente encima de la barra de abajo.
+   No recibe toques salvo el cuadrito invisible que va sobre la mascota. Debajo de la barra (z 10)
+   y de las hojas que suben, para no tapar nada. */
+.acompanante {
+  position: fixed; left: 0; right: 0; height: 118px; z-index: 9; pointer-events: none;
+}
+.acompanante[hidden] { display: none; }
+.acompanante canvas { display: block; }
+.acompanante-toque {
+  position: absolute; left: 0; top: 0; width: 60px; height: 60px; padding: 0; border: 0;
+  background: transparent; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;
+}

@@ -42,10 +42,11 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
+import { mascotaGuardada, ponerCompanero } from "./ui/companero";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
 import { estadoNotificaciones, plataforma } from "./notificaciones";
@@ -1121,6 +1122,9 @@ async function arrancar(): Promise<void> {
         cargar: async () => (await miTiendaArcade({})).data,
         comprar: async (banner: string) => (await comprarBanner({ banner })).data,
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
+        comprarMascota: async (mascota: string) => (await comprarMascota({ mascota })).data,
+        ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
+        alPonerMascota: ponerCompanero,
         repintar: pintar,
       } : null;
       parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda);
@@ -1374,12 +1378,20 @@ async function arrancar(): Promise<void> {
   reenviar();
   window.addEventListener("online", reenviar);
 
+  let mascotaRevisada = false;
   /** Lo último que dijo su documento del estilo; ver `decidirEstiloDeLaCuenta`. */
   let estiloDeLaCuenta: string | undefined;
   let yaContestoElServidor = false;
   observarCliente(clienteId, (c, delServidor) => {
     cliente = c;
     clienteLlego = true;
+    // La mascota que acompaña (entrenador, 2026-12-06), por ahora solo para el administrador: sale
+    // con la que quedó en el teléfono y luego se confirma con el servidor.
+    if (c?.esAdministrador === true && !mascotaRevisada) {
+      mascotaRevisada = true;
+      ponerCompanero(mascotaGuardada());
+      miTiendaArcade({}).then((r) => ponerCompanero(r.data.mascota ?? null), () => {});
+    }
     seguirSede(c?.sede ?? null);
     // Antes de pintar: así el primer repintado ya sale con los colores buenos y la página no
     // parpadea de morado al color de la clienta.

@@ -32,7 +32,17 @@ export const esBanner = (x: unknown): x is Banner => typeof x === "string" && (B
 export const BANNER_ADMIN = "admin";
 export type BannerPuesto = Banner | typeof BANNER_ADMIN;
 
-export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null }
+/**
+ * Las mascotas (entrenador, 2026-12-06): peluches que se compran con monedas; la que se elige
+ * (`mascota`) acompaña en la app caminando encima de la barra de abajo. Elegir una es el permiso
+ * para que salga; `null` la quita. GEMELO: `MASCOTAS_ARCADE` en `web/src/mascotasArcade.ts`.
+ */
+export const MASCOTAS = ["pug", "golden", "doberman", "naranja", "siames", "negro"] as const;
+export type Mascota = (typeof MASCOTAS)[number];
+export const PRECIO_MASCOTA = 1;
+export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
+
+export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null }
 /** Lo que ve la tienda: la cartera más los exclusivos que esta cuenta puede ponerse. */
 export interface CarteraConExclusivos extends Cartera { exclusivos: string[] }
 
@@ -42,14 +52,23 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   // El del administrador no está en `banners`: solo `ponerBanner` lo deja poner, y solo a él.
   const banner = d?.banner === BANNER_ADMIN ? BANNER_ADMIN
     : esBanner(d?.banner) && banners.includes(d!.banner as Banner) ? (d!.banner as Banner) : null;
-  return { monedas, banners, banner };
+  const mascotas = Array.isArray(d?.mascotas) ? [...new Set((d!.mascotas as unknown[]).filter(esMascota))] : [];
+  const mascota = esMascota(d?.mascota) && mascotas.includes(d!.mascota as Mascota) ? (d!.mascota as Mascota) : null;
+  return { monedas, banners, banner, mascotas, mascota };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
 export function comprar(c: Cartera, banner: Banner): Cartera | "ya_lo_tienes" | "sin_monedas" {
   if (c.banners.includes(banner)) return "ya_lo_tienes";
   if (c.monedas < PRECIO_BANNER) return "sin_monedas";
-  return { monedas: c.monedas - PRECIO_BANNER, banners: [...c.banners, banner], banner: c.banner };
+  return { ...c, monedas: c.monedas - PRECIO_BANNER, banners: [...c.banners, banner] };
+}
+
+/** Lo mismo para una mascota. */
+export function comprarMascotaEn(c: Cartera, mascota: Mascota): Cartera | "ya_lo_tienes" | "sin_monedas" {
+  if (c.mascotas.includes(mascota)) return "ya_lo_tienes";
+  if (c.monedas < PRECIO_MASCOTA) return "sin_monedas";
+  return { ...c, monedas: c.monedas - PRECIO_MASCOTA, mascotas: [...c.mascotas, mascota] };
 }
 
 async function esAdministrador(clienteId: string): Promise<boolean> {
@@ -118,3 +137,30 @@ export async function bannersPuestos(): Promise<Map<string, BannerPuesto>> {
   }
   return m;
 }
+
+export const comprarMascota = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  const mascota = (request.data as { mascota?: unknown } | null)?.mascota;
+  if (!esMascota(mascota)) throw new HttpsError("invalid-argument", "mascota_invalida");
+  return db().runTransaction(async (tx) => {
+    const r = comprarMascotaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), mascota);
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { monedas: r.monedas, mascotas: r.mascotas }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true) };
+  });
+});
+
+/** Elegir la mascota que acompaña en la app (una de las suyas), o ninguna (`mascota: null`). */
+export const ponerMascota = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  const mascota = (request.data as { mascota?: unknown } | null)?.mascota ?? null;
+  if (mascota !== null && !esMascota(mascota)) throw new HttpsError("invalid-argument", "mascota_invalida");
+  return db().runTransaction(async (tx) => {
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    if (mascota !== null && !c.mascotas.includes(mascota)) throw new HttpsError("failed-precondition", "no_lo_tienes");
+    tx.set(ref(clienteId), { mascota }, { merge: true });
+    return { ...c, mascota, exclusivos: exclusivosDe(true) };
+  });
+});
