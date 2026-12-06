@@ -28,8 +28,8 @@ describe("rachaDePoderes", () => {
   it("el comodín de la tienda ni suma ni rompe", () => {
     expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), comodinTienda: true }, vino("2026-12-09")], "2026-12-09")).toBe(2);
   });
-  it("el premio de la ruleta rompe", () => {
-    expect(rachaDePoderes([vino("2026-12-07"), { ...entrenador("2026-12-08"), ganadaEnRuleta: true }, vino("2026-12-09")], "2026-12-09")).toBe(1);
+  it("el premio de la ruleta ni suma ni rompe", () => {
+    expect(rachaDePoderes([vino("2026-12-07"), { ...falto("2026-12-08"), ganadaEnRuleta: true }, vino("2026-12-09")], "2026-12-09")).toBe(2);
   });
   it("el fin de semana sin registro no rompe y si vino suma", () => {
     // Viernes 4, sábado 5 vino, domingo 6 nada, lunes 7.

@@ -4,10 +4,9 @@
  *
  * - Asistencia: suma 1.
  * - Falta entre semana sin justificar: rompe.
- * - Falta revivida con un comodín (el del mes o el de la tienda): ni suma ni rompe (entrenador,
- *   2026-12-06: "que los comodines de racha sí protejan la racha [...] de las mascotas"). Antes
- *   rompía.
- * - Falta revivida con el premio de la ruleta: rompe, aunque en la racha normal no cuente.
+ * - Falta revivida (comodín del mes, comodín de la tienda o premio de la ruleta): ni suma ni rompe
+ *   (entrenador, 2026-12-06: "que los comodines de racha sí protejan la racha [...] de las
+ *   mascotas", "las faltas revividas con la ruleta protegerán todo"). Antes rompía.
  * - Falta que justificó el entrenador: ni suma ni rompe, como el fin de semana.
  * - Fin de semana sin registro: ni suma ni rompe.
  * - Hoy entre semana sin registro todavía: día de gracia, no rompe.
@@ -43,8 +42,7 @@ function moverDias(fecha: string, dias: number): string {
 /** Qué hace cada registro. Con varios el mismo día, gana el mejor: venir, luego neutro. */
 function clasificar(a: AsistenciaParaPoderes): Dia {
   if (a.asistio) return "suma";
-  if (a.ganadaEnRuleta === true) return "rompe";
-  if (a.justificada || a.comodinTienda === true) return "neutro";
+  if (a.justificada || a.comodinTienda === true || a.ganadaEnRuleta === true) return "neutro";
   return "rompe";
 }
 
