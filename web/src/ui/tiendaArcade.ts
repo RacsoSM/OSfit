@@ -171,7 +171,7 @@ function seccionMascotas(c: CarteraArcade): string {
 }
 
 /** GEMELO: `PRECIO_COMODIN` en `functions/src/tiendaArcade.ts`. */
-export const PRECIO_COMODIN = 1;
+export const PRECIO_COMODIN = 10;
 
 /** El comodín extra: una carta con una estrella (sin emoji, a petición del entrenador). */
 export const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2" width="28" height="36" rx="4" fill="#fff" stroke="#ffd45c" stroke-width="2.5"/><path d="M16 11l2.6 5.3 5.8.8-4.2 4.1 1 5.8L16 24.3 10.8 27l1-5.8-4.2-4.1 5.8-.8z" fill="#ffb703"/></svg>`;

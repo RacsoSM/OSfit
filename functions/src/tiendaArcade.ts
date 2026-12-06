@@ -23,8 +23,8 @@ export const BANNERS = [
 ] as const;
 export type Banner = (typeof BANNERS)[number];
 
-/** Por ahora todos a 1 moneda, para probarla (entrenador, 2026-12-03). */
-export const PRECIO_BANNER = 1;
+/** Precios de la economía del Arcade (entrenador, 2026-12-06; `docs/backlog-2.md`, sección 29). */
+export const PRECIO_BANNER = 10;
 
 export const esBanner = (x: unknown): x is Banner => typeof x === "string" && (BANNERS as readonly string[]).includes(x);
 
@@ -49,7 +49,7 @@ export type Mascota = (typeof MASCOTAS)[number];
 export const ESPECIES = { perro: ["pug", "golden", "doberman"], gato: ["naranja", "siames", "negro"] } as const satisfies Record<string, readonly Mascota[]>;
 export type Especie = keyof typeof ESPECIES;
 export const esEspecie = (x: unknown): x is Especie => x === "perro" || x === "gato";
-export const PRECIO_MASCOTA = 1;
+export const PRECIO_MASCOTA = 50;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
 /**
@@ -79,14 +79,14 @@ export function razaPuesta(c: Pick<Cartera, "mascota" | "mascotas">): Mascota | 
  * la misma partida. Se compran en la tienda (se guardan) o ahí mismo al morir (se usan al
  * instante). GEMELO: `PRECIO_VIDA` y `MAX_CONTINUAR` en `web/src/vidasArcade.ts`.
  */
-export const PRECIO_VIDA = 1;
+export const PRECIO_VIDA = 3;
 
 /**
  * Comodines extra para revivir la racha (entrenador, 2026-12-06): se compran y se guardan; se
  * gastan en `revivirRacha` solo cuando ya no le quedan comodines del mes. GEMELO: `PRECIO_COMODIN`
  * en `web/src/ui/tiendaArcade.ts`.
  */
-export const PRECIO_COMODIN = 1;
+export const PRECIO_COMODIN = 10;
 
 export interface Cartera {
   /** `mascota`: el id de la que acompaña. */

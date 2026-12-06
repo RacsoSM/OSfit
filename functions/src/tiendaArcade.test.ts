@@ -11,7 +11,7 @@ describe("tienda del Arcade", () => {
   });
 
   it("comprar cobra una vez y no deja comprar sin monedas ni dos veces", () => {
-    const c = { monedas: 1, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
+    const c = { monedas: 10, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     const r = comprar(c, "sakura");
     expect(r).toEqual({ monedas: 0, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 });
     expect(comprar(r as typeof c, "sakura")).toBe("ya_lo_tienes");
@@ -45,7 +45,7 @@ describe("tienda del Arcade", () => {
     }
     expect(cartera.monedas).toBe(7);
     expect(comprarMascotaEn(cartera, "perro")).toBe("ya_las_tienes");
-    const g = comprarMascotaEn(cartera, "gato", () => 0);
+    const g = comprarMascotaEn(cartera, "gato", () => 0, 1);
     expect(typeof g !== "string" && g.nueva.raza).toBe("naranja");
     expect(comprarMascotaEn({ ...cartera, monedas: 0 }, "gato")).toBe("sin_monedas");
   });
@@ -70,20 +70,20 @@ describe("tienda del Arcade", () => {
   it("las vidas: se leen del doc, se compran con monedas y se usan las guardadas antes de cobrar", () => {
     expect(carteraDesdeDoc({ vidas: 2.7 }).vidas).toBe(2);
     expect(carteraDesdeDoc({ vidas: -3 }).vidas).toBe(0);
-    const c = { monedas: 2, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
-    expect(comprarVidaEn(c)).toMatchObject({ monedas: 1, vidas: 1 });
+    const c = { monedas: 6, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
+    expect(comprarVidaEn(c)).toMatchObject({ monedas: 3, vidas: 1 });
     expect(comprarVidaEn({ ...c, monedas: 0 })).toBe("sin_monedas");
     // Con una guardada no se cobra aunque se pida comprar.
-    expect(usarVidaEn({ ...c, vidas: 1 }, true)).toMatchObject({ monedas: 2, vidas: 0, comodines: 0 });
+    expect(usarVidaEn({ ...c, vidas: 1 }, true)).toMatchObject({ monedas: 6, vidas: 0, comodines: 0 });
     expect(usarVidaEn(c, false)).toBe("sin_vidas");
-    expect(usarVidaEn(c, true)).toMatchObject({ monedas: 1, vidas: 0, comodines: 0 });
+    expect(usarVidaEn(c, true)).toMatchObject({ monedas: 3, vidas: 0, comodines: 0 });
     expect(usarVidaEn({ ...c, monedas: 0 }, true)).toBe("sin_monedas");
   });
 
   it("los comodines extra: se leen del doc y se compran con monedas", () => {
     expect(carteraDesdeDoc({ comodines: 3 }).comodines).toBe(3);
     expect(carteraDesdeDoc({ comodines: "x" }).comodines).toBe(0);
-    const c = { monedas: 1, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
+    const c = { monedas: 10, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     expect(comprarComodinEn(c)).toMatchObject({ monedas: 0, comodines: 1 });
     expect(comprarComodinEn({ ...c, monedas: 0 })).toBe("sin_monedas");
   });

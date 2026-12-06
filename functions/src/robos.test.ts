@@ -21,7 +21,7 @@ describe("robos", () => {
     ], "yo");
     expect(lista.map((o) => o.tipo)).toEqual(["mascota", "banner", "comodin", "vida"]);
     expect(lista.every((o) => o.victima === "ana" && o.dueno === "Ana")).toBe(true);
-    expect(lista.find((o) => o.tipo === "vida")).toMatchObject({ cantidad: 3, nombre: "vida extra", costo: 1 });
+    expect(lista.find((o) => o.tipo === "vida")).toMatchObject({ cantidad: 3, nombre: "vida extra", costo: 2 });
     expect(lista[0]).toMatchObject({ id: "gilberto1", nombre: "Gilberto", raza: "siames" });
   });
 

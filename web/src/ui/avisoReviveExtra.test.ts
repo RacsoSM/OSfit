@@ -15,12 +15,12 @@ function corrida(desde: string, dias: number): Asistencia[] {
 const texto = (html: string) => html.replace(/<[^>]+>/g, "").replace(/\s+/g, " ");
 
 describe("avisoReviveExtra", () => {
-  it("sale al llegar a 30 y dice los números", () => {
+  it("sale al llegar a 30 y dice lo de la llama azul", () => {
     const html = avisoReviveExtra(corrida("2026-08-03", 30), false, false);
     expect(texto(html)).toContain("Cumpliste 30 días de racha");
-    expect(texto(html)).toContain("comodín extra para revivir tu racha");
-    expect(texto(html)).toContain("4 comodines al mes en vez de 3");
-    expect(texto(html)).toContain("tu llama ahora es azul");
+    // Desde 2026-12-06 ya no da comodín extra: solo la llama azul.
+    expect(texto(html)).not.toContain("comodín");
+    expect(texto(html)).toContain("Tu llama ahora es azul");
     expect(html).toContain('class="llama-azul"');
     expect(html).toContain('id="revive-extra-visto"');
   });
@@ -30,7 +30,7 @@ describe("avisoReviveExtra", () => {
   });
 
   it("sale también con el revive extra dado a mano, sin racha de 30", () => {
-    expect(texto(avisoReviveExtra(corrida("2026-08-03", 3), false, true))).toContain("tu llama ahora es azul");
+    expect(texto(avisoReviveExtra(corrida("2026-08-03", 3), false, true))).toContain("Tu llama ahora es azul");
   });
 
   it("es una ventana emergente, y la entrada no se repite en cada repintado", () => {

@@ -349,8 +349,7 @@ export function modalRuleta(): string {
          <p class="confirmar-titulo">Te propongo un juego.</p>
          <p class="accion-nota">
            Si adivinas en qué color caerá la ruleta, te revivo tu racha. Si no le atinas, el
-           próximo mes tendrás solo ${estado.maximo - 1} comodines para revivir en vez de
-           ${estado.maximo}.
+           próximo mes ${estado.maximo - 1 <= 0 ? "no tendrás tu comodín del mes (podrás comprar en la tienda del Arcade)" : `tendrás solo ${estado.maximo - 1} comodines para revivir en vez de ${estado.maximo}`}.
          </p>
          <p class="ruleta-pregunta">¿Quieres jugar?</p>
          </div>`

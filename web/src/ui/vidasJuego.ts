@@ -9,7 +9,7 @@
  */
 
 /** GEMELO: `PRECIO_VIDA` en `functions/src/tiendaArcade.ts`. */
-export const PRECIO_VIDA = 1;
+export const PRECIO_VIDA = 3;
 /** Para que el marcador no se gane a puro comprar: hasta 3 vidas por partida. */
 export const MAX_CONTINUAR = 3;
 

@@ -14,7 +14,7 @@ import {
 } from "./reglasRuleta";
 
 /** Mismo tope que `CupoRevivesCalculator.MAXIMO_POR_MES` en Kotlin y `cupo.ts` en la web. */
-export const MAXIMO_POR_MES = 3;
+export const MAXIMO_POR_MES = 1;
 
 /**
  * Quien alguna vez llegó a esta racha tiene un revive más al mes, para siempre: aunque la
@@ -35,9 +35,9 @@ export function tieneReviveExtra(asistencias: AsistenciaParaRacha[], otorgado: b
   return otorgado || rachaMasLarga(fechasQueCuentan(asistencias)) >= RACHA_PARA_REVIVE_EXTRA;
 }
 
-/** 3 al mes, o 4 con el revive extra. Antes del castigo de la ruleta. */
-export function maximoDeRevives(asistencias: AsistenciaParaRacha[], otorgado: boolean): number {
-  return MAXIMO_POR_MES + (tieneReviveExtra(asistencias, otorgado) ? 1 : 0);
+/** 1 al mes para todos (entrenador, 2026-12-06: los demás se compran en la tienda del Arcade). La llama azul ya no da uno extra; se queda como insignia. Antes del castigo de la ruleta. */
+export function maximoDeRevives(_asistencias: AsistenciaParaRacha[], _otorgado: boolean): number {
+  return MAXIMO_POR_MES;
 }
 
 /**

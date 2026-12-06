@@ -33,7 +33,7 @@ class CupoRevivesCalculatorTest {
     fun `el soborno del entrenador no gasta cupo del cliente`() {
         val asistencias = listOf(falta("2026-09-01", porCliente = false))
         assertEquals(0, CupoRevivesCalculator.gastadosEnElMes(asistencias, "2026-09"))
-        assertEquals(3, CupoRevivesCalculator.disponiblesEnElMes(asistencias, "2026-09"))
+        assertEquals(1, CupoRevivesCalculator.disponiblesEnElMes(asistencias, "2026-09"))
     }
 
     @Test
@@ -47,7 +47,7 @@ class CupoRevivesCalculatorTest {
     }
 
     @Test
-    fun `con tres gastadas quedan cero disponibles`() {
+    fun `con la del mes gastada quedan cero disponibles`() {
         val asistencias = listOf(
             falta("2026-09-01", porCliente = true),
             falta("2026-09-02", porCliente = true),
@@ -71,13 +71,13 @@ class CupoRevivesCalculatorTest {
     // GEMELO de los casos de `cupo.test.ts`. Los mismos números, para que los dos lados no
     // se separen sin que nadie lo note.
     @Test
-    fun `el castigo baja el maximo del mes a 2`() {
-        assertEquals(2, CupoRevivesCalculator.disponiblesEnElMes(emptyList(), "2026-09", 1))
+    fun `el castigo deja el mes sin comodin`() {
+        assertEquals(0, CupoRevivesCalculator.disponiblesEnElMes(emptyList(), "2026-09", 1))
     }
 
     @Test
-    fun `sin castigo el maximo sigue siendo 3`() {
-        assertEquals(3, CupoRevivesCalculator.disponiblesEnElMes(emptyList(), "2026-09", 0))
+    fun `sin castigo el maximo es 1`() {
+        assertEquals(1, CupoRevivesCalculator.disponiblesEnElMes(emptyList(), "2026-09", 0))
     }
 
     @Test
@@ -94,7 +94,8 @@ class CupoRevivesCalculatorTest {
         val asistencias = listOf(
             falta("2026-09-01", porCliente = true)
         )
-        assertEquals(2, CupoRevivesCalculator.disponiblesEnElMes(asistencias, "2026-09"))
+        assertEquals(0, CupoRevivesCalculator.disponiblesEnElMes(asistencias, "2026-09"))
+        assertEquals(1, CupoRevivesCalculator.disponiblesEnElMes(emptyList(), "2026-09"))
     }
 
     /** [dias] asistencias seguidas (todos los días) desde [desde]. */
@@ -107,30 +108,17 @@ class CupoRevivesCalculatorTest {
             )
         }
 
-    // Revive extra por racha de 30 (entrenador, 2026-10-17). Mismos casos que `cupo.test.ts`
-    // en la web y `maximoDeRevives` en `functions/src/jugarRuleta.test.ts`.
+    // La racha de 30 ya no da comodín extra (entrenador, 2026-12-06: 1 al mes para todos). Mismos
+    // casos que `cupo.test.ts` en la web y `maximoDeRevives` en `functions/src/jugarRuleta.test.ts`.
     @Test
-    fun `con 29 son 3 y con 30 son 4`() {
-        assertEquals(3, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 29)))
-        assertEquals(4, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 30)))
+    fun `es 1 con o sin racha de 30 y aunque el entrenador lo haya dado a mano`() {
+        assertEquals(1, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 29)))
+        assertEquals(1, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 30)))
+        assertEquals(1, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 5), otorgado = true))
     }
 
     @Test
-    fun `el revive extra se conserva aunque la racha se rompa`() {
-        val historial = corrida("2026-08-03", 30) + corrida("2026-09-03", 2)
-        assertEquals(4, CupoRevivesCalculator.maximoPorMes(historial))
-    }
-
-    @Test
-    fun `el entrenador lo puede dar a mano aunque no haya llegado a 30`() {
-        assertEquals(4, CupoRevivesCalculator.maximoPorMes(corrida("2026-08-03", 5), otorgado = true))
-        assertEquals(3, CupoRevivesCalculator.disponiblesEnElMes(corrida("2026-08-03", 5), "2026-10", castigo = 1, otorgado = true))
-    }
-
-    @Test
-    fun `el castigo de la ruleta se le resta al 4`() {
-        val historial = corrida("2026-08-03", 30) + falta("2026-10-06", porCliente = true)
-        assertEquals(3, CupoRevivesCalculator.disponiblesEnElMes(historial, "2026-10"))
-        assertEquals(2, CupoRevivesCalculator.disponiblesEnElMes(historial, "2026-10", castigo = 1))
+    fun `el castigo de la ruleta lo deja en 0`() {
+        assertEquals(0, CupoRevivesCalculator.disponiblesEnElMes(corrida("2026-08-03", 30), "2026-10", castigo = 1, otorgado = true))
     }
 }

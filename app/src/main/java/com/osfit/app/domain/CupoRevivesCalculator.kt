@@ -19,7 +19,7 @@ import com.osfit.app.data.model.Asistencia
  */
 object CupoRevivesCalculator {
 
-    const val MAXIMO_POR_MES = 3
+    const val MAXIMO_POR_MES = 1
 
     /**
      * Quien alguna vez llegó a esta racha tiene un revive más al mes, para siempre: aunque la
@@ -41,8 +41,9 @@ object CupoRevivesCalculator {
             RACHA_PARA_REVIVE_EXTRA
 
     /** 3 al mes, o 4 con el revive extra. Antes del castigo de la ruleta, que se le resta a este. */
-    fun maximoPorMes(asistencias: List<Asistencia>, otorgado: Boolean = false): Int =
-        MAXIMO_POR_MES + if (tieneReviveExtra(asistencias, otorgado)) 1 else 0
+    /** 1 al mes para todos (entrenador, 2026-12-06: los demás se compran en la tienda del Arcade). La llama azul ya no da uno extra; se queda como insignia. */
+    @Suppress("UNUSED_PARAMETER")
+    fun maximoPorMes(asistencias: List<Asistencia>, otorgado: Boolean = false): Int = MAXIMO_POR_MES
 
     /**
      * [mes] en formato `AAAA-MM`. Las fechas son strings ISO, así que comparar por prefijo

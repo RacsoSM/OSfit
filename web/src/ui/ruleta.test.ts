@@ -18,7 +18,7 @@ describe("modalRuleta", () => {
     const html = modalRuleta();
     expect(html).toContain("Te propongo un juego");
     expect(html).toContain("te revivo tu racha");
-    expect(texto(html)).toContain("2 comodines para revivir en vez de 3");
+    expect(texto(html)).toContain("no tendrás tu comodín del mes");
     expect(html).toContain("¿Quieres jugar?");
   });
 
@@ -89,7 +89,7 @@ describe("modalRuleta", () => {
     marcarResultado({ tipo: "error", texto: "No pudimos girar la ruleta." });
     const html = modalRuleta();
     expect(html).toContain("Te propongo un juego");
-    expect(texto(html)).toContain("2 comodines para revivir en vez de 3");
+    expect(texto(html)).toContain("no tendrás tu comodín del mes");
     expect(html).toContain("No pudimos girar la ruleta.");
   });
 

@@ -8,7 +8,7 @@ export const BANNERS = [
   "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura", "ranita",
 ] as const;
 
-export const PRECIO_BANNER = 1;
+export const PRECIO_BANNER = 10;
 
 const IDS: ReadonlySet<string> = new Set(BANNERS);
 export const esBanner = (x: unknown): x is string => typeof x === "string" && IDS.has(x);

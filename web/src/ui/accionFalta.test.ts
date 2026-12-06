@@ -72,22 +72,15 @@ describe("tarjetaRevivir", () => {
     expect(tarjetaRevivir(cliente(), HOY, sanas, null, null)).toBe("");
   });
 
-  // Sin esta frase el cliente ve un número raro y no sabe por qué.
-  it("el mes castigado explica por que le quedan 2", () => {
-    const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(0), null, tirada({ gano: false }));
-    expect(html).toContain("Te quedan 2 este mes");
-    expect(html).toContain("perdiste la ruleta el mes pasado");
-  });
-
-  it("haber ganado el mes pasado no castiga", () => {
+  // 1 comodín al mes (entrenador, 2026-12-06): perder la ruleta deja el mes siguiente sin él.
+  it("haber ganado el mes pasado no castiga: le queda su comodín del mes", () => {
     const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(0), null, tirada({ gano: true }));
-    expect(html).toContain("Te quedan 3 este mes");
+    expect(html).toContain("Te queda 1 este mes");
     expect(html).not.toContain("perdiste la ruleta");
   });
 
-  // Con castigo, el cupo se agota en 2 y la propuesta debe aparecer ahí, no en 3.
-  it("con castigo y dos gastadas ya ofrece la propuesta", () => {
-    const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(2), null, tirada({ gano: false }));
+  it("con castigo, sin haber gastado nada, ya ofrece la propuesta", () => {
+    const html = tarjetaRevivir(cliente(), HOY, conFaltaRota(0), null, tirada({ gano: false }));
     expect(html).toContain("Leer propuesta");
   });
 });

@@ -1,5 +1,5 @@
 import type { Asistencia } from "../datos";
-import { MAXIMO_POR_MES, RACHA_PARA_REVIVE_EXTRA, tieneReviveExtra } from "../cupo";
+import { RACHA_PARA_REVIVE_EXTRA, tieneReviveExtra } from "../cupo";
 import { llama } from "./llama";
 
 /**
@@ -35,12 +35,7 @@ export function avisoReviveExtra(asistencias: Asistencia[], visto: boolean, otor
       <div class="logro-aviso tarjeta${entrada}" role="dialog" aria-modal="true" aria-labelledby="logro-titulo">
         <div class="logro-llama">${llama(true)}</div>
         <p class="logro-titulo" id="logro-titulo">¡Cumpliste ${RACHA_PARA_REVIVE_EXTRA} días de racha!</p>
-        <p class="logro-texto">
-          Ganaste un <strong>comodín extra</strong> para revivir tu racha, para siempre: desde ahora
-          tienes <strong>${MAXIMO_POR_MES + 1} comodines al mes</strong> en vez de ${MAXIMO_POR_MES}, aunque tu
-          racha se rompa.
-        </p>
-        <p class="logro-texto">Y tu llama ahora es <strong>azul</strong>.</p>
+        <p class="logro-texto">Tu llama ahora es <strong>azul</strong>, para siempre, aunque tu racha se rompa.</p>
         <button class="boton" id="revive-extra-visto">¡Genial!</button>
       </div>
     </div>`;

@@ -30,7 +30,7 @@ describe("cupo de revives", () => {
   it("el soborno del entrenador no gasta cupo del cliente", () => {
     const asistencias = [falta("2026-09-01", false)];
     expect(gastadosEnElMes(asistencias, "2026-09")).toBe(0);
-    expect(disponiblesEnElMes(asistencias, "2026-09")).toBe(3);
+    expect(disponiblesEnElMes(asistencias, "2026-09")).toBe(1);
   });
 
   it("ignora las de otros meses", () => {
@@ -42,7 +42,7 @@ describe("cupo de revives", () => {
     expect(gastadosEnElMes(asistencias, "2026-09")).toBe(1);
   });
 
-  it("con tres gastadas quedan cero disponibles", () => {
+  it("con la del mes gastada quedan cero disponibles", () => {
     const asistencias = [
       falta("2026-09-01", true),
       falta("2026-09-02", true),
@@ -69,22 +69,17 @@ describe("cupo de revives", () => {
       { fecha: "2026-09-01", asistio: false, justificada: true, duracionMinutos: null },
     ];
     expect(gastadosEnElMes(asistencias, "2026-09")).toBe(0);
-    expect(disponiblesEnElMes(asistencias, "2026-09")).toBe(3);
+    expect(disponiblesEnElMes(asistencias, "2026-09")).toBe(1);
   });
 
   // El castigo de la ruleta baja el máximo del mes, no lo que ya se gastó. Estos casos son
   // los que impiden que el castigo se cuele en `gastadosEnElMes`, que solo cuenta faltas.
-  it("el castigo baja el maximo del mes a 2", () => {
-    expect(disponiblesEnElMes([], "2026-09", 1)).toBe(2);
+  it("el castigo deja el mes sin comodín", () => {
+    expect(disponiblesEnElMes([], "2026-09", 1)).toBe(0);
   });
 
-  it("sin castigo el maximo sigue siendo 3", () => {
-    expect(disponiblesEnElMes([], "2026-09", 0)).toBe(3);
-  });
-
-  it("con castigo y una gastada quedan 1", () => {
-    const asistencias = [falta("2026-09-01", true)];
-    expect(disponiblesEnElMes(asistencias, "2026-09", 1)).toBe(1);
+  it("sin castigo el maximo es 1 (entrenador, 2026-12-06)", () => {
+    expect(disponiblesEnElMes([], "2026-09", 0)).toBe(1);
   });
 
   it("con castigo y dos gastadas quedan 0", () => {
@@ -95,8 +90,8 @@ describe("cupo de revives", () => {
   // Regresión: la llamada sin tercer parámetro es la que hacen hoy todos los clientes que
   // nunca han jugado. Si esta se rompe, se rompe la página de todos, no la de los que juegan.
   it("sin tercer parametro se comporta como antes", () => {
-    const asistencias = [falta("2026-09-01", true)];
-    expect(disponiblesEnElMes(asistencias, "2026-09")).toBe(2);
+    expect(disponiblesEnElMes([], "2026-09")).toBe(1);
+    expect(disponiblesEnElMes([falta("2026-09-01", true)], "2026-09")).toBe(0);
   });
 });
 
@@ -109,26 +104,16 @@ function corrida(desde: string, dias: number): Asistencia[] {
   });
 }
 
-// Revive extra por racha de 30 (entrenador, 2026-10-17). Mismos casos que `maximoDeRevives`
-// en `functions/src/jugarRuleta.test.ts` y `CupoRevivesCalculatorTest` en Kotlin.
-describe("revive extra por racha de 30", () => {
-  it("con 29 son 3; con 30, 4", () => {
-    expect(maximoPorMes(corrida("2026-08-03", 29), false)).toBe(3);
-    expect(maximoPorMes(corrida("2026-08-03", 30), false)).toBe(4);
+// La racha de 30 ya no da comodín extra (entrenador, 2026-12-06: 1 al mes para todos); la llama
+// azul se queda como insignia. Mismos casos que en `functions/src/jugarRuleta.test.ts` y Kotlin.
+describe("la racha de 30 ya no da comodín extra", () => {
+  it("1 al mes con o sin racha de 30, y aunque el entrenador lo haya dado a mano", () => {
+    expect(maximoPorMes(corrida("2026-08-03", 29), false)).toBe(1);
+    expect(maximoPorMes(corrida("2026-08-03", 30), false)).toBe(1);
+    expect(maximoPorMes(corrida("2026-08-03", 5), true)).toBe(1);
   });
 
-  it("lo conserva aunque la racha se rompa", () => {
-    expect(maximoPorMes([...corrida("2026-08-03", 30), ...corrida("2026-09-03", 2)], false)).toBe(4);
-  });
-
-  it("el entrenador lo puede dar a mano (reviveExtraOtorgado)", () => {
-    expect(maximoPorMes(corrida("2026-08-03", 5), true)).toBe(4);
-    expect(disponiblesEnElMes(corrida("2026-08-03", 5), "2026-10", 1, true)).toBe(3);
-  });
-
-  it("el castigo de la ruleta se le resta al 4", () => {
-    const historial = [...corrida("2026-08-03", 30), falta("2026-10-06", true)];
-    expect(disponiblesEnElMes(historial, "2026-10", 0)).toBe(3);
-    expect(disponiblesEnElMes(historial, "2026-10", 1)).toBe(2);
+  it("el castigo de la ruleta lo deja en 0", () => {
+    expect(disponiblesEnElMes(corrida("2026-08-03", 30), "2026-10", 1, true)).toBe(0);
   });
 });

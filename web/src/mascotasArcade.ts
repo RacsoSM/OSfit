@@ -23,7 +23,7 @@ export const ESPECIES_ARCADE = [
   { id: "gato", nombre: "Gato sorpresa", emoji: "🐱" },
 ] as const;
 
-/** Por ahora a 1 moneda, como los banners, para probarla. GEMELO: `PRECIO_MASCOTA` en functions. */
-export const PRECIO_MASCOTA = 1;
+/** Precio de una caja (entrenador, 2026-12-06). GEMELO: `PRECIO_MASCOTA` en functions. */
+export const PRECIO_MASCOTA = 50;
 
 export const esMascotaArcade = (x: unknown): x is IdMascotaArcade => MASCOTAS_ARCADE.some((m) => m.id === x);

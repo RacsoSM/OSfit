@@ -17,7 +17,7 @@ import { rachaMasLarga } from "./racha";
  * solo, igual que desmarcar una justificada.
  */
 
-export const MAXIMO_POR_MES = 3;
+export const MAXIMO_POR_MES = 1;
 
 /**
  * Quien alguna vez llegó a esta racha tiene un revive más al mes, para siempre: aunque la
@@ -38,9 +38,9 @@ export function tieneReviveExtra(asistencias: Asistencia[], otorgado: boolean): 
   return otorgado || rachaMasLarga(asistencias) >= RACHA_PARA_REVIVE_EXTRA;
 }
 
-/** 3 al mes, o 4 con el revive extra. Antes del castigo de la ruleta, que se le resta a este. */
-export function maximoPorMes(asistencias: Asistencia[], otorgado: boolean): number {
-  return MAXIMO_POR_MES + (tieneReviveExtra(asistencias, otorgado) ? 1 : 0);
+/** 1 al mes para todos (entrenador, 2026-12-06: los demás se compran en la tienda del Arcade). La llama azul ya no da uno extra; se queda como insignia. Antes del castigo de la ruleta, que se le resta a este. */
+export function maximoPorMes(_asistencias: Asistencia[], _otorgado: boolean): number {
+  return MAXIMO_POR_MES;
 }
 
 /**

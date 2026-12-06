@@ -206,7 +206,7 @@ export function tarjetaRevivir(
                tengo una propuesta.</p>
              <button id="falta-propuesta" class="boton">Leer propuesta</button>`
           : sinNadaQueOfrecer
-            ? `<p class="accion-nota">Ya usaste tus comodines de este mes. Y tu tirada.</p>`
+            ? `<p class="accion-nota">Ya usaste tu comodín de este mes. Y tu tirada. Puedes comprar uno en la tienda del Arcade.</p>`
             : `<button id="falta-revivir" class="boton secundario" ${bloqueado ? "disabled" : ""}>
                  💔 Revivir mi racha
                </button>
