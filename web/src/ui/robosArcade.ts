@@ -55,7 +55,7 @@ const MENSAJES: Record<string, string> = {
 /** Para las pruebas. */
 export function _ponerRobos(e: Partial<Estado>): void { Object.assign(estado, e); }
 
-export const ICONO_ROBOS = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 26c0-4 4-8 22-8s22 4 22 8v4H10z"/><rect x="6" y="28" width="52" height="8" rx="4"/><path d="M14 38h14a4 4 0 0 1 4 4v2a6 6 0 0 1-6 6h-4a8 8 0 0 1-8-8zM50 38H36a4 4 0 0 0-4 4v2a6 6 0 0 0 6 6h4a8 8 0 0 0 8-8z"/></svg>`;
+export const ICONO_ROBOS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 10c2-2 6-2 10 0 4-2 8-2 10 0-1 4-3 6-6 6-2 0-3-1-4-2-1 1-2 2-4 2-3 0-5-2-6-6z"/><circle class="ojo" cx="7.5" cy="11.5" r="1.4"/><circle class="ojo" cx="16.5" cy="11.5" r="1.4"/></svg>`;
 
 function dibujo(o: ObjetoRobable): string {
   if (o.tipo === "mascota") return `<img src="/mascotas/${escapar(o.id)}.webp" alt="" width="64" height="64" loading="lazy">`;

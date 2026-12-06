@@ -45,7 +45,7 @@ export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSecc
   cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null;
 }
 
-const ICONO_TIENDA = `<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 22 L14 8 H50 L56 22 Z"/><path d="M8 24 h48 v4 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 a6 6 0 0 1 -12 0 Z"/><path d="M12 32 h40 v24 H40 V40 H24 v16 H12 Z"/></svg>`;
+const ICONO_TIENDA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
 
 /**
  * Las secciones de la tienda (entrenador, 2026-12-03, propuesta D de
@@ -180,7 +180,7 @@ export function htmlTiendaArcade(nombre: string): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
     <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
-    <button type="button" class="espacio-cuadro ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}</button>
+    <button type="button" class="ar-lateral ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}</button>
     ${abierta ? `
       <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
         <div class="ar-tienda-marco">
