@@ -130,9 +130,8 @@ function htmlRuleta(): string {
       <div class="rb-reflector"></div>${CIUDAD}<div class="rb-torreta"></div>
       <div class="rb-atraco-caja">
         ${girando ? "" : `<button type="button" class="rb-cerrar" data-robos="cancelar" aria-label="Cerrar">✕</button>`}
-        <p class="rb-etiqueta">ROBOS · ARCADE</p>
         <h2 class="rb-atraco-titulo">Robar ${escapar(o.nombre)} a ${escapar(o.dueno)}</h2>
-        <p class="rb-atraco-sub">4 gajos de ROBO y 4 de ATRAPADO: 50 y 50, sin trucos.</p>
+        <p class="rb-atraco-sub">Esta acción es anónima</p>
         <div class="rb-marco">
           ${ruedaAtraco(estado.angulo, lado)}
           <div class="rb-centro"><span class="rb-centro-dibujo">${centro(o)}</span><span class="rb-reja"></span></div>
