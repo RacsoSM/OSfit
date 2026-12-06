@@ -24,7 +24,7 @@ const huellas = () => lienzo(256, 256, (x, W) => {
  *  - facetas: pocas caras y sombreado plano
  *  - arcilla: mate con huellas en relieve
  */
-function kit(e) {
+export function kit(e) {
   const esfBaja = new THREE.SphereGeometry(1, 9, 6);
   const cache = new Map();
   const matPlano = (mapa) => {
@@ -145,27 +145,30 @@ function ojoExpresivo(R, sy, sz, x, y, o) {
  * Ojo de botón del peluche: botón de vidrio oscuro con aro, cuatro agujeros cosidos con hilo claro
  * y brillo suave. Para cerrar baja un párpado de fieltro y se ve la rayita bordada (‿ dormido, ∩ contento).
  */
-function ojoBoton(R, sy, sz, x, y, o) {
+export function ojoBoton(R, sy, sz, x, y, o) {
   const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
   const r = o.r, PZ = 0.5;
   const g = grupo([x, y, z + R * 0.1], [0, Math.atan2(x, z) * 0.7, 0]);
   const caja = grupo(); caja.scale.set(1, 1, PZ); g.add(caja);
   // El botón: vidrio casi negro con un tinte cálido, y su aro.
-  const vidrio = new THREE.MeshPhysicalMaterial({ color: 0x17110d, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
+  const vidrio = new THREE.MeshPhysicalMaterial({ color: o.color ?? 0x17110d, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
   caja.add(malla(new THREE.SphereGeometry(r, 40, 24), vidrio));
-  const aro = malla(new THREE.TorusGeometry(r * 0.93, r * 0.1, 12, 48), new THREE.MeshPhysicalMaterial({ color: 0x2a211b, roughness: 0.25, clearcoat: 1 }), { p: [0, 0, r * 0.32] });
+  const aro = malla(new THREE.TorusGeometry(r * 0.93, r * 0.1, 12, 48), new THREE.MeshPhysicalMaterial({ color: o.aro ?? 0x2a211b, roughness: 0.25, clearcoat: 1 }), { p: [0, 0, r * 0.32] });
   aro.scale.z = 1 / PZ * 0.5; caja.add(aro);
   // Agujeros y el hilo que los cruza en X, sobre la cara del botón.
+  // Botón de color (gatos): el centro más oscuro, como una pupila, y ahí van los agujeros.
+  const sobre = o.color ? 1.07 : 1;
+  if (o.color) caja.add(malla(new THREE.SphereGeometry(r * 0.6, 32, 16), new THREE.MeshPhysicalMaterial({ color: o.centro ?? 0x0c0a08, roughness: 0.15, clearcoat: 1 }), { p: [0, 0, r * 0.42] }));
   const enCara = (px, py, extra = 1) => new THREE.Vector3(px, py, Math.sqrt(Math.max(0, r * r - px * px - py * py)) * extra);
   const hilo = std(0xe9e1cf, { roughness: 0.9 }), hoyo = new THREE.MeshBasicMaterial({ color: 0x050302 });
   const d = r * 0.22;
   for (const [hx, hy] of [[-d, -d], [d, -d], [-d, d], [d, d]]) {
-    const h = malla(new THREE.CircleGeometry(r * 0.075, 16), hoyo, { p: enCara(hx, hy, 1.005).toArray() });
+    const h = malla(new THREE.CircleGeometry(r * 0.075, 16), hoyo, { p: enCara(hx, hy, 1.005 * sobre).toArray() });
     h.scale.set(1, 1, 1); caja.add(h);
   }
   for (const [a, b] of [[[-d, -d], [-d, d]], [[d, -d], [d, d]]]) {
-    const pa = enCara(...a, 1.04), pb = enCara(...b, 1.04);
-    const medio = enCara((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.0).add(new THREE.Vector3(0, 0, r * 0.07));
+    const pa = enCara(...a, 1.04 * sobre), pb = enCara(...b, 1.04 * sobre);
+    const medio = enCara((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, sobre).add(new THREE.Vector3(0, 0, r * 0.07));
     caja.add(malla(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(pa, medio, pb), 12, r * 0.045, 6), hilo));
   }
   // Brillos fijos: uno grande y suave arriba a la izquierda, uno chico abajo.
@@ -211,7 +214,7 @@ function ojoBoton(R, sy, sz, x, y, o) {
 /** Ojos según el estilo. */
 function ojos(e, R, sy, sz, x, y, lado) {
   if (e.ojos === "expresivo") return ojoExpresivo(R, sy, sz, x, y, { ...e.ojo, lado });
-  if (e.ojos === "boton") return ojoBoton(R, sy, sz, x, y, { r: e.ojoR, piel: e.piel ?? "#8f97a5", lado });
+  if (e.ojos === "boton") return ojoBoton(R, sy, sz, x, y, { r: e.ojoR, piel: e.piel ?? "#8f97a5", lado, color: e.boton, centro: e.botonCentro, aro: e.botonAro });
   if (e.ojos === "real") return ojo(R, sy, sz, x, y, { lado, iris: e.iris, r: e.ojoR, ancho: 1.12, alto: 0.92, linea: 0x2a2a2e });
   const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
   const g = grupo([x, y, z + (e.ojos === "boton" ? R * 0.12 : -0.005)], [0, Math.atan2(x, z) * 0.7, 0]);
