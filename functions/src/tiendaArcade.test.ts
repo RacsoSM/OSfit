@@ -5,9 +5,9 @@ describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
 
   it("lee la cartera sin creerle lo que no cuadra", () => {
-    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 });
+    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null });
     expect(carteraDesdeDoc({ monedas: 5000, banners: ["sakura", "x", "sakura"], banner: "dorado" }))
-      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 });
+      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null });
   });
 
   it("comprar cobra una vez y no deja comprar sin monedas ni dos veces", () => {
@@ -70,5 +70,23 @@ describe("tienda del Arcade", () => {
     const c = { monedas: 1, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     expect(comprarComodinEn(c)).toMatchObject({ monedas: 0, comodines: 1 });
     expect(comprarComodinEn({ ...c, monedas: 0 })).toBe("sin_monedas");
+  });
+});
+
+describe("usarVidaEn con la Siesta del Pug", () => {
+  it("revive gratis sin tocar vidas ni monedas y anota el día", () => {
+    const c = carteraDesdeDoc({ monedas: 3, vidas: 2 });
+    expect(usarVidaEn(c, true, "2026-12-07")).toMatchObject({ monedas: 3, vidas: 2, siestaUsada: "2026-12-07" });
+  });
+  it("sin Siesta, gasta una vida como siempre", () => {
+    expect(usarVidaEn(carteraDesdeDoc({ vidas: 2 }), false, null)).toMatchObject({ vidas: 1 });
+  });
+});
+
+describe("compras con precio del Golden", () => {
+  it("a precio 0 no cobra", () => {
+    expect(comprar(carteraDesdeDoc({ monedas: 0 }), "sakura", 0)).toMatchObject({ monedas: 0, banners: ["sakura"] });
+    expect(comprarVidaEn(carteraDesdeDoc({ monedas: 0 }), 0)).toMatchObject({ vidas: 1 });
+    expect(comprarComodinEn(carteraDesdeDoc({ monedas: 0 }), 0)).toMatchObject({ comodines: 1 });
   });
 });

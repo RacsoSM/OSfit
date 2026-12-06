@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarLista, avisoRobo, costoRobo, moverObjeto, tieneObjeto } from "./robos";
+import { armarLista, avisoRobo, costoRobo, moverObjeto, tieneObjeto, pagoDelRobo } from "./robos";
 import type { Cartera } from "./tiendaArcade";
 
 const vacia: Cartera = { monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
@@ -52,5 +52,27 @@ describe("robos", () => {
     const f = avisoRobo("ana", "banner", "sakura", false, "r2");
     expect(f.titulo).toBe("Alguien intentó robarte tu banner Sakura");
     expect(JSON.stringify([a, f])).not.toMatch(/Oscar/);
+  });
+});
+
+describe("poderes en los robos", () => {
+  it("si sale ROBO no hay devolución ni pago a la víctima", () => {
+    expect(pagoDelRobo(5, true, true, true)).toEqual({ devuelto: 0, paraLaVictima: 0 });
+  });
+  it("Gato negro: devuelve la mitad hacia abajo", () => {
+    expect(pagoDelRobo(5, false, true, false)).toEqual({ devuelto: 2, paraLaVictima: 0 });
+  });
+  it("Doberman: la víctima recibe lo que el ladrón perdió", () => {
+    expect(pagoDelRobo(5, false, false, true)).toEqual({ devuelto: 0, paraLaVictima: 5 });
+  });
+  it("los dos: no se crean monedas", () => {
+    const p = pagoDelRobo(5, false, true, true);
+    expect(p).toEqual({ devuelto: 2, paraLaVictima: 3 });
+    expect(p.devuelto + p.paraLaVictima).toBe(5);
+  });
+  it("el aviso del Doberman es anónimo y dice cuánto", () => {
+    const a = avisoRobo("v", "banner", "sakura", false, "r1", 3);
+    expect(a.titulo).toBe("Tu Doberman atrapó a alguien que te quiso robar");
+    expect(a.texto).toContain("3 monedas");
   });
 });

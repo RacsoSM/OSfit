@@ -30,7 +30,11 @@ export interface FilaTabla { puesto: number; nombre: string; puntos: number; esT
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number }
 export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number }
-export interface RespuestaPartida { record: boolean; tabla: TablaDiscos }
+export interface RespuestaPartida {
+  record: boolean; tabla: TablaDiscos;
+  /** Gato naranja: el récord personal dio 1 moneda. */
+  monedaGloton?: boolean;
+}
 
 export interface ApiJuego {
   guardar: (p: EnvioPartida) => Promise<RespuestaPartida>;

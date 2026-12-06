@@ -13,7 +13,11 @@ export const PRECIO_VIDA = 1;
 /** Para que el marcador no se gane a puro comprar: hasta 3 vidas por partida. */
 export const MAX_CONTINUAR = 3;
 
-export interface Bolsa { vidas: number; monedas: number }
+export interface Bolsa {
+  vidas: number; monedas: number;
+  /** Pug activo con la revivida gratis de hoy sin usar (poderes de las mascotas). */
+  siesta?: boolean;
+}
 export interface ApiVidas {
   cargar: () => Promise<Bolsa>;
   /** Gasta una guardada o, con `comprar`, paga una y la usa. Devuelve cómo queda la bolsa. */
@@ -40,6 +44,11 @@ export function htmlSeguir(e: EstadoVidas, attr: string): string {
   const error = e.error ? `<p class="jd-capa-nota error">${e.error}</p>` : "";
   const { vidas, monedas } = e.bolsa;
   const espera = e.ocupado ? " disabled" : "";
+  // La Siesta del Pug va antes que las vidas guardadas: el servidor también la usa primero.
+  if (e.bolsa.siesta) {
+    return `${error}<button type="button" class="jd-boton vida" data-${attr}="usar-vida"${espera}>❤️ Revivir gratis (Siesta)</button>
+      <p class="jd-capa-nota vidas">Tu Pug te regala una revivida al día</p>`;
+  }
   if (vidas > 0) {
     return `${error}<button type="button" class="jd-boton vida" data-${attr}="usar-vida"${espera}>❤️ Revivir</button>
       <p class="jd-capa-nota vidas">Te ${vidas === 1 ? "queda 1 vida" : `quedan ${vidas} vidas`}</p>`;

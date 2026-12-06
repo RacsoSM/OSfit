@@ -18,7 +18,11 @@ export interface ObjetoRobable {
   victima: string; dueno: string; tipo: TipoRobo; id: string; nombre: string; cantidad: number; precio: number; costo: number;
 }
 export interface ListaRobos { monedas: number; objetos: ObjetoRobable[] }
-export interface ResultadoRobo { exito: boolean; monedas: number; objeto: string }
+export interface ResultadoRobo {
+  exito: boolean; monedas: number; objeto: string;
+  /** Gato negro: lo que se recuperó de un robo ATRAPADO. */
+  devuelto?: number;
+}
 
 export interface ApiRobos {
   lista: () => Promise<ListaRobos>;
@@ -110,6 +114,15 @@ const CHISPAS = Array.from({ length: 20 }, (_, i) => {
 
 const CIUDAD = `<svg class="rb-ciudad" viewBox="0 0 390 170" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b0e1c" d="M0 170V90h30V60h26v30h18V40h34v50h14V75h30v95zM150 170V70h22V30h30v40h18v100zM220 170V95h28V55h40v40h20V80h30v90zM338 170V60h52v110z"/><g fill="#f5c84a" opacity=".55"><rect x="84" y="52" width="5" height="6"/><rect x="96" y="66" width="5" height="6"/><rect x="180" y="40" width="5" height="6"/><rect x="190" y="58" width="5" height="6"/><rect x="262" y="66" width="5" height="6"/><rect x="350" y="74" width="5" height="6"/><rect x="368" y="96" width="5" height="6"/></g></svg>`;
 
+const nMonedas = (n: number) => `${n} ${n === 1 ? "moneda" : "monedas"}`;
+
+/** Lo que se perdió al salir ATRAPADO; con el Gato negro, también lo que se recuperó. */
+export function perdida(costo: number, devuelto: number): string {
+  return devuelto > 0
+    ? `Perdiste ${nMonedas(costo - devuelto)}: tu Gato negro recuperó ${nMonedas(devuelto)}.`
+    : `Perdiste ${nMonedas(costo)}.`;
+}
+
 function htmlRuleta(): string {
   const o = estado.objetivo;
   if (!o) return "";
@@ -120,7 +133,7 @@ function htmlRuleta(): string {
   const resultado = estado.fase === "gano"
     ? `<b>ROBO</b><span>${escapar(o.tipo === "vida" || o.tipo === "comodin" ? `Te llevaste una ${o.nombre}.` : `${titulo(o)} ahora es tuyo.`)}</span>`
     : estado.fase === "perdio"
-      ? `<b>ATRAPADO</b><span>Perdiste ${monedas}. ${escapar(o.dueno)} no sabrá que fuiste tú.</span>`
+      ? `<b>ATRAPADO</b><span>${perdida(o.costo, estado.resultado?.devuelto ?? 0)} ${escapar(o.dueno)} no sabrá que fuiste tú.</span>`
       : `<span>${girando ? "Girando…" : "Si cae en ROBO, te lo llevas. Si cae en ATRAPADO, pierdes las monedas."}</span>`;
   const boton = terminado
     ? `<button type="button" class="rb-girar" data-robos="listo">Listo</button>`

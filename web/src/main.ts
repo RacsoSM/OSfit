@@ -47,7 +47,9 @@ import {
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
-import { mascotaGuardada, ponerCompanero } from "./ui/companero";
+import { companeroTriste, mascotaGuardada, ponerCompanero } from "./ui/companero";
+import { poderActivo, siestaDisponible } from "./poderesMascota";
+import { avisarGloton } from "./ui/avisoGloton";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { conectarAjustes } from "./ui/tarjetaAjustes";
 import { estadoNotificaciones, plataforma } from "./notificaciones";
@@ -140,7 +142,7 @@ ponerEstilo(estilo);
  * interrumpirla con un error por algo que vuelve a intentar la próxima vez que lo cambie.
  */
 /** Lo que los juegos necesitan de la cartera del Arcade para seguir con una vida. */
-const bolsa = (c: CarteraArcade) => ({ vidas: c.vidas ?? 0, monedas: c.monedas });
+const bolsa = (c: CarteraArcade) => ({ vidas: c.vidas ?? 0, monedas: c.monedas, siesta: siestaDisponible(c) });
 
 function subirEstilo(id: IdEstilo): void {
   guardarEstiloEnLaCuenta({ estilo: id }).catch((error) => {
@@ -994,16 +996,16 @@ async function arrancar(): Promise<void> {
     } : undefined;
     const cajaJuego = document.querySelector<HTMLElement>("#juego");
     const mDiscos = juego(parteDiscos, "juego");
-    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => (await guardarPartidaDiscos(p)).data, tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => avisarGloton((await guardarPartidaDiscos(p)).data), tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaKettlebell = document.querySelector<HTMLElement>("#kettlebell");
     const mKettlebell = juego(parteKettlebell, "kettlebell");
-    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => (await guardarPartidaKettlebell(p)).data, tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => avisarGloton((await guardarPartidaKettlebell(p)).data), tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaBoxJump = document.querySelector<HTMLElement>("#boxjump");
     const mBoxJump = juego(parteBoxJump, "boxjump");
-    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => (await guardarPartidaBoxJump(p)).data, tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => avisarGloton((await guardarPartidaBoxJump(p)).data), tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaPesaRun = document.querySelector<HTMLElement>("#pesarun");
     const mPesaRun = juego(partePesaRun, "pesarun");
-    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => (await guardarPartidaPesaRun(p)).data, tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => avisarGloton((await guardarPartidaPesaRun(p)).data), tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun";
     document.body.classList.toggle("con-juego", conJuego);
@@ -1412,6 +1414,7 @@ async function arrancar(): Promise<void> {
       ponerCompanero(mascotaGuardada());
       miTiendaArcade({}).then((r) => {
         ponerCompanero(r.data.mascota ?? null);
+        companeroTriste(!poderActivo(r.data));
         // Los comodines extra de la tienda, para la tarjeta de revivir la racha.
         ponerComodinesTienda(r.data.comodines ?? 0);
         pintar();

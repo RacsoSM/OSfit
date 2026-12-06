@@ -2,7 +2,8 @@ import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
-import { bannersPuestos } from "./tiendaArcade";
+import { poderActivo, rachaPoderesDe } from "./poderesMascota";
+import { bannersPuestos, carteraDesdeDoc, refCartera } from "./tiendaArcade";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -201,8 +202,30 @@ function guardarPartida(juego: Juego) {
     const [snap, banners] = await Promise.all([firestore.collection(juego.coleccion).get(), bannersPuestos()]);
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
-    return { record, tabla: armarTabla(registros, clienteId, banners) };
+    const monedaGloton = record ? await monedaDelGloton(clienteId) : false;
+    return { record, tabla: armarTabla(registros, clienteId, banners), ...(monedaGloton ? { monedaGloton } : {}) };
   });
+}
+
+/**
+ * Gato naranja (poderes de las mascotas, entrenador 2026-12-06): con el poder activo, cada
+ * récord personal da 1 moneda. Si falla, la partida ya quedó guardada.
+ */
+async function monedaDelGloton(clienteId: string): Promise<boolean> {
+  try {
+    const ref = refCartera(clienteId);
+    if (carteraDesdeDoc((await ref.get()).data()).mascota !== "naranja") return false;
+    const racha = await rachaPoderesDe(clienteId);
+    return await db().runTransaction(async (tx) => {
+      const c = carteraDesdeDoc((await tx.get(ref)).data());
+      if (!poderActivo(c, racha, "naranja")) return false;
+      tx.set(ref, { monedas: c.monedas + 1 }, { merge: true });
+      return true;
+    });
+  } catch (error) {
+    logger.error("No se pudo dar la moneda del gato naranja", { clienteId, error });
+    return false;
+  }
 }
 
 /**

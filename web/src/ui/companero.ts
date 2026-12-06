@@ -14,6 +14,8 @@ let acompanante: Acompanante | null = null;
 let querida: string | null = null;
 let cargando = false;
 let vigia: number | null = null;
+/** Poder apagado (racha de poderes debajo de 3): la mascota se ve triste. */
+let tristeza = false;
 
 const OCUPADO = "#juego:not([hidden]), #kettlebell:not([hidden]), #boxjump:not([hidden]), #pesarun:not([hidden]), #videos:not([hidden])";
 
@@ -44,6 +46,7 @@ export function ponerCompanero(raza: string | null): void {
     cargando = false;
     if (!querida) return;
     acompanante = m.crearAcompanante(querida);
+    companeroTriste(tristeza);
     vigia ??= window.setInterval(() => acompanante?.mostrar(!document.querySelector(OCUPADO)), 500);
   }, () => { cargando = false; });
 }
@@ -51,4 +54,13 @@ export function ponerCompanero(raza: string | null): void {
 /** Que festeje un momento (al anotar una serie, por ejemplo). */
 export function festejarCompanero(): void {
   acompanante?.festejar();
+}
+
+/**
+ * Triste (gris y cabizbaja) mientras el poder de la mascota está apagado por la racha de poderes
+ * (entrenador, 2026-12-06). Vuelve a la normal sola cuando la racha llega otra vez a 3.
+ */
+export function companeroTriste(si: boolean): void {
+  tristeza = si;
+  document.querySelector(".acompanante")?.classList.toggle("triste", si);
 }

@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
+import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
   PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, carteraDesdeDoc, esBanner, esMascota, exigirAdministrador,
   refCartera, type Banner, type Cartera, type Mascota,
@@ -101,12 +102,26 @@ export function moverObjeto(ladron: Cartera, victima: Cartera, tipo: TipoRobo, i
   return { ladron: { ...ladron, comodines: ladron.comodines + 1 }, victima: { ...victima, comodines: victima.comodines - 1 } };
 }
 
+/**
+ * A dónde van las monedas de un robo que salió ATRAPADO (poderes de las mascotas, entrenador
+ * 2026-12-06): el Gato negro del ladrón le devuelve la mitad; el Doberman de la víctima se queda
+ * con lo que el ladrón perdió de verdad. Nunca se crean monedas.
+ */
+export function pagoDelRobo(costo: number, exito: boolean, gatoNegro: boolean, doberman: boolean): { devuelto: number; paraLaVictima: number } {
+  if (exito) return { devuelto: 0, paraLaVictima: 0 };
+  const devuelto = devolucionGatoNegro(costo, gatoNegro);
+  return { devuelto, paraLaVictima: doberman ? costo - devuelto : 0 };
+}
+
 /** El aviso para la víctima: nunca dice quién fue. */
-export function avisoRobo(victima: string, tipo: TipoRobo, id: string, exito: boolean, robo: string): { id: string; titulo: string; texto: string } {
+export function avisoRobo(victima: string, tipo: TipoRobo, id: string, exito: boolean, robo: string, paraLaVictima = 0): { id: string; titulo: string; texto: string } {
   const que = nombreObjeto(tipo, id);
-  return exito
-    ? { id: `auto_robo_${robo}`, titulo: `Te robaron tu ${que}`, texto: "Alguien se lo llevó en Robos del Arcade." }
-    : { id: `auto_robo_${robo}`, titulo: `Alguien intentó robarte tu ${que}`, texto: "Pero no pudo. Sigue siendo tuyo." };
+  if (exito) return { id: `auto_robo_${robo}`, titulo: `Te robaron tu ${que}`, texto: "Alguien se lo llevó en Robos del Arcade." };
+  if (paraLaVictima > 0) {
+    return { id: `auto_robo_${robo}`, titulo: "Tu Doberman atrapó a alguien que te quiso robar",
+      texto: `Te quedaste con ${paraLaVictima} ${paraLaVictima === 1 ? "moneda" : "monedas"}. Tu ${que} sigue siendo tuyo.` };
+  }
+  return { id: `auto_robo_${robo}`, titulo: `Alguien intentó robarte tu ${que}`, texto: "Pero no pudo. Sigue siendo tuyo." };
 }
 
 export const listaRobos = onCall({ region: REGION }, async (request) => {
@@ -119,8 +134,11 @@ export const listaRobos = onCall({ region: REGION }, async (request) => {
   ]);
   const nombres = new Map(clientes.docs.map((d) => [d.id, ((d.get("nombre") as string | undefined) ?? "").trim().replace(/\s+/g, " ") || "Sin nombre"]));
   const duenos = carteras.docs.map((d) => ({ id: d.id, nombre: nombres.get(d.id) ?? "Sin nombre", cartera: carteraDesdeDoc(d.data()) }));
-  const mia = carteras.docs.find((d) => d.id === clienteId);
-  return { monedas: carteraDesdeDoc(mia?.data()).monedas, objetos: armarLista(duenos, clienteId) };
+  const mia = carteraDesdeDoc(carteras.docs.find((d) => d.id === clienteId)?.data());
+  // Siamés: la lista ya trae el costo rebajado.
+  const siames = poderActivo(mia, await rachaPoderesDe(clienteId), "siames");
+  const objetos = armarLista(duenos, clienteId).map((o) => ({ ...o, costo: costoConSiames(o.costo, siames) }));
+  return { monedas: mia.monedas, objetos };
 });
 
 export const intentarRobo = onCall({ region: REGION }, async (request) => {
@@ -135,30 +153,34 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   if (victima === clienteId) throw new HttpsError("failed-precondition", "a_ti_mismo");
 
   const firestore = db();
-  const costo = costoRobo(PRECIOS[tipo]);
+  const [rachaLadron, rachaVictima] = await Promise.all([rachaPoderesDe(clienteId), rachaPoderesDe(victima)]);
   const registro = firestore.collection("robos").doc();
   const r = await firestore.runTransaction(async (tx) => {
     const [docLadron, docVictima] = await Promise.all([tx.get(refCartera(clienteId)), tx.get(refCartera(victima))]);
     const ladron = carteraDesdeDoc(docLadron.data());
     const v = carteraDesdeDoc(docVictima.data());
     if (!tieneObjeto(v, tipo, id)) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
+    const costo = costoConSiames(costoRobo(PRECIOS[tipo]), poderActivo(ladron, rachaLadron, "siames"));
     if (ladron.monedas < costo) throw new HttpsError("failed-precondition", "sin_monedas");
     // 50/50 exacto: `randomInt(2)` de node:crypto.
     const exito = randomInt(2) === 1;
-    let nuevoLadron: Cartera = { ...ladron, monedas: ladron.monedas - costo };
+    const pago = pagoDelRobo(costo, exito, poderActivo(ladron, rachaLadron, "negro"), poderActivo(v, rachaVictima, "doberman"));
+    let nuevoLadron: Cartera = { ...ladron, monedas: ladron.monedas - costo + pago.devuelto };
     if (exito) {
       const m = moverObjeto(nuevoLadron, v, tipo, id);
       nuevoLadron = m.ladron;
       tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines }, { merge: true });
+    } else if (pago.paraLaVictima > 0) {
+      tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
     }
     tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines }, { merge: true });
-    tx.set(registro, { ladron: clienteId, victima, tipo, id, costo, exito, fecha: FieldValue.serverTimestamp() });
-    return { exito, monedas: nuevoLadron.monedas };
+    tx.set(registro, { ladron: clienteId, victima, tipo, id, costo, exito, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
+    return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima };
   });
 
   // El aviso a la víctima: si falla, el robo ya quedó hecho.
   try {
-    const a = avisoRobo(victima, tipo, id, r.exito, registro.id);
+    const a = avisoRobo(victima, tipo, id, r.exito, registro.id, r.paraLaVictima);
     await firestore.collection("notificaciones").doc(a.id).set({
       id: a.id, titulo: a.titulo, texto: a.texto,
       destino: "elegidas", clientesElegidos: [victima],
@@ -168,5 +190,6 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   } catch (error) {
     logger.error("No se pudo avisar del robo", { victima, error });
   }
-  return { ...r, objeto: nombreObjeto(tipo, id) };
+  const { paraLaVictima: _oculto, ...paraElLadron } = r;
+  return { ...paraElLadron, objeto: nombreObjeto(tipo, id) };
 });

@@ -1,7 +1,8 @@
 import { randomInt } from "node:crypto";
 import type { DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { REGION, clienteDeLaSesion, db } from "./comun";
+import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): banners para el renglón de cada quien en el
@@ -64,7 +65,13 @@ export const PRECIO_VIDA = 1;
  */
 export const PRECIO_COMODIN = 1;
 
-export interface Cartera { monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number; comodines: number }
+export interface Cartera {
+  monedas: number; banners: Banner[]; banner: BannerPuesto | null; mascotas: Mascota[]; mascota: Mascota | null; vidas: number; comodines: number;
+  /** Golden: compras hechas con su poder activo desde la última gratis. */
+  comprasGolden?: number;
+  /** Pug: el día (AAAA-MM-DD) en que ya se usó la revivida gratis. */
+  siestaUsada?: string | null;
+}
 /** Lo que ve la tienda: la cartera más los exclusivos que esta cuenta puede ponerse. */
 export interface CarteraConExclusivos extends Cartera { exclusivos: string[] }
 
@@ -78,39 +85,43 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   const mascota = esMascota(d?.mascota) && mascotas.includes(d!.mascota as Mascota) ? (d!.mascota as Mascota) : null;
   const vidas = typeof d?.vidas === "number" && Number.isFinite(d.vidas) && d.vidas > 0 ? Math.floor(d.vidas) : 0;
   const comodines = typeof d?.comodines === "number" && Number.isFinite(d.comodines) && d.comodines > 0 ? Math.floor(d.comodines) : 0;
-  return { monedas, banners, banner, mascotas, mascota, vidas, comodines };
+  const comprasGolden = typeof d?.comprasGolden === "number" && Number.isFinite(d.comprasGolden) && d.comprasGolden > 0 ? Math.floor(d.comprasGolden) : 0;
+  const siestaUsada = typeof d?.siestaUsada === "string" ? d.siestaUsada : null;
+  return { monedas, banners, banner, mascotas, mascota, vidas, comodines, comprasGolden, siestaUsada };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
-export function comprar(c: Cartera, banner: Banner): Cartera | "ya_lo_tienes" | "sin_monedas" {
+export function comprar(c: Cartera, banner: Banner, precio = PRECIO_BANNER): Cartera | "ya_lo_tienes" | "sin_monedas" {
   if (c.banners.includes(banner)) return "ya_lo_tienes";
-  if (c.monedas < PRECIO_BANNER) return "sin_monedas";
-  return { ...c, monedas: c.monedas - PRECIO_BANNER, banners: [...c.banners, banner] };
+  if (c.monedas < precio) return "sin_monedas";
+  return { ...c, monedas: c.monedas - precio, banners: [...c.banners, banner] };
 }
 
 /**
  * Comprar una mascota de esa especie: toca una al azar de las que todavía no tiene. Devuelve la
  * cartera y la que tocó, o el motivo por el que no se puede.
  */
-export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => number = Math.random): { cartera: Cartera; nueva: Mascota } | "ya_las_tienes" | "sin_monedas" {
+export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => number = Math.random, precio = PRECIO_MASCOTA): { cartera: Cartera; nueva: Mascota } | "ya_las_tienes" | "sin_monedas" {
   const faltan = ESPECIES[especie].filter((m) => !c.mascotas.includes(m));
   if (!faltan.length) return "ya_las_tienes";
-  if (c.monedas < PRECIO_MASCOTA) return "sin_monedas";
+  if (c.monedas < precio) return "sin_monedas";
   const nueva = faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!;
-  return { cartera: { ...c, monedas: c.monedas - PRECIO_MASCOTA, mascotas: [...c.mascotas, nueva] }, nueva };
+  return { cartera: { ...c, monedas: c.monedas - precio, mascotas: [...c.mascotas, nueva] }, nueva };
 }
 
 /** Comprar una vida para guardarla. */
-export function comprarVidaEn(c: Cartera): Cartera | "sin_monedas" {
-  if (c.monedas < PRECIO_VIDA) return "sin_monedas";
-  return { ...c, monedas: c.monedas - PRECIO_VIDA, vidas: c.vidas + 1 };
+export function comprarVidaEn(c: Cartera, precio = PRECIO_VIDA): Cartera | "sin_monedas" {
+  if (c.monedas < precio) return "sin_monedas";
+  return { ...c, monedas: c.monedas - precio, vidas: c.vidas + 1 };
 }
 
 /**
  * Gastar una vida para seguir jugando: una de las guardadas o, con `comprar`, una pagada en ese
  * momento. Sin `comprar` nunca toca las monedas, para no cobrar sin que se haya pedido.
  */
-export function usarVidaEn(c: Cartera, comprar: boolean): Cartera | "sin_vidas" | "sin_monedas" {
+export function usarVidaEn(c: Cartera, comprar: boolean, siestaHoy: string | null = null): Cartera | "sin_vidas" | "sin_monedas" {
+  // Pug activo: la revivida gratis del día va antes que todo y no toca vidas ni monedas.
+  if (siestaHoy !== null) return { ...c, siestaUsada: siestaHoy };
   if (c.vidas > 0) return { ...c, vidas: c.vidas - 1 };
   if (!comprar) return "sin_vidas";
   if (c.monedas < PRECIO_VIDA) return "sin_monedas";
@@ -118,9 +129,9 @@ export function usarVidaEn(c: Cartera, comprar: boolean): Cartera | "sin_vidas" 
 }
 
 /** Comprar un comodín extra para revivir la racha. */
-export function comprarComodinEn(c: Cartera): Cartera | "sin_monedas" {
-  if (c.monedas < PRECIO_COMODIN) return "sin_monedas";
-  return { ...c, monedas: c.monedas - PRECIO_COMODIN, comodines: c.comodines + 1 };
+export function comprarComodinEn(c: Cartera, precio = PRECIO_COMODIN): Cartera | "sin_monedas" {
+  if (c.monedas < precio) return "sin_monedas";
+  return { ...c, monedas: c.monedas - precio, comodines: c.comodines + 1 };
 }
 
 async function esAdministrador(clienteId: string): Promise<boolean> {
@@ -149,8 +160,9 @@ const ref = (clienteId: string) => db().collection("tiendaArcade").doc(clienteId
 export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
-  const c: CarteraConExclusivos = { ...carteraDesdeDoc((await ref(clienteId).get()).data()), exclusivos: exclusivosDe(await esAdministrador(clienteId)) };
-  return c;
+  const [doc, admin, racha] = await Promise.all([ref(clienteId).get(), esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
+  const c: CarteraConExclusivos = { ...carteraDesdeDoc(doc.data()), exclusivos: exclusivosDe(admin) };
+  return { ...c, rachaPoderes: racha, hoy: hoyEnMazatlan() };
 });
 
 export const comprarBanner = onCall({ region: REGION }, async (request) => {
@@ -158,12 +170,14 @@ export const comprarBanner = onCall({ region: REGION }, async (request) => {
   await exigirAdministrador(clienteId);
   const banner = (request.data as { banner?: unknown } | null)?.banner;
   if (!esBanner(banner)) throw new HttpsError("invalid-argument", "banner_invalido");
-  const admin = await esAdministrador(clienteId);
+  const [admin, racha] = await Promise.all([esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
   return db().runTransaction(async (tx) => {
-    const r = comprar(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), banner);
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const g = precioConGolden(c, PRECIO_BANNER, poderActivo(c, racha, "golden"));
+    const r = comprar(c, banner, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), r, { merge: true });
-    return { ...r, exclusivos: exclusivosDe(admin) };
+    tx.set(ref(clienteId), { monedas: r.monedas, banners: r.banners, comprasGolden: g.comprasGolden }, { merge: true });
+    return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(admin), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
 
@@ -174,11 +188,12 @@ export const ponerBanner = onCall({ region: REGION }, async (request) => {
   const banner = (request.data as { banner?: unknown } | null)?.banner ?? null;
   if (banner !== null && banner !== BANNER_ADMIN && !esBanner(banner)) throw new HttpsError("invalid-argument", "banner_invalido");
   const admin = await esAdministrador(clienteId);
+  const racha = rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
     if (!puedePoner(c, banner, admin)) throw new HttpsError("failed-precondition", banner === BANNER_ADMIN ? "solo_administrador" : "no_lo_tienes");
     tx.set(ref(clienteId), { banner }, { merge: true });
-    return { ...c, banner, exclusivos: exclusivosDe(admin) };
+    return { ...c, banner, exclusivos: exclusivosDe(admin), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });
 });
 
@@ -198,11 +213,14 @@ export const comprarMascota = onCall({ region: REGION }, async (request) => {
   await exigirAdministrador(clienteId);
   const especie = (request.data as { especie?: unknown } | null)?.especie;
   if (!esEspecie(especie)) throw new HttpsError("invalid-argument", "especie_invalida");
+  const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
-    const r = comprarMascotaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), especie, () => randomInt(1_000_000) / 1_000_000);
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const g = precioConGolden(c, PRECIO_MASCOTA, poderActivo(c, racha, "golden"));
+    const r = comprarMascotaEn(c, especie, () => randomInt(1_000_000) / 1_000_000, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas }, { merge: true });
-    return { ...r.cartera, nueva: r.nueva, exclusivos: exclusivosDe(true) };
+    tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas, comprasGolden: g.comprasGolden }, { merge: true });
+    return { ...r.cartera, comprasGolden: g.comprasGolden, nueva: r.nueva, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
 
@@ -212,22 +230,26 @@ export const ponerMascota = onCall({ region: REGION }, async (request) => {
   await exigirAdministrador(clienteId);
   const mascota = (request.data as { mascota?: unknown } | null)?.mascota ?? null;
   if (mascota !== null && !esMascota(mascota)) throw new HttpsError("invalid-argument", "mascota_invalida");
+  const racha = rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
     if (mascota !== null && !c.mascotas.includes(mascota)) throw new HttpsError("failed-precondition", "no_lo_tienes");
     tx.set(ref(clienteId), { mascota }, { merge: true });
-    return { ...c, mascota, exclusivos: exclusivosDe(true) };
+    return { ...c, mascota, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });
 });
 
 export const comprarVida = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
+  const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
-    const r = comprarVidaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()));
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const g = precioConGolden(c, PRECIO_VIDA, poderActivo(c, racha, "golden"));
+    const r = comprarVidaEn(c, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas }, { merge: true });
-    return { ...r, exclusivos: exclusivosDe(true) };
+    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas, comprasGolden: g.comprasGolden }, { merge: true });
+    return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
 
@@ -236,21 +258,28 @@ export const usarVida = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
   const comprar = (request.data as { comprar?: unknown } | null)?.comprar === true;
+  const racha = await rachaPoderesDe(clienteId);
+  const hoy = hoyEnMazatlan();
   return db().runTransaction(async (tx) => {
-    const r = usarVidaEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), comprar);
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const siesta = siestaDisponible(c, hoy, poderActivo(c, racha, "pug"));
+    const r = usarVidaEn(c, comprar, siesta ? hoy : null);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas }, { merge: true });
-    return { ...r, exclusivos: exclusivosDe(true) };
+    tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas, siestaUsada: r.siestaUsada ?? null }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy, siesta };
   });
 });
 
 export const comprarComodin = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
+  const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
-    const r = comprarComodinEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()));
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const g = precioConGolden(c, PRECIO_COMODIN, poderActivo(c, racha, "golden"));
+    const r = comprarComodinEn(c, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
-    tx.set(ref(clienteId), { monedas: r.monedas, comodines: r.comodines }, { merge: true });
-    return { ...r, exclusivos: exclusivosDe(true) };
+    tx.set(ref(clienteId), { monedas: r.monedas, comodines: r.comodines, comprasGolden: g.comprasGolden }, { merge: true });
+    return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });

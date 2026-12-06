@@ -251,7 +251,13 @@ export const datosAdministrador = llamable<Record<string, never>, DatosAdministr
 
 /** La tienda del Arcade (`functions/src/tiendaArcade.ts`); por ahora solo para el administrador. */
 /** `exclusivos`: los banners que no se venden y esta cuenta sí puede ponerse (el del administrador). */
-export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: string[]; mascota?: string | null; /** La que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number }
+export interface CarteraArcade { monedas: number; banners: string[]; banner: string | null; exclusivos?: string[]; mascotas?: string[]; mascota?: string | null; /** La que acaba de tocar al comprar. */ nueva?: string; /** Vidas extra guardadas. */ vidas?: number; /** Comodines extra para revivir la racha. */ comodines?: number;
+  /** Poderes de las mascotas: la racha de poderes de hoy (la calcula el servidor). */ rachaPoderes?: number;
+  /** Golden: compras desde la última gratis. */ comprasGolden?: number;
+  /** Pug: el día en que ya usó la revivida gratis. */ siestaUsada?: string | null;
+  /** Hoy en el gimnasio, para comparar con `siestaUsada`. */ hoy?: string;
+  /** La compra salió gratis por el Golden. */ gratis?: boolean;
+  /** La revivida fue la gratis del Pug. */ siesta?: boolean }
 export const miTiendaArcade = llamable<Record<string, never>, CarteraArcade>("miTiendaArcade", true);
 export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("comprarBanner");
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");

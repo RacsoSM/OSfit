@@ -1,4 +1,6 @@
 import type { CarteraArcade } from "../acciones";
+import { PODERES, estadoPoder, poderActivo, siguienteGratis } from "../poderesMascota";
+import { companeroTriste } from "./companero";
 import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
@@ -84,7 +86,7 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
     const puesto = c.banner === id;
     const boton = tiene
       ? botonPoner(id, puesto)
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || c.monedas < PRECIO_BANNER ? "disabled" : ""}>${enviando === id ? "…" : `🪙 ${PRECIO_BANNER}`}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_BANNER) ? "disabled" : ""}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
     return item(id, quien, boton, puesto ? " puesto" : "");
   }).join("");
   return `
@@ -94,6 +96,16 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
 }
 
 const CAJA = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="4" fill="#c2410c"/><rect x="5" y="18" width="54" height="12" rx="3" fill="#ea580c"/><rect x="28" y="18" width="8" height="40" fill="#fde047"/><path d="M32 18c-6-10-18-10-16-3 1 4 10 4 16 3zm0 0c6-10 18-10 16-3-1 4-10 4-16 3z" fill="#fde047"/></svg>`;
+
+/** El precio en el botón; "Gratis" cuando el Golden regala la siguiente compra. */
+function etiquetaPrecio(precio: number): string {
+  return siguienteGratis(cartera) ? "Gratis" : `🪙 ${precio}`;
+}
+
+/** Con el Golden regalando la siguiente, se puede comprar aunque no alcancen las monedas. */
+function noAlcanza(monedas: number, precio: number): boolean {
+  return !siguienteGratis(cartera) && monedas < precio;
+}
 
 /**
  * Las mascotas (entrenador, 2026-12-06): no se ve ni se escoge la raza. Se compra una caja de perro
@@ -109,7 +121,7 @@ function seccionMascotas(c: CarteraArcade): string {
     const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && tienes.includes(m.id)).length;
     const boton = mias >= total
       ? `<button type="button" class="ar-tienda-accion puesto" disabled>¡Completo!</button>`
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || c.monedas < PRECIO_MASCOTA ? "disabled" : ""}>${enviando === e.id ? "…" : `🪙 ${PRECIO_MASCOTA}`}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_MASCOTA) ? "disabled" : ""}>${enviando === e.id ? "…" : etiquetaPrecio(PRECIO_MASCOTA)}</button>`;
     return `<div class="ar-mascota ar-caja"><span class="ar-caja-dibujo">${CAJA}<i>${e.emoji}</i></span>
       <b>${e.nombre}</b><small>Tienes ${mias} de ${total}</small>${boton}</div>`;
   }).join("");
@@ -118,13 +130,17 @@ function seccionMascotas(c: CarteraArcade): string {
     const boton = suya
       ? `<button type="button" class="ar-tienda-accion puesto" disabled>Te acompaña</button>`
       : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-mascota" data-mascota="${m.id}" ${ocupado}>${enviando === m.id ? "…" : "Que me acompañe"}</button>`;
-    return `<div class="ar-mascota${suya ? " puesta" : ""}${m.id === revelada ? " nueva" : ""}">
+    const poder = PODERES[m.id];
+    const estado = suya ? `<small class="ar-poder-estado${poderActivo(c) ? " activo" : ""}">${escapar(estadoPoder(c))}</small>` : "";
+    return `<div class="ar-mascota${suya ? " puesta" : ""}${suya && !poderActivo(c) ? " triste" : ""}${m.id === revelada ? " nueva" : ""}">
       <img src="/mascotas/${m.id}.webp" alt="" loading="lazy" width="160" height="160">
-      <b>${escapar(m.nombre)}</b>${boton}</div>`;
+      <b>${escapar(m.nombre)}</b>
+      ${poder ? `<small class="ar-poder"><b>${escapar(poder.nombre)}</b> ${escapar(poder.texto)}</small>` : ""}
+      ${estado}${boton}</div>`;
   }).join("");
   return `
     ${nueva ? `<div class="ar-mascota-revela" role="status"><img src="/mascotas/${nueva.id}.webp" alt="" width="160" height="160"><p>¡Te tocó <b>${escapar(nueva.nombre)}</b>!</p></div>` : ""}
-    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y te toca una raza al azar que todavía no tengas. La que elijas te acompaña en la app.</p>
+    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y te toca una raza al azar que todavía no tengas. La que elijas te acompaña en la app. Cada raza tiene un poder: funciona con la que te acompaña, si llevas 3 asistencias seguidas sin faltar (revivir una falta también la rompe).</p>
     <div class="ar-mascotas">${cajas}</div>
     ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas</h3><div class="ar-mascotas">${mias}</div>` : ""}
     ${puesta ? `<button type="button" class="ar-tienda-accion ar-mascota-quitar" data-tienda-ar="poner-mascota" data-mascota="" ${ocupado}>${enviando === "ninguno" ? "…" : "Que no me acompañe"}</button>` : ""}`;
@@ -138,7 +154,7 @@ export const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2
 
 /** Un artículo de "Otros": su dibujo, qué es, cuántos tiene y su botón de compra. */
 function articulo(icono: string, titulo: string, tienes: string, nota: string, que: string, clave: string, precio: number, monedas: number): string {
-  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null || monedas < precio ? "disabled" : ""}>${enviando === clave ? "…" : `🪙 ${precio}`}</button>`;
+  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null || noAlcanza(monedas, precio) ? "disabled" : ""}>${enviando === clave ? "…" : etiquetaPrecio(precio)}</button>`;
   return `
     <div class="ar-vidas">
       <span class="ar-vidas-corazon${clave === "comodin" ? " quieto" : ""}" aria-hidden="true">${icono}</span>
@@ -238,7 +254,8 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
   try {
     cartera = await accion();
     revelada = cartera.nueva ?? null;
-    if (poner === "mascota") api.alPonerMascota(cartera.mascota ?? null);
+    if (cartera.gratis) aviso = "Tu Golden te regaló esta compra.";
+    if (poner === "mascota") { api.alPonerMascota(cartera.mascota ?? null); companeroTriste(!poderActivo(cartera)); }
     else if (poner) api.alPonerBanner(cartera.banner);
   } catch (e) {
     const m = (e as { message?: string }).message ?? "";
