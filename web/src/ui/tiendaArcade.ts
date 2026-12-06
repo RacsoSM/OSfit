@@ -179,7 +179,7 @@ const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path 
 export function htmlTiendaArcade(nombre: string): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas${monedasArriba ? " arriba" : ""}" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
+    <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
     <button type="button" class="espacio-cuadro ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}</button>
     ${abierta ? `
       <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
@@ -233,35 +233,12 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
   api.repintar();
 }
 
-/**
- * Las monedas van a la altura del cuadrito de la tienda mientras se ve el letrero ARCADE; al
- * bajar la pantalla y perderlo de vista, suben a donde iba el ☰, y al volver a verlo bajan otra
- * vez, con transición (entrenador, 2026-12-03). Se guarda aquí para que un repintado no las
- * haga brincar.
- */
-let monedasArriba = false;
-let vigia: IntersectionObserver | null = null;
-
-function vigilarLetrero(): void {
-  vigia?.disconnect();
-  vigia = null;
-  const letrero = document.querySelector<HTMLElement>("#contenido .ar-marquesina b");
-  if (!letrero || typeof IntersectionObserver === "undefined") { monedasArriba = false; return; }
-  vigia = new IntersectionObserver(([e]) => {
-    if (!e) return;
-    monedasArriba = !e.isIntersecting;
-    document.querySelector<HTMLElement>("#contenido .ar-monedas")?.classList.toggle("arriba", monedasArriba);
-  });
-  vigia.observe(letrero);
-}
-
 let apiActual: ApiTienda | null = null;
 /** Para Robos: tras un robo cambian las monedas y lo que tiene; se vuelve a pedir la cartera. */
 export function recargarTiendaArcade(): void { if (apiActual) { cargando = false; cargar(apiActual); } }
 
 export function conectarTiendaArcade(api: ApiTienda): void {
   apiActual = api;
-  vigilarLetrero();
   if (!cartera && !fallo) cargar(api);
   const lista = document.querySelector<HTMLElement>(".ar-tienda-lista");
   if (lista) {

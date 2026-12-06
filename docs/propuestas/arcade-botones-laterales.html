@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><title>Arcade: propuestas de botones Tienda y Robos</title>
+<style>
+body{margin:0;background:#0c0716;font-family:system-ui,sans-serif;color:#fff;padding:24px}
+h1{font-size:20px;margin:0 0 18px;text-align:center}
+.fila{display:flex;gap:22px;justify-content:center;flex-wrap:wrap}
+.op{display:flex;flex-direction:column;align-items:center;gap:10px}
+.op h2{font-size:15px;margin:0}.op p{margin:0;font-size:12px;color:#b9a9d6;max-width:280px;text-align:center}
+.tel{position:relative;width:280px;height:540px;border-radius:28px;overflow:hidden;border:3px solid #2b2140;
+ background:radial-gradient(ellipse at 50% 0,#3a1260 0,#1a0b2e 55%,#120820 100%)}
+.flecha{position:absolute;top:12px;left:10px;width:34px;height:34px;border-radius:10px;background:#141018;display:grid;place-items:center}
+.mon{position:absolute;top:12px;right:10px;height:34px;padding:0 10px;border:2px solid #ffd45c;border-radius:99px;background:#14101e;display:flex;align-items:center;gap:5px;font-weight:800;font-size:13px;color:#ffd45c}
+.mon i{width:14px;height:14px;border-radius:50%;background:#ffc93c;box-shadow:inset 0 0 0 2px #e0a419}
+.tit{position:absolute;top:14px;left:0;right:0;text-align:center;font-weight:900;font-size:22px;letter-spacing:4px;text-shadow:0 0 6px #ff3bd4,0 0 16px #ff3bd4}
+.sub{position:absolute;top:44px;left:0;right:0;text-align:center;font-size:7px;letter-spacing:2px;color:#7ef3ff}
+.card{position:absolute;left:16px;right:16px;border-radius:16px;background:#15101f}
+.c1{top:66px;height:220px;border:2px solid #7ef3ff;box-shadow:0 0 14px rgba(126,243,255,.4)}
+.c2{top:300px;height:220px;border:2px solid #ff3bd4;box-shadow:0 0 14px rgba(255,59,212,.4)}
+.card::before{content:"";position:absolute;inset:12px 12px 70px;border-radius:10px;background:linear-gradient(#2a2238,#1b1526)}
+.lado{position:absolute;left:8px;top:50%;transform:translateY(-50%);display:flex;flex-direction:column;gap:12px;z-index:2}
+svg{display:block}
+/* A: neon */
+.a .b{width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:rgba(14,8,24,.92)}
+.a .t{border:2px solid #7ef3ff;box-shadow:0 0 10px #7ef3ff,inset 0 0 8px rgba(126,243,255,.35);color:#7ef3ff}
+.a .r{border:2px solid #ff4d6d;box-shadow:0 0 10px #ff4d6d,inset 0 0 8px rgba(255,77,109,.35);color:#ff4d6d}
+/* B: botones de maquinita */
+.b2 .b{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;position:relative}
+.b2 .b::after{content:"";position:absolute;inset:-5px;border-radius:50%;background:#2a2235;z-index:-1;box-shadow:0 3px 0 #0b0812}
+.b2 .t{background:radial-gradient(circle at 35% 30%,#7af5ff,#16a8c4 70%);box-shadow:0 5px 0 #0c6c80;color:#06323c}
+.b2 .r{background:radial-gradient(circle at 35% 30%,#ff8a9b,#e0263f 70%);box-shadow:0 5px 0 #8c1426;color:#4a0712}
+/* C: pestaña */
+.c .lado{left:0;gap:0;background:rgba(14,8,24,.94);border:2px solid #ffd45c;border-left:0;border-radius:0 18px 18px 0;padding:8px 6px 8px 4px;box-shadow:0 0 12px rgba(255,212,92,.45)}
+.c .b{width:52px;display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 0;color:#ffd45c;font-size:9px;font-weight:800;letter-spacing:1px}
+.c .b+.b{border-top:1px solid rgba(255,212,92,.35)}
+.c .r{color:#ff5a7a}
+/* D: fichas */
+.d .b{width:54px;height:54px;border-radius:50%;display:grid;place-items:center;position:relative}
+.d .t{background:repeating-conic-gradient(#ffd45c 0 10deg,#f0a820 10deg 20deg);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.d .r{background:repeating-conic-gradient(#ff5a7a 0 10deg,#c22746 10deg 20deg);box-shadow:0 3px 8px rgba(0,0,0,.5)}
+.d .b span{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#1a1226;border:2px solid rgba(255,255,255,.7)}
+.d .t span{color:#ffd45c}.d .r span{color:#ff5a7a}
+</style></head><body>
+<h1>Botones de Tienda y Robos: fijos a media altura, a la izquierda</h1>
+<div class="fila" id="fila"></div>
+<template id="base">
+  <div class="tel"><div class="flecha"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#ddd" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></div>
+  <div class="tit">ARCADE</div><div class="sub">OSFIT · INSERT COIN</div><div class="mon"><i></i>4996</div>
+  <div class="card c1"></div><div class="card c2"></div><div class="lado"></div></div>
+</template>
+<script>
+const TIENDA=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
+const ROBOS=`<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M2 10c2-2 6-2 10 0 4-2 8-2 10 0-1 4-3 6-6 6-2 0-3-1-4-2-1 1-2 2-4 2-3 0-5-2-6-6z"/><circle cx="7.5" cy="11.5" r="1.4" fill="currentColor"/><circle cx="16.5" cy="11.5" r="1.4" fill="currentColor"/></svg>`;
+const ops=[
+ ["a","A. Neón","Aros con brillo neón, como las tarjetas de los juegos: cian para la tienda y rojo para robos.",(c)=>`<div class="b ${c}">${c==="t"?TIENDA:ROBOS}</div>`],
+ ["b2","B. Botones de maquinita","Botones redondos de máquina de arcade, con relieve y que se hunden al tocarlos.",(c)=>`<div class="b ${c}">${c==="t"?TIENDA:ROBOS}</div>`],
+ ["c","C. Pestaña lateral","Una sola pestaña pegada al borde, con los dos botones y su nombre debajo.",(c)=>`<div class="b ${c}">${c==="t"?TIENDA:ROBOS}<span>${c==="t"?"TIENDA":"ROBOS"}</span></div>`],
+ ["d","D. Fichas","Fichas de casino o de maquinita: dorada para la tienda y roja para robos.",(c)=>`<div class="b ${c}"><span>${c==="t"?TIENDA:ROBOS}</span></div>`],
+];
+for(const [cl,t,d,f] of ops){const o=document.createElement("div");o.className="op "+cl;o.innerHTML=`<h2>${t}</h2>`+document.getElementById("base").innerHTML+`<p>${d}</p>`;o.querySelector(".lado").innerHTML=f("t")+f("r");document.getElementById("fila").appendChild(o);}
+</script></body></html>
