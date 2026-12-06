@@ -141,9 +141,77 @@ function ojoExpresivo(R, sy, sz, x, y, o) {
   return ojoObj;
 }
 
+/**
+ * Ojo de botón del peluche: botón de vidrio oscuro con aro, cuatro agujeros cosidos con hilo claro
+ * y brillo suave. Para cerrar baja un párpado de fieltro y se ve la rayita bordada (‿ dormido, ∩ contento).
+ */
+function ojoBoton(R, sy, sz, x, y, o) {
+  const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
+  const r = o.r, PZ = 0.5;
+  const g = grupo([x, y, z + R * 0.1], [0, Math.atan2(x, z) * 0.7, 0]);
+  const caja = grupo(); caja.scale.set(1, 1, PZ); g.add(caja);
+  // El botón: vidrio casi negro con un tinte cálido, y su aro.
+  const vidrio = new THREE.MeshPhysicalMaterial({ color: 0x17110d, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.6 });
+  caja.add(malla(new THREE.SphereGeometry(r, 40, 24), vidrio));
+  const aro = malla(new THREE.TorusGeometry(r * 0.93, r * 0.1, 12, 48), new THREE.MeshPhysicalMaterial({ color: 0x2a211b, roughness: 0.25, clearcoat: 1 }), { p: [0, 0, r * 0.32] });
+  aro.scale.z = 1 / PZ * 0.5; caja.add(aro);
+  // Agujeros y el hilo que los cruza en X, sobre la cara del botón.
+  const enCara = (px, py, extra = 1) => new THREE.Vector3(px, py, Math.sqrt(Math.max(0, r * r - px * px - py * py)) * extra);
+  const hilo = std(0xe9e1cf, { roughness: 0.9 }), hoyo = new THREE.MeshBasicMaterial({ color: 0x050302 });
+  const d = r * 0.22;
+  for (const [hx, hy] of [[-d, -d], [d, -d], [-d, d], [d, d]]) {
+    const h = malla(new THREE.CircleGeometry(r * 0.075, 16), hoyo, { p: enCara(hx, hy, 1.005).toArray() });
+    h.scale.set(1, 1, 1); caja.add(h);
+  }
+  for (const [a, b] of [[[-d, -d], [-d, d]], [[d, -d], [d, d]]]) {
+    const pa = enCara(...a, 1.04), pb = enCara(...b, 1.04);
+    const medio = enCara((a[0] + b[0]) / 2, (a[1] + b[1]) / 2, 1.0).add(new THREE.Vector3(0, 0, r * 0.07));
+    caja.add(malla(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(pa, medio, pb), 12, r * 0.045, 6), hilo));
+  }
+  // Brillos fijos: uno grande y suave arriba a la izquierda, uno chico abajo.
+  const brillos = [];
+  for (const [bx, by, t, sx, op] of [[-0.5, 0.52, 0.2, 1.5, 0.8], [0.52, -0.5, 0.08, 1, 0.5]]) {
+    const dir = new THREE.Vector3(bx, by, 0.9).normalize();
+    const m = malla(new THREE.CircleGeometry(r * t, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op, depthWrite: false }), { p: dir.clone().multiplyScalar(r * 1.03).toArray() });
+    m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); m.rotateZ(-0.75); m.scale.set(sx, 0.75, 1);
+    caja.add(m); brillos.push(m);
+  }
+  // Párpado de fieltro (mate, del color de la cara) que baja sobre el botón.
+  // Con la misma felpa de la cara, para que al cerrar se funda con ella.
+  const parpado = grupo(); caja.add(parpado);
+  parpado.add(peluda(new THREE.SphereGeometry(r * 1.1, 40, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), pelaje(liso(o.piel), 0.03, [9, 6]), { largo: 0.03, dens: [9, 6] }));
+  // Rayitas bordadas: puntadas cortas sobre el párpado cerrado.
+  const bordado = (curva) => {
+    const gr = grupo([0, 0, 0]); gr.visible = false; caja.add(gr);
+    const n = 4;
+    for (let i = 0; i < n; i++) {
+      const a0 = -0.75 + (i / n) * 1.5 + 0.05, a1 = -0.75 + ((i + 1) / n) * 1.5 - 0.05;
+      const pt = (a) => new THREE.Vector3(Math.sin(a) * r * 0.95, (-0.1 + curva * (1 - Math.cos(a)) * 1.3) * r, 0);
+      const pa = pt(a0), pb = pt(a1);
+      for (const q of [pa, pb]) q.z = Math.sqrt(Math.max(0, (r * 1.1) ** 2 - q.x * q.x - q.y * q.y)) + 0.03 / 0.5 * 0.9;
+      gr.add(malla(new THREE.TubeGeometry(new THREE.LineCurve3(pa, pb), 2, r * 0.075, 6), std(0x2b2320, { roughness: 0.9 })));
+    }
+    return gr;
+  };
+  const dormido = bordado(1), contento = bordado(-1);
+  contento.position.y = r * 0.1;
+  const obj = { g, abrir: grupo() };
+  obj.actualizar = (abierto, felices) => {
+    const ab = abierto * (1 - THREE.MathUtils.smoothstep(felices, 0.3, 0.8));
+    // Abierto: el párpado se esconde atrás, hacia arriba; cerrado: cubre el botón entero.
+    parpado.rotation.x = THREE.MathUtils.lerp(Math.PI * 0.5, -1.25, ab);
+    parpado.visible = ab < 0.97;
+    brillos.forEach((b) => (b.visible = ab > 0.4));
+    contento.visible = ab < 0.12 && felices > 0.5;
+    dormido.visible = ab < 0.12 && !contento.visible;
+  };
+  return obj;
+}
+
 /** Ojos según el estilo. */
 function ojos(e, R, sy, sz, x, y, lado) {
   if (e.ojos === "expresivo") return ojoExpresivo(R, sy, sz, x, y, { ...e.ojo, lado });
+  if (e.ojos === "boton") return ojoBoton(R, sy, sz, x, y, { r: e.ojoR, piel: e.piel ?? "#8f97a5", lado });
   if (e.ojos === "real") return ojo(R, sy, sz, x, y, { lado, iris: e.iris, r: e.ojoR, ancho: 1.12, alto: 0.92, linea: 0x2a2a2e });
   const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
   const g = grupo([x, y, z + (e.ojos === "boton" ? R * 0.12 : -0.005)], [0, Math.atan2(x, z) * 0.7, 0]);
