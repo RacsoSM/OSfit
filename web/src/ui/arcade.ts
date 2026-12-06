@@ -87,8 +87,7 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
   return `
     <div class="arcade${tienda !== null ? " con-tienda" : ""}">
       ${botonAtras(`data-arcade-inicio`)}
-      ${tienda !== null ? htmlTiendaArcade(tienda) : ""}
-      ${tienda !== null ? `<button type="button" class="ar-lateral ar-robos-boton" data-robos-abrir aria-label="Robos">${ICONO_ROBOS}</button>` : ""}
+      ${tienda !== null ? htmlTiendaArcade(tienda, `<button type="button" class="ar-barra-boton ar-robos-boton" data-robos-abrir aria-label="Robos">${ICONO_ROBOS}<small>ROBOS</small></button>`) : ""}
       <div class="ar-marquesina"><b>ARCADE</b><span>OSFIT · INSERT COIN</span></div>
       ${tarjetas}
     </div>`;

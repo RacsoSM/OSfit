@@ -175,12 +175,18 @@ function contenido(nombre: string): string {
 
 const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
 
-/** Las monedas, el cuadrito de la tienda y, si está abierta, la tienda a pantalla completa. */
-export function htmlTiendaArcade(nombre: string): string {
+/**
+ * Las monedas, la barra de la izquierda con la tienda (y [otros] botones, como el de Robos) y,
+ * si está abierta, la tienda a pantalla completa.
+ */
+export function htmlTiendaArcade(nombre: string, otros = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
     <button type="button" class="ar-monedas" data-tienda-ar="abrir" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
-    <button type="button" class="ar-lateral ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}</button>
+    <nav class="ar-barra" aria-label="Tienda y Robos">
+      <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
+      ${otros}
+    </nav>
     ${abierta ? `
       <section class="ar-tienda" role="dialog" aria-modal="true" aria-label="Tienda">
         <div class="ar-tienda-marco">
