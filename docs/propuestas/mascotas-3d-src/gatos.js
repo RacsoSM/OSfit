@@ -37,7 +37,7 @@ function kit(e) {
   const pelajeDe = (mapa, largo) => { const k = mapa.uuid + largo; if (!pel.has(k)) pel.set(k, pelaje(mapa, largo, e.dens)); return pel.get(k); };
   return {
     bola(r, mapa, o = {}) {
-      if (e.modo === "pelo") return bolaPeluda(r, pelajeDe(mapa, (o.largo ?? 1) * e.largo), { ...o, largo: (o.largo ?? 1) * e.largo, dens: e.dens });
+      if (e.modo === "pelo") return bolaPeluda(r, o.huecos ? pelaje(mapa, (o.largo ?? 1) * e.largo, e.dens, o.huecos) : pelajeDe(mapa, (o.largo ?? 1) * e.largo), { ...o, largo: (o.largo ?? 1) * e.largo, dens: e.dens });
       return malla(e.modo === "facetas" ? esfBaja : esfera, matPlano(mapa), { ...o, s: (o.s ?? [1, 1, 1]).map((v) => v * r) });
     },
     pieza(geo, mapa, o = {}) {
@@ -48,8 +48,102 @@ function kit(e) {
   };
 }
 
+
+/**
+ * Ojo expresivo (estilo B): globo con el iris pintado en el shader (para que la pupila se
+ * dilate), córnea brillante, dos destellos fijos y párpados de arriba y abajo con delineado.
+ * El globo gira dentro de la cuenca para mirar; los párpados parpadean y se "achinan".
+ */
+function matIris(o) {
+  const m = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 });
+  const u = { uFuera: { value: new THREE.Color(o.fuera) }, uDentro: { value: new THREE.Color(o.dentro) }, uOro: { value: new THREE.Color(o.oro) }, uEsclera: { value: new THREE.Color(o.esclera) }, uTam: { value: o.tam }, uPupila: { value: 0.3 } };
+  m.userData.u = u;
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u);
+    sh.vertexShader = "varying vec3 vOjoP;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n vOjoP = normalize(position);");
+    sh.fragmentShader = "uniform vec3 uFuera, uDentro, uOro, uEsclera; uniform float uTam, uPupila; varying vec3 vOjoP;\n" + sh.fragmentShader.replace("#include <color_fragment>", `#include <color_fragment>
+      vec3 d = normalize(vOjoP);
+      float th = acos(clamp(d.z, -1.0, 1.0));
+      float r = th / uTam;
+      float ph = atan(d.y, d.x);
+      vec3 col = uEsclera;
+      if (r < 1.06) {
+        float fib = sin(ph * 41.0 + r * 7.0) * 0.5 + sin(ph * 17.0 - r * 4.0) * 0.35 + sin(ph * 83.0) * 0.15;
+        col = mix(uDentro, uFuera, smoothstep(0.35, 0.95, r));
+        col *= 0.86 + 0.22 * fib;
+        col = mix(col, uOro, smoothstep(0.55, 0.3, r) * 0.75);
+        col = mix(col, vec3(0.02), smoothstep(0.84, 1.0, r));
+        vec2 q = d.xy / sin(uTam);
+        float pup = length(vec2(q.x / (0.1 + 0.58 * uPupila), q.y / (0.78 + 0.1 * uPupila)));
+        col = mix(vec3(0.008), col, smoothstep(0.93, 1.04, pup));
+        col = mix(col, uEsclera, smoothstep(1.0, 1.06, r));
+      }
+      diffuseColor.rgb = col;`);
+  };
+  m.customProgramCacheKey = () => "iris-gato";
+  return m;
+}
+function ojoExpresivo(R, sy, sz, x, y, o) {
+  const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
+  const n = new THREE.Vector3(x / (R * R), y / (sy * sy * R * R), z / (sz * sz * R * R)).normalize().lerp(new THREE.Vector3(0, 0, 1), 0.3).normalize();
+  const r = o.r;
+  const g = grupo([x - n.x * r * 0.74, y - n.y * r * 0.74, z - n.z * r * 0.74]);
+  g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+  // Ligera inclinación de almendra: la esquina de afuera más arriba.
+  const caja = grupo([0, 0, 0], [0, 0, o.lado * 0.18]); g.add(caja);
+  const globo = grupo(); caja.add(globo);
+  const mat = matIris(o);
+  globo.add(malla(new THREE.SphereGeometry(r, 48, 32), mat));
+  globo.add(malla(new THREE.SphereGeometry(r * 1.025, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, roughness: 0, clearcoat: 1, clearcoatRoughness: 0, envMapIntensity: 2.5 }), { s: [1, 1, 1.05] }));
+  // Destellos fijos (no giran con el globo).
+  const destellos = [];
+  for (const [dx, dy, t, op] of [[0.36, 0.38, 0.2, 0.95], [-0.28, -0.3, 0.09, 0.7]]) {
+    const dir = new THREE.Vector3(dx, dy, 1).normalize();
+    const d = malla(new THREE.CircleGeometry(r * t, 24), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: op }), { p: dir.clone().multiplyScalar(r * 1.06).toArray() });
+    d.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), dir); d.scale.set(1.2, 0.9, 1);
+    caja.add(d); destellos.push(d);
+  }
+  // Párpados: casquetes de esfera del color de la cara, con el delineado oscuro en la orilla.
+  const piel = pelaje(liso(o.piel), 0.012, [14, 6]), linea = std(0x1c1c22, { roughness: 0.6 });
+  const arriba = grupo(), abajo = grupo(); caja.add(arriba, abajo);
+  arriba.add(peluda(new THREE.SphereGeometry(r * 1.05, 48, 16, 0, Math.PI * 2, 0, Math.PI * 0.5), piel, { largo: 0.012, dens: [14, 6] }));
+  arriba.add(malla(new THREE.SphereGeometry(r * 1.035, 48, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.13), linea));
+  abajo.add(peluda(new THREE.SphereGeometry(r * 1.045, 48, 16, 0, Math.PI * 2, Math.PI * 0.5, Math.PI * 0.5), piel, { largo: 0.012, dens: [14, 6] }));
+  abajo.add(malla(new THREE.SphereGeometry(r * 1.03, 48, 16, 0, Math.PI * 2, Math.PI * 0.5 - 0.09, Math.PI * 0.5 + 0.09), linea));
+  // Ojo cerrado: rayita curva pegada encima del pelo de los párpados. Dormido ‿, contento ∩ (^^).
+  const rayita = (curva) => {
+    const puntos = [];
+    for (let i = 0; i <= 24; i++) {
+      const a = -0.62 + (i / 24) * 1.24;
+      puntos.push(new THREE.Vector3(Math.sin(a) * 0.66, -0.1 + curva * (1 - Math.cos(a)) * 0.6, 1).normalize().multiplyScalar(r * 1.2));
+    }
+    const m = malla(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(puntos), 32, r * 0.04, 8), linea);
+    m.visible = false; caja.add(m); return m;
+  };
+  const dormido = rayita(1), contento = rayita(-1);
+  contento.position.y = r * 0.08;
+  const ojoObj = { g, abrir: grupo(), sac: { x: 0, y: 0, t: 0 } };
+  ojoObj.actualizar = (abierto, felices, pupila, mx, my, t) => {
+    // Párpados: abierto → el de arriba se va atrás; feliz → el de abajo sube (ojos achinados).
+    // Contento: cierra los ojos y se ven como ^^.
+    const ab = abierto * (1 - THREE.MathUtils.smoothstep(felices, 0.3, 0.8));
+    arriba.rotation.x = THREE.MathUtils.lerp(0.28, -0.95, ab);
+    abajo.rotation.x = THREE.MathUtils.lerp(-0.16, 0.9, ab);
+    // Movimientos rápidos de los ojos (sacadas) además de la mirada.
+    if (t > ojoObj.sac.t) ojoObj.sac = { x: (Math.random() - 0.5) * 0.12, y: (Math.random() - 0.5) * 0.08, t: t + 0.5 + Math.random() * 1.2 };
+    globo.rotation.y = THREE.MathUtils.clamp(mx * 1.4 + ojoObj.sac.x, -0.5, 0.5);
+    globo.rotation.x = THREE.MathUtils.clamp(-my * 1.3 + ojoObj.sac.y, -0.35, 0.35);
+    mat.userData.u.uPupila.value = pupila;
+    destellos.forEach((d) => (d.visible = ab > 0.35));
+    contento.visible = ab < 0.15 && felices > 0.5;
+    dormido.visible = ab < 0.15 && !contento.visible;
+  };
+  return ojoObj;
+}
+
 /** Ojos según el estilo. */
 function ojos(e, R, sy, sz, x, y, lado) {
+  if (e.ojos === "expresivo") return ojoExpresivo(R, sy, sz, x, y, { ...e.ojo, lado });
   if (e.ojos === "real") return ojo(R, sy, sz, x, y, { lado, iris: e.iris, r: e.ojoR, ancho: 1.12, alto: 0.92, linea: 0x2a2a2e });
   const yy = y / sy, z = sz * Math.sqrt(Math.max(0, R * R - x * x - yy * yy));
   const g = grupo([x, y, z + (e.ojos === "boton" ? R * 0.12 : -0.005)], [0, Math.atan2(x, z) * 0.7, 0]);
@@ -107,7 +201,12 @@ export function gato(e) {
   cuello.add(K.bola(grueso * 0.62, pCuerpo, { s: [0.9, 1, 0.9], p: [0, 0.04, 0.02] }));
   const cabeza = grupo([0, R * 0.95, R * 0.35]); cuello.add(cabeza);
   const SY = 0.88, SZ = 0.9;
-  cabeza.add(K.bola(R, pCabeza, { s: [1.05, SY, SZ] }));
+  // Huecos en el pelo donde van los ojos expresivos (en las coordenadas de la esfera de la cabeza).
+  const huecos = e.ojos === "expresivo" ? [-1, 1].map((s) => {
+    const x = s * R * e.ojoX, y = R * 0.06, z = SZ * Math.sqrt(Math.max(0, R * R - x * x - (y / SY) ** 2));
+    return new THREE.Vector4(x / (R * 1.05), y / (R * SY), z / (R * SZ), (e.ojo.r * 1.2) / R);
+  }) : undefined;
+  cabeza.add(K.bola(R, pCabeza, { s: [1.05, SY, SZ], huecos }));
   // Cachetes esponjados, cojinetes de los bigotes, barbilla, nariz.
   for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.42, pCabeza, { s: [1, 0.85, 0.8], p: [s * R * 0.58, -R * 0.38, R * 0.32], largo: 1.4 }));
   for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.2, pCrema, { s: [1, 0.85, 0.85], p: [s * R * 0.16, -R * 0.38, R * 0.8], largo: 0.4 }));
@@ -162,7 +261,7 @@ export const ESTILOS = {
   },
   animacion: {
     nombre: "Película animada", nota: "Como de película de animación: cabeza grande y redonda, ojos grandes y expresivos, cuerpo regordete. Pelo suave y corto.",
-    hacer: () => gato({ modo: "pelo", largo: 0.025, dens: [6, 4], capas: 12, mapas: mapas("#848c9b", "#4f5765"), cuerpo: { R: 0.32, largo: 0.48, alto: 0.36, grueso: 0.24 }, ojos: "real", iris: iris(), ojoR: 0.1, ojoX: 0.4, oreja: [0.4, 0.72], cola: 0.95, bigotes: true }),
+    hacer: () => gato({ modo: "pelo", largo: 0.025, dens: [6, 4], capas: 12, mapas: mapas("#848c9b", "#4f5765"), cuerpo: { R: 0.32, largo: 0.48, alto: 0.36, grueso: 0.24 }, ojos: "expresivo", ojo: { r: 0.105, fuera: "#3f7f1e", dentro: "#9cc93a", oro: "#e8b632", esclera: "#e9e4cf", tam: 0.95, piel: "#79818f" }, ojoR: 0.1, ojoX: 0.4, oreja: [0.4, 0.72], cola: 0.95, bigotes: true }),
     camara: 1,
   },
   peluche: {

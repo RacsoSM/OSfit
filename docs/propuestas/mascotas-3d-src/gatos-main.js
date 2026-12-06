@@ -18,8 +18,9 @@ const piso = new THREE.Mesh(new THREE.PlaneGeometry(2, 1.6), new THREE.MeshBasic
 piso.rotation.x = -Math.PI / 2; piso.position.y = 0.002; escena.add(piso);
 const camara = new THREE.PerspectiveCamera(30, 1, 0.1, 50);
 const control = new OrbitControls(camara, visor); control.enableDamping = true; control.enablePan = false; control.minDistance = 1.6; control.maxDistance = 7;
-let gato = null, estado = null, estilo = "realista";
+let gato = null, estado = null, estilo = "realista", cerca = false;
 function elegir(k) {
+  cerca = false; document.getElementById("cerca").classList.remove("activo");
   if (gato) escena.remove(gato.raiz);
   estilo = k; gato = ESTILOS[k].hacer(); estado = nuevoEstado(); escena.add(gato.raiz);
   const d = ESTILOS[k].camara; camara.position.set(2.3 * d, 1.5 * d, 3.6 * d); control.target.set(0, 0.55, 0); control.update();
@@ -38,3 +39,11 @@ function ciclo(t) { const dt = Math.min(0.05, (t - antes) / 1000); antes = t; an
 elegir("realista"); requestAnimationFrame(ciclo);
 window.__poner = (k, p) => { elegir(k); pose(p); };
 window.__girar = (a) => { gato.raiz.rotation.y = a; };
+document.getElementById("cerca").onclick = () => {
+  cerca = !cerca;
+  const c = new THREE.Vector3(); gato.cabeza.getWorldPosition(c);
+  if (cerca) { control.target.copy(c); camara.position.set(c.x + 0.35, c.y + 0.12, c.z + 1.05); }
+  else elegir(estilo);
+  document.getElementById("cerca").classList.toggle("activo", cerca);
+};
+window.__cerca = () => document.getElementById("cerca").onclick();

@@ -22,6 +22,7 @@ label.girar {{ display: block; text-align: center; font-size: 13px; color: var(-
 <p class="nota" id="nota"></p>
 <canvas id="visor"></canvas>
 <div class="fila"><button data-pose="reposo">Reposo</button><button data-pose="camina">Camina</button><button data-pose="duerme">Duerme</button><button data-pose="festeja">Festeja</button><button data-pose="caricia">Caricia</button></div>
+<div class="fila"><button id="cerca">Ver la cara de cerca</button></div>
 <label class="girar"><input type="checkbox" id="girar"> Girar solo</label>
 </main>
 <script>{js}</script></html>'''

@@ -98,24 +98,25 @@ export function texturaIris({ fuera, dentro, pupila = "redonda", tam = 0.42, bri
 // ── Materiales ───────────────────────────────────────────────────────────────
 export const std = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.85, ...o });
 /** Una capa del pelaje: se infla sobre la normal y tira los pixeles donde ya no hay pelo. */
-function matCapa(mapa, capa, largo, dens) {
+function matCapa(mapa, capa, largo, dens, huecos = []) {
   const m = new THREE.MeshStandardMaterial({ color: 0xffffff, map: mapa, roughness: 0.95 });
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uCapa: { value: capa }, uLargo: { value: largo }, uRuido: { value: RUIDO }, uDens: { value: dens } });
-    sh.vertexShader = "uniform float uCapa; uniform float uLargo;\n" + sh.vertexShader.replace("#include <begin_vertex>",
-      "#include <begin_vertex>\n transformed += normalize(objectNormal) * uLargo * uCapa; transformed.y -= uLargo * 0.5 * uCapa * uCapa;");
-    sh.fragmentShader = "uniform float uCapa; uniform sampler2D uRuido; uniform vec2 uDens;\n" + sh.fragmentShader.replace("#include <map_fragment>",
-      "#include <map_fragment>\n float pelo = texture2D(uRuido, vMapUv * uDens).r;\n if (uCapa > 0.0 && pelo < uCapa * 0.92 + 0.06) discard;\n diffuseColor.rgb *= mix(0.5, 1.08, uCapa);");
+    const hs = [0, 1].map((i) => huecos[i] ?? new THREE.Vector4(0, 0, 0, 0));
+    Object.assign(sh.uniforms, { uCapa: { value: capa }, uLargo: { value: largo }, uRuido: { value: RUIDO }, uDens: { value: dens }, uHuecos: { value: hs } });
+    sh.vertexShader = "uniform float uCapa; uniform float uLargo; varying vec3 vObj;\n" + sh.vertexShader.replace("#include <begin_vertex>",
+      "#include <begin_vertex>\n vObj = position; transformed += normalize(objectNormal) * uLargo * uCapa; transformed.y -= uLargo * 0.5 * uCapa * uCapa;");
+    sh.fragmentShader = "uniform float uCapa; uniform sampler2D uRuido; uniform vec2 uDens; uniform vec4 uHuecos[2]; varying vec3 vObj;\n" + sh.fragmentShader.replace("#include <map_fragment>",
+      "#include <map_fragment>\n float pelo = texture2D(uRuido, vMapUv * uDens).r;\n if (uCapa > 0.0 && pelo < uCapa * 0.92 + 0.06) discard;\n for (int i = 0; i < 2; i++) { if (uCapa > 0.0 && uHuecos[i].w > 0.0 && distance(vObj, uHuecos[i].xyz) < uHuecos[i].w * (0.8 + 0.45 * pelo)) discard; }\n diffuseColor.rgb *= mix(0.5, 1.08, uCapa);");
   };
   m.customProgramCacheKey = () => "capa-pelo";
   return m;
 }
 /** Cuántas capas de pelo (menos en la esquina del teléfono, para cuidar la batería). */
 export const AJUSTES = { capas: 12 };
-export function pelaje(mapa, largo = 0.045, dens = [5, 3]) {
+export function pelaje(mapa, largo = 0.045, dens = [5, 3], huecos = []) {
   const cache = new Map();
   return {
-    capa(i, d = dens, l = largo) { const k = i + "|" + d + "|" + l; if (!cache.has(k)) cache.set(k, matCapa(mapa, i / AJUSTES.capas, l, new THREE.Vector2(...d))); return cache.get(k); },
+    capa(i, d = dens, l = largo) { const k = i + "|" + d + "|" + l; if (!cache.has(k)) cache.set(k, matCapa(mapa, i / AJUSTES.capas, l, new THREE.Vector2(...d), huecos)); return cache.get(k); },
   };
 }
 
@@ -422,7 +423,10 @@ export function animar(rig, e, dt) {
   let parp = 1;
   if (e.parpadeo < 0) { parp = Math.min(1, Math.abs(e.parpadeo + 0.08) / 0.08); if (e.parpadeo < -0.16) e.parpadeo = 2 + Math.random() * 3; }
   const abierto = Math.max(0.06, Math.min(p.ojos, 1 - p.felices * 0.8) * parp);
-  for (const o of rig.ojos) { o.alto0 ??= o.abrir.scale.y; o.abrir.scale.y = o.alto0 * abierto; }
+  for (const o of rig.ojos) {
+    if (o.actualizar) o.actualizar(Math.max(0, Math.min(p.ojos, 1) * parp), p.felices, 0.28 + p.felices * 0.32 + p.salta * 0.15, e.mx ?? 0, e.my ?? 0, t);
+    else { o.alto0 ??= o.abrir.scale.y; o.abrir.scale.y = o.alto0 * abierto; }
+  }
   for (const { c, s } of rig.cejas) c.rotation.z = -s * (Math.PI / 2 - 0.62 - p.boca * 0.15);
   const cab = rig.cuello.rotation.x + rig.raiz.position.y * 2;
   const vel = (cab - e.cabPrev) / Math.max(dt, 1e-3); e.cabPrev = cab;
