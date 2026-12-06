@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORILLA, camino, zonas } from "./recorrido";
+import { ORILLA, camino, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
@@ -29,5 +29,32 @@ describe("por dónde anda la mascota", () => {
   it("desde abajo sube por la orilla de destino", () => {
     expect(camino({ x: 200, y: ABAJO }, { x: 30, y: 500 }, W, ABAJO)).toEqual([{ x: 30, y: ABAJO }, { x: 30, y: 500 }]);
     expect(camino({ x: 200, y: ABAJO }, { x: 120, y: ABAJO }, W, ABAJO)).toEqual([{ x: 120, y: ABAJO }]);
+  });
+
+  const duracion = (ps: Paso[]) => ps.reduce((t, p) => t + ("dur" in p ? p.dur : 0), 0);
+  const dormido = (ps: Paso[]) => ps.reduce((t, p) => t + ("pose" in p && p.pose === "duerme" ? p.dur : 0), 0);
+
+  it("casi siempre duerme: cada rutina termina durmiendo y el sueño pesa mucho más que lo demás", () => {
+    for (let i = 0; i < 50; i++) {
+      for (const r of [rutinaAlDespertar(), rutinaAlTocar(), rutinaAlFestejar()]) {
+        expect(r[r.length - 1]).toMatchObject({ pose: "duerme" });
+        expect(dormido(r) / duracion(r)).toBeGreaterThan(0.75);
+      }
+    }
+  });
+
+  it("al tocarla se pone contenta y se va a otra esquina", () => {
+    expect(rutinaAlTocar().slice(0, 2)).toEqual([{ pose: "caricia", dur: 2 }, { ir: "otraEsquina" }]);
+    const esq = esquinas(W, 844, ABAJO);
+    expect(esq).toHaveLength(4);
+    for (let i = 0; i < 20; i++) expect(otraEsquina(esq[0]!, esq)).not.toBe(esq[0]);
+  });
+
+  it("al despertar sola alterna: no repite la misma cosa dos veces seguidas", () => {
+    let k = 0;
+    const azar = () => [0.99, 0.1, 0.1, 0.6, 0.6, 0.3][k++ % 6]!;
+    const r = rutinaAlDespertar(azar);
+    for (let i = 1; i < r.length; i++) expect(JSON.stringify(r[i])).not.toBe(JSON.stringify(r[i - 1]));
+    expect(r).toContainEqual({ ir: "otraEsquina" });
   });
 });

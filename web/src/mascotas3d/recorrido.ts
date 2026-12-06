@@ -33,3 +33,53 @@ export function camino(a: Punto, b: Punto, w: number, abajo: number): Punto[] {
   return r.length ? r : [b];
 }
 
+
+/**
+ * Lo que hace la mascota, paso por paso (entrenador, 2026-12-06: "que la mayor parte del tiempo se
+ * la pase dormido en alguna esquina, y que si lo tocas se levante y camine un poco hacia otra
+ * esquina y se vuelva a dormir, luego cada equis tiempo alternar entre las distintas animaciones").
+ * Un paso es una pose por un rato o caminar a algún lado; a dónde exactamente se decide al momento
+ * (la pantalla puede cambiar de tamaño).
+ */
+export type Paso =
+  | { pose: "duerme" | "reposo" | "festeja" | "caricia"; dur: number }
+  | { ir: "otraEsquina" | "orilla" };
+
+/** Cuánto duerme de un jalón, en segundos: la mayor parte del tiempo. */
+export const sueno = (azar: () => number = Math.random): number => 70 + azar() * 90;
+
+/** Las cuatro esquinas de su recorrido: las dos de abajo (sobre la barra) y lo alto de cada orilla. */
+export function esquinas(w: number, h: number, abajo: number): Punto[] {
+  const z = zonas(w, h, abajo);
+  return [{ x: z.izq, y: abajo }, { x: z.der, y: abajo }, { x: z.izq, y: z.arriba }, { x: z.der, y: z.arriba }];
+}
+
+/** Una esquina distinta de la más cercana a `p`. */
+export function otraEsquina(p: Punto, esq: Punto[], azar: () => number = Math.random): Punto {
+  const cerca = esq.reduce((m, e) => (Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(m.x - p.x, m.y - p.y) ? e : m), esq[0]!);
+  const otras = esq.filter((e) => e !== cerca);
+  return otras[Math.min(otras.length - 1, Math.floor(azar() * otras.length))]!;
+}
+
+/** Al despertar sola: se despereza, hace una a tres cosas, se va a otra esquina y se duerme. */
+export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
+  const opciones: Paso[] = [{ pose: "reposo", dur: 4 }, { pose: "festeja", dur: 2.2 }, { ir: "orilla" }, { pose: "caricia", dur: 2 }];
+  const extra: Paso[] = [];
+  const n = 1 + Math.floor(azar() * 3);
+  while (extra.length < n) {
+    const p = opciones[Math.min(opciones.length - 1, Math.floor(azar() * opciones.length))]!;
+    if (extra.length && JSON.stringify(extra[extra.length - 1]) === JSON.stringify(p)) continue;
+    extra.push(p);
+  }
+  return [{ pose: "reposo", dur: 2.5 }, ...extra, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+}
+
+/** Al tocarla: se pone contenta, camina a otra esquina y se vuelve a dormir. */
+export function rutinaAlTocar(azar: () => number = Math.random): Paso[] {
+  return [{ pose: "caricia", dur: 2 }, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+}
+
+/** Al festejar algo (una serie, por ejemplo): festeja ahí mismo y se vuelve a dormir. */
+export function rutinaAlFestejar(azar: () => number = Math.random): Paso[] {
+  return [{ pose: "festeja", dur: 2.2 }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+}

@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
-import { ORILLA, camino, zonas, type Punto } from "./recorrido";
+import { ORILLA, camino, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -113,7 +113,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
   /** Dónde están sus patas, en px de la pantalla. */
   const pos: Punto = { x: 60, y: 0 };
   let ruta: Punto[] = [];
-  let modo = "reposo", hasta = 0;
+  let modo = "duerme", hasta = 0;
+  /** Lo que sigue (ver `Paso`); cuando se acaba, despierta sola y arma otra rutina. */
+  let pasos: Paso[] = [];
   let visible = true;
 
   const pantalla = (): { w: number; h: number; abajo: number } => {
@@ -125,25 +127,30 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     return { w: window.innerWidth, h, abajo: Math.max(120, tope - 4) };
   };
 
-  /** A dónde ir: a una esquina de abajo, o a algún punto de la orilla de un lado. */
-  function alAzar(): Punto {
+  /** Algún punto de la orilla de un lado, para dar una vuelta. */
+  function puntoDeOrilla(): Punto {
     const { w, h, abajo } = pantalla();
     const z = zonas(w, h, abajo);
-    const izq = Math.random() < 0.5;
-    if (Math.random() < 0.35) return { x: izq ? z.izq + Math.random() * 30 : z.der - Math.random() * 30, y: abajo };
-    return { x: izq ? z.izq : z.der, y: z.arriba + Math.random() * Math.max(0, abajo - z.arriba) };
+    return { x: Math.random() < 0.5 ? z.izq : z.der, y: z.arriba + Math.random() * Math.max(0, abajo - z.arriba) };
   }
 
+  /** Pasa al siguiente paso de la rutina. */
   function decidir(): void {
-    const r = Math.random();
-    if (r < 0.5) {
-      const { w, abajo } = pantalla();
-      ruta = camino(pos, alAzar(), w, abajo);
+    if (!pasos.length) pasos = rutinaAlDespertar();
+    const p = pasos.shift()!;
+    if ("ir" in p) {
+      const { w, h, abajo } = pantalla();
+      const destino = p.ir === "otraEsquina" ? otraEsquina(pos, esquinas(w, h, abajo)) : puntoDeOrilla();
+      ruta = camino(pos, destino, w, abajo);
       modo = "camina";
-    } else if (r < 0.78) { modo = "reposo"; hasta = reloj + 3 + Math.random() * 5; }
-    else { modo = "duerme"; hasta = reloj + 9 + Math.random() * 10; }
+    } else {
+      ruta = [];
+      modo = p.pose; hasta = reloj + p.dur;
+    }
     ponerPose(estado, modo);
   }
+
+  function empezar(nuevos: Paso[]): void { pasos = nuevos; decidir(); }
 
   function poner(r: string): void {
     const def = RAZAS[r as keyof typeof RAZAS];
@@ -156,10 +163,12 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     escena.add(rig.raiz);
     estado = nuevoEstado();
     if (pos.y === 0) {
-      const { w, abajo } = pantalla();
-      pos.x = Math.random() < 0.5 ? ORILLA : w - ORILLA; pos.y = abajo;
-    }
-    decidir();
+      // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
+      const { w, h, abajo } = pantalla();
+      const e = esquinas(w, h, abajo)[Math.floor(Math.random() * 4)]!;
+      pos.x = e.x; pos.y = e.y;
+      empezar([{ pose: "duerme", dur: 25 + Math.random() * 30 }]);
+    } else empezar([{ pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: 60 }]);
   }
 
   /** Ajusta la posición si cambió la pantalla (girar el teléfono, la barra que se oculta). */
@@ -176,7 +185,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     if (!rig || !visible) return;
     const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
     if (Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto) return;
-    ruta = []; modo = "caricia"; hasta = reloj + 2.6; ponerPose(estado, "caricia");
+    if (modo !== "caricia") empezar(rutinaAlTocar());
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
     soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
     alTocar();
@@ -235,7 +244,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     poner,
     festejar(): void {
       if (!rig) return;
-      ruta = []; modo = "festeja"; hasta = reloj + 2.2; ponerPose(estado, "festeja");
+      empezar(rutinaAlFestejar());
     },
     mostrar(si: boolean): void {
       if (si === visible) return;
