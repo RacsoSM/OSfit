@@ -209,3 +209,61 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const { paraLaVictima: _oculto, que, ...paraElLadron } = r;
   return { ...paraElLadron, objeto: que };
 });
+
+/** Cuántos renglones se mandan de cada lado del historial. */
+export const MAXIMO_HISTORIAL = 40;
+
+/** Un robo como lo guarda `intentarRobo` en `robos/{id}`. */
+export interface RegistroRobo {
+  ladron: string; victima: string; tipo: TipoRobo; nombre: string; costo: number; exito: boolean;
+  devuelto: number; paraLaVictima: number; fecha: string;
+}
+
+/** Lo que hiciste: a quién, qué, cuánto pagaste y cómo salió. */
+export interface RoboHecho { tipo: TipoRobo; objeto: string; a: string; costo: number; exito: boolean; devuelto: number; fecha: string }
+/** Lo que te intentaron robar: nunca dice quién fue. */
+export interface RoboRecibido { tipo: TipoRobo; objeto: string; exito: boolean; ganaste: number; fecha: string }
+
+const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+
+/** Lee un documento de `robos`; `null` si no cuadra. `fecha` llega como Timestamp de Firestore. */
+export function registroRoboDesdeDoc(d: Record<string, unknown> | undefined): RegistroRobo | null {
+  if (!d || typeof d.ladron !== "string" || typeof d.victima !== "string" || !esTipoRobo(d.tipo)) return null;
+  const f = d.fecha as { toDate?: () => Date } | undefined;
+  const fecha = typeof f?.toDate === "function" ? f.toDate().toISOString() : "";
+  if (!fecha) return null;
+  return {
+    ladron: d.ladron, victima: d.victima, tipo: d.tipo, nombre: typeof d.nombre === "string" ? d.nombre : "",
+    costo: num(d.costo), exito: d.exito === true, devuelto: num(d.devuelto), paraLaVictima: num(d.paraLaVictima), fecha,
+  };
+}
+
+/** Los dos lados del historial, del más nuevo al más viejo. A la víctima no se le dice quién fue. */
+export function armarHistorial(registros: readonly RegistroRobo[], yo: string, nombres: ReadonlyMap<string, string>): { hechos: RoboHecho[]; recibidos: RoboRecibido[] } {
+  const orden = [...registros].sort((a, b) => b.fecha.localeCompare(a.fecha));
+  const hechos = orden.filter((r) => r.ladron === yo).slice(0, MAXIMO_HISTORIAL).map((r) => ({
+    tipo: r.tipo, objeto: r.nombre, a: nombres.get(r.victima) ?? "Sin nombre", costo: r.costo, exito: r.exito, devuelto: r.devuelto, fecha: r.fecha,
+  }));
+  const recibidos = orden.filter((r) => r.victima === yo && r.ladron !== yo).slice(0, MAXIMO_HISTORIAL).map((r) => ({
+    tipo: r.tipo, objeto: r.nombre, exito: r.exito, ganaste: r.paraLaVictima, fecha: r.fecha,
+  }));
+  return { hechos, recibidos };
+}
+
+export const historialRobos = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const firestore = db();
+  // Sin orderBy en la consulta: así no hace falta un índice compuesto; se ordena aquí.
+  const [hechos, recibidos] = await Promise.all([
+    firestore.collection("robos").where("ladron", "==", clienteId).get(),
+    firestore.collection("robos").where("victima", "==", clienteId).get(),
+  ]);
+  const registros = [...hechos.docs, ...recibidos.docs].map((d) => registroRoboDesdeDoc(d.data())).filter((r): r is RegistroRobo => r !== null);
+  const victimas = [...new Set(registros.filter((r) => r.ladron === clienteId).map((r) => r.victima))];
+  const nombres = new Map<string, string>();
+  if (victimas.length) {
+    const docs = await firestore.getAll(...victimas.map((v) => firestore.collection("clientes").doc(v)));
+    for (const d of docs) nombres.set(d.id, ((d.get("nombre") as string | undefined) ?? "").trim().replace(/\s+/g, " ") || "Sin nombre");
+  }
+  return armarHistorial(registros, clienteId, nombres);
+});

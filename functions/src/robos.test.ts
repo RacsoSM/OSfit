@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { armarLista, avisoRobo, costoRobo, moverObjeto, tieneObjeto, pagoDelRobo } from "./robos";
+import { armarHistorial, armarLista, avisoRobo, costoRobo, moverObjeto, registroRoboDesdeDoc, tieneObjeto, pagoDelRobo, type RegistroRobo } from "./robos";
 import type { Cartera } from "./tiendaArcade";
 
 const pugPancho = { id: "pancho01", raza: "pug" as const, nombre: "Pancho" };
@@ -88,5 +88,33 @@ describe("robar a una de la manada", () => {
     const v = { ...vacia, mascotas: [a, b], mascota: "aaa111", manada: ["aaa111", "bbb222"] };
     expect(moverObjeto(vacia, v, "mascota", "aaa111").victima).toMatchObject({ mascotas: [b], mascota: "bbb222", manada: ["bbb222"] });
     expect(moverObjeto(vacia, v, "mascota", "bbb222").victima).toMatchObject({ mascotas: [a], mascota: "aaa111", manada: ["aaa111"] });
+  });
+});
+
+describe("historial de robos", () => {
+  const r = (x: Partial<RegistroRobo>): RegistroRobo => ({ ladron: "yo", victima: "ana", tipo: "banner", nombre: "banner Sakura", costo: 6, exito: true, devuelto: 0, paraLaVictima: 0, fecha: "2026-12-07T10:00:00.000Z", ...x });
+  const nombres = new Map([["ana", "Ana López"]]);
+
+  it("lo que hice: a quién, qué y cómo salió, del más nuevo al más viejo", () => {
+    const h = armarHistorial([r({ fecha: "2026-12-07T09:00:00.000Z", exito: false, devuelto: 2 }), r({})], "yo", nombres);
+    expect(h.hechos).toEqual([
+      { tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: true, devuelto: 0, fecha: "2026-12-07T10:00:00.000Z" },
+      { tipo: "banner", objeto: "banner Sakura", a: "Ana López", costo: 6, exito: false, devuelto: 2, fecha: "2026-12-07T09:00:00.000Z" },
+    ]);
+    expect(h.recibidos).toEqual([]);
+  });
+
+  it("lo que me robaron no dice quién fue; con el Doberman dice cuánto gané", () => {
+    const h = armarHistorial([r({ ladron: "luis", victima: "yo", exito: false, paraLaVictima: 6 })], "yo", nombres);
+    expect(h.recibidos).toEqual([{ tipo: "banner", objeto: "banner Sakura", exito: false, ganaste: 6, fecha: "2026-12-07T10:00:00.000Z" }]);
+    expect(JSON.stringify(h)).not.toContain("luis");
+    expect(h.hechos).toEqual([]);
+  });
+
+  it("lee el documento y descarta lo que no cuadra", () => {
+    const fecha = { toDate: () => new Date("2026-12-07T10:00:00.000Z") };
+    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "vida", nombre: "vida extra", costo: 2, exito: true, fecha })).toMatchObject({ tipo: "vida", costo: 2, devuelto: 0, fecha: "2026-12-07T10:00:00.000Z" });
+    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "x", fecha })).toBeNull();
+    expect(registroRoboDesdeDoc({ ladron: "yo", victima: "ana", tipo: "vida" })).toBeNull();
   });
 });

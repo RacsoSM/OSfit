@@ -4250,3 +4250,20 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 }
 @keyframes ar-monedas-brilla { 0% { box-shadow: 0 0 0 0 rgba(255, 212, 92, 0); } 30% { box-shadow: 0 0 0 4px rgba(255, 212, 92, 0.4), 0 0 26px rgba(255, 212, 92, 0.85); } 100% { box-shadow: 0 0 0 0 rgba(255, 212, 92, 0); } }
 @media (prefers-reduced-motion: reduce) { .ar-cofre, .ar-cofre-dibujo, .ar-cofre-rayos, .ar-cofre-moneda { animation: none !important; } }
+
+/* Robos: sub pestañas Robar / Mis robos / Me robaron y el historial (entrenador, 2026-12-06). */
+.rb-tabs { display: flex; gap: 4px; margin: 4px 0 10px; padding: 4px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); flex: none; }
+.rb-tab { flex: 1; height: 36px; border: 0; border-radius: 999px; background: transparent; color: rgba(255, 255, 255, 0.6); font: 800 13px system-ui, sans-serif; cursor: pointer; white-space: nowrap; }
+.rb-tab.activa { background: #ffd45c; color: #2a1600; }
+.rb-hist { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 77, 125, 0.25); }
+.rb-hist.exito { border-color: rgba(92, 230, 140, 0.3); }
+.rb-hist-icono { flex: none; width: 38px; height: 38px; display: flex; align-items: center; justify-content: center; border-radius: 12px; background: rgba(255, 255, 255, 0.07); }
+.rb-hist-icono svg { width: 24px; height: 24px; }
+.rb-hist-icono .sem-corazon { width: 22px; height: 22px; }
+.rb-icono-pata { fill: #ffd45c; }
+.rb-hist-fin { flex: none; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.rb-sello { padding: 2px 8px; border-radius: 6px; font: 900 11px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1px; color: #ff8aa8; background: rgba(255, 77, 125, 0.16); }
+.rb-hist.exito .rb-sello { color: #7ff0a8; background: rgba(92, 230, 140, 0.14); }
+.rb-cifra { display: inline-flex; align-items: center; gap: 3px; font: 800 13px system-ui, sans-serif; color: rgba(255, 255, 255, 0.75); font-variant-numeric: tabular-nums; }
+.rb-cifra.gana { color: #ffd45c; }
+.rb-hist .rb-texto small { white-space: normal; overflow: visible; }

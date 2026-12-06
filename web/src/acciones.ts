@@ -1,4 +1,4 @@
-import type { ListaRobos, ResultadoRobo } from "./ui/robosArcade";
+import type { HistorialRobos, ListaRobos, ResultadoRobo } from "./ui/robosArcade";
 import type { EnvioPartida, RespuestaPartida, TablaDiscos } from "./ui/juegoDiscos";
 import { httpsCallable, type HttpsCallableResult } from "firebase/functions";
 import type { Candidato, EleccionAmigos, PersonaComparar } from "./ui/comparar";
@@ -272,6 +272,7 @@ export const acompanarMascota = llamable<{ mascota: string; si: boolean }, Carte
 export const nombrarMascotaArcade = llamable<{ mascota: string; nombre: string }, CarteraArcade>("nombrarMascotaArcade");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");
 export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobos");
+export const historialRobos = llamable<Record<string, never>, HistorialRobos>("historialRobos");
 export const intentarRobo = llamable<{ victima: string; tipo: string; id: string }, ResultadoRobo>("intentarRobo");
 export const comprarComodin = llamable<Record<string, never>, CarteraArcade>("comprarComodin");
 export const usarVida = llamable<{ comprar: boolean }, CarteraArcade>("usarVida");

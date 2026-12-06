@@ -3,6 +3,7 @@ import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruleta
 import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
 import { MASCOTAS_ARCADE } from "../mascotasArcade";
+import { CORAZON, MONEDA } from "../semanaArcade";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
@@ -27,8 +28,18 @@ export interface ResultadoRobo {
   devuelto?: number;
 }
 
+/** GEMELO: `RoboHecho` y `RoboRecibido` en `functions/src/robos.ts`. */
+export interface RoboHecho { tipo: TipoRobo; objeto: string; a: string; costo: number; exito: boolean; devuelto: number; fecha: string }
+/** Lo que te intentaron robar: el servidor nunca manda quién fue. */
+export interface RoboRecibido { tipo: TipoRobo; objeto: string; exito: boolean; ganaste: number; fecha: string }
+export interface HistorialRobos { hechos: RoboHecho[]; recibidos: RoboRecibido[] }
+
+/** Las sub pestañas de Robos (entrenador, 2026-12-06). */
+export type PestanaRobos = "robar" | "hechos" | "recibidos";
+
 export interface ApiRobos {
   lista: () => Promise<ListaRobos>;
+  historial: () => Promise<HistorialRobos>;
   robar: (o: ObjetoRobable) => Promise<ResultadoRobo>;
   /** Tras un robo: la tienda vuelve a pedir la cartera (monedas y lo ganado). */
   alRobar: () => void;
@@ -48,9 +59,16 @@ interface Estado {
   /** Dónde quedó la rueda, para que un repintado no la regrese a cero. */
   angulo: number;
   resultado: ResultadoRobo | null;
+  pestana: PestanaRobos;
+  historial: HistorialRobos | null;
+  cargandoHistorial: boolean;
+  falloHistorial: boolean;
 }
 
-const estado: Estado = { abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, fase: "listo", angulo: 0, resultado: null };
+const estado: Estado = {
+  abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, fase: "listo", angulo: 0, resultado: null,
+  pestana: "robar", historial: null, cargandoHistorial: false, falloHistorial: false,
+};
 let api: ApiRobos | null = null;
 
 const MENSAJES: Record<string, string> = {
@@ -168,6 +186,81 @@ function htmlRuleta(): string {
     </div>`;
 }
 
+const PATA = `<svg viewBox="0 0 24 24" class="rb-icono-pata" aria-hidden="true"><ellipse cx="12" cy="16" rx="5" ry="4"/><circle cx="5.5" cy="10" r="2.2"/><circle cx="9.5" cy="6" r="2.2"/><circle cx="14.5" cy="6" r="2.2"/><circle cx="18.5" cy="10" r="2.2"/></svg>`;
+
+/** El dibujo chico de cada renglón del historial. */
+function iconoHistorial(tipo: TipoRobo): string {
+  if (tipo === "banner") return RIBETE;
+  if (tipo === "vida") return CORAZON;
+  if (tipo === "comodin") return CARTA;
+  return PATA;
+}
+
+const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const dosDigitos = (n: number) => String(n).padStart(2, "0");
+const mismoDia = (a: Date, b: Date) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+
+/** Cuándo fue, en la hora del teléfono: "hoy 14:32", "ayer 09:05" o "3 dic". */
+export function cuando(iso: string, ahora: Date = new Date()): string {
+  const f = new Date(iso);
+  if (Number.isNaN(f.getTime())) return "";
+  const hora = `${dosDigitos(f.getHours())}:${dosDigitos(f.getMinutes())}`;
+  if (mismoDia(f, ahora)) return `hoy ${hora}`;
+  const ayer = new Date(ahora); ayer.setDate(ayer.getDate() - 1);
+  if (mismoDia(f, ayer)) return `ayer ${hora}`;
+  return `${f.getDate()} ${MESES[f.getMonth()]}`;
+}
+
+const mayuscula = (t: string) => t.charAt(0).toUpperCase() + t.slice(1);
+
+function renglonHistorial(tipo: TipoRobo, titulo: string, detalle: string, sello: string, exito: boolean, cifra: string): string {
+  return `<div class="rb-hist${exito ? " exito" : ""}"><span class="rb-hist-icono">${iconoHistorial(tipo)}</span>
+    <span class="rb-texto"><b>${escapar(titulo)}</b><small>${escapar(detalle)}</small></span>
+    <span class="rb-hist-fin"><span class="rb-sello">${sello}</span>${cifra}</span></div>`;
+}
+
+/** Un robo que hiciste: "Banner Sakura · a Ana López · hoy 14:32", ROBO o ATRAPADO y lo que pagaste. */
+export function htmlHecho(r: RoboHecho, ahora?: Date): string {
+  const pagado = r.costo - r.devuelto;
+  const detalle = `a ${r.a} · ${cuando(r.fecha, ahora)}${r.devuelto > 0 ? ` · tu Gato negro recuperó ${r.devuelto}` : ""}`;
+  return renglonHistorial(r.tipo, mayuscula(r.objeto), detalle, r.exito ? "ROBO" : "ATRAPADO", r.exito, `<span class="rb-cifra">${MONEDA}-${pagado}</span>`);
+}
+
+/** Algo que te intentaron robar: "Te robaron ..." o "Intentaron robarte ...", sin decir quién. */
+export function htmlRecibido(r: RoboRecibido, ahora?: Date): string {
+  const mascota = r.tipo === "mascota";
+  const titulo = r.exito
+    ? (mascota ? `Te robaron a ${r.objeto}` : `Te robaron tu ${r.objeto}`)
+    : (mascota ? `Intentaron robarte a ${r.objeto}` : `Intentaron robarte tu ${r.objeto}`);
+  const detalle = `${cuando(r.fecha, ahora)}${r.ganaste > 0 ? " · tu Doberman lo atrapó" : ""}`;
+  const cifra = r.ganaste > 0 ? `<span class="rb-cifra gana">${MONEDA}+${r.ganaste}</span>` : "";
+  return renglonHistorial(r.tipo, titulo, detalle, r.exito ? "PERDIDO" : "A SALVO", !r.exito, cifra);
+}
+
+function htmlHistorial(): string {
+  const h = estado.historial;
+  if (!h) {
+    return `<p class="ar-tienda-nota">${estado.falloHistorial ? "No se pudo cargar tu historial." : "Cargando…"}</p>
+      ${estado.falloHistorial ? `<button type="button" class="jd-boton" data-robos="reintentar">Reintentar</button>` : ""}`;
+  }
+  if (estado.pestana === "hechos") {
+    if (!h.hechos.length) return `<p class="ar-tienda-nota">Todavía no has intentado robar nada.</p>`;
+    const robados = h.hechos.filter((r) => r.exito).length;
+    return `<p class="ar-tienda-nota">Te salieron ${robados} de ${h.hechos.length}.</p>
+      <div class="rb-lista">${h.hechos.map((r) => htmlHecho(r)).join("")}</div>`;
+  }
+  if (!h.recibidos.length) return `<p class="ar-tienda-nota">Nadie ha intentado robarte. Por ahora.</p>`;
+  return `<p class="ar-tienda-nota">Nunca sabrás quién fue.</p>
+    <div class="rb-lista">${h.recibidos.map((r) => htmlRecibido(r)).join("")}</div>`;
+}
+
+const PESTANAS: readonly [PestanaRobos, string][] = [["robar", "Robar"], ["hechos", "Mis robos"], ["recibidos", "Me robaron"]];
+
+function htmlPestanas(): string {
+  return `<div class="rb-tabs" role="tablist">${PESTANAS.map(([p, t]) =>
+    `<button type="button" class="rb-tab${estado.pestana === p ? " activa" : ""}" data-robos="pestana" data-pestana="${p}" role="tab" aria-selected="${estado.pestana === p}">${t}</button>`).join("")}</div>`;
+}
+
 export function htmlRobos(): string {
   if (!estado.abierto) return "";
   const monedas = estado.lista ? estado.lista.monedas : "…";
@@ -180,7 +273,8 @@ export function htmlRobos(): string {
           <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
         </header>
         ${estado.aviso ? `<p class="ar-tienda-aviso">${escapar(estado.aviso)}</p>` : ""}
-        <div class="ar-tienda-lista">${htmlLista()}</div>
+        ${htmlPestanas()}
+        <div class="ar-tienda-lista">${estado.pestana === "robar" ? htmlLista() : htmlHistorial()}</div>
       </div>
     </section>
     ${htmlRuleta()}`;
@@ -214,9 +308,18 @@ function cargar(): void {
   api.lista().then((l) => { estado.lista = l; }, () => { estado.fallo = true; }).finally(() => { estado.cargando = false; pintar(); });
 }
 
+function cargarHistorial(): void {
+  if (!api || estado.cargandoHistorial) return;
+  estado.cargandoHistorial = true;
+  estado.falloHistorial = false;
+  api.historial().then((h) => { estado.historial = h; }, () => { estado.falloHistorial = true; }).finally(() => { estado.cargandoHistorial = false; pintar(); });
+}
+
 export function abrirRobos(a: ApiRobos): void {
   api = a;
   estado.abierto = true;
+  estado.pestana = "robar";
+  estado.historial = null;
   estado.aviso = null;
   estado.objetivo = null;
   cargar();
@@ -248,7 +351,18 @@ async function tocar(ev: Event): Promise<void> {
   if (!el) return;
   const que = el.dataset.robos;
   if (que === "cerrar") { estado.abierto = false; estado.objetivo = null; pintar(); return; }
-  if (que === "reintentar") { cargar(); pintar(); return; }
+  if (que === "reintentar") { if (estado.pestana === "robar") cargar(); else cargarHistorial(); pintar(); return; }
+  if (que === "pestana") {
+    const p = el.dataset.pestana as PestanaRobos | undefined;
+    if (!p || p === estado.pestana) return;
+    estado.pestana = p;
+    estado.aviso = null;
+    if (p !== "robar" && !estado.historial) cargarHistorial();
+    pintar();
+    const l = nodo().querySelector<HTMLElement>(".ar-tienda-lista");
+    if (l) l.scrollTop = 0;
+    return;
+  }
   if (que === "robar") {
     const o = estado.lista?.objetos[Number(el.dataset.i)];
     if (!o) return;
@@ -280,6 +394,7 @@ async function tocar(ev: Event): Promise<void> {
       estado.resultado = res;
       estado.fase = res.exito ? "gano" : "perdio";
       if (estado.lista) estado.lista.monedas = res.monedas;
+      estado.historial = null;
       api.alRobar();
     } catch (e) {
       const m = (e as { message?: string }).message ?? "";
