@@ -133,6 +133,9 @@ function seccionMascotas(c: CarteraArcade): string {
 /** GEMELO: `PRECIO_COMODIN` en `functions/src/tiendaArcade.ts`. */
 export const PRECIO_COMODIN = 1;
 
+/** El comodín extra: una carta con una estrella (sin emoji, a petición del entrenador). */
+const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2" width="28" height="36" rx="4" fill="#fff" stroke="#ffd45c" stroke-width="2.5"/><path d="M16 11l2.6 5.3 5.8.8-4.2 4.1 1 5.8L16 24.3 10.8 27l1-5.8-4.2-4.1 5.8-.8z" fill="#ffb703"/></svg>`;
+
 /** Un artículo de "Otros": su dibujo, qué es, cuántos tiene y su botón de compra. */
 function articulo(icono: string, titulo: string, tienes: string, nota: string, que: string, clave: string, precio: number, monedas: number): string {
   const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null || monedas < precio ? "disabled" : ""}>${enviando === clave ? "…" : `🪙 ${precio}`}</button>`;
@@ -155,7 +158,7 @@ function seccionOtros(c: CarteraArcade): string {
       ${articulo("❤️", "Vida extra", `Tienes ${vidas === 1 ? "1 guardada" : `${vidas} guardadas`}`,
         `Al perder en un juego del Arcade, revive y sigue la misma partida (hasta ${MAX_CONTINUAR} por partida).`,
         "comprar-vida", "vida", PRECIO_VIDA, c.monedas)}
-      ${articulo("🃏", "Comodín extra", `Tienes ${comodines === 1 ? "1 guardado" : `${comodines} guardados`}`,
+      ${articulo(CARTA, "Comodín extra", `Tienes ${comodines === 1 ? "1 guardado" : `${comodines} guardados`}`,
         "Revive tu racha cuando ya usaste los comodines del mes.",
         "comprar-comodin", "comodin", PRECIO_COMODIN, c.monedas)}
     </div>`;

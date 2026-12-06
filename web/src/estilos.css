@@ -3999,6 +3999,8 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-vidas-texto small { color: rgba(255, 255, 255, 0.6); }
 .ar-vidas-texto .ar-vidas-nota { font-size: 12px; color: rgba(255, 255, 255, 0.45); line-height: 1.35; }
 .ar-vidas-corazon.quieto { animation: none; }
+.ar-vidas-corazon { flex: none; width: 44px; display: flex; justify-content: center; }
+.ar-carta { display: block; width: 30px; height: 38px; }
 .ar-otros { display: flex; flex-direction: column; gap: 12px; margin-top: 16px; }
 .ar-vidas .ar-tienda-accion { width: auto; margin: 0; }
 @keyframes ar-latido { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.15); } 24% { transform: scale(1); } 36% { transform: scale(1.1); } }

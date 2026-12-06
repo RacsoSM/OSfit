@@ -190,7 +190,7 @@ export function tarjetaRevivir(
   // Sin cupo del mes pero con comodines comprados en la tienda: se ofrecen antes que nada.
   const conComodin = sinCupo && cliente.activo && rota !== null && (comodinesTienda ?? 0) > 0;
   const botonComodin = conComodin
-    ? `<button id="falta-comodin" class="boton" ${estado.enVuelo ? "disabled" : ""}>🃏 Revivir con un comodín extra</button>
+    ? `<button id="falta-comodin" class="boton" ${estado.enVuelo ? "disabled" : ""}>Revivir con un comodín extra</button>
        <p class="accion-nota">Repara tu falta del ${escapar(enPalabras(rota as string))}. Tienes ${comodinesTienda} de la tienda.</p>`
     : "";
 
