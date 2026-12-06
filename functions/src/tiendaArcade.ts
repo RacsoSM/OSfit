@@ -242,11 +242,6 @@ async function esAdministrador(clienteId: string): Promise<boolean> {
   return (await db().collection("clientes").doc(clienteId).get()).get("esAdministrador") === true;
 }
 
-/** Mientras se prueba, solo el administrador. Quitarlo es borrar esta revisión y la de la web. */
-export async function exigirAdministrador(clienteId: string): Promise<void> {
-  if (!(await esAdministrador(clienteId))) throw new HttpsError("permission-denied", "sin_tienda");
-}
-
 /** Para `revivirRacha`: el doc de su cartera (las transacciones de allá lo leen y lo escriben). */
 export const refCartera = (clienteId: string) => db().collection("tiendaArcade").doc(clienteId);
 
@@ -263,7 +258,6 @@ const ref = (clienteId: string) => db().collection("tiendaArcade").doc(clienteId
 
 export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const [doc, admin, racha] = await Promise.all([ref(clienteId).get(), esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
   const c: CarteraConExclusivos = { ...carteraDesdeDoc(doc.data()), exclusivos: exclusivosDe(admin) };
   return { ...c, rachaPoderes: racha, hoy: hoyEnMazatlan() };
@@ -271,7 +265,6 @@ export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
 
 export const comprarBanner = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const banner = (request.data as { banner?: unknown } | null)?.banner;
   if (!esBanner(banner)) throw new HttpsError("invalid-argument", "banner_invalido");
   const [admin, racha] = await Promise.all([esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
@@ -288,7 +281,6 @@ export const comprarBanner = onCall({ region: REGION }, async (request) => {
 /** Ponerse uno de los suyos, o quitárselo (`banner: null`). */
 export const ponerBanner = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const banner = (request.data as { banner?: unknown } | null)?.banner ?? null;
   if (banner !== null && banner !== BANNER_ADMIN && !esBanner(banner)) throw new HttpsError("invalid-argument", "banner_invalido");
   const admin = await esAdministrador(clienteId);
@@ -314,7 +306,6 @@ export async function bannersPuestos(): Promise<Map<string, BannerPuesto>> {
 
 export const comprarMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const especie = (request.data as { especie?: unknown } | null)?.especie;
   if (!esEspecie(especie)) throw new HttpsError("invalid-argument", "especie_invalida");
   const racha = await rachaPoderesDe(clienteId);
@@ -331,7 +322,6 @@ export const comprarMascota = onCall({ region: REGION }, async (request) => {
 /** Ponerle nombre a la que acaba de adoptar: `{mascota: id, nombre}`. Una sola vez. */
 export const nombrarMascotaArcade = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const d = (request.data ?? {}) as { mascota?: unknown; nombre?: unknown };
   const id = typeof d.mascota === "string" ? d.mascota : "";
   const racha = rachaPoderesDe(clienteId);
@@ -346,7 +336,6 @@ export const nombrarMascotaArcade = onCall({ region: REGION }, async (request) =
 /** Hacer líder a una de las suyas (ya con nombre; si no lo acompañaba, entra a la manada), o ninguna (`mascota: null`, se guardan todas). */
 export const ponerMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const mascota = (request.data as { mascota?: unknown } | null)?.mascota ?? null;
   if (mascota !== null && typeof mascota !== "string") throw new HttpsError("invalid-argument", "mascota_invalida");
   const racha = rachaPoderesDe(clienteId);
@@ -362,7 +351,6 @@ export const ponerMascota = onCall({ region: REGION }, async (request) => {
 /** Que una lo acompañe en la app o que se quede guardada: `{mascota: id, si: boolean}`. */
 export const acompanarMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const d = (request.data ?? {}) as { mascota?: unknown; si?: unknown };
   if (typeof d.mascota !== "string" || typeof d.si !== "boolean") throw new HttpsError("invalid-argument", "mascota_invalida");
   const id = d.mascota, si = d.si;
@@ -377,7 +365,6 @@ export const acompanarMascota = onCall({ region: REGION }, async (request) => {
 
 export const comprarVida = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
@@ -392,7 +379,6 @@ export const comprarVida = onCall({ region: REGION }, async (request) => {
 /** Al morir en un juego: gastar una vida guardada o, con `comprar: true`, pagar una y usarla. */
 export const usarVida = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const comprar = (request.data as { comprar?: unknown } | null)?.comprar === true;
   const racha = await rachaPoderesDe(clienteId);
   const hoy = hoyEnMazatlan();
@@ -408,7 +394,6 @@ export const usarVida = onCall({ region: REGION }, async (request) => {
 
 export const comprarComodin = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());

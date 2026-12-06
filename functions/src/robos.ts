@@ -5,7 +5,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
-  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, carteraDesdeDoc, esBanner, esMascota, exigirAdministrador,
+  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, carteraDesdeDoc, esBanner, esMascota,
   refCartera, type Banner, type Cartera, type Mascota,
 } from "./tiendaArcade";
 
@@ -143,7 +143,6 @@ export function avisoRobo(victima: string, tipo: TipoRobo, que: string, exito: b
 
 export const listaRobos = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const firestore = db();
   const [carteras, clientes] = await Promise.all([
     firestore.collection("tiendaArcade").get(),
@@ -160,7 +159,6 @@ export const listaRobos = onCall({ region: REGION }, async (request) => {
 
 export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  await exigirAdministrador(clienteId);
   const d = (request.data ?? {}) as { victima?: unknown; tipo?: unknown; id?: unknown };
   const victima = typeof d.victima === "string" ? d.victima : "";
   const tipo = d.tipo;

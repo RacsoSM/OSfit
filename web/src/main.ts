@@ -989,11 +989,11 @@ async function arrancar(): Promise<void> {
     // y se salían del juego (entrenador, 2026-12-01). Antes de montar el juego, para que su
     // marco (`ui/marcoJuego.ts`) se mida ya sin la barra y llegue hasta abajo.
     document.body.classList.toggle("sin-barra", ventanaDeBarra(activa.id) === "arcade");
-    // Vidas extra para seguir al morir: con la tienda, por ahora solo el administrador.
-    const vidas = cliente.esAdministrador === true ? {
+    // Vidas extra para seguir al morir (con la tienda, para todos desde 2026-12-07).
+    const vidas = {
       cargar: async () => bolsa((await miTiendaArcade({})).data),
       usar: async (comprar: boolean) => bolsa((await usarVida({ comprar })).data),
-    } : undefined;
+    };
     const cajaJuego = document.querySelector<HTMLElement>("#juego");
     const mDiscos = juego(parteDiscos, "juego");
     if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => avisarGloton((await guardarPartidaDiscos(p)).data), tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
@@ -1128,8 +1128,8 @@ async function arrancar(): Promise<void> {
       return;
     }
     if (activa.id === "arcade") {
-      // La tienda del Arcade, por ahora solo para el administrador (entrenador, 2026-12-03).
-      const tienda = cliente.esAdministrador === true ? {
+      // La tienda del Arcade (entrenador, 2026-12-03), para todos desde 2026-12-07.
+      const tienda = {
         cargar: async () => (await miTiendaArcade({})).data,
         comprar: async (banner: string) => (await comprarBanner({ banner })).data,
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
@@ -1145,12 +1145,12 @@ async function arrancar(): Promise<void> {
         },
         alPonerMascota: ponerManada,
         repintar: pintar,
-      } : null;
-      const robos = tienda ? {
+      };
+      const robos = {
         lista: async () => (await listaRobos({})).data,
         robar: async (o: { victima: string; tipo: string; id: string }) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data,
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
-      } : null;
+      };
       parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos);
       return;
     }
@@ -1409,9 +1409,9 @@ async function arrancar(): Promise<void> {
   observarCliente(clienteId, (c, delServidor) => {
     cliente = c;
     clienteLlego = true;
-    // La mascota que acompaña (entrenador, 2026-12-06), por ahora solo para el administrador: sale
-    // con la que quedó en el teléfono y luego se confirma con el servidor.
-    if (c?.esAdministrador === true && !mascotaRevisada) {
+    // Las mascotas que acompañan (entrenador, 2026-12-06), para todos desde 2026-12-07: salen con
+    // las que quedaron en el teléfono y luego se confirman con el servidor.
+    if (c && !mascotaRevisada) {
       mascotaRevisada = true;
       ponerManada(manadaGuardada());
       miTiendaArcade({}).then((r) => {
