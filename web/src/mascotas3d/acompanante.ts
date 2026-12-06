@@ -213,7 +213,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     if (nombre) {
       letrero.textContent = nombre; letrero.classList.add("ver");
       clearTimeout(quitarLetrero);
-      quitarLetrero = window.setTimeout(() => letrero.classList.remove("ver"), 2500);
+      quitarLetrero = window.setTimeout(() => letrero.classList.remove("ver"), 5000);
     }
     alTocar();
   };
