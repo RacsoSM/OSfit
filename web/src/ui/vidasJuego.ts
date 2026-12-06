@@ -41,14 +41,14 @@ export function htmlSeguir(e: EstadoVidas, attr: string): string {
   const { vidas, monedas } = e.bolsa;
   const espera = e.ocupado ? " disabled" : "";
   if (vidas > 0) {
-    return `${error}<button type="button" class="jd-boton vida" data-${attr}="usar-vida"${espera}>❤️ Seguir con una vida</button>
+    return `${error}<button type="button" class="jd-boton vida" data-${attr}="usar-vida"${espera}>❤️ Revivir</button>
       <p class="jd-capa-nota vidas">Te ${vidas === 1 ? "queda 1 vida" : `quedan ${vidas} vidas`}</p>`;
   }
   if (monedas >= PRECIO_VIDA) {
-    return `${error}<button type="button" class="jd-boton vida" data-${attr}="comprar-vida"${espera}>❤️ Seguir · 🪙 ${PRECIO_VIDA}</button>
+    return `${error}<button type="button" class="jd-boton vida" data-${attr}="comprar-vida"${espera}>❤️ Revivir · 🪙 ${PRECIO_VIDA}</button>
       <p class="jd-capa-nota vidas">Compra una vida y sigue esta partida</p>`;
   }
-  return `${error}<p class="jd-capa-nota vidas">Sin vidas ni monedas para seguir.</p>`;
+  return `${error}<p class="jd-capa-nota vidas">Sin vidas ni monedas para revivir.</p>`;
 }
 
 /**

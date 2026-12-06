@@ -3996,10 +3996,13 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-vidas-texto small { color: rgba(255, 255, 255, 0.6); }
 .ar-vidas .ar-tienda-accion { width: auto; margin: 0; }
 @keyframes ar-latido { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.15); } 24% { transform: scale(1); } 36% { transform: scale(1.1); } }
-.jd-boton.vida { color: #fff; background: linear-gradient(180deg, #ff5a7a, #e0264f); box-shadow: 0 6px 18px rgba(224, 38, 79, 0.35); }
+/* Revivir: blanco con letra roja y un halo que late, para que resalte sobre cualquier juego. */
+.jd-boton.vida { color: #d0103a; background: #fff; font-size: 19px; letter-spacing: 0.5px;
+  box-shadow: 0 0 0 3px #ff2d55, 0 0 22px 4px rgba(255, 45, 85, 0.7); animation: jd-revivir 1.4s ease-in-out infinite; }
+@keyframes jd-revivir { 0%, 100% { box-shadow: 0 0 0 3px #ff2d55, 0 0 16px 2px rgba(255, 45, 85, 0.55); } 50% { box-shadow: 0 0 0 3px #ff2d55, 0 0 30px 8px rgba(255, 45, 85, 0.9); } }
 .jd-boton.vida:disabled { opacity: 0.6; cursor: default; }
 .jd-capa-nota.vidas { margin: -4px 0 14px; }
-@media (prefers-reduced-motion: reduce) { .ar-vidas-corazon { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .ar-vidas-corazon, .jd-boton.vida { animation: none; } }
 /* Cajas sorpresa (no se ve la raza hasta que toca) y la revelación de la que tocó. */
 .ar-mascota small { color: rgba(255, 255, 255, 0.6); font-size: 12px; }
 .ar-caja-dibujo { position: relative; display: block; width: 100%; max-width: 120px; aspect-ratio: 1; margin: 6px 0 4px; }

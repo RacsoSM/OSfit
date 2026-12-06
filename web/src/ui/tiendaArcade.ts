@@ -132,7 +132,7 @@ function seccionVidas(c: CarteraArcade): string {
   const vidas = c.vidas ?? 0;
   const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-vida" ${enviando !== null || c.monedas < PRECIO_VIDA ? "disabled" : ""}>${enviando === "vida" ? "…" : `🪙 ${PRECIO_VIDA}`}</button>`;
   return `
-    <p class="ar-tienda-nota">Cuando pierdas en un juego del Arcade, usa una vida para seguir la misma partida (hasta ${MAX_CONTINUAR} por partida). También puedes comprarla ahí mismo.</p>
+    <p class="ar-tienda-nota">Cuando pierdas en un juego del Arcade, usa una vida para revivir y seguir la misma partida (hasta ${MAX_CONTINUAR} por partida). También puedes comprarla ahí mismo.</p>
     <div class="ar-vidas">
       <span class="ar-vidas-corazon" aria-hidden="true">❤️</span>
       <div class="ar-vidas-texto"><b>Vida extra</b><small>Tienes ${vidas === 1 ? "1 vida guardada" : `${vidas} vidas guardadas`}</small></div>

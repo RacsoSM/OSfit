@@ -123,11 +123,24 @@ export function soltar(p: Partida): Resultado {
   return resultado;
 }
 
-/** Seguir después de fallar (una vida extra): el disco que cayó se pierde y sale uno nuevo. */
+/** El ancho con el que se revive: un disco de 10 kg (ver `PESOS`). */
+export const ANCHO_REVIVIR = 30;
+
+/**
+ * Revivir después de fallar (una vida extra; entrenador, 2026-12-06: "que te reviva con el disco
+ * de 10kg"): el disco que cayó se pierde y el de arriba de la torre se vuelve uno de 10 kg, así
+ * el que sigue también lo es. Si ya iba con uno más grande, se queda el suyo.
+ */
 export function revivir(p: Partida): void {
   p.terminada = false;
   p.perfectosSeguidos = 0;
-  p.movil = nuevoMovil(p.torre[p.torre.length - 1]!, p.apilados);
+  const tope = p.torre[p.torre.length - 1]!;
+  if (tope.ancho < ANCHO_REVIVIR) {
+    const centro = tope.x + tope.ancho / 2;
+    tope.x = Math.max(0, Math.min(ANCHO_TABLERO - ANCHO_REVIVIR, centro - ANCHO_REVIVIR / 2));
+    tope.ancho = ANCHO_REVIVIR;
+  }
+  p.movil = nuevoMovil(tope, p.apilados);
 }
 
 /** Lo mínimo que tarda un disco en apilarse; lo usa el servidor para descartar trampas. */

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { RADIO, avanzar as avanzarVuelo, nuevoVuelo, revivir as revivirVuelo } from "./kettlebellBird";
-import { ANCHO_TABLERO, nuevaPartida, revivir as revivirTorre, soltar } from "./juegoDiscos";
+import { ANCHO_REVIVIR, ANCHO_TABLERO, nuevaPartida, pesoDe, revivir as revivirTorre, soltar } from "./juegoDiscos";
 import { avanzar as avanzarSalto, nuevoSalto, revivir as revivirSalto } from "./boxJump";
 import { DESPEJE, avanzar as avanzarCarrera, largoDe, nuevaCarrera, revivir as revivirCarrera } from "./pesaRun";
 
@@ -40,6 +40,21 @@ describe("seguir con una vida extra", () => {
     expect(p.puntos).toBe(0);
     p.movil.x = p.torre[0]!.x;
     expect(soltar(p).tipo).toBe("perfecto");
+    expect(p.puntos).toBe(1);
+  });
+
+  it("Torre de discos: revive con un disco de 10 kg aunque fuera con uno chiquito", () => {
+    expect(pesoDe(ANCHO_REVIVIR).kg).toBe("10");
+    const p = nuevaPartida();
+    p.torre.push({ x: ANCHO_TABLERO - 6, ancho: 6, color: 1 });
+    p.apilados = 1; p.puntos = 1;
+    p.movil.x = 0;
+    expect(soltar(p).tipo).toBe("fallo");
+    revivirTorre(p);
+    const tope = p.torre[p.torre.length - 1]!;
+    expect(pesoDe(tope.ancho).kg).toBe("10");
+    expect(pesoDe(p.movil.ancho).kg).toBe("10");
+    expect(tope.x + tope.ancho).toBeLessThanOrEqual(ANCHO_TABLERO);
     expect(p.puntos).toBe(1);
   });
 
