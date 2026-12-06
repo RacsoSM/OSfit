@@ -20,7 +20,8 @@ su dueño. Puedes pagar para **intentar robar** una de ellas. El intento se deci
 | Protecciones | Ninguna: sin escudo, sin límite de intentos, sin protección a lo recién comprado. |
 | Quién lo ve | Por ahora solo el administrador, igual que la tienda y las monedas. |
 | Si el ladrón ya tiene esa cosa | Se puede robar igual: la víctima la pierde aunque al ladrón no le sume. |
-| Minijuego | La ruleta roja y negra de la racha: el ladrón elige color, la ruleta gira y, si cae en su color, se lo lleva. |
+| Minijuego | La "ruleta del atraco" (`docs/propuestas/robos-ruleta-atraco.html`): 4 gajos de ROBO y 4 de ATRAPADO, con la animación de la ruleta de la racha. No se elige color ni hay tirada de prueba. Al caer, todos los gajos se llenan del resultado. |
+| Justicia | 50/50 exacto (`randomInt(2)`). La ruleta de la racha está cargada (70% a favor); esta no. |
 
 ## Reglas
 
@@ -44,7 +45,7 @@ en un solo renglón por dueño ("Vidas extra · tiene 3"), y se roba 1.
 
 - `listaRobos()` → `{ monedas, objetos: [{ victima, dueno, tipo, id, nombre, cantidad, precio, costo }] }`,
   máximo 60 renglones, sin las cosas propias.
-- `intentarRobo({ victima, tipo, id, color })` → `{ exito, color, objeto, monedas }`.
+- `intentarRobo({ victima, tipo, id })` → `{ exito, objeto, monedas }`.
   Errores: `sin_monedas`, `ya_no_lo_tiene`, `a_ti_mismo`, `objeto_invalido`.
 - Aviso a la víctima: documento en `notificaciones/` (lo manda `enviarNotificacion`), que abre el Arcade.
 - Las dos funciones exigen ser administrador mientras se prueba.
@@ -54,9 +55,9 @@ en un solo renglón por dueño ("Vidas extra · tiene 3"), y se roba 1.
 - En el Arcade, un segundo cuadrito debajo del de la tienda abre **Robos** a pantalla completa
   (mismo marco que la tienda).
 - Cada renglón: dibujo de la cosa, su nombre, el dueño y el botón "Robar · 🪙 costo".
-- Al tocar Robar se abre la ruleta (en su propio nodo, fuera de `#contenido`, para que un
-  repintado no la corte): eliges rojo o negro y "Intentar robo". Al final: "¡Te lo llevaste!" o
-  "Te atraparon. Perdiste N monedas."
+- Al tocar Robar se abre la ruleta del atraco a pantalla completa (fondo de noche con reflector),
+  con lo que intentas robar en el centro y un solo botón "Girar". Al caer, todos los gajos se
+  llenan de ROBO (destellos dorados) o de ATRAPADO (torreta roja y azul).
 
 ## Fuera de alcance por ahora
 

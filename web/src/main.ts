@@ -1144,7 +1144,7 @@ async function arrancar(): Promise<void> {
       } : null;
       const robos = tienda ? {
         lista: async () => (await listaRobos({})).data,
-        robar: async (o: { victima: string; tipo: string; id: string }, color: string) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id, color })).data,
+        robar: async (o: { victima: string; tipo: string; id: string }) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data,
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
       } : null;
       parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos);

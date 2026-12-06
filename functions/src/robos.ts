@@ -11,17 +11,15 @@ import {
 /**
  * Robos en el Arcade (entrenador, 2026-12-06; plan en
  * `docs/superpowers/plans/2026-12-06-robos-arcade.md`): pagar para intentar robarle a otra
- * persona algo que compró en la tienda. Se decide con la ruleta roja y negra, 50/50, con azar del
- * servidor. Si falla, el ladrón pierde las monedas y nadie las recibe. La víctima siempre recibe
+ * persona algo que compró en la tienda. Se decide con la ruleta del atraco (4 gajos de ROBO y 4 de
+ * ATRAPADO): 50/50 exacto con azar del servidor, sin trucos (entrenador, 2026-12-06: la ruleta de
+ * la racha está cargada a favor del jugador; esta tiene que ser justa). Si falla, el ladrón pierde las monedas y nadie las recibe. La víctima siempre recibe
  * un aviso, sin saber quién fue.
  */
 
 export const TIPOS_ROBO = ["mascota", "banner", "comodin", "vida"] as const;
 export type TipoRobo = (typeof TIPOS_ROBO)[number];
 export const esTipoRobo = (x: unknown): x is TipoRobo => typeof x === "string" && (TIPOS_ROBO as readonly string[]).includes(x);
-
-export const COLORES_ROBO = ["rojo", "negro"] as const;
-export type ColorRobo = (typeof COLORES_ROBO)[number];
 
 const PRECIOS: Record<TipoRobo, number> = { mascota: PRECIO_MASCOTA, banner: PRECIO_BANNER, comodin: PRECIO_COMODIN, vida: PRECIO_VIDA };
 
@@ -128,12 +126,11 @@ export const listaRobos = onCall({ region: REGION }, async (request) => {
 export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
-  const d = (request.data ?? {}) as { victima?: unknown; tipo?: unknown; id?: unknown; color?: unknown };
+  const d = (request.data ?? {}) as { victima?: unknown; tipo?: unknown; id?: unknown };
   const victima = typeof d.victima === "string" ? d.victima : "";
   const tipo = d.tipo;
   const id = typeof d.id === "string" ? d.id : "";
-  const apuesta = d.color;
-  if (!victima || !esTipoRobo(tipo) || (apuesta !== "rojo" && apuesta !== "negro")) throw new HttpsError("invalid-argument", "objeto_invalido");
+  if (!victima || !esTipoRobo(tipo)) throw new HttpsError("invalid-argument", "objeto_invalido");
   if ((tipo === "mascota" && !esMascota(id)) || (tipo === "banner" && !esBanner(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
   if (victima === clienteId) throw new HttpsError("failed-precondition", "a_ti_mismo");
 
@@ -146,8 +143,8 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
     const v = carteraDesdeDoc(docVictima.data());
     if (!tieneObjeto(v, tipo, id)) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
     if (ladron.monedas < costo) throw new HttpsError("failed-precondition", "sin_monedas");
-    const color: ColorRobo = COLORES_ROBO[randomInt(2)]!;
-    const exito = color === apuesta;
+    // 50/50 exacto: `randomInt(2)` de node:crypto.
+    const exito = randomInt(2) === 1;
     let nuevoLadron: Cartera = { ...ladron, monedas: ladron.monedas - costo };
     if (exito) {
       const m = moverObjeto(nuevoLadron, v, tipo, id);
@@ -155,8 +152,8 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
       tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines }, { merge: true });
     }
     tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines }, { merge: true });
-    tx.set(registro, { ladron: clienteId, victima, tipo, id, costo, apuesta, color, exito, fecha: FieldValue.serverTimestamp() });
-    return { exito, color, monedas: nuevoLadron.monedas };
+    tx.set(registro, { ladron: clienteId, victima, tipo, id, costo, exito, fecha: FieldValue.serverTimestamp() });
+    return { exito, monedas: nuevoLadron.monedas };
   });
 
   // El aviso a la víctima: si falla, el robo ya quedó hecho.

@@ -23,15 +23,24 @@ describe("Robos", () => {
     expect(htmlRobos()).toContain("Siamés");
   });
 
-  it("al intentar, la ruleta pide color y avisa cuánto se pierde", () => {
-    _ponerRobos({ abierto: true, lista: { monedas: 4, objetos: [gato] }, objetivo: gato, color: null, fase: "eligiendo" });
+  it("la ruleta del atraco: sin elegir color, un solo botón y al caer se llenan todos los gajos", () => {
+    _ponerRobos({ abierto: true, lista: { monedas: 4, objetos: [gato] }, objetivo: gato, fase: "listo", angulo: 0 });
     const h = htmlRobos();
     expect(h).toContain("Robar Siamés a Ana López");
-    expect(h).toMatch(/data-robos="intentar" disabled/);
-    _ponerRobos({ fase: "perdio", resultado: { exito: false, color: "negro", monedas: 3, objeto: "Siamés" } });
-    expect(htmlRobos()).toContain("Te atraparon");
-    _ponerRobos({ fase: "gano", resultado: { exito: true, color: "rojo", monedas: 3, objeto: "Siamés" } });
-    expect(htmlRobos()).toContain("¡Te lo llevaste!");
+    expect(h).toContain('data-robos="intentar"');
+    expect(h).not.toContain("ruleta-ficha");
+    expect(h).not.toContain("prueba");
+    expect(h.match(/class="rb-casilla robo"/g)).toHaveLength(4);
+    expect(h.match(/class="rb-casilla atrapado"/g)).toHaveLength(4);
+    expect(h).not.toContain("rb-lleno");
+    _ponerRobos({ fase: "perdio", resultado: { exito: false, monedas: 3, objeto: "Siamés" } });
+    const p = htmlRobos();
+    expect(p).toContain("ATRAPADO</b>");
+    expect(p.match(/class="rb-lleno atrapado"/g)).toHaveLength(8);
+    _ponerRobos({ fase: "gano", resultado: { exito: true, monedas: 3, objeto: "Siamés" } });
+    const g = htmlRobos();
+    expect(g).toContain("ROBO</b>");
+    expect(g.match(/class="rb-lleno robo"/g)).toHaveLength(8);
     _ponerRobos({ abierto: false, objetivo: null });
   });
 });

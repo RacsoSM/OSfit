@@ -259,6 +259,6 @@ export const comprarMascota = llamable<{ especie: string }, CarteraArcade>("comp
 export const ponerMascota = llamable<{ mascota: string | null }, CarteraArcade>("ponerMascota");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");
 export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobos");
-export const intentarRobo = llamable<{ victima: string; tipo: string; id: string; color: string }, ResultadoRobo>("intentarRobo");
+export const intentarRobo = llamable<{ victima: string; tipo: string; id: string }, ResultadoRobo>("intentarRobo");
 export const comprarComodin = llamable<Record<string, never>, CarteraArcade>("comprarComodin");
 export const usarVida = llamable<{ comprar: boolean }, CarteraArcade>("usarVida");

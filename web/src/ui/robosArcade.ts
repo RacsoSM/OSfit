@@ -1,14 +1,13 @@
 import { escapar } from "./tarjetaDia";
-import { rueda } from "./ruleta";
-import { COLORES, MINIMO_GIRO_LIBRE_MS, anguloActual, colorBajoElPuntero, frenar, girarLibre, type Color } from "./ruletaGiro";
-import { celebrar, entrar, pintarGema, vigilar } from "./ruletaEfectos";
+import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruletaGiro";
+import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon } from "./tiendaArcade";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
  * la lista de lo que otras personas compraron en la tienda, de lo más valioso a lo menos, con su
- * dueño. Robar cuesta la mitad del precio + 1 y se decide con la ruleta roja y negra (50/50, lo
- * decide el servidor). Si sale mal, se pierden las monedas.
+ * dueño. Robar cuesta la mitad del precio + 1 y se decide con la ruleta del atraco
+ * (`ruedaAtraco.ts`; 50/50 exacto, lo decide el servidor). Si sale mal, se pierden las monedas.
  *
  * Vive en su propio nodo (`#robos`), fuera de `#contenido`: un snapshot de Firestore rehace el
  * Arcade y cortaría la ruleta a media vuelta (lo mismo que `ruleta.ts`).
@@ -19,16 +18,16 @@ export interface ObjetoRobable {
   victima: string; dueno: string; tipo: TipoRobo; id: string; nombre: string; cantidad: number; precio: number; costo: number;
 }
 export interface ListaRobos { monedas: number; objetos: ObjetoRobable[] }
-export interface ResultadoRobo { exito: boolean; color: Color; monedas: number; objeto: string }
+export interface ResultadoRobo { exito: boolean; monedas: number; objeto: string }
 
 export interface ApiRobos {
   lista: () => Promise<ListaRobos>;
-  robar: (o: ObjetoRobable, color: Color) => Promise<ResultadoRobo>;
+  robar: (o: ObjetoRobable) => Promise<ResultadoRobo>;
   /** Tras un robo: la tienda vuelve a pedir la cartera (monedas y lo ganado). */
   alRobar: () => void;
 }
 
-type Fase = "eligiendo" | "girando" | "gano" | "perdio";
+type Fase = "listo" | "girando" | "gano" | "perdio";
 
 interface Estado {
   abierto: boolean;
@@ -38,14 +37,14 @@ interface Estado {
   aviso: string | null;
   /** Lo que se está intentando robar (abre la ruleta). */
   objetivo: ObjetoRobable | null;
-  color: Color | null;
   fase: Fase;
+  /** Dónde quedó la rueda, para que un repintado no la regrese a cero. */
+  angulo: number;
   resultado: ResultadoRobo | null;
 }
 
-const estado: Estado = { abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, color: null, fase: "eligiendo", resultado: null };
+const estado: Estado = { abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, fase: "listo", angulo: 0, resultado: null };
 let api: ApiRobos | null = null;
-let entradaPendiente = false;
 
 const MENSAJES: Record<string, string> = {
   sin_monedas: "No te alcanzan las monedas.",
@@ -91,37 +90,56 @@ function htmlLista(): string {
       ${estado.fallo ? `<button type="button" class="jd-boton" data-robos="reintentar">Reintentar</button>` : ""}`;
   }
   if (!l.objetos.length) return `<p class="ar-tienda-nota">Nadie tiene nada que robar todavía.</p>`;
-  return `<p class="ar-tienda-nota">Lo más valioso que puedes robar. Si la ruleta cae en tu color te lo llevas; si no, pierdes las monedas.</p>
+  return `<p class="ar-tienda-nota">Lo más valioso que puedes robar. Si la ruleta cae en ROBO te lo llevas; si cae en ATRAPADO, pierdes las monedas.</p>
     <div class="rb-lista">${l.objetos.map(htmlObjeto).join("")}</div>`;
 }
+
+const RIBETE = `<svg viewBox="0 0 24 24" class="rb-icono-banner" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2.5" fill="#7a5cff"/><path d="M5.5 12h8M16.5 12h2" stroke="#fff" stroke-width="2" stroke-linecap="round"/></svg>`;
+
+/** Lo que se ve en el centro de la ruleta: lo que se intenta robar. */
+function centro(o: ObjetoRobable): string {
+  if (o.tipo === "banner") return RIBETE;
+  return dibujo(o);
+}
+
+/** Chispas doradas del ROBO: cada una sale hacia su lado. */
+const CHISPAS = Array.from({ length: 20 }, (_, i) => {
+  const a = (i / 20) * Math.PI * 2, d = 110 + (i % 3) * 35;
+  return `<i style="--x:${(Math.cos(a) * d).toFixed(0)}px;--y:${(Math.sin(a) * d).toFixed(0)}px;animation-delay:${600 + (i % 4) * 40}ms"></i>`;
+}).join("");
+
+const CIUDAD = `<svg class="rb-ciudad" viewBox="0 0 390 170" preserveAspectRatio="none" aria-hidden="true"><path fill="#0b0e1c" d="M0 170V90h30V60h26v30h18V40h34v50h14V75h30v95zM150 170V70h22V30h30v40h18v100zM220 170V95h28V55h40v40h20V80h30v90zM338 170V60h52v110z"/><g fill="#f5c84a" opacity=".55"><rect x="84" y="52" width="5" height="6"/><rect x="96" y="66" width="5" height="6"/><rect x="180" y="40" width="5" height="6"/><rect x="190" y="58" width="5" height="6"/><rect x="262" y="66" width="5" height="6"/><rect x="350" y="74" width="5" height="6"/><rect x="368" y="96" width="5" height="6"/></g></svg>`;
 
 function htmlRuleta(): string {
   const o = estado.objetivo;
   if (!o) return "";
   const girando = estado.fase === "girando";
   const terminado = estado.fase === "gano" || estado.fase === "perdio";
-  const fichas = COLORES.map((c) => `<button type="button" class="ruleta-ficha ${c} ${estado.color === c ? "elegida" : ""}" data-robos="color" data-color="${c}" ${girando || terminado ? "disabled" : ""} aria-label="Apostar al ${c}"></button>`).join("");
-  const r = estado.resultado;
-  const acuse = estado.fase === "gano"
-    ? `<p class="rb-acuse gano">¡Te lo llevaste! Ahora ${o.tipo === "vida" || o.tipo === "comodin" ? "tienes una" : "es tuyo"}: ${escapar(r?.objeto ?? o.nombre)}.</p>`
+  const lado = estado.fase === "gano" ? "robo" : estado.fase === "perdio" ? "atrapado" : null;
+  const monedas = `${o.costo} ${o.costo === 1 ? "moneda" : "monedas"}`;
+  const resultado = estado.fase === "gano"
+    ? `<b>ROBO</b><span>${escapar(o.tipo === "vida" || o.tipo === "comodin" ? `Te llevaste una ${o.nombre}.` : `${titulo(o)} ahora es tuyo.`)}</span>`
     : estado.fase === "perdio"
-      ? `<p class="rb-acuse perdio">Te atraparon. Cayó en ${r?.color ?? ""} y perdiste ${o.costo} ${o.costo === 1 ? "moneda" : "monedas"}.</p>`
-      : "";
-  const botones = terminado
-    ? `<button type="button" class="boton" data-robos="listo">Listo</button>`
-    : `<button type="button" class="boton" data-robos="intentar" ${estado.color === null || girando ? "disabled" : ""}>${girando ? "Girando…" : `Intentar robo · 🪙 ${o.costo}`}</button>`;
+      ? `<b>ATRAPADO</b><span>Perdiste ${monedas}. ${escapar(o.dueno)} no sabrá que fuiste tú.</span>`
+      : `<span>${girando ? "Girando…" : "Si cae en ROBO, te lo llevas. Si cae en ATRAPADO, pierdes las monedas."}</span>`;
+  const boton = terminado
+    ? `<button type="button" class="rb-girar" data-robos="listo">Listo</button>`
+    : `<button type="button" class="rb-girar" data-robos="intentar" ${girando ? "disabled" : ""}>${girando ? "Girando…" : `Girar · ${monedas}`}</button>`;
   return `
-    <div class="ruleta-fondo rb-ruleta">
-      <div class="ruleta-caja" role="dialog" aria-modal="true" aria-label="Intentar robo">
-        ${girando ? "" : `<button type="button" class="ruleta-x" data-robos="cancelar" aria-label="Cerrar">✕</button>`}
-        <div class="${girando || terminado ? "invisible" : ""}">
-          <p class="confirmar-titulo">Robar ${escapar(o.nombre)} a ${escapar(o.dueno)}</p>
-          <p class="accion-nota">Elige un color. Si la ruleta cae en él, te lo llevas. Si no, pierdes ${o.costo} ${o.costo === 1 ? "moneda" : "monedas"}.</p>
+    <div class="rb-atraco${lado ? ` ${lado}` : ""}" role="dialog" aria-modal="true" aria-label="Intentar robo">
+      <div class="rb-reflector"></div>${CIUDAD}<div class="rb-torreta"></div>
+      <div class="rb-atraco-caja">
+        ${girando ? "" : `<button type="button" class="rb-cerrar" data-robos="cancelar" aria-label="Cerrar">✕</button>`}
+        <p class="rb-etiqueta">ROBOS · ARCADE</p>
+        <h2 class="rb-atraco-titulo">Robar ${escapar(o.nombre)} a ${escapar(o.dueno)}</h2>
+        <p class="rb-atraco-sub">4 gajos de ROBO y 4 de ATRAPADO: 50 y 50, sin trucos.</p>
+        <div class="rb-marco">
+          ${ruedaAtraco(estado.angulo, lado)}
+          <div class="rb-centro"><span class="rb-centro-dibujo">${centro(o)}</span><span class="rb-reja"></span></div>
+          <div class="rb-chispas">${lado === "robo" ? CHISPAS : ""}</div>
         </div>
-        <div class="ruleta-fichas">${fichas}</div>
-        <div class="ruleta-marco">${rueda()}</div>
-        ${acuse}
-        ${botones}
+        <div class="rb-resultado" role="status">${resultado}</div>
+        ${boton}
       </div>
     </div>`;
 }
@@ -159,18 +177,9 @@ function pintar(): void {
   const n = nodo();
   const lista = n.querySelector<HTMLElement>(".ar-tienda-lista");
   const scroll = lista?.scrollTop ?? 0;
-  // Se rescata el `transform` que `frenar()` le dejó a mano a la rueda (como `pintarRuleta` en
-  // main.ts): sin eso, el repintado del acuse la regresaría de golpe a cero.
-  const antes = n.querySelector<HTMLElement>("#ruleta-rueda");
-  const vivo = antes ? getComputedStyle(antes).transform : null;
   n.innerHTML = htmlRobos();
   const nueva = n.querySelector<HTMLElement>(".ar-tienda-lista");
   if (nueva) nueva.scrollTop = scroll;
-  const svg = n.querySelector<SVGSVGElement>(".ruleta-svg");
-  const r = n.querySelector<SVGGElement>("#ruleta-rueda");
-  if (r && vivo && vivo !== "none") { r.style.transition = "none"; r.style.transform = vivo; }
-  if (svg && r) pintarGema(svg, colorBajoElPuntero(anguloActual(r)));
-  if (svg && entradaPendiente) { entradaPendiente = false; entrar(svg); }
   document.body.classList.toggle("con-robos", estado.abierto);
 }
 
@@ -192,20 +201,21 @@ export function abrirRobos(a: ApiRobos): void {
 
 const esperar = (ms: number) => new Promise((listo) => setTimeout(listo, ms));
 
+/** Gira libre mientras contesta el servidor y frena en un gajo del lado que tocó. */
 async function girar(resultado: Promise<ResultadoRobo>): Promise<ResultadoRobo> {
-  const n = nodo();
-  const svg = n.querySelector<SVGSVGElement>(".ruleta-svg");
-  const r = n.querySelector<SVGGElement>("#ruleta-rueda");
+  const r = nodo().querySelector<SVGGElement>("#rb-rueda");
   if (r) girarLibre(r);
-  const parar = svg ? vigilar(svg) : () => {};
   try {
     const [res] = await Promise.all([resultado, esperar(MINIMO_GIRO_LIBRE_MS)]);
-    if (r) await esperar(frenar(r, res.color, Math.random()));
-    parar();
-    if (svg) await esperar(celebrar(svg, res.color));
+    // Los gajos "rojo" de la geometría compartida son ROBO; los "negro", ATRAPADO.
+    if (r) {
+      await esperar(frenar(r, res.exito ? "rojo" : "negro", Math.random()));
+      estado.angulo = anguloActual(r);
+    }
     return res;
-  } finally {
-    parar();
+  } catch (e) {
+    if (r) { r.classList.remove("girando"); estado.angulo = 0; }
+    throw e;
   }
 }
 
@@ -219,13 +229,11 @@ async function tocar(ev: Event): Promise<void> {
     const o = estado.lista?.objetos[Number(el.dataset.i)];
     if (!o) return;
     if (estado.lista && estado.lista.monedas < o.costo) { estado.aviso = MENSAJES.sin_monedas!; pintar(); return; }
-    estado.objetivo = o; estado.color = null; estado.fase = "eligiendo"; estado.resultado = null; estado.aviso = null;
-    entradaPendiente = true;
+    estado.objetivo = o; estado.fase = "listo"; estado.resultado = null; estado.aviso = null; estado.angulo = 0;
     pintar();
     return;
   }
   if (que === "cancelar") { if (estado.fase !== "girando") { estado.objetivo = null; pintar(); } return; }
-  if (que === "color") { if (estado.fase === "eligiendo") { estado.color = el.dataset.color as Color; pintar(); } return; }
   if (que === "listo") {
     estado.objetivo = null;
     cargar();
@@ -234,11 +242,17 @@ async function tocar(ev: Event): Promise<void> {
   }
   if (que === "intentar") {
     const o = estado.objetivo;
-    if (!o || !api || estado.color === null || estado.fase !== "eligiendo") return;
+    if (!o || !api || estado.fase !== "listo") return;
     estado.fase = "girando";
-    pintar();
+    // Sin repintar la rueda: se cambia solo lo de abajo, para no cortar el giro.
+    const caja = nodo().querySelector<HTMLElement>(".rb-atraco");
+    caja?.querySelector(".rb-cerrar")?.remove();
+    const b = caja?.querySelector<HTMLButtonElement>(".rb-girar");
+    if (b) { b.disabled = true; b.textContent = "Girando…"; }
+    const txt = caja?.querySelector(".rb-resultado");
+    if (txt) txt.innerHTML = "<span>Girando…</span>";
     try {
-      const res = await girar(api.robar(o, estado.color));
+      const res = await girar(api.robar(o));
       estado.resultado = res;
       estado.fase = res.exito ? "gano" : "perdio";
       if (estado.lista) estado.lista.monedas = res.monedas;
