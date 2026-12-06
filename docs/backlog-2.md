@@ -1068,6 +1068,14 @@ implementan después.
 - **Los comodines de racha protegen** (2026-12-06): una falta revivida con un comodín (el del mes o
   el de la tienda) no rompe la racha de poderes de las mascotas ni la semana o el mes sin faltas.
   Ya está en `functions/src/rachaPoderes.ts`. Pendiente decidir la ruleta (hoy sí rompe).
+- **Comodines del mes: 1 para todos** (2026-12-06; antes 3, o 4 con la llama azul). Desde el
+  lunes 2026-12-07, aunque ya se hayan gastado en diciembre. La llama azul (racha de 30) se queda
+  como insignia pero ya no da comodín extra. La ruleta se queda igual (70%, y perderla quita el
+  comodín del mes siguiente). Los demás se compran en la tienda. Toca `web/src/cupo.ts`,
+  `functions/src/jugarRuleta.ts`, `CupoRevivesCalculator` en Kotlin (requiere publicar la app de
+  Android) y el texto de `web/src/ui/avisoReviveExtra.ts`.
+- **La tienda del Arcade se abre a todos** el lunes 2026-12-07 (Tienda, Robos, mascotas y tablas
+  semanales), para que se puedan comprar comodines.
 - **Precios:** banner 10, vida 3, comodín 15, mascota 50. Robo = mitad + 1: banner 6, vida 2,
   comodín 8, mascota 26.
 
