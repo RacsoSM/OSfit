@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
-import { ORILLA, camino, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -33,8 +33,10 @@ const PASO = 40;
 type Rig = ReturnType<(typeof RAZAS)[keyof typeof RAZAS]["hacer"]>;
 
 export interface Acompanante {
-  /** Cambia de raza (o la misma, si se vuelve a poner). */
-  poner: (raza: string) => void;
+  /** Cambia de raza (o la misma, si se vuelve a poner) y de nombre. */
+  poner: (raza: string, nombre?: string) => void;
+  /** Gris y cabizbaja (poder apagado). */
+  triste: (si: boolean) => void;
   /** Se pone a festejar un momento (por ejemplo al terminar una serie). */
   festejar: () => void;
   /** Muestra u oculta la mascota (en los juegos va oculta). */
@@ -66,12 +68,24 @@ function girar(a: number, b: number, dt: number, k = 7): number {
   return a + d * (1 - Math.exp(-dt * k));
 }
 
-export function crearAcompanante(raza: string, alTocar: () => void = () => {}): Acompanante {
+/**
+ * Con varias a la vez (la manada): a dónde va o dónde duerme cada una, para que no se amontonen en
+ * la misma esquina.
+ */
+const apartadas = new Map<number, Punto>();
+let siguienteId = 0;
+
+export function crearAcompanante(raza: string, alTocar: () => void = () => {}, nombreInicial = ""): Acompanante {
+  const yo = siguienteId++;
   const caja = document.createElement("div");
   caja.className = "acompanante";
   caja.setAttribute("aria-hidden", "true");
   const lienzo = document.createElement("canvas");
-  caja.append(lienzo);
+  // Su nombre, un momento al tocarla.
+  const letrero = document.createElement("span");
+  letrero.className = "acompanante-nombre";
+  let nombre = nombreInicial, quitarLetrero = 0;
+  caja.append(letrero, lienzo);
   document.body.append(caja);
 
   const ren = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: "low-power" });
@@ -140,7 +154,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     const p = pasos.shift()!;
     if ("ir" in p) {
       const { w, h, abajo } = pantalla();
-      const destino = p.ir === "otraEsquina" ? otraEsquina(pos, esquinas(w, h, abajo)) : puntoDeOrilla();
+      const destino = p.ir === "otraEsquina" ? esquinaLibre(pos, esquinas(w, h, abajo), otras()) : puntoDeOrilla();
+      apartadas.set(yo, destino);
       ruta = camino(pos, destino, w, abajo);
       modo = "camina";
     } else {
@@ -152,7 +167,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
 
   function empezar(nuevos: Paso[]): void { pasos = nuevos; decidir(); }
 
-  function poner(r: string): void {
+  /** A dónde van (o dónde están) las demás. */
+  function otras(): Punto[] { return [...apartadas].filter(([k]) => k !== yo).map(([, v]) => v); }
+
+  function poner(r: string, n?: string): void {
+    if (n !== undefined) nombre = n;
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
@@ -165,8 +184,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     if (pos.y === 0) {
       // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
       const { w, h, abajo } = pantalla();
-      const e = esquinas(w, h, abajo)[Math.floor(Math.random() * 4)]!;
-      pos.x = e.x; pos.y = e.y;
+      const todas = esquinas(w, h, abajo), ocupadas = otras();
+      const libres = todas.filter((e) => !ocupadas.some((o) => Math.hypot(o.x - e.x, o.y - e.y) < 12));
+      const lista = libres.length ? libres : todas;
+      const e = lista[Math.floor(Math.random() * lista.length)]!;
+      pos.x = e.x; pos.y = e.y; apartadas.set(yo, { ...e });
       empezar([{ pose: "duerme", dur: 25 + Math.random() * 30 }]);
     } else empezar([{ pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: 60 }]);
   }
@@ -188,6 +210,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     if (modo !== "caricia") empezar(rutinaAlTocar());
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
     soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
+    if (nombre) {
+      letrero.textContent = nombre; letrero.classList.add("ver");
+      clearTimeout(quitarLetrero);
+      quitarLetrero = window.setTimeout(() => letrero.classList.remove("ver"), 2500);
+    }
     alTocar();
   };
   document.addEventListener("pointerdown", alApuntar, { capture: true, passive: true });
@@ -242,6 +269,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
 
   return {
     poner,
+    triste(si: boolean): void { caja.classList.toggle("triste", si); },
     festejar(): void {
       if (!rig) return;
       empezar(rutinaAlFestejar());
@@ -253,6 +281,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}): 
     },
     destruir(): void {
       cancelAnimationFrame(pedido);
+      clearTimeout(quitarLetrero);
+      apartadas.delete(yo);
       removeEventListener("resize", acomodar);
       document.removeEventListener("pointerdown", alApuntar, { capture: true });
       if (rig) liberar(rig.raiz);

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
-import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, carteraDesdeDoc, comprar, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+import { BANNERS, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("tienda del Arcade", () => {
   it("13 banners", () => expect(BANNERS).toHaveLength(13));
 
   it("lee la cartera sin creerle lo que no cuadra", () => {
-    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null });
+    expect(carteraDesdeDoc(undefined)).toEqual({ monedas: 0, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [] });
     expect(carteraDesdeDoc({ monedas: 5000, banners: ["sakura", "x", "sakura"], banner: "dorado" }))
-      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null });
+      .toEqual({ monedas: 5000, banners: ["sakura"], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0, comprasGolden: 0, siestaUsada: null, manada: [] });
   });
 
   it("comprar cobra una vez y no deja comprar sin monedas ni dos veces", () => {
@@ -104,5 +104,56 @@ describe("compras con precio del Golden", () => {
     expect(comprar(carteraDesdeDoc({ monedas: 0 }), "sakura", 0)).toMatchObject({ monedas: 0, banners: ["sakura"] });
     expect(comprarVidaEn(carteraDesdeDoc({ monedas: 0 }), 0)).toMatchObject({ vidas: 1 });
     expect(comprarComodinEn(carteraDesdeDoc({ monedas: 0 }), 0)).toMatchObject({ comodines: 1 });
+  });
+});
+
+describe("la manada (varias mascotas que acompañan)", () => {
+  const con = (n: number) => carteraDesdeDoc({ mascotas: [
+    { id: "aaa111", raza: "pug", nombre: "Pancho" }, { id: "bbb222", raza: "siames", nombre: "Gilberto" },
+    { id: "ccc333", raza: "negro", nombre: "Luna" }, { id: "ddd444", raza: "golden", nombre: "Toby" },
+    { id: "eee555", raza: "doberman", nombre: null },
+  ].slice(0, n) });
+
+  it("la primera que entra queda de líder; las demás se suman sin cambiarla", () => {
+    let c = acompanarEn(con(4), "bbb222", true);
+    expect(c).toMatchObject({ mascota: "bbb222", manada: ["bbb222"] });
+    c = acompanarEn(c as ReturnType<typeof con>, "aaa111", true);
+    expect(c).toMatchObject({ mascota: "bbb222", manada: ["bbb222", "aaa111"] });
+  });
+
+  it("hasta tres; la cuarta no cabe", () => {
+    let c = con(4);
+    for (const id of ["aaa111", "bbb222", "ccc333"]) c = acompanarEn(c, id, true) as typeof c;
+    expect(c.manada).toHaveLength(MAX_MANADA);
+    expect(acompanarEn(c, "ddd444", true)).toBe("manada_llena");
+    expect(liderEn(c, "ddd444")).toBe("manada_llena");
+  });
+
+  it("sin nombre no acompaña; la que no es suya tampoco", () => {
+    const c = carteraDesdeDoc({ mascotas: [{ id: "eee555", raza: "doberman", nombre: null }] });
+    expect(acompanarEn(c, "eee555", true)).toBe("sin_nombre");
+    expect(acompanarEn(c, "zzz999", true)).toBe("no_la_tienes");
+  });
+
+  it("guardar a la líder deja de líder a la siguiente", () => {
+    let c = con(3);
+    for (const id of ["aaa111", "bbb222", "ccc333"]) c = acompanarEn(c, id, true) as typeof c;
+    expect(acompanarEn(c, "aaa111", false)).toMatchObject({ mascota: "bbb222", manada: ["bbb222", "ccc333"] });
+    expect(acompanarEn(c, "ccc333", false)).toMatchObject({ mascota: "aaa111", manada: ["aaa111", "bbb222"] });
+  });
+
+  it("hacer líder a una de la manada o a una nueva si cabe", () => {
+    let c = acompanarEn(con(4), "aaa111", true) as ReturnType<typeof con>;
+    expect(liderEn(c, "ccc333")).toMatchObject({ mascota: "ccc333", manada: ["aaa111", "ccc333"] });
+    c = acompanarEn(c, "bbb222", true) as typeof c;
+    expect(liderEn(c, "bbb222")).toMatchObject({ mascota: "bbb222", manada: ["aaa111", "bbb222"] });
+  });
+
+  it("del documento: la líder entra a la manada, sin repetidas, sin las que ya no tiene, máximo tres", () => {
+    const d = { mascota: "ddd444", manada: ["aaa111", "aaa111", "zzz999", "eee555", "bbb222", "ccc333"], mascotas: [
+      { id: "aaa111", raza: "pug", nombre: "Pancho" }, { id: "bbb222", raza: "siames", nombre: "Gilberto" },
+      { id: "ccc333", raza: "negro", nombre: "Luna" }, { id: "ddd444", raza: "golden", nombre: "Toby" }, { id: "eee555", raza: "doberman", nombre: null },
+    ] };
+    expect(carteraDesdeDoc(d)).toMatchObject({ mascota: "ddd444", manada: ["ddd444", "aaa111", "bbb222"] });
   });
 });

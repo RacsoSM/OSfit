@@ -1,6 +1,6 @@
 import type { CarteraArcade, MascotaAdoptada } from "../acciones";
-import { PODERES, RACHA_MINIMA_PODER, estadoPoder, poderActivo, razaPuesta, siguienteGratis } from "../poderesMascota";
-import { companeroTriste } from "./companero";
+import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderActivo, siguienteGratis } from "../poderesMascota";
+import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
@@ -20,16 +20,18 @@ export interface ApiTienda {
   poner: (banner: string | null) => Promise<CarteraArcade>;
   /** Comprar un perro o un gato: el servidor sortea la raza (viene en `nueva`). */
   comprarMascota: (especie: string) => Promise<CarteraArcade>;
-  /** Elegir la que acompaña en la app (su id), o ninguna (null). */
+  /** Hacer líder a una (su id; si no acompañaba, entra a la manada), o guardar todas (null). */
   ponerMascota: (mascota: string | null) => Promise<CarteraArcade>;
+  /** Que una acompañe en la app (`si`) o se quede guardada. */
+  acompanarMascota: (mascota: string, si: boolean) => Promise<CarteraArcade>;
   /** Ponerle nombre a la recién adoptada (una sola vez). */
   nombrarMascota: (mascota: string, nombre: string) => Promise<CarteraArcade>;
   /** Comprar una vida extra para guardarla (se usa al morir en un juego). */
   comprarVida: () => Promise<CarteraArcade>;
   /** Comprar un comodín extra para revivir la racha (avisa a la tarjeta de revivir). */
   comprarComodin: () => Promise<CarteraArcade>;
-  /** Para que la mascota salga (o se vaya) en ese momento: la raza de la que acompaña. */
-  alPonerMascota: (raza: string | null) => void;
+  /** Para que las mascotas salgan (o se vayan) en ese momento: la manada que acompaña. */
+  alPonerMascota: (manada: Companera[]) => void;
   /** Para que el marcador guardado en el teléfono ya lo traiga. */
   alPonerBanner: (banner: string | null) => void;
   repintar: () => void;
@@ -135,28 +137,37 @@ function seccionMascotas(c: CarteraArcade): string {
     return `<div class="ar-mascota ar-caja"><span class="ar-caja-dibujo">${CAJA}<i>${e.emoji}</i></span>
       <b>${e.nombre}</b><small>Tienes ${mias} de ${total}</small>${boton}</div>`;
   }).join("");
-  // Cada una con su nombre; puede haber varias de la misma raza (robadas).
+  // Cada una con su nombre; puede haber varias de la misma raza (robadas). Hasta 3 acompañan (la
+  // manada); solo cuenta el poder de la líder.
+  const manada = manadaDe(c).map((m) => m.id), llena = manada.length >= MAX_MANADA;
+  const espera = (id: string, txt: string): string => (enviando === id ? "…" : txt);
   const mias = tienes.map((m) => {
     const raza = MASCOTAS_ARCADE.find((r) => r.id === m.raza);
-    const suya = puesta === m.id;
-    const boton = !m.nombre
+    const lider = puesta === m.id, va = manada.includes(m.id);
+    const guardar = `<button type="button" class="ar-tienda-accion ar-mascota-guardar" data-tienda-ar="guardar-mascota" data-mascota="${m.id}" ${ocupado}>${espera(m.id + ":g", "Guardarla")}</button>`;
+    const botones = !m.nombre
       ? `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="nombrar" data-mascota="${m.id}" ${ocupado}>Ponerle nombre</button>`
-      : suya
-        ? `<button type="button" class="ar-tienda-accion puesto" disabled>Te acompaña</button>`
-        : `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-mascota" data-mascota="${m.id}" ${ocupado}>${enviando === m.id ? "…" : "Que me acompañe"}</button>`;
+      : lider
+        ? `<button type="button" class="ar-tienda-accion puesto" disabled>Líder</button>${guardar}`
+        : va
+          ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-mascota" data-mascota="${m.id}" ${ocupado}>${espera(m.id, "Hacer líder")}</button>${guardar}`
+          : llena
+            ? `<button type="button" class="ar-tienda-accion" disabled>Ya te acompañan ${MAX_MANADA}</button>`
+            : `<button type="button" class="ar-tienda-accion" data-tienda-ar="acompanar-mascota" data-mascota="${m.id}" ${ocupado}>${espera(m.id, "Que me acompañe")}</button>`;
     const poder = PODERES[m.raza];
-    const estado = suya ? `<small class="ar-poder-estado${poderActivo(c) ? " activo" : ""}">${escapar(estadoPoder(c))}</small>` : "";
-    return `<div class="ar-mascota${suya ? " puesta" : ""}${suya && !poderActivo(c) ? " triste" : ""}${m.id === revelada ? " nueva" : ""}">
+    const estado = lider
+      ? `<small class="ar-poder-estado${poderActivo(c) ? " activo" : ""}">${escapar(estadoPoder(c))}</small>`
+      : va ? `<small class="ar-poder-estado apagado">Te acompaña. Su poder solo funciona si es la líder.</small>` : "";
+    return `<div class="ar-mascota${lider ? " puesta" : va ? " acompana" : ""}${lider && !poderActivo(c) ? " triste" : ""}${m.id === revelada ? " nueva" : ""}">
       <img src="/mascotas/${m.raza}.webp" alt="" loading="lazy" width="160" height="160">
       <b>${escapar(m.nombre ?? "Sin nombre")}</b><small class="ar-mascota-raza">${escapar(raza?.nombre ?? "")}</small>
       ${poder ? `<small class="ar-poder"><b>${escapar(poder.nombre)}</b> ${escapar(poder.texto)}</small>` : ""}
-      ${estado}${boton}</div>`;
+      ${estado}${botones}</div>`;
   }).join("");
   return `
-    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y adopta una raza al azar que todavía no tengas: le pones un nombre que ya no se puede cambiar. La que elijas te acompaña en la app. Cada raza tiene un poder: funciona con la que te acompaña, si llevas 3 asistencias seguidas sin faltar (revivir una falta también la rompe).</p>
+    <p class="ar-tienda-nota ar-mascotas-nota">Compra una caja y adopta una raza al azar que todavía no tengas: le pones un nombre que ya no se puede cambiar. Te pueden acompañar hasta ${MAX_MANADA} en la app. Cada raza tiene un poder, pero solo funciona el de tu líder, y solo si llevas 3 asistencias seguidas sin faltar (revivir una falta también la rompe).</p>
     <div class="ar-mascotas">${cajas}</div>
-    ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas</h3><div class="ar-mascotas">${mias}</div>` : ""}
-    ${puesta ? `<button type="button" class="ar-tienda-accion ar-mascota-quitar" data-tienda-ar="poner-mascota" data-mascota="" ${ocupado}>${enviando === "ninguno" ? "…" : "Que no me acompañe"}</button>` : ""}`;
+    ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas <small>${manada.length} de ${MAX_MANADA} te acompañan</small></h3><div class="ar-mascotas">${mias}</div>` : ""}`;
 }
 
 /** GEMELO: `PRECIO_COMODIN` en `functions/src/tiendaArcade.ts`. */
@@ -238,7 +249,7 @@ export function htmlLeyenda(): string {
        <button type="button" class="jd-boton" data-tienda-ar="leyenda-siguiente">Siguiente</button>`
     : `<p class="ar-leyenda-titulo">Cómo se activa su poder</p>
        <ul class="ar-leyenda-lista">
-         <li>Funciona con la mascota que te acompaña.</li>
+         <li>Funciona si es tu líder: te pueden acompañar hasta 3, pero solo cuenta el poder de una.</li>
          <li>Necesitas <b>3 asistencias seguidas</b> al gym, sin faltar.</li>
          <li>Si faltas, o revives una falta con un comodín o con la ruleta, la cuenta vuelve a empezar.</li>
          <li>Las faltas que justifica tu entrenador y los fines de semana no la rompen.</li>
@@ -334,7 +345,8 @@ const MENSAJES: Record<string, string> = {
   no_lo_tienes: "Primero tienes que comprarlo.",
   solo_administrador: "Ese banner es solo del administrador.",
   ya_las_tienes: "Ya tienes todas las razas de esa caja.",
-  sin_nombre: "Primero ponle nombre."
+  sin_nombre: "Primero ponle nombre.",
+  manada_llena: "Ya te acompañan 3. Guarda una primero."
 };
 
 async function hacer(api: ApiTienda, banner: string, accion: () => Promise<CarteraArcade>, poner: boolean | "mascota"): Promise<void> {
@@ -347,7 +359,7 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
     // Recién adoptada: primero el nombre (lo pide `htmlLeyenda` mientras no tenga), luego su poder.
     if (revelada) { leyenda = 1; nombreEscrito = ""; errorNombre = null; }
     if (cartera.gratis) aviso = "Tu Golden te regaló esta compra.";
-    if (poner === "mascota") { api.alPonerMascota(razaPuesta(cartera)); companeroTriste(!poderActivo(cartera)); }
+    if (poner === "mascota") { api.alPonerMascota(manadaDe(cartera)); companeroTriste(!poderActivo(cartera)); }
     else if (poner) api.alPonerBanner(cartera.banner);
   } catch (e) {
     const m = (e as { message?: string }).message ?? "";
@@ -385,6 +397,8 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     const mascota = el.dataset.mascota ?? "", especie = el.dataset.especie ?? "";
     if (que === "comprar-mascota" && especie) { void hacer(api, especie, () => api.comprarMascota(especie), false); return; }
     if (que === "poner-mascota") { void hacer(api, mascota, () => api.ponerMascota(mascota || null), "mascota"); return; }
+    if (que === "acompanar-mascota" && mascota) { void hacer(api, mascota, () => api.acompanarMascota(mascota, true), "mascota"); return; }
+    if (que === "guardar-mascota" && mascota) { void hacer(api, mascota + ":g", () => api.acompanarMascota(mascota, false), "mascota"); return; }
     const banner = el.dataset.banner ?? "";
     if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false);
     if (que === "poner") void hacer(api, banner, () => api.poner(banner || null), true);

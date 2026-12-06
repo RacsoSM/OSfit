@@ -1,4 +1,5 @@
 import type { CarteraArcade } from "./acciones";
+import type { Companera } from "./ui/companero";
 
 /**
  * Los poderes de las mascotas (entrenador, 2026-12-06; plan en
@@ -21,7 +22,21 @@ export const PODERES: Record<string, { nombre: string; texto: string }> = {
   negro: { nombre: "Siete vidas", texto: "Si te sale ATRAPADO en un robo, recuperas la mitad de lo que pagaste." },
 };
 
-/** La raza de la mascota que acompaña, o null. */
+/** Cuántas acompañan a la vez. GEMELO: `MAX_MANADA` en `functions/src/tiendaArcade.ts`. */
+export const MAX_MANADA = 3;
+
+/** Las que acompañan (la manada), con la líder primero, ya listas para la app. */
+export function manadaDe(c: Pick<CarteraArcade, "mascota" | "mascotas" | "manada"> | null): Companera[] {
+  const ids = [...(c?.mascota ? [c.mascota] : []), ...(c?.manada ?? [])];
+  const r: Companera[] = [];
+  for (const id of ids) {
+    const m = c?.mascotas?.find((x) => x.id === id);
+    if (m?.nombre && !r.some((y) => y.id === id) && r.length < MAX_MANADA) r.push({ id, raza: m.raza, nombre: m.nombre, lider: id === c?.mascota });
+  }
+  return r;
+}
+
+/** La raza de la líder (la mascota cuyo poder cuenta), o null. */
 export function razaPuesta(c: Pick<CarteraArcade, "mascota" | "mascotas"> | null): string | null {
   return c?.mascotas?.find((m) => m.id === c.mascota)?.raza ?? null;
 }

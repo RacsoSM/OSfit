@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORILLA, camino, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
@@ -56,5 +56,19 @@ describe("por dónde anda la mascota", () => {
     const r = rutinaAlDespertar(azar);
     for (let i = 1; i < r.length; i++) expect(JSON.stringify(r[i])).not.toBe(JSON.stringify(r[i - 1]));
     expect(r).toContainEqual({ ir: "otraEsquina" });
+  });
+});
+
+describe("varias mascotas a la vez", () => {
+  const esq = [{ x: 34, y: 700 }, { x: 356, y: 700 }, { x: 34, y: 170 }, { x: 356, y: 170 }];
+  it("no va a la esquina que ya apartó otra", () => {
+    for (let i = 0; i < 20; i++) {
+      const d = esquinaLibre({ x: 34, y: 700 }, esq, [{ x: 356, y: 700 }, { x: 34, y: 170 }], () => i / 20);
+      expect(d).toEqual({ x: 356, y: 170 });
+    }
+  });
+  it("si todas están apartadas, va a cualquier otra", () => {
+    const d = esquinaLibre({ x: 34, y: 700 }, esq, esq.slice(1), () => 0);
+    expect(d).not.toEqual({ x: 34, y: 700 });
   });
 });

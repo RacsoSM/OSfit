@@ -5,7 +5,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
-  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, carteraDesdeDoc, esBanner, esMascota, exigirAdministrador,
+  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, carteraDesdeDoc, esBanner, esMascota, exigirAdministrador,
   refCartera, type Banner, type Cartera, type Mascota,
 } from "./tiendaArcade";
 
@@ -96,9 +96,11 @@ export function moverObjeto(ladron: Cartera, victima: Cartera, tipo: TipoRobo, i
   if (tipo === "mascota") {
     // Se va con su nombre; el ladrón puede quedar con varias de la misma raza.
     const m = victima.mascotas.find((x) => x.id === id)!;
+    // Si era la líder de su manada, la siguiente toma su lugar.
+    const sin = acompanarEn(victima, id, false);
     return {
       ladron: { ...ladron, mascotas: [...ladron.mascotas, m] },
-      victima: { ...victima, mascotas: victima.mascotas.filter((x) => x.id !== id), mascota: victima.mascota === id ? null : victima.mascota },
+      victima: { ...(typeof sin === "string" ? victima : sin), mascotas: victima.mascotas.filter((x) => x.id !== id) },
     };
   }
   if (tipo === "banner") {
@@ -185,7 +187,7 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
     if (exito) {
       const m = moverObjeto(nuevoLadron, v, tipo, id);
       nuevoLadron = m.ladron;
-      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines }, { merge: true });
+      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines }, { merge: true });
     } else if (pago.paraLaVictima > 0) {
       tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
     }

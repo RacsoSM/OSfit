@@ -95,6 +95,48 @@ export interface Cartera {
   comprasGolden?: number;
   /** Pug: el día (AAAA-MM-DD) en que ya se usó la revivida gratis. */
   siestaUsada?: string | null;
+  /**
+   * Las que lo acompañan en la app (entrenador, 2026-12-06: "varias mascotas [...] conviviendo
+   * conmigo"): hasta `MAX_MANADA` ids, todas con nombre. La líder (`mascota`) siempre está aquí y
+   * es la única cuyo poder cuenta.
+   */
+  manada?: string[];
+}
+
+/** Cuántas lo acompañan a la vez. GEMELO: `MAX_MANADA` en `web/src/poderesMascota.ts`. */
+export const MAX_MANADA = 3;
+
+/** Las que lo acompañan (ids), con la líder primero si no estaba. */
+export function manadaDe(c: Pick<Cartera, "mascota" | "mascotas" | "manada">): string[] {
+  const conNombre = (id: string): boolean => c.mascotas.some((m) => m.id === id && !!m.nombre);
+  const r: string[] = [];
+  if (c.mascota && conNombre(c.mascota)) r.push(c.mascota);
+  for (const id of c.manada ?? []) if (r.length < MAX_MANADA && !r.includes(id) && conNombre(id)) r.push(id);
+  return r;
+}
+
+/**
+ * Que una lo acompañe (`si`) o que se quede guardada. La primera que entra queda de líder; si se
+ * guarda a la líder, la siguiente toma su lugar.
+ */
+export function acompanarEn(c: Cartera, id: string, si: boolean): Cartera | "no_la_tienes" | "sin_nombre" | "manada_llena" {
+  const m = c.mascotas.find((x) => x.id === id);
+  if (!m) return "no_la_tienes";
+  const manada = manadaDe(c);
+  if (si) {
+    if (!m.nombre) return "sin_nombre";
+    if (manada.includes(id)) return { ...c, manada };
+    if (manada.length >= MAX_MANADA) return "manada_llena";
+    return { ...c, manada: [...manada, id], mascota: c.mascota && manada.includes(c.mascota) ? c.mascota : id };
+  }
+  const queda = manada.filter((x) => x !== id);
+  return { ...c, manada: queda, mascota: c.mascota === id || !c.mascota ? (queda[0] ?? null) : c.mascota };
+}
+
+/** Hacer líder a una (si no lo acompañaba, entra a la manada). */
+export function liderEn(c: Cartera, id: string): Cartera | "no_la_tienes" | "sin_nombre" | "manada_llena" {
+  const r = acompanarEn(c, id, true);
+  return typeof r === "string" ? r : { ...r, mascota: id };
 }
 /** Lo que ve la tienda: la cartera más los exclusivos que esta cuenta puede ponerse. */
 export interface CarteraConExclusivos extends Cartera { exclusivos: string[] }
@@ -116,7 +158,9 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   const comodines = typeof d?.comodines === "number" && Number.isFinite(d.comodines) && d.comodines > 0 ? Math.floor(d.comodines) : 0;
   const comprasGolden = typeof d?.comprasGolden === "number" && Number.isFinite(d.comprasGolden) && d.comprasGolden > 0 ? Math.floor(d.comprasGolden) : 0;
   const siestaUsada = typeof d?.siestaUsada === "string" ? d.siestaUsada : null;
-  return { monedas, banners, banner, mascotas, mascota, vidas, comodines, comprasGolden, siestaUsada };
+  const manadaCruda = Array.isArray(d?.manada) ? (d!.manada as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  const manada = manadaDe({ mascota, mascotas, manada: manadaCruda });
+  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
@@ -278,7 +322,7 @@ export const nombrarMascotaArcade = onCall({ region: REGION }, async (request) =
   });
 });
 
-/** Elegir la mascota que acompaña en la app (el id de una de las suyas, ya con nombre), o ninguna (`mascota: null`). */
+/** Hacer líder a una de las suyas (ya con nombre; si no lo acompañaba, entra a la manada), o ninguna (`mascota: null`, se guardan todas). */
 export const ponerMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   await exigirAdministrador(clienteId);
@@ -287,11 +331,26 @@ export const ponerMascota = onCall({ region: REGION }, async (request) => {
   const racha = rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
-    const m = mascota === null ? null : c.mascotas.find((x) => x.id === mascota);
-    if (mascota !== null && !m) throw new HttpsError("failed-precondition", "no_lo_tienes");
-    if (m && !m.nombre) throw new HttpsError("failed-precondition", "sin_nombre");
-    tx.set(ref(clienteId), { mascota }, { merge: true });
-    return { ...c, mascota, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
+    const r = mascota === null ? { ...c, mascota: null, manada: [] } : liderEn(c, mascota);
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { mascota: r.mascota, manada: r.manada }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
+  });
+});
+
+/** Que una lo acompañe en la app o que se quede guardada: `{mascota: id, si: boolean}`. */
+export const acompanarMascota = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministrador(clienteId);
+  const d = (request.data ?? {}) as { mascota?: unknown; si?: unknown };
+  if (typeof d.mascota !== "string" || typeof d.si !== "boolean") throw new HttpsError("invalid-argument", "mascota_invalida");
+  const id = d.mascota, si = d.si;
+  const racha = rachaPoderesDe(clienteId);
+  return db().runTransaction(async (tx) => {
+    const r = acompanarEn(carteraDesdeDoc((await tx.get(ref(clienteId))).data()), id, si);
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    tx.set(ref(clienteId), { mascota: r.mascota, manada: r.manada }, { merge: true });
+    return { ...r, exclusivos: exclusivosDe(true), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });
 });
 

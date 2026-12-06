@@ -61,6 +61,17 @@ export function otraEsquina(p: Punto, esq: Punto[], azar: () => number = Math.ra
   return otras[Math.min(otras.length - 1, Math.floor(azar() * otras.length))]!;
 }
 
+/**
+ * Con varias mascotas (la manada, entrenador 2026-12-06): una esquina distinta de la más cercana
+ * y que no haya apartado otra mascota (`ocupadas`, a dónde van o donde duermen las demás). Si no
+ * queda ninguna libre, cualquier otra.
+ */
+export function esquinaLibre(p: Punto, esq: Punto[], ocupadas: Punto[], azar: () => number = Math.random): Punto {
+  const cerca = esq.reduce((m, e) => (Math.hypot(e.x - p.x, e.y - p.y) < Math.hypot(m.x - p.x, m.y - p.y) ? e : m), esq[0]!);
+  const libres = esq.filter((e) => e !== cerca && !ocupadas.some((o) => Math.hypot(o.x - e.x, o.y - e.y) < 12));
+  return libres.length ? libres[Math.min(libres.length - 1, Math.floor(azar() * libres.length))]! : otraEsquina(p, esq, azar);
+}
+
 /** Al despertar sola: se despereza, hace una a tres cosas, se va a otra esquina y se duerme. */
 export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
   const opciones: Paso[] = [{ pose: "reposo", dur: 4 }, { pose: "festeja", dur: 2.2 }, { ir: "orilla" }, { pose: "caricia", dur: 2 }];

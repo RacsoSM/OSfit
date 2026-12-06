@@ -4088,7 +4088,11 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mascota img { width: 100%; max-width: 160px; aspect-ratio: 1; object-fit: contain; }
 .ar-mascota b { color: #fff; font: 800 15px system-ui, sans-serif; }
 .ar-mascota .ar-tienda-accion { min-width: 0; width: 100%; font-size: 13px; }
-.ar-mascota-quitar { display: block; margin: 16px auto 0; width: auto; }
+.ar-mascota.acompana { border-color: rgba(126, 243, 255, 0.7); }
+/* Guardarla: secundario, para que no compita con "Hacer líder". */
+.ar-mascota .ar-tienda-accion.ar-mascota-guardar { border-color: rgba(255, 255, 255, 0.3); font-weight: 600; background: transparent; color: rgba(255, 255, 255, 0.75); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.3); }
+.ar-mascota .ar-poder-estado.apagado { color: rgba(255, 255, 255, 0.55); font-weight: 600; }
+.ar-mascotas-titulo small { display: block; margin-top: 4px; color: rgba(255, 255, 255, 0.55); font-size: 11px; letter-spacing: 1px; text-transform: none; }
 /* Vidas extra (entrenador, 2026-12-06): en la tienda y en la pantalla de fin de los juegos. */
 .ar-vidas { display: flex; align-items: center; gap: 14px; padding: 14px 16px; border-radius: 16px; background: rgba(255, 255, 255, 0.06); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
 .ar-vidas-corazon { font-size: 34px; line-height: 1; animation: ar-latido 1.6s ease-in-out infinite; }
@@ -4166,6 +4170,13 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 }
 .acompanante[hidden] { display: none; }
 .acompanante canvas { display: block; }
+/* Su nombre, un momento al tocarla (con varias en la manada, para saber quién es quién). */
+.acompanante-nombre {
+  position: absolute; left: 50%; top: 56px; transform: translate(-50%, 6px); padding: 3px 10px; border-radius: 999px;
+  background: rgba(20, 10, 40, 0.82); color: #fff; font: 800 13px system-ui, sans-serif; white-space: nowrap;
+  opacity: 0; transition: opacity 0.25s, transform 0.25s;
+}
+.acompanante-nombre.ver { opacity: 1; transform: translate(-50%, 0); }
 /* Poder apagado (racha de poderes debajo de 3): gris y cabizbaja. */
 .acompanante.triste canvas { filter: grayscale(0.8) brightness(0.8); transform: translateY(3px) rotate(-8deg); transition: filter 0.6s, transform 0.6s; }
 

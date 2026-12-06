@@ -81,3 +81,12 @@ describe("poderes en los robos", () => {
     expect(a.texto).toContain("3 monedas");
   });
 });
+
+describe("robar a una de la manada", () => {
+  it("si era la líder, la siguiente toma su lugar; las demás siguen acompañando", () => {
+    const a = { id: "aaa111", raza: "pug" as const, nombre: "Pancho" }, b = { id: "bbb222", raza: "siames" as const, nombre: "Gil" };
+    const v = { ...vacia, mascotas: [a, b], mascota: "aaa111", manada: ["aaa111", "bbb222"] };
+    expect(moverObjeto(vacia, v, "mascota", "aaa111").victima).toMatchObject({ mascotas: [b], mascota: "bbb222", manada: ["bbb222"] });
+    expect(moverObjeto(vacia, v, "mascota", "bbb222").victima).toMatchObject({ mascotas: [a], mascota: "aaa111", manada: ["aaa111"] });
+  });
+});
