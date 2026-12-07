@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerHojaMonedas, _ponerTienda, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _ponerCompra, _ponerHojaMonedas, _ponerTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -221,5 +221,25 @@ describe("bienvenida y hoja de monedas", () => {
     expect(c).toContain("<span>Mes sin faltas</span><b>+20</b>");
     expect(c).toContain("<span>4º y 5º de la semana</span><b>1 vida</b>");
     _ponerHojaMonedas(null);
+  });
+
+  it("al comprar sale un pop up que dice qué compraste", () => {
+    _ponerTienda({ monedas: 20, banners: ["llamarada"], banner: null }, true);
+    expect(htmlTiendaArcade("Oscar")).not.toContain("ar-compra");
+    _ponerCompra({ tipo: "banner", id: "llamarada" });
+    let html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("¡Compraste!");
+    expect(html).toContain("Banner Llamarada");
+    expect(html).toContain('data-tienda-ar="compra-cerrar"');
+    expect(html).toContain("b-llamarada");
+    _ponerCompra({ tipo: "vida" });
+    expect(htmlTiendaArcade("Oscar")).toContain("Vida extra");
+    _ponerCompra({ tipo: "comodin" });
+    html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("Comodín extra");
+    expect(html).toContain("ar-carta");
+    expect(nombreDeBanner("codigo")).toBe("Código");
+    _ponerTienda({ monedas: 20, banners: [], banner: null }, true);
+    expect(htmlTiendaArcade("Oscar")).not.toContain("¡Compraste!");
   });
 });

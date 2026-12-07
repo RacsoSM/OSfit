@@ -4352,3 +4352,27 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-semana .ar-campeones span { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #cfe8ff; }
 .ar-semana b { font-size: 20px; color: #7cc4ff; text-shadow: 0 0 8px rgba(74, 168, 255, 0.5); }
 .ar-corona-azul { flex: none; width: 18px; height: 14px; filter: drop-shadow(0 0 4px rgba(74, 168, 255, 0.7)); }
+
+/* Pop up al comprar en la tienda del Arcade: el artículo entra rebotando y suelta destellos. */
+.ar-compra-fondo { position: absolute; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 3, 20, 0.72); animation: ar-compra-fondo 0.2s ease-out both; }
+.ar-compra { position: relative; width: min(320px, 100%); box-sizing: border-box; padding: 22px 18px 18px; border-radius: 22px; background: #23113f; box-shadow: 0 0 0 2px #ffd45c, 0 0 30px rgba(255, 212, 92, 0.35), 0 20px 50px rgba(0, 0, 0, 0.6); display: flex; flex-direction: column; align-items: center; gap: 8px; text-align: center; animation: ar-compra-entra 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.ar-compra-titulo { margin: 0; font: 900 13px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 3px; color: #ffd45c; text-transform: uppercase; }
+.ar-compra-que { font-size: 20px; font-weight: 900; color: #fff; }
+.ar-compra small { font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, 0.7); }
+.ar-compra-icono { display: grid; place-items: center; width: 64px; height: 64px; font-size: 44px; animation: ar-compra-late 0.9s 0.35s ease-in-out 2; }
+.ar-compra-icono .ar-carta { width: 44px; height: 55px; }
+.ar-compra-banner { width: 100%; animation: ar-compra-late 0.9s 0.35s ease-in-out 2; }
+.ar-compra-banner .jd-lista { margin: 4px 0; }
+.ar-compra-chispas { position: absolute; left: 50%; top: 42%; width: 0; height: 0; pointer-events: none; }
+.ar-compra-chispas i { position: absolute; left: -4px; top: -4px; width: 8px; height: 8px; border-radius: 50%; background: #ffd45c; box-shadow: 0 0 8px #ffd45c; opacity: 0; animation: ar-compra-chispa 0.8s 0.15s ease-out both; }
+.ar-compra-chispas i:nth-child(even) { background: #ff8adf; box-shadow: 0 0 8px #ff3bd4; }
+@keyframes ar-compra-fondo { from { opacity: 0; } }
+@keyframes ar-compra-entra { 0% { opacity: 0; transform: scale(0.4); } 100% { opacity: 1; transform: none; } }
+@keyframes ar-compra-late { 50% { transform: scale(1.12); } }
+@keyframes ar-compra-chispa {
+  0% { opacity: 1; transform: rotate(var(--a)) translateY(0) scale(1); }
+  100% { opacity: 0; transform: rotate(var(--a)) translateY(-120px) scale(0.4); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ar-compra, .ar-compra-icono, .ar-compra-banner, .ar-compra-chispas i { animation: none; }
+}

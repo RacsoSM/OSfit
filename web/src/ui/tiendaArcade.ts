@@ -65,6 +65,15 @@ let fallo = false;
 let abierta = false;
 let enviando: string | null = null;
 let aviso: string | null = null;
+/**
+ * Lo que acaba de comprar (entrenador, 2026-12-07): sale un pop up con una animación que dice qué
+ * fue. Las mascotas no, porque ya tienen su propia revelación (nombre, poder y racha).
+ */
+type Compra = { tipo: "banner"; id: string } | { tipo: "vida" } | { tipo: "comodin" };
+let compra: Compra | null = null;
+let compraTimer: ReturnType<typeof setTimeout> | null = null;
+/** Cuánto se queda el pop up si no lo cierran. */
+export const MS_POPUP_COMPRA = 2600;
 /** El id de la mascota que acaba de adoptar, para las leyendas y resaltarla en "Tus mascotas". */
 let revelada: string | null = null;
 /**
@@ -79,7 +88,38 @@ let errorNombre: string | null = null;
 /** Para las pruebas. */
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSeccion = "banners"): void {
   cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null; leyenda = revelada ? 1 : 0;
-  pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado";
+  pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado"; compra = null;
+}
+
+/** Para las pruebas. */
+export function _ponerCompra(c: Compra | null): void { compra = c; }
+
+/** "llamarada" → "Llamarada"; los que llevan acento, con su acento. */
+const NOMBRE_BANNER: Readonly<Record<string, string>> = { codigo: "Código" };
+export function nombreDeBanner(id: string): string {
+  return NOMBRE_BANNER[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
+}
+
+/** El pop up de la compra: el artículo entra rebotando con destellos y dice qué compraste. */
+export function htmlCompra(nombre: string): string {
+  if (!compra) return "";
+  const c = compra;
+  const dibujo = c.tipo === "banner"
+    ? `<div class="ar-compra-banner">${renglon(c.id, nombre.trim() || "Tu nombre")}</div>`
+    : `<span class="ar-compra-icono" aria-hidden="true">${c.tipo === "vida" ? "❤️" : CARTA}</span>`;
+  const que = c.tipo === "banner" ? `Banner ${nombreDeBanner(c.id)}` : c.tipo === "vida" ? "Vida extra" : "Comodín extra";
+  const nota = c.tipo === "banner" ? "Ya es tuyo. Póntelo con Usar." : c.tipo === "vida" ? "Se usa al perder en un juego del Arcade." : "Revive tu racha cuando se acaben los del mes.";
+  const chispas = Array.from({ length: 10 }, (_, i) => `<i style="--a:${i * 36}deg"></i>`).join("");
+  return `
+    <div class="ar-compra-fondo" data-tienda-ar="compra-cerrar">
+      <div class="ar-compra" role="status" aria-live="polite">
+        <span class="ar-compra-chispas" aria-hidden="true">${chispas}</span>
+        <p class="ar-compra-titulo">¡Compraste!</p>
+        ${dibujo}
+        <b class="ar-compra-que">${escapar(que)}</b>
+        <small>${nota}</small>
+      </div>
+    </div>`;
 }
 
 /** Para las pruebas. */
@@ -354,6 +394,7 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
           <div class="ar-tienda-lista">${contenido(nombre)}</div>
         </div>
         ${htmlLeyenda()}
+        ${htmlCompra(nombre)}
       </section>` : ""}`;
 }
 
@@ -535,7 +576,7 @@ const MENSAJES: Record<string, string> = {
   manada_llena: "Ya te acompañan 3. Guarda una primero."
 };
 
-async function hacer(api: ApiTienda, banner: string, accion: () => Promise<CarteraArcade>, poner: boolean | "mascota"): Promise<void> {
+async function hacer(api: ApiTienda, banner: string, accion: () => Promise<CarteraArcade>, poner: boolean | "mascota", comprado: Compra | null = null): Promise<void> {
   enviando = banner || "ninguno";
   aviso = null;
   api.repintar();
@@ -545,6 +586,11 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
     // Recién adoptada: primero el nombre (lo pide `htmlLeyenda` mientras no tenga), luego su poder.
     if (revelada) { leyenda = 1; nombreEscrito = ""; errorNombre = null; }
     if (cartera.gratis) aviso = "Tu Golden te regaló esta compra.";
+    if (comprado) {
+      compra = comprado;
+      if (compraTimer) clearTimeout(compraTimer);
+      compraTimer = setTimeout(() => { compraTimer = null; if (compra === comprado) { compra = null; api.repintar(); } }, MS_POPUP_COMPRA);
+    }
     if (poner === "mascota") { api.alPonerMascota(manadaDe(cartera)); companeroTriste(!poderActivo(cartera)); }
     else if (poner) api.alPonerBanner(cartera.banner);
   } catch (e) {
@@ -588,18 +634,19 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "nombrar" && el.dataset.mascota) { revelada = el.dataset.mascota; leyenda = 1; nombreEscrito = ""; errorNombre = null; api.repintar(); return; }
     if (que === "leyenda-siguiente") { siguienteLeyenda(); api.repintar(); return; }
     if (que === "leyenda-cerrar") { siguienteLeyenda(); api.repintar(); return; }
-    if (que === "cerrar") { abierta = false; revelada = null; api.repintar(); return; }
+    if (que === "cerrar") { abierta = false; revelada = null; compra = null; api.repintar(); return; }
     if (que === "seccion") { const id = SECCIONES.find((x) => x.id === el.dataset.seccion)?.id; if (id && id !== seccion) { seccion = id; listaScroll = 0; revelada = null; api.repintar(); } return; }
     if (que === "reintentar") { cargar(api); api.repintar(); return; }
-    if (que === "comprar-vida") { void hacer(api, "vida", () => api.comprarVida(), false); return; }
-    if (que === "comprar-comodin") { void hacer(api, "comodin", () => api.comprarComodin(), false); return; }
+    if (que === "compra-cerrar") { compra = null; if (compraTimer) { clearTimeout(compraTimer); compraTimer = null; } api.repintar(); return; }
+    if (que === "comprar-vida") { void hacer(api, "vida", () => api.comprarVida(), false, { tipo: "vida" }); return; }
+    if (que === "comprar-comodin") { void hacer(api, "comodin", () => api.comprarComodin(), false, { tipo: "comodin" }); return; }
     const mascota = el.dataset.mascota ?? "", especie = el.dataset.especie ?? "";
     if (que === "comprar-mascota" && especie) { void hacer(api, especie, () => api.comprarMascota(especie), false); return; }
     if (que === "poner-mascota") { void hacer(api, mascota, () => api.ponerMascota(mascota || null), "mascota"); return; }
     if (que === "acompanar-mascota" && mascota) { void hacer(api, mascota, () => api.acompanarMascota(mascota, true), "mascota"); return; }
     if (que === "guardar-mascota" && mascota) { void hacer(api, mascota + ":g", () => api.acompanarMascota(mascota, false), "mascota"); return; }
     const banner = el.dataset.banner ?? "";
-    if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false);
+    if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false, { tipo: "banner", id: banner });
     if (que === "poner") void hacer(api, banner, () => api.poner(banner || null), true);
   }));
 }
