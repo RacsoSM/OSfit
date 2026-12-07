@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { hiScore, ventanaArcade } from "./arcade";
+import { hiScore, hiSemana, ventanaArcade } from "./arcade";
 import type { TablaDiscos } from "./juegoDiscos";
 
 const tabla = (filas: [number, string, number, boolean?][], tuMejor = 0): TablaDiscos =>
@@ -45,5 +45,20 @@ describe("Arcade", () => {
     const html = ventanaArcade({ "osfit:torre-tabla": tabla([[1, "<b>Hack</b> X", 9]]), "osfit:kettlebell-tabla": null });
     expect(html).not.toContain("<b>Hack");
     expect(html).toContain("&lt;b&gt;Hack");
+  });
+
+  it("el campeón de la semana sale debajo del de siempre, con corona azul", () => {
+    const semana = (filas: [number, string, number][]) =>
+      ({ ...tabla([[1, "Jessica Morales Ibarra", 47]]), semana: { semana: "2026-12-07", cierra: "2026-12-14T07:00:00Z", tuMejor: 0, filas: tabla(filas).filas } });
+    expect(hiSemana(tabla([[1, "Said", 3]]))).toBeNull();
+    expect(hiSemana(semana([]))).toEqual({ quien: ["Nadie esta semana"], puntos: "" });
+    expect(hiSemana(semana([[1, "Said", 12], [1, "Ana", 12], [1, "Luz", 12]]))).toEqual({ quien: ["Said", "Ana +1"], puntos: "12" });
+    const html = ventanaArcade({ "osfit:torre-tabla": semana([[1, "Bogue <x>", 20], [2, "Said", 9]]) });
+    const hist = html.indexOf("👑 Jessica"), sem = html.indexOf("ar-semana");
+    expect(hist).toBeGreaterThan(0);
+    expect(sem).toBeGreaterThan(hist);
+    expect(html).toContain("ar-corona-azul");
+    expect(html).toContain("Bogue &lt;x&gt;");
+    expect(html).toContain("<b>20</b>");
   });
 });

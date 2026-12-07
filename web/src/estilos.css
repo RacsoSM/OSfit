@@ -4346,3 +4346,9 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-tabla div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); font-size: 15px; }
 .ar-mn-tabla b { flex: none; color: #ffd45c; }
 .ar-mn-nota { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); }
+
+/* Campeón de la semana en la tarjeta del Arcade: debajo del de siempre, más chico y con corona azul. */
+.ar-hi.ar-semana { margin-top: 0; }
+.ar-semana .ar-campeones span { display: flex; align-items: center; gap: 6px; font-size: 15px; font-weight: 700; color: #cfe8ff; }
+.ar-semana b { font-size: 20px; color: #7cc4ff; text-shadow: 0 0 8px rgba(74, 168, 255, 0.5); }
+.ar-corona-azul { flex: none; width: 18px; height: 14px; filter: drop-shadow(0 0 4px rgba(74, 168, 255, 0.7)); }

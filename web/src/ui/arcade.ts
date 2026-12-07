@@ -64,6 +64,26 @@ export function hiScore(t: TablaDiscos | null): { quien: string[]; puntos: strin
 }
 
 /**
+ * La corona azul del campeón de la semana (entrenador, 2026-12-07): dibujada, porque el emoji
+ * no se puede pintar de otro color.
+ */
+const CORONA_AZUL = `<svg class="ar-corona-azul" viewBox="0 0 24 18" aria-hidden="true" focusable="false"><path d="M2 16 1 4l6 5 5-8 5 8 6-5-1 12z" fill="#4aa8ff" stroke="#bfe2ff" stroke-width="1.2" stroke-linejoin="round"/></svg>`;
+
+/**
+ * Los campeones de la semana, debajo de los de siempre (entrenador, 2026-12-07): con empate
+ * salen los dos, igual que en `hiScore`. Sin tabla de la semana no hay renglón.
+ */
+export function hiSemana(t: TablaDiscos | null): { quien: string[]; puntos: string } | null {
+  const s = t?.semana;
+  if (!s) return null;
+  const primeros = s.filas.filter((f) => f.puesto === 1);
+  if (primeros.length === 0) return { quien: ["Nadie esta semana"], puntos: "" };
+  const quien = primeros.slice(0, 2).map((f) => nombreCorto(f.nombre));
+  if (primeros.length > 2) quien[1] += ` +${primeros.length - 2}`;
+  return { quien, puntos: String(primeros[0].puntos) };
+}
+
+/**
  * `tienda`: el nombre de quien ve la tienda (por ahora solo el administrador), o null sin
  * tienda. Con ella, el ☰ no sale en el Arcade y en su lugar van las monedas.
  */
@@ -71,6 +91,7 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
   const tarjetas = JUEGOS_ARCADE.map((j) => {
     const t = tablas[j.llave] ?? tablaDe(j.llave);
     const hi = hiScore(t);
+    const sem = hiSemana(t);
     const tuyo = t && t.tuMejor > 0
       ? `Tu récord ${t.tuMejor}${t.filas.find((f) => f.esTuyo) ? ` · #${t.filas.find((f) => f.esTuyo)!.puesto}` : ""}`
       : "Todavía no juegas";
@@ -81,6 +102,7 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
         <span class="ar-nombre">${escapar(j.nombre)}</span>
         <span class="ar-titulo-campeon">CAMPEÓN</span>
         <span class="ar-hi"><span class="ar-campeones">${hi.quien.map((q) => `<span>${escapar(q)}</span>`).join("")}</span><b>${hi.puntos}</b></span>
+        ${sem ? `<span class="ar-hi ar-semana" aria-label="Campeón de la semana"><span class="ar-campeones">${sem.quien.map((q) => `<span>${CORONA_AZUL}${escapar(q)}</span>`).join("")}</span><b>${sem.puntos}</b></span>` : ""}
         <span class="ar-tuyo"><span>${escapar(tuyo)}</span><span class="ar-jugar">JUGAR ▶</span></span>
       </button>`;
   }).join("");
