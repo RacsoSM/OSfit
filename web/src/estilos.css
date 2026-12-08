@@ -4412,6 +4412,12 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-nota { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); }
 /* Pedir monedas (entrenador, 2026-12-08): lo que te piden, la vista Pedir y el puntito del contador. */
 .ar-mn-aviso { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(126, 243, 255, 0.12); color: #c8faff; font-size: 14px; font-weight: 700; line-height: 1.35; }
+/* El pop-up de "te piden monedas" (ui/pedidoPopup.ts): el mensaje opcional de quien da. */
+.pp-mensaje { width: 100%; box-sizing: border-box; padding: 12px 14px; border: 1px solid rgba(255, 255, 255, 0.25); border-radius: 12px;
+  background: rgba(255, 255, 255, 0.06); color: #fff; font: 500 15px system-ui, sans-serif; }
+.pp-mensaje::placeholder { color: rgba(255, 255, 255, 0.45); }
+.pp-mensaje:focus { outline: 2px solid #ffd45c; outline-offset: 1px; }
+.ar-mn-mensaje { display: block; margin-top: 4px; color: rgba(255, 255, 255, 0.8); font-size: 13px; font-style: italic; }
 .ar-mn-pedido { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 212, 92, 0.45); background: rgba(255, 212, 92, 0.08); }
 .ar-mn-pedido p { margin: 0; color: #fff; font-size: 15px; }
 .ar-mn-pedido p b { color: #ffd45c; }

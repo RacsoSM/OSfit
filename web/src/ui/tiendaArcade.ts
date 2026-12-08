@@ -3,6 +3,7 @@ import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderAc
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
+import { pedidoPorMostrar } from "./pedidoPopup";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
@@ -674,7 +675,7 @@ function htmlTarjetasPedidos(): string {
       </div></div>`;
   }).join("");
   const dieron = (pedidos?.mios ?? []).filter((p) => p.estado === "dado" && !p.gracias).map((p) => `
-    <div class="ar-mn-pedido dio"><p><b>${escapar(p.nombre)}</b> te dio ${p.dadas}</p>
+    <div class="ar-mn-pedido dio"><p><b>${escapar(p.nombre)}</b> te dio ${p.dadas}${p.mensaje ? `<small class="ar-mn-mensaje">«${escapar(p.mensaje)}»</small>` : ""}</p>
       <button type="button" class="ar-mn-boton si" data-tienda-ar="gracias" data-para="${escapar(p.para)}"${ocupado}>¡Gracias!</button></div>`).join("");
   return piden + dieron;
 }
@@ -910,8 +911,6 @@ export function conGraciasA(p: MisPedidos, para: string): MisPedidos {
   return { ...p, mios: p.mios.map((x) => (x.para === para ? { ...x, gracias: true } : x)) };
 }
 
-/** Los que ya se abrieron solos (ids de quien pidió), para no abrir la hoja cada vez. */
-const LLAVE_PEDIDOS_VISTOS = "osfit:pedidos-vistos";
 
 /**
  * Pide los pedidos y, si alguien te pidió y todavía no se te mostró, abre la hoja de monedas una
@@ -921,16 +920,11 @@ function cargarPedidos(api: ApiTienda): void {
   if (!api.misPedidos) return;
   api.misPedidos().then((p) => {
     pedidos = p;
-    try {
-      const vistos = new Set<string>(JSON.parse(localStorage.getItem(LLAVE_PEDIDOS_VISTOS) ?? "[]") as string[]);
-      const nuevo = p.paraMi.find((x) => !vistos.has(`${x.de}_${x.vence}`));
-      if (nuevo && !hojaMonedas) {
-        for (const x of p.paraMi) vistos.add(`${x.de}_${x.vence}`);
-        localStorage.setItem(LLAVE_PEDIDOS_VISTOS, JSON.stringify([...vistos].slice(-50)));
-        abrirHoja("inicio"); chisteMonedas = false; avisoHoja = null;
-        cargarHistorial();
-      }
-    } catch { /* sin localStorage: solo el puntito */ }
+    // El mismo registro de vistos que el pop-up (`pedidoPopup.ts`): lo que ya salió no abre la hoja.
+    if (!hojaMonedas && pedidoPorMostrar(p.paraMi)) {
+      abrirHoja("inicio"); chisteMonedas = false; avisoHoja = null;
+      cargarHistorial();
+    }
     api.repintar();
   }, () => { /* sin conexión: sin pedidos */ });
 }

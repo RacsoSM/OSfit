@@ -46,6 +46,7 @@ import {
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
+import { revisarPedidos, type ApiPopupPedido } from "./ui/pedidoPopup";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
 import { companeroTriste, manadaGuardada, ponerManada } from "./ui/companero";
 import { manadaDe, poderActivo, siestaDisponible } from "./poderesMascota";
@@ -1472,6 +1473,14 @@ async function arrancar(): Promise<void> {
     }
     pintar();
   });
+  // "Te están pidiendo monedas" (entrenador, 2026-12-08): al abrir la app y al volver a ella, en
+  // cualquier pantalla, una vez por pedido (`ui/pedidoPopup.ts`).
+  const apiPopup: ApiPopupPedido = {
+    cargar: async () => (await misPedidos({})).data,
+    responder: async (de, dar, mensaje) => (await responderPedido({ de, dar, ...(mensaje ? { mensaje } : {}) })).data,
+  };
+  revisarPedidos(apiPopup);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarPedidos(apiPopup); });
   observarAsistencias(clienteId, (a) => { asistencias = a; pintar(); });
   observarAvisoFalta(clienteId, hoy, (a) => { yaAviso = a; pintar(); });
   observarMedallas(clienteId, (m) => { medallas = m; pintar(); });

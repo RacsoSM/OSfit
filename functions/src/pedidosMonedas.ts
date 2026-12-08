@@ -21,12 +21,29 @@ export const HORAS_PEDIDO = 48;
 /** Cuántos días se muestran tus pedidos ya respondidos (para el "¡Gracias!"). */
 const DIAS_MIOS = 7;
 
+/** Lo más largo del mensaje de quien da (entrenador, 2026-12-08: "solo quien da"). */
+export const TOPE_MENSAJE = 80;
+
 export type EstadoPedido = "pendiente" | "dado" | "rechazado" | "vencido";
 export interface Pedido {
   de: string; para: string; cuantas: number; estado: EstadoPedido;
   /** ISO. */
   creado: string; vence: string;
   dadas: number; gracias: boolean;
+  /** Lo que le escribió quien dio (o no dio) al responder; puede no haber. */
+  mensaje?: string;
+}
+
+/** El mensaje como se guarda: una línea, sin espacios de sobra, hasta 80 letras; lo raro es vacío. */
+export function limpiarMensaje(x: unknown): string {
+  return typeof x === "string" ? [...x.replace(/\s+/g, " ").trim()].slice(0, TOPE_MENSAJE).join("").trim() : "";
+}
+
+/** El aviso a quien pidió, con el mensaje si hay. */
+export function avisoRespuestaPedido(nombre: string, dadas: number, mensaje: string): { titulo: string; texto: string } {
+  const titulo = dadas > 0 ? `${nombre} te dio ${dadas} ${dadas === 1 ? "moneda" : "monedas"}` : `${nombre} no pudo darte monedas esta vez`;
+  const texto = mensaje ? `Te dice: «${mensaje}»` : dadas > 0 ? "Ya están en tu cartera del Arcade." : "Puedes pedirle a alguien más.";
+  return { titulo, texto };
 }
 
 export const idPedido = (de: string, para: string): string => `${de}_${para}`;
@@ -66,6 +83,7 @@ export function pedidoDesdeDoc(d: DocumentData | undefined): Pedido | null {
     de: d.de, para: d.para, cuantas: Math.floor(Number(d.cuantas) || 0),
     estado: ESTADOS.includes(d.estado) ? d.estado : "vencido",
     creado: iso(d.creado), vence: iso(d.vence), dadas: Math.floor(Number(d.dadas) || 0), gracias: d.gracias === true,
+    ...(typeof d.mensaje === "string" && d.mensaje ? { mensaje: d.mensaje } : {}),
   };
 }
 
@@ -116,10 +134,11 @@ export const pedirMonedas = onCall({ region: REGION }, async (request) => {
 
 export const responderPedido = onCall({ region: REGION }, async (request) => {
   const para = await clienteDeLaSesion(request);
-  const d = (request.data ?? {}) as { de?: unknown; dar?: unknown };
+  const d = (request.data ?? {}) as { de?: unknown; dar?: unknown; mensaje?: unknown };
   if (typeof d.de !== "string" || !d.de) throw new HttpsError("invalid-argument", "de_invalido");
   const de = d.de;
   const ahora = Date.now();
+  const mensaje = limpiarMensaje(d.mensaje);
   const nombres = await nombresClientes();
   const nombreDe = nombres.get(de) ?? "Alguien", nombrePara = nombres.get(para) ?? "Alguien";
   const r = await db().runTransaction(async (tx) => {
@@ -129,7 +148,7 @@ export const responderPedido = onCall({ region: REGION }, async (request) => {
     const da = carteraDesdeDoc(docDa.data()), recibe = carteraDesdeDoc(docRecibe.data());
     const hecho = aplicarRespuesta(p, d.dar, da.monedas, ahora);
     if (hecho === "no_pendiente") throw new HttpsError("failed-precondition", "no_pendiente");
-    tx.set(refPedido(de, para), hecho.pedido);
+    tx.set(refPedido(de, para), mensaje ? { ...hecho.pedido, mensaje } : hecho.pedido);
     if (hecho.mover > 0) {
       tx.set(refCartera(para), { monedas: da.monedas - hecho.mover }, { merge: true });
       tx.set(refCartera(de), { monedas: recibe.monedas + hecho.mover }, { merge: true });
@@ -138,9 +157,8 @@ export const responderPedido = onCall({ region: REGION }, async (request) => {
     }
     return { dadas: hecho.mover, monedas: da.monedas - hecho.mover };
   });
-  await avisarA(de, `auto_pedido_${idPedido(de, para)}_${ahora}_respuesta`,
-    r.dadas > 0 ? `${nombrePara} te dio ${plural(r.dadas)}` : `${nombrePara} no pudo darte monedas esta vez`,
-    r.dadas > 0 ? "Ya están en tu cartera del Arcade." : "Puedes pedirle a alguien más.", "pedido");
+  const aviso = avisoRespuestaPedido(nombrePara, r.dadas, mensaje);
+  await avisarA(de, `auto_pedido_${idPedido(de, para)}_${ahora}_respuesta`, aviso.titulo, aviso.texto, "pedido");
   return r;
 });
 
@@ -164,16 +182,18 @@ export const graciasPedido = onCall({ region: REGION }, async (request) => {
 export const misPedidos = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const ahora = Date.now();
-  const [aMi, mios, nombres] = await Promise.all([
+  const [aMi, mios, nombres, cartera] = await Promise.all([
     db().collection("pedidosMonedas").where("para", "==", clienteId).get(),
     db().collection("pedidosMonedas").where("de", "==", clienteId).get(),
     nombresClientes(),
+    refCartera(clienteId).get(),
   ]);
   const nombre = (id: string) => nombres.get(id) ?? "Alguien";
   const paraMi = aMi.docs.map((x) => pedidoDesdeDoc(x.data())).filter((p): p is Pedido => !!p && estadoActual(p, ahora) === "pendiente")
     .map((p) => ({ de: p.de, nombre: nombre(p.de), cuantas: p.cuantas, vence: p.vence }));
   const desde = ahora - DIAS_MIOS * 86_400_000;
   const misPedidosHechos = mios.docs.map((x) => pedidoDesdeDoc(x.data())).filter((p): p is Pedido => !!p && Date.parse(p.creado) >= desde)
-    .map((p) => ({ para: p.para, nombre: nombre(p.para), cuantas: p.cuantas, estado: estadoActual(p, ahora), dadas: p.dadas, gracias: p.gracias }));
-  return { paraMi, mios: misPedidosHechos };
+    .map((p) => ({ para: p.para, nombre: nombre(p.para), cuantas: p.cuantas, estado: estadoActual(p, ahora), dadas: p.dadas, gracias: p.gracias, ...(p.mensaje ? { mensaje: p.mensaje } : {}) }));
+  // Su saldo, para el pop-up: hasta cuántas puede dar.
+  return { paraMi, mios: misPedidosHechos, monedas: carteraDesdeDoc(cartera.data()).monedas };
 });

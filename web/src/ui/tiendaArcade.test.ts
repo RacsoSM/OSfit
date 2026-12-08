@@ -317,6 +317,14 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerHojaMonedas(null);
   });
 
+  it("quien pidió ve el mensaje de quien le dio", () => {
+    _ponerTienda({ ...base, monedas: 30 });
+    _ponerPedidos({ paraMi: [], mios: [{ para: "a", nombre: "Andrea", cuantas: 10, estado: "dado", dadas: 8, gracias: false, mensaje: "ahí te va <3" }] });
+    _ponerHojaMonedas("inicio");
+    expect(htmlTiendaArcade("Oscar")).toContain("«ahí te va &lt;3»");
+    _ponerHojaMonedas(null);
+  });
+
   it("la hoja de monedas solo se anima al abrirse, no en cada repintado", () => {
     _ponerTienda({ ...base, monedas: 34 });
     _ponerHojaMonedas("inicio");

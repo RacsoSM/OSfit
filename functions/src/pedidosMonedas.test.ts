@@ -1,5 +1,22 @@
 import { describe, expect, it } from "vitest";
-import { TOPE_PEDIDO, aplicarRespuesta, cuantoDar, estadoActual, idPedido, listaJugadores, validarPedido, type Pedido } from "./pedidosMonedas";
+import { TOPE_MENSAJE, TOPE_PEDIDO, aplicarRespuesta, avisoRespuestaPedido, cuantoDar, estadoActual, idPedido, limpiarMensaje, listaJugadores, validarPedido, type Pedido } from "./pedidosMonedas";
+
+describe("el mensaje de quien da", () => {
+  it("se limpia: sin espacios de sobra, hasta 80 letras; lo raro es vacío", () => {
+    expect(TOPE_MENSAJE).toBe(80);
+    expect(limpiarMensaje("  ahí   te va,\n suerte  ")).toBe("ahí te va, suerte");
+    expect(limpiarMensaje("x".repeat(120))).toHaveLength(80);
+    expect(limpiarMensaje(undefined)).toBe("");
+    expect(limpiarMensaje(42)).toBe("");
+  });
+
+  it("va en el aviso a quien pidió, si hay", () => {
+    expect(avisoRespuestaPedido("Andrea", 1, "ahí te va")).toEqual({ titulo: "Andrea te dio 1 moneda", texto: "Te dice: «ahí te va»" });
+    expect(avisoRespuestaPedido("Andrea", 8, "")).toEqual({ titulo: "Andrea te dio 8 monedas", texto: "Ya están en tu cartera del Arcade." });
+    expect(avisoRespuestaPedido("Andrea", 0, "hoy no puedo")).toEqual({ titulo: "Andrea no pudo darte monedas esta vez", texto: "Te dice: «hoy no puedo»" });
+    expect(avisoRespuestaPedido("Andrea", 0, "")).toEqual({ titulo: "Andrea no pudo darte monedas esta vez", texto: "Puedes pedirle a alguien más." });
+  });
+});
 
 describe("listaJugadores: a quién pedir, con sus monedas", () => {
   it("sin uno mismo ni quien no tiene nombre, de más a menos monedas y luego por nombre", () => {
