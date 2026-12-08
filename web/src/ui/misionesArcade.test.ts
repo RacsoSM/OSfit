@@ -37,6 +37,22 @@ describe("pantalla de Misiones", () => {
     expect(h).toMatch(/ms-mision reclamada[\s\S]*?Logra 2 robos exitosos[\s\S]*?Reclamada/);
   });
 
+  it("el premio con su dibujo: la moneda o el corazón de la vida", () => {
+    _ponerMisiones(datos as never);
+    const h = htmlMisiones();
+    expect(h).toMatch(/ms-premio[^>]*aria-label="1 vida extra"[^>]*>[\s\S]*?sem-corazon[\s\S]*?<b>1<\/b>/);
+    expect(h).toMatch(/ms-premio[^>]*aria-label="1 moneda"[^>]*>[\s\S]*?sem-moneda[\s\S]*?<b>1<\/b>/);
+    expect(h).toMatch(/ms-premio[^>]*aria-label="2 monedas"[^>]*>[\s\S]*?sem-moneda[\s\S]*?<b>2<\/b>/);
+  });
+
+  it("1er lugar 8 horas: cuánto te falta si vas primero, o que no vas primero", () => {
+    const lider = m({ id: "lider8h", texto: "Mantén el 1er lugar semanal en cualquier juego al menos 8 horas seguidas", avance: 0, meta: 1, premio: { monedas: 2, vidas: 0 } });
+    _ponerMisiones({ ...datos, semana: [{ ...lider, completaEn: "2026-12-08T23:12:00.000Z" }] } as never, new Date("2026-12-08T20:00:00.000Z"));
+    expect(htmlMisiones()).toContain("Te faltan 3 h 12 min");
+    _ponerMisiones({ ...datos, semana: [{ ...lider, completaEn: null }] } as never, new Date("2026-12-08T20:00:00.000Z"));
+    expect(htmlMisiones()).toContain("Todavía no vas en 1er lugar en ningún juego");
+  });
+
   it("los premios: 1 vida extra, 1 moneda, 2 monedas", () => {
     expect(etiquetaPremio({ monedas: 0, vidas: 1 })).toBe("1 vida extra");
     expect(etiquetaPremio({ monedas: 1, vidas: 0 })).toBe("1 moneda");

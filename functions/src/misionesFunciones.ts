@@ -11,7 +11,7 @@ import { anotarMovimiento } from "./movimientosMonedas";
 import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 import { lunesDe } from "./semanaArcade";
 import {
-  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, contadoresVacios, juegoDelDia, lleva8h,
+  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, completaLider, contadoresVacios, juegoDelDia, lleva8h,
   misionesDeLaSemana, misionesDelDia, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, textoDe,
   type Avance, type Contadores, type IdMision, type Lider, type Premio,
 } from "./misionesArcade";
@@ -103,7 +103,11 @@ export async function registrarEnMisiones(clienteId: string, cambiar: (c: Contad
   }
 }
 
-export interface MisionVista { id: IdMision; texto: string; avance: number; meta: number; premio: Premio; cumplida: boolean; reclamada: boolean }
+export interface MisionVista {
+  id: IdMision; texto: string; avance: number; meta: number; premio: Premio; cumplida: boolean; reclamada: boolean;
+  /** Solo "1er lugar 8 horas" sin cumplir: cuándo se cumple si sigues de líder (ISO), o null si no vas primero. */
+  completaEn?: string | null;
+}
 
 /** El avance de las misiones vigentes de alguien, para la pantalla y para reclamar. */
 async function vistaDe(clienteId: string, c: Contadores, hoy: string, lunes: string): Promise<{ hoy: MisionVista[]; semana: MisionVista[] }> {
@@ -112,7 +116,11 @@ async function vistaDe(clienteId: string, c: Contadores, hoy: string, lunes: str
   const extra = { ...base, liderAhora8h: lideres.some((l) => lleva8h(l, clienteId, ahora)) };
   const ver = (id: IdMision): MisionVista => {
     const a = avanceDe(id, c, extra);
-    return { id, texto: textoDe(id, extra), ...a, premio: PREMIOS[id], cumplida: a.avance >= a.meta, reclamada: c.reclamadas.includes(claveMision(id, c)) };
+    const cumplida = a.avance >= a.meta;
+    return {
+      id, texto: textoDe(id, extra), ...a, premio: PREMIOS[id], cumplida, reclamada: c.reclamadas.includes(claveMision(id, c)),
+      ...(id === "lider8h" && !cumplida ? { completaEn: completaLider(lideres, clienteId, ahora) } : {}),
+    };
   };
   return { hoy: misionesDelDia(hoy).map(ver), semana: misionesDeLaSemana(lunes).map(ver) };
 }

@@ -6,6 +6,7 @@
 import type { MisMisiones, MisionVista, PremioMision } from "../acciones";
 import { escapar } from "./tarjetaDia";
 import { mostrarAnimacionMonedas } from "./animacionMonedas";
+import { CORAZON, MONEDA } from "../semanaArcade";
 
 export interface ApiMisiones {
   cargar: () => Promise<MisMisiones>;
@@ -49,6 +50,20 @@ function faltaPara(iso: string): string {
   return h > 0 ? `${h} h ${min} min` : `${min} min`;
 }
 
+/** El premio con su dibujo (entrenador, 2026-12-08): la moneda o el corazón de la vida, y cuántas. */
+function htmlPremio(p: PremioMision): string {
+  const vida = p.vidas > 0;
+  return `<span class="ms-premio" aria-label="${escapar(etiquetaPremio(p))}">${vida ? CORAZON : MONEDA}<b>${vida ? p.vidas : p.monedas}</b></span>`;
+}
+
+/** "1er lugar 8 horas": cuánto falta si vas primero (se actualiza con la pantalla abierta). */
+function htmlCuenta(m: MisionVista): string {
+  if (m.id !== "lider8h" || m.cumplida || m.completaEn === undefined) return "";
+  return m.completaEn
+    ? `<p class="ms-cuenta">Te faltan ${faltaPara(m.completaEn)} si nadie te supera</p>`
+    : `<p class="ms-cuenta">Todavía no vas en 1er lugar en ningún juego esta semana</p>`;
+}
+
 function htmlMision(m: MisionVista): string {
   const pct = Math.round((Math.min(m.avance, m.meta) / Math.max(1, m.meta)) * 100);
   const estado = m.reclamada ? " reclamada" : m.cumplida ? " cumplida" : "";
@@ -56,7 +71,8 @@ function htmlMision(m: MisionVista): string {
     : m.cumplida ? `<button type="button" class="ar-tienda-accion comprar ms-reclamar" data-misiones="reclamar" data-id="${escapar(m.id)}"${reclamando ? " disabled" : ""}>${reclamando === m.id ? "…" : "Reclamar"}</button>`
       : "";
   return `<div class="ms-mision${estado}">
-      <div class="ms-fila"><b>${escapar(m.texto)}</b><span class="ms-premio">${escapar(etiquetaPremio(m.premio))}</span></div>
+      <div class="ms-fila"><b>${escapar(m.texto)}</b>${htmlPremio(m.premio)}</div>
+      ${htmlCuenta(m)}
       <div class="ms-avance"><span class="ms-barra" style="--avance:${pct}%"></span><small>${m.avance}/${m.meta}</small>${accion}</div>
     </div>`;
 }
@@ -155,9 +171,16 @@ export function precargarMisiones(a: ApiMisiones): void {
   if (!cargadasEn || viejas || Date.now() - cargadasEn > RECARGAR_TRAS_MS) cargar();
 }
 
+/** Con la pantalla abierta, la cuenta de las 8 h se pone al día cada 30 s. */
+let reloj: ReturnType<typeof setInterval> | null = null;
+
 export function abrirMisiones(a: ApiMisiones): void {
   api = a;
   abierto = true; aviso = null;
   cargar();
   pintar();
+  if (!reloj) reloj = setInterval(() => {
+    if (!abierto) { if (reloj) clearInterval(reloj); reloj = null; return; }
+    if ([...(datos?.semana ?? [])].some((x) => x.id === "lider8h" && x.completaEn)) pintar();
+  }, 30_000);
 }

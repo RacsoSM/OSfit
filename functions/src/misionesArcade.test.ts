@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
-  lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
+  completaLider, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
 const extra = { juego: "kettlebellBird", umbral: 320, liderAhora8h: false };
@@ -154,6 +154,20 @@ describe("1er lugar 8 horas", () => {
     expect(lleva8h(previo, "ana", Date.parse(mas(7, 59)))).toBe(false);
     expect(lleva8h(previo, "bety", Date.parse(mas(20)))).toBe(false);
     expect(lleva8h(null, "ana", Date.parse(mas(20)))).toBe(false);
+  });
+});
+
+describe("completaLider: cuándo se cumplen tus 8 h de 1er lugar", () => {
+  const ahora = Date.parse("2026-12-08T15:00:00.000Z");
+  it("si vas primero en algún juego, cuándo cumples (el más cercano); si no, null", () => {
+    const lideres = [
+      { lider: "ana", puntos: 10, desde: "2026-12-08T10:00:00.000Z" },
+      { lider: "bety", puntos: 10, desde: "2026-12-08T09:00:00.000Z" },
+      { lider: "ana", puntos: 10, desde: "2026-12-08T12:00:00.000Z" },
+      null,
+    ];
+    expect(completaLider(lideres, "ana", ahora)).toBe("2026-12-08T18:00:00.000Z");
+    expect(completaLider(lideres, "carlos", ahora)).toBeNull();
   });
 });
 

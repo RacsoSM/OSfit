@@ -288,7 +288,11 @@ export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobo
 
 /** Misiones del Arcade (`functions/src/misionesFunciones.ts`). */
 export interface PremioMision { monedas: number; vidas: number }
-export interface MisionVista { id: string; texto: string; avance: number; meta: number; premio: PremioMision; cumplida: boolean; reclamada: boolean }
+export interface MisionVista {
+  id: string; texto: string; avance: number; meta: number; premio: PremioMision; cumplida: boolean; reclamada: boolean;
+  /** Solo "1er lugar 8 horas" sin cumplir: cuándo se cumple si sigues de líder, o null si no vas primero. */
+  completaEn?: string | null;
+}
 export interface MisMisiones { hoy: MisionVista[]; semana: MisionVista[]; renuevaDia: string; renuevaSemana: string; porReclamar: number }
 /** Lo que avanzó una misión con una partida o un robo, para el aviso de 3 s. */
 export interface AvanceMision { id: string; texto: string; avance: number; meta: number; cumplida: boolean }

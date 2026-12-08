@@ -163,6 +163,16 @@ export function lleva8h(l: Lider | null, clienteId: string, ahora: number): bool
   return !!l && l.lider === clienteId && ahora - Date.parse(l.desde) >= MS_LIDER;
 }
 
+/**
+ * Cuándo se cumplen las 8 h de 1er lugar de alguien (ISO): del juego en que más tiempo lleva de
+ * líder esta semana. Null si no va primero en ninguno (entrenador, 2026-12-08: "un contador de
+ * cuánto tiempo te falta").
+ */
+export function completaLider(lideres: readonly (Lider | null)[], clienteId: string, _ahora: number): string | null {
+  const desde = lideres.filter((l): l is Lider => !!l && l.lider === clienteId).map((l) => Date.parse(l.desde));
+  return desde.length ? new Date(Math.min(...desde) + MS_LIDER).toISOString() : null;
+}
+
 /** La clave de una misión en `reclamadas`: su día o su lunes. */
 export const claveMision = (id: IdMision, c: Pick<Contadores, "dia" | "semana">): string => `${DIARIAS.includes(id) ? c.dia : c.semana}:${id}`;
 
