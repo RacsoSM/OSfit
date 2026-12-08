@@ -25,7 +25,14 @@ export interface DiaRutina {
    */
   variaciones?: VariacionDia[];
 }
-export interface Rutina { id: string; nombre: string; dias: DiaRutina[]; reinicioSemanal?: boolean; }
+export interface Rutina {
+  id: string; nombre: string; dias: DiaRutina[]; reinicioSemanal?: boolean;
+  /**
+   * Las etiquetas de la plantilla, que Mi rutina copia con lo demás. Aquí solo se lee `cuida`
+   * (B14 a B17, `["rodilla"]`) para el aviso de rodilla (`cuidaRodilla.ts`).
+   */
+  etiquetas?: { cuida?: string[] };
+}
 
 /**
  * Un ejercicio del banco, `ejercicios/{id}`: el catálogo con el que se ligan por nombre los

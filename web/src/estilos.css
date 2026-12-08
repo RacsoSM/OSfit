@@ -986,6 +986,14 @@ body.menu-abierto { overflow: hidden; }
   color: var(--primario); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer;
 }
 .registro-sugerido-nota { margin: 4px 2px 8px; }
+/* El aviso de rodilla (`notaRodilla`, entrenador, 2026-12-08): amarillo de advertencia, debajo
+   del peso sugerido, en las rutinas que cuidan la rodilla. Colores fijos: se lee igual en todos
+   los estilos. */
+.registro-aviso-rodilla {
+  margin: 0 0 8px; padding: 8px 12px; border-radius: 12px; border-left: 4px solid #f5b400;
+  background: rgba(245, 180, 0, 0.14); color: #ffd66b; font-size: 13px; font-weight: 600; line-height: 1.35;
+}
+:root:is([data-estilo="minimalista"], [data-estilo="comic"], [data-estilo="sakura"]) .registro-aviso-rodilla { color: #7a5200; background: rgba(245, 180, 0, 0.18); }
 
 /* La barra de abajo: Inicio, Músculos y Registro, siempre a la vista. Fija al fondo con el
    área segura del iPhone instalado; debajo del velo del menú (z 20), que la tapa al abrirse. */

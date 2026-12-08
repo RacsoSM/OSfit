@@ -179,6 +179,27 @@ describe("elegir", () => {
   });
 });
 
+describe("aviso de rodilla", () => {
+  const prensa: EjercicioBanco = {
+    id: "prensa", nombre: "Prensa de piernas", tipo: "peso", grupo: "pierna", musculos: { cuadriceps: 1 }, gifRuta: null,
+  };
+  const conPrensa = (cuidaRodilla: boolean) => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), prensa, null, 2), activo: 0 });
+    return ventanaRegistro(datos({ banco: [prensa], indice: indiceBanco([prensa]), cuidaRodilla }));
+  };
+
+  it("sale en los ejercicios que cargan la rodilla si su rutina la cuida", () => {
+    expect(conPrensa(true)).toContain('class="registro-aviso-rodilla"');
+    expect(conPrensa(true)).toContain("podría ser incómodo para tu rodilla");
+  });
+
+  it("no sale si su rutina no cuida la rodilla, ni en los que no la cargan", () => {
+    expect(conPrensa(false)).not.toContain("registro-aviso-rodilla");
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2), activo: 0 });
+    expect(ventanaRegistro(datos({ cuidaRodilla: true }))).not.toContain("registro-aviso-rodilla");
+  });
+});
+
 describe("capturar", () => {
   it("el activo va en grande con sus campos; los demás comprimidos arriba y abajo", () => {
     let b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);

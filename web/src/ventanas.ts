@@ -9,6 +9,7 @@ import type { Tirada } from "./tirada";
 import { recordatorioPago } from "./pago";
 import { botonEntrenar, diaDeHoy, indiceDeHoy, tarjetaDia } from "./ui/tarjetaDia";
 import { entrenamientoAbierto, ventanaRegistro, type DatosRegistro } from "./ui/registro";
+import { rutinaCuidaRodilla } from "./cuidaRodilla";
 import type { IndiceBanco } from "./banco";
 import { tarjetaRecordatorioPago } from "./ui/tarjetaRecordatorioPago";
 import { tarjetasStats } from "./ui/tarjetasStats";
@@ -231,6 +232,7 @@ export function datosRegistro(d: DatosCliente): DatosRegistro {
     // Para el peso sugerido de cada serie (`pesoSugerido.ts`).
     semana: rpeDeLaSemana(d).semana,
     esfuerzos: d.esfuerzos ?? {},
+    cuidaRodilla: rutinaCuidaRodilla(d.cliente.rutinaAsignada),
   };
 }
 

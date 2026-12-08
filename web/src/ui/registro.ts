@@ -61,6 +61,7 @@ import { conectarDeslizar } from "./deslizarRegistro";
 import { cronometro, mostrarDescanso, tiempoTranscurrido } from "./cronometro";
 import { descansoActivo, marcarDescanso } from "../descanso";
 import { botonAtras } from "./botonAtras";
+import { AVISO_RODILLA, cargaRodilla } from "../cuidaRodilla";
 
 /**
  * La ventana Registro: la clienta anota lo que entrenó con su coach en el gym, por
@@ -120,6 +121,8 @@ export interface DatosRegistro {
   semana?: SemanaCiclo | null;
   /** Sus calificaciones de esfuerzo por id de sesión, para estimar su 1RM (`pesoSugerido.ts`). */
   esfuerzos?: Readonly<Record<string, number>>;
+  /** Su rutina cuida la rodilla (`cuidaRodilla.ts`): los ejercicios que la cargan llevan aviso. */
+  cuidaRodilla?: boolean;
 }
 
 export type Vista = "inicio" | "historial" | "elegir" | "capturar" | "resumen" | "cardio" | "indoor";
@@ -784,6 +787,18 @@ function vistaElegir(d: DatosRegistro): string {
 /** Con qué se sugiere, puesto en cada pintado de Registro. */
 let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[] } | null = null;
 
+/** Si su rutina cuida la rodilla, puesto en cada pintado de Registro (`cuidaRodilla.ts`). */
+let cuidarRodilla = false;
+
+/**
+ * Debajo del peso sugerido: el aviso amarillo de rodilla, si su rutina la cuida y el ejercicio
+ * la carga (entrenador, 2026-12-08).
+ */
+function notaRodilla(delBanco: EjercicioBanco | undefined): string {
+  if (!cuidarRodilla || !cargaRodilla(delBanco)) return "";
+  return `<p class="registro-aviso-rodilla" role="note">${AVISO_RODILLA}</p>`;
+}
+
 /**
  * El peso sugerido del ejercicio, ya en la unidad en que anota ("32.5", "6" barras): uno solo
  * para todas sus series, sacado del historial (ver `repsObjetivo`), así no cambia mientras
@@ -1045,6 +1060,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       ${selectorUnidad(e, i)}
       ${notaPeso(e, delBanco)}
       ${notaSugerida(e, i)}
+      ${notaRodilla(delBanco)}
       ${e.tipo === "peso" ? pistaDrop() : ""}
       ${e.series.map((s, j) => filaSerie(e, i, s, j)).join("")}
       <button class="registro-mas-serie" data-agregar-serie="${i}">+ Serie</button>
@@ -1066,6 +1082,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         ${notaPeso(e, delBanco)}
         ${selectorUnidad(e, i)}
         ${notaSugerida(e, i)}
+        ${notaRodilla(delBanco)}
       </div>`).join("");
   const [a, c] = par.map((x) => x.e);
   const rondas = Array.from({ length: Math.max(a.series.length, c.series.length) }, (_, j) => `
@@ -1439,6 +1456,7 @@ export const MS_ESPERA_RESUMEN = 3500;
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
   paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco } : null;
+  cuidarRodilla = d.cuidaRodilla === true;
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
   if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio" || estado.vista === "indoor") && !estado.borrador) estado.vista = "inicio";
