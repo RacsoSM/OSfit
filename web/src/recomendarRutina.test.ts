@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { nivelDeExperiencia, recomendarRutina, type PlantillaVisible, type Respuestas } from "./recomendarRutina";
+import { estructuraDe, nivelDeExperiencia, recomendarRutina, type PlantillaVisible, type Respuestas } from "./recomendarRutina";
 
 const dias = (n: number) => Array.from({ length: n }, (_, i) => ({ nombreDia: `Día ${i + 1}`, ejercicios: [] }));
 const plantilla = (id: string, n: number, etiquetas: PlantillaVisible["etiquetas"]): PlantillaVisible =>
@@ -87,18 +87,97 @@ describe("recomendarRutina — principales", () => {
   });
 
   it("entre principales, la de pierna gana a quien eligió pierna; la pareja, a quien eligió parejo", () => {
-    const todas = [principal("pierna3", 5, { zona: "pierna", mujeres: true }), principal("ppl-ul", 5)];
-    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "pierna" }, "H").mejor?.plantilla.id).toBe("pierna3");
-    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "H").mejor?.plantilla.id).toBe("ppl-ul");
+    const todas = [principal("B13 · Pierna ×3", 5, { zona: "pierna", mujeres: true }), principal("B10 · PPL + Upper/Lower", 5)];
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "pierna" }, "H").mejor?.plantilla.id).toBe("B13 · Pierna ×3");
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "H").mejor?.plantilla.id).toBe("B10 · PPL + Upper/Lower");
   });
 
   it("a una mujer le sale primero la de mujeres aunque eligiera parejo", () => {
-    const todas = [principal("pierna3", 5, { zona: "pierna", mujeres: true }), principal("ppl-ul", 5)];
-    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "M").mejor?.plantilla.id).toBe("pierna3");
+    const todas = [principal("B13 · Pierna ×3", 5, { zona: "pierna", mujeres: true }), principal("B10 · PPL + Upper/Lower", 5)];
+    expect(recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" }, "M").mejor?.plantilla.id).toBe("B13 · Pierna ×3");
   });
 
   it("los días y las molestias siguen mandando", () => {
     const todas = [principal("seis", 6), principal("rodilla", 4, { evita: ["rodilla"] })];
     expect(recomendarRutina(todas, { ...respuestas, molestias: ["rodilla"] }).mejor).toBeNull();
+  });
+});
+
+describe("estructuraDe", () => {
+  it("saca la estructura del nombre de la plantilla", () => {
+    expect(estructuraDe("A1 · Full Body")).toBe("fullBody");
+    expect(estructuraDe("A2 · Circuito cuerpo completo")).toBe("fullBody");
+    expect(estructuraDe("B1 · Cuerpo completo")).toBe("fullBody");
+    expect(estructuraDe("B8 · Upper/Lower")).toBe("upperLower");
+    expect(estructuraDe("B9 · Push/Pull/Legs")).toBe("ppl");
+    expect(estructuraDe("B10 · PPL + Upper/Lower")).toBe("ppl");
+    expect(estructuraDe("C8 · Arnold Split")).toBe("arnold");
+    expect(estructuraDe("B7 · Legs + Push/Pull")).toBe("legsPushPull");
+    expect(estructuraDe("B13 · Pierna ×3")).toBe("legsPushPull");
+    expect(estructuraDe("C3 · Glúteo")).toBe("otra");
+  });
+});
+
+describe("recomendarRutina — estructura según los días", () => {
+  const p = (nombre: string, n: number, extra: PlantillaVisible["etiquetas"] = {}) =>
+    ({ id: nombre, nombre, dias: dias(n), etiquetas: { objetivos: [], nivel: "intermedio", zona: "parejo", minutos: 90, principal: true, ...extra } });
+  const fullBody2 = p("A1 · Full Body", 2);
+  const fullBody3 = p("A7 · Full Body", 3);
+  const ppl3 = p("B9 · Push/Pull/Legs", 3);
+  const arnold3 = p("B11 · Arnold Split", 3);
+  const ul4 = p("B8 · Upper/Lower", 4);
+  const legs5 = p("B7 · Legs + Push/Pull", 5);
+  const todas = [fullBody2, fullBody3, ppl3, arnold3, ul4, legs5];
+
+  it("con 2 días el full body va primero", () => {
+    expect(recomendarRutina(todas, { ...respuestas, dias: 2 }).mejor?.plantilla.nombre).toBe("A1 · Full Body");
+  });
+
+  it("con 3 días van primero PPL y Arnold, y el full body queda de alternativa", () => {
+    const r = recomendarRutina(todas, { ...respuestas, dias: 3, zona: "parejo" });
+    expect([r.mejor, ...r.alternativas].slice(0, 2).map((x) => x?.plantilla.nombre).sort())
+      .toEqual(["B11 · Arnold Split", "B9 · Push/Pull/Legs"]);
+  });
+
+  it("con 4 días o más no sale ningún full body, y con 4 gana el Upper/Lower", () => {
+    const r = recomendarRutina(todas, { ...respuestas, dias: 4, zona: "parejo" });
+    expect(r.mejor?.plantilla.nombre).toBe("B8 · Upper/Lower");
+    expect([r.mejor, ...r.alternativas].some((x) => x?.plantilla.nombre.includes("Full Body"))).toBe(false);
+  });
+
+  it("con 5 días gana Legs + Push/Pull, luego Arnold o PPL", () => {
+    const r = recomendarRutina(todas, { ...respuestas, dias: 5, zona: "parejo" });
+    expect(r.mejor?.plantilla.nombre).toBe("B7 · Legs + Push/Pull");
+    expect(r.alternativas.map((x) => x.plantilla.nombre).sort()).toEqual(["B11 · Arnold Split", "B9 · Push/Pull/Legs"]);
+  });
+
+  it("el caso de la clienta: salud, 6 a 24 meses, 5 días, 90 min, parejo, rodilla", () => {
+    const evita = ["rodilla", "hombro", "espalda"];
+    const catalogo = [
+      p("A1 · Full Body", 2, { principal: false, nivel: "principiante", minutos: 45 }),
+      p("A2 · Circuito cuerpo completo", 2, { principal: false, nivel: "principiante", objetivos: ["salud"], minutos: 45 }),
+      p("A5 · Circuito con cardio", 3, { principal: false, nivel: "principiante", objetivos: ["salud"], minutos: 45 }),
+      p("B1 · Cuerpo completo", 2, { principal: false, objetivos: ["salud"], minutos: 45 }),
+      p("B8 · Upper/Lower", 4, { evita }),
+      p("B10 · PPL + Upper/Lower", 5, { evita }),
+      p("B14 · Push/Pull/Legs cuida rodilla", 3, { evita: ["hombro"], cuida: ["rodilla"] }),
+      p("B15 · Upper/Lower cuida rodilla", 4, { evita: ["hombro"], cuida: ["rodilla"] }),
+      p("B16 · Legs + Push/Pull cuida rodilla", 5, { evita: ["hombro"], cuida: ["rodilla"] }),
+      p("B17 · Arnold Split cuida rodilla", 6, { evita: ["hombro"], cuida: ["rodilla"] }),
+    ];
+    const r = recomendarRutina(catalogo,
+      { objetivo: "salud", experiencia: "6a24", dias: 5, minutos: 90, zona: "parejo", molestias: ["rodilla"] }, "M");
+    expect(r.mejor?.plantilla.nombre).toBe("B16 · Legs + Push/Pull cuida rodilla");
+    expect(r.mejor?.razones).toContain("Cuida tu rodilla");
+    expect(r.alternativas.map((x) => x.plantilla.nombre))
+      .toEqual(["B14 · Push/Pull/Legs cuida rodilla", "B15 · Upper/Lower cuida rodilla"]);
+  });
+
+  it("sin molestia de rodilla gana la versión normal sobre la que cuida rodilla", () => {
+    const r = recomendarRutina([
+      p("B16 · Legs + Push/Pull cuida rodilla", 5, { cuida: ["rodilla"] }),
+      p("B7 · Legs + Push/Pull", 5),
+    ], { ...respuestas, dias: 5, zona: "parejo" });
+    expect(r.mejor?.plantilla.nombre).toBe("B7 · Legs + Push/Pull");
   });
 });

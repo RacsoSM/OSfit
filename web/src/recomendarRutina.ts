@@ -36,6 +36,11 @@ export interface EtiquetasRutina {
   principal?: boolean;
   /** La que más se les recomienda a las mujeres (B13, Pierna ×3). */
   mujeres?: boolean;
+  /**
+   * Hecha para esas molestias (B14–B17 "cuida rodilla", entrenador, 2026-12-08): a quien marcó
+   * una le suma, y a quien no, le resta para que primero le salga la versión normal.
+   */
+  cuida?: string[];
 }
 
 export interface PlantillaVisible extends Rutina {
@@ -70,6 +75,41 @@ export const BONO_PRINCIPAL = 3;
 /** Lo que suma la de mujeres (B13) si quien contesta es mujer. */
 export const BONO_MUJERES = 2;
 
+/**
+ * La estructura de la rutina, sacada de su nombre ("B8 · Upper/Lower", "C8 · Arnold Split"…):
+ * no es una etiqueta, así que también reconoce las que arme el entrenador con esos nombres.
+ */
+export type Estructura = "fullBody" | "upperLower" | "ppl" | "arnold" | "legsPushPull" | "otra";
+
+export function estructuraDe(nombre: string | null | undefined): Estructura {
+  const n = (nombre ?? "").toLowerCase();
+  if (n.includes("arnold")) return "arnold";
+  if (/legs\s*\+\s*push|pierna\s*[×x]\s*3/.test(n)) return "legsPushPull";
+  if (/push|ppl/.test(n)) return "ppl";
+  if (/upper|lower/.test(n)) return "upperLower";
+  if (/full\s*body|cuerpo completo|circuito/.test(n)) return "fullBody";
+  return "otra";
+}
+
+/**
+ * La estructura que toca según los días que viene (entrenador, 2026-12-08): full body solo con
+ * 2 días o menos; con 3, PPL o Arnold; con 4, Upper/Lower repetido dos veces; con 5 o 6, Legs +
+ * Push/Pull (pierna, empuje, pierna, jalón, pierna), Arnold o PPL.
+ */
+export function estructurasPara(dias: number): Estructura[] {
+  if (dias <= 2) return ["fullBody"];
+  if (dias === 3) return ["ppl", "arnold"];
+  if (dias === 4) return ["upperLower"];
+  return ["legsPushPull", "arnold", "ppl"];
+}
+
+/** Lo que suma tener la estructura que toca: pesa más que el objetivo o la zona. */
+export const BONO_ESTRUCTURA = 4;
+/** Lo que resta un full body a quien viene 3 días: sigue saliendo, pero de alternativa. */
+export const CASTIGO_FULL_BODY_3_DIAS = 2;
+/** Con cuántos días ya no se ofrece ningún full body. */
+export const DIAS_SIN_FULL_BODY = 4;
+
 function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undefined): Recomendada {
   const e = p.etiquetas ?? {};
   const razones: string[] = [];
@@ -79,6 +119,20 @@ function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undef
     razones.push("Una de nuestras rutinas principales");
   }
   if (e.mujeres && sexo === "M") puntaje += BONO_MUJERES;
+  const estructura = estructuraDe(p.nombre);
+  if (estructurasPara(r.dias).includes(estructura)) {
+    puntaje += BONO_ESTRUCTURA;
+    razones.push(`La estructura que recomendamos para ${r.dias} ${r.dias === 1 ? "día" : "días"}`);
+  } else if (estructura === "fullBody") {
+    puntaje -= CASTIGO_FULL_BODY_3_DIAS;
+  }
+  if (e.cuida && e.cuida.length > 0) {
+    const cuidadas = e.cuida.filter((m) => (r.molestias as string[]).includes(m));
+    if (cuidadas.length > 0) {
+      puntaje += 2;
+      razones.push(`Cuida tu ${cuidadas.join(" y ")}`);
+    } else puntaje -= 1;
+  }
   if (e.principal) {
     // El objetivo no la filtra: es equilibrada y sirve para cualquiera.
     puntaje += 3;
@@ -129,6 +183,7 @@ export function recomendarRutina(
 ): { mejor: Recomendada | null; alternativas: Recomendada[] } {
   const posibles = plantillas
     .filter((p) => p.dias.length > 0 && p.dias.length <= r.dias)
+    .filter((p) => r.dias < DIAS_SIN_FULL_BODY || estructuraDe(p.nombre) !== "fullBody")
     .filter((p) => !(p.etiquetas?.evita ?? []).some((m) => (r.molestias as string[]).includes(m)))
     .map((p) => puntuar(p, r, sexo))
     // Empate → la de más días: aprovecha los que sí puede venir.

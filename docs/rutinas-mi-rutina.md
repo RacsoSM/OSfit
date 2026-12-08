@@ -32,6 +32,8 @@ Músculo, Fuerza y Tonificar empiezan con el ejercicio más pesado del día y si
   doblan la rodilla con carga y no llevan peso por encima de la cabeza.
 - Las demás llevan en "evita" las molestias para las que no se recomiendan, y el cuestionario
   ya no se las ofrece a quien marcó esa molestia.
+- **Cuidan la rodilla:** B14, B15, B16 y B17 (principales, etiqueta `cuida: rodilla`). Son la
+  opción de 3 a 6 días para quien marcó rodilla, porque las demás de esos días la evitan.
 
 ## Resumen
 
@@ -69,6 +71,10 @@ Músculo, Fuerza y Tonificar empiezan con el ejercicio más pesado del día y si
 | C8 | Avanzado | 6 | Arnold Split | Todos | Parejo | 90 | Rodilla, hombro, espalda | Principal |
 | C9 | Avanzado | 5 | PPL + Upper/Lower | Todos | Parejo | 90 | Rodilla, hombro, espalda | Principal |
 | C10 | Avanzado | 4 | Upper/Lower | Todos | Parejo | 90 | Rodilla, hombro, espalda | Principal |
+| B14 | Intermedio | 3 | Push/Pull/Legs cuida rodilla | Todos | Parejo | 90 | Hombro | Principal · rodilla |
+| B15 | Intermedio | 4 | Upper/Lower cuida rodilla | Todos | Parejo | 90 | Hombro | Principal · rodilla |
+| B16 | Intermedio | 5 | Legs + Push/Pull cuida rodilla | Todos | Parejo | 90 | Hombro | Principal · rodilla |
+| B17 | Intermedio | 6 | Arnold Split cuida rodilla | Todos | Parejo | 90 | Hombro | Principal · rodilla |
 
 ---
 
@@ -1659,3 +1665,239 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. Compuestos p
 | Curl femoral acostado | 3 | 12 |
 | Elevación de talones sentado | 3 | 15 |
 | Plancha | 3 | 45 s |
+
+---
+
+## Cuidan la rodilla (principales)
+
+Para quien marca molestia de rodilla: siguen la estructura que toca según los días (3 → PPL,
+4 → Upper/Lower ×2, 5 → Legs + Push/Pull, 6 → Arnold), pero sin sentadillas, zancadas, prensa,
+extensión de cuádriceps, saltos ni subidas al cajón. La pierna se trabaja desde la cadera
+(hip thrust, curl femoral, abductores, patadas de glúteo) y la pantorrilla sentada. Tampoco
+cargan la columna (sin peso muerto, buenos días ni remo con barra): el remo va con apoyo de
+pecho o en máquina. Solo llevan "evita: hombro" por el press por encima de la cabeza.
+
+Llevan la etiqueta `cuida: rodilla`: a quien marcó rodilla le suman, y a quien no, le restan un
+punto para que primero le salga la versión normal.
+
+### B14 · Push/Pull/Legs cuida rodilla (3 días)
+Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin doblar la rodilla con carga: la pierna se trabaja desde la cadera.
+
+**Día 1 · Empuje**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de banca | 4 | 6-8 |
+| Press inclinado con mancuernas | 3 | 8-10 |
+| Press militar en máquina | 3 | 8-10 |
+| Pec deck | 3 | 12-15 |
+| Elevaciones laterales | 4 | 12-15 |
+| Extensión de tríceps con cuerda | 3 | 12 |
+| Press francés | 3 | 10 |
+
+**Día 2 · Jalón**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Dominadas asistidas | 4 | 8-10 |
+| Remo en T con apoyo de pecho | 4 | 8-10 |
+| Remo sentado en polea | 3 | 10-12 |
+| Pullover en polea | 3 | 12 |
+| Face pull | 3 | 15 |
+| Curl con mancuernas | 3 | 10-12 |
+| Curl martillo | 3 | 12 |
+
+**Día 3 · Pierna desde la cadera**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust | 4 | 8-10 |
+| Curl femoral acostado | 4 | 10-12 |
+| Patada de glúteo en máquina | 3 | 12 ×lado |
+| Curl femoral sentado | 3 | 12 |
+| Abductores en máquina | 3 | 15 |
+| Aductores en máquina | 3 | 15 |
+| Elevación de talones sentado | 4 | 15 |
+| Bicho muerto | 3 | 10 ×lado |
+
+### B15 · Upper/Lower cuida rodilla (4 días)
+Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos veces por semana; días A más pesados (6–10 reps) y días B de volumen (10–15 reps). Inferior sin doblar la rodilla con carga.
+
+**Día 1 · Superior A**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de banca | 4 | 6-8 |
+| Remo en T con apoyo de pecho | 4 | 6-8 |
+| Press militar en máquina | 3 | 8-10 |
+| Jalón al pecho | 3 | 8-10 |
+| Elevaciones laterales | 3 | 12-15 |
+| Curl con barra Z | 3 | 10 |
+| Press francés | 3 | 10 |
+
+**Día 2 · Inferior A**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust | 4 | 6-8 |
+| Curl femoral acostado | 4 | 8-10 |
+| Patada de glúteo en polea | 3 | 12 ×lado |
+| Abductores en máquina | 3 | 15 |
+| Elevación de talones sentado | 4 | 12 |
+| Plancha | 3 | 45 s |
+
+**Día 3 · Superior B**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press inclinado con mancuernas | 4 | 10-12 |
+| Remo en máquina | 4 | 10-12 |
+| Jalón con triángulo | 3 | 12 |
+| Aperturas en polea media | 3 | 12-15 |
+| Rear delt en máquina | 3 | 15 |
+| Curl inclinado con mancuernas | 3 | 12 |
+| Extensión de tríceps con cuerda | 3 | 12-15 |
+
+**Día 4 · Inferior B**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust en máquina | 4 | 10-12 |
+| Curl femoral sentado | 4 | 12 |
+| Patada de glúteo en máquina | 3 | 15 ×lado |
+| Abductor en polea | 3 | 15 ×lado |
+| Aductores en máquina | 3 | 15 |
+| Elevación de talones sentado | 3 | 15-20 |
+| Crunch en polea | 3 | 12 |
+
+### B16 · Legs + Push/Pull cuida rodilla (5 días)
+Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jalón y pierna: tres días de pierna desde la cadera, sin doblar la rodilla con carga, alternados con dos de tren superior.
+
+**Día 1 · Glúteo**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust | 4 | 8-10 |
+| Patada de glúteo en máquina | 3 | 12 ×lado |
+| Abductores en máquina | 4 | 15 |
+| Curl femoral sentado | 3 | 12 |
+| Elevación de talones sentado | 4 | 15 |
+| Bicho muerto | 3 | 10 ×lado |
+
+**Día 2 · Empuje**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de banca | 4 | 6-8 |
+| Press inclinado con mancuernas | 3 | 8-10 |
+| Press militar en máquina | 3 | 8-10 |
+| Pec deck | 3 | 12-15 |
+| Elevaciones laterales | 4 | 12-15 |
+| Extensión de tríceps con cuerda | 3 | 12 |
+| Fondos en máquina | 3 | 10-12 |
+
+**Día 3 · Femoral**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Curl femoral acostado | 4 | 8-10 |
+| Hip thrust en máquina | 4 | 10-12 |
+| Curl femoral parado en polea | 3 | 12 ×lado |
+| Patada de glúteo en polea | 3 | 15 ×lado |
+| Aductores en máquina | 3 | 15 |
+| Plancha | 3 | 45 s |
+
+**Día 4 · Jalón**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Dominadas asistidas | 4 | 8-10 |
+| Remo en T con apoyo de pecho | 4 | 8-10 |
+| Remo sentado en polea | 3 | 10-12 |
+| Pullover en polea | 3 | 12 |
+| Face pull | 3 | 15 |
+| Curl con mancuernas | 3 | 10-12 |
+| Curl martillo | 3 | 12 |
+
+**Día 5 · Pierna completa**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust | 4 | 10-12 |
+| Curl femoral sentado | 3 | 12-15 |
+| Abductor en polea | 3 | 15 ×lado |
+| Patada de glúteo en máquina | 3 | 15 ×lado |
+| Elevación de talones sentado | 4 | 15-20 |
+| Crunch en polea | 3 | 12 |
+
+### B17 · Arnold Split cuida rodilla (6 días)
+Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro con brazos y pierna, dos veces por semana. Días A pesados, días B de volumen. Pierna desde la cadera, sin doblar la rodilla con carga.
+
+**Día 1 · Pecho y espalda A**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de banca | 4 | 6-8 |
+| Remo en T con apoyo de pecho | 4 | 6-8 |
+| Press inclinado con mancuernas | 3 | 8-10 |
+| Dominadas asistidas | 3 | 8-10 |
+| Pec deck | 3 | 12 |
+| Pullover en polea | 3 | 12 |
+
+**Día 2 · Hombro y brazos A**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press militar en máquina | 4 | 6-8 |
+| Elevaciones laterales | 4 | 12-15 |
+| Rear delt en máquina | 3 | 15 |
+| Curl con barra Z | 3 | 8-10 |
+| Press francés | 3 | 8-10 |
+| Curl martillo | 3 | 12 |
+| Extensión de tríceps con cuerda | 3 | 12 |
+
+**Día 3 · Pierna A**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust | 4 | 6-8 |
+| Curl femoral acostado | 4 | 8-10 |
+| Patada de glúteo en máquina | 3 | 12 ×lado |
+| Abductores en máquina | 3 | 15 |
+| Elevación de talones sentado | 4 | 12 |
+| Plancha | 3 | 45 s |
+
+**Día 4 · Pecho y espalda B**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de pecho en máquina | 4 | 10-12 |
+| Jalón al pecho | 4 | 10-12 |
+| Aperturas en polea media | 3 | 12-15 |
+| Remo en máquina | 3 | 12 |
+| Cruce de poleas | 3 | 15 |
+| Remo sentado en polea | 3 | 12 |
+
+**Día 5 · Hombro y brazos B**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Press de hombro con mancuernas | 3 | 10-12 |
+| Elevaciones laterales en polea | 4 | 15 ×lado |
+| Face pull | 3 | 15 |
+| Curl inclinado con mancuernas | 3 | 12 |
+| Extensión de tríceps trasnuca en polea | 3 | 12 |
+| Curl en polea | 3 | 15 |
+| Fondos en máquina | 3 | 12-15 |
+
+**Día 6 · Pierna B**
+
+| Ejercicio | Series | Reps |
+|---|---|---|
+| Hip thrust en máquina | 4 | 12 |
+| Curl femoral sentado | 4 | 12-15 |
+| Patada de glúteo en polea | 3 | 15 ×lado |
+| Abductor en polea | 3 | 15 ×lado |
+| Aductores en máquina | 3 | 15 |
+| Elevación de talones sentado | 3 | 15-20 |
+| Crunch en polea | 3 | 12 |

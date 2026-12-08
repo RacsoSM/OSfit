@@ -1,7 +1,8 @@
 /**
  * Carga las rutinas de Mi rutina: `docs/rutinas-mi-rutina.md` → plantillas `rutinas/mr-A1`,
  * `rutinas/mr-B10`…, con "Mostrar en Mi rutina" y sus etiquetas para la recomendación (las
- * "principales" llevan `principal`, y la que más se les recomienda a las mujeres, `mujeres`).
+ * "principales" llevan `principal`, la que más se les recomienda a las mujeres, `mujeres`, y las
+ * que están hechas para una molestia, `cuida`: "Principal · rodilla" → `cuida: ["rodilla"]`).
  *
  * Uso, desde `functions/`:
  *
@@ -40,11 +41,13 @@ export function leerRutinas(md) {
     const m = l.match(/^\| ([ABC]\d+) \| ([^|]+) \| (\d) \| ([^|]+) \| ([^|]+) \| ([^|]+) \| (\d+) \| ([^|]+) \| ([^|]+) \|$/);
     if (m) {
       const prioridad = m[9].trim();
+      const marcas = prioridad.split("·").map((x) => x.trim().toLowerCase());
       resumen.set(m[1], {
         nivel: lista(m[2], NIVELES)[0], dias: Number(m[3]),
         objetivos: m[5].trim() === "Todos" ? TODOS : lista(m[5], OBJETIVOS),
         zona: lista(m[6], ZONAS)[0], minutos: Number(m[7]), evita: lista(m[8], MOLESTIAS),
         principal: prioridad.startsWith("Principal"), mujeres: prioridad.includes("mujeres"),
+        cuida: marcas.filter((x) => x in MOLESTIAS).map((x) => MOLESTIAS[x]),
       });
     }
   }
@@ -95,6 +98,7 @@ export function leerRutinas(md) {
       etiquetas: {
         objetivos: s.objetivos, nivel: s.nivel, zona: s.zona, evita: s.evita, minutos: s.minutos,
         ...(s.principal ? { principal: true } : {}), ...(s.mujeres ? { mujeres: true } : {}),
+        ...(s.cuida.length > 0 ? { cuida: s.cuida } : {}),
       },
     };
   });
