@@ -4261,11 +4261,24 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
    derecha, 3 s; no se puede tocar (los toques pasan al juego). */
 .aviso-mision {
   position: fixed; z-index: 72; right: calc(10px + env(safe-area-inset-right)); top: calc(64px + env(safe-area-inset-top));
-  max-width: min(240px, calc(100vw - 32px)); padding: 8px 12px; border-radius: 12px; border: 2px solid #7ef3ff;
+  width: min(240px, calc(100vw - 32px)); box-sizing: border-box; padding: 8px 12px; border-radius: 12px; border: 2px solid #7ef3ff;
   background: rgba(10, 16, 28, 0.9); color: #fff; font: 700 12px/1.35 system-ui, sans-serif;
   box-shadow: 0 0 12px rgba(126, 243, 255, 0.45); pointer-events: none; animation: aviso-mision 3s ease-out forwards;
 }
 .aviso-mision.cumplida { border-color: #7dffb0; box-shadow: 0 0 14px rgba(125, 255, 176, 0.55); }
+.aviso-mision p { margin: 0; }
+.aviso-mision .av-titulo { color: #7dffb0; font-weight: 900; }
+.aviso-mision .av-nota { margin-top: 4px; color: rgba(255, 255, 255, 0.7); font-size: 11px; }
+/* La barra al lado del "5/8" (2026-12-08): se llena de donde estabas a donde llegaste. */
+.av-avance { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.av-avance b { flex: none; color: #7ef3ff; font: 800 12px ui-monospace, "SF Mono", Menlo, monospace; }
+.aviso-mision.cumplida .av-avance b { color: #7dffb0; }
+.av-barra { position: relative; flex: 1; min-width: 90px; height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.15); overflow: hidden; }
+.av-barra::after { content: ""; position: absolute; inset: 0 auto 0 0; width: var(--a); border-radius: inherit; background: #7ef3ff;
+  box-shadow: 0 0 8px rgba(126, 243, 255, 0.8); animation: av-llena 0.6s ease-out 0.35s both; }
+.aviso-mision.cumplida .av-barra::after { background: #7dffb0; box-shadow: 0 0 8px rgba(125, 255, 176, 0.8); }
+@keyframes av-llena { from { width: var(--de); } to { width: var(--a); } }
+@media (prefers-reduced-motion: reduce) { .av-barra::after { animation: none; } }
 @keyframes aviso-mision {
   0% { opacity: 0; transform: translateX(16px); }
   10%, 85% { opacity: 1; transform: none; }
