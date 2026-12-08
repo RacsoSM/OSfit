@@ -1,4 +1,5 @@
 import type { RespuestaPartida } from "./juegoDiscos";
+import { avisarMisiones } from "./avisoMisiones";
 
 /** El texto del aviso del Gato naranja. */
 export const TEXTO_GLOTON = "Récord personal: tu Gato naranja te dio 1 moneda.";
@@ -9,6 +10,8 @@ export const TEXTO_GLOTON = "Récord personal: tu Gato naranja te dio 1 moneda."
  * aviso corto encima del juego. Devuelve la respuesta tal cual para envolver los `guardar`.
  */
 export function avisarGloton(r: RespuestaPartida): RespuestaPartida {
+  // Misiones (2026-12-08): lo que avanzó con esta partida, en el aviso de 3 s arriba a la derecha.
+  avisarMisiones(r.avances);
   if (r.monedaGloton && typeof document !== "undefined") {
     const a = document.createElement("div");
     a.className = "aviso-gloton";

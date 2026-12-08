@@ -4,6 +4,7 @@ import {
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import type { ApiVidas } from "./vidasJuego";
+import type { AvanceMision } from "../acciones";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
@@ -36,6 +37,8 @@ export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: Tab
 export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean }
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;
+  /** Misiones que avanzaron con esta partida (`ui/avisoMisiones.ts`). */
+  avances?: AvanceMision[];
   /** Gato naranja: el récord personal dio 1 moneda. */
   monedaGloton?: boolean;
   /** Moneda rara recogida durante la partida (tope 2 por día). */

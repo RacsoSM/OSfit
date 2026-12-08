@@ -47,6 +47,8 @@ import {
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { revisarPedidos, type ApiPopupPedido } from "./ui/pedidoPopup";
+import { avisarMisiones } from "./ui/avisoMisiones";
+import type { AvanceMision } from "./acciones";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
 import { companeroTriste, manadaGuardada, ponerManada } from "./ui/companero";
 import { manadaDe, poderActivo, siestaDisponible } from "./poderesMascota";
@@ -1170,7 +1172,12 @@ async function arrancar(): Promise<void> {
         mensaje: async (robo: string, texto: string) => (await mensajeRobo({ robo, texto })).data,
         ofrecer: async (robo: string, monedas: number) => (await ofrecerRescate({ robo, monedas })).data,
         responder: async (robo: string, acepta: boolean) => (await responderRescate({ robo, acepta })).data,
-        robar: async (o: { victima: string; tipo: string; id: string }) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data,
+        robar: async (o: { victima: string; tipo: string; id: string }) => {
+          const d = (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data as Awaited<ReturnType<typeof intentarRobo>>["data"] & { avances?: AvanceMision[] };
+          // El aviso de misiones espera a que la ruleta frene: "Logra 2 robos exitosos" no debe adelantar el resultado.
+          if (d.avances?.length) window.setTimeout(() => avisarMisiones(d.avances), 4000);
+          return d;
+        },
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
       };
       const misiones = {
