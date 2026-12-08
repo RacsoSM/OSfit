@@ -734,12 +734,15 @@ function vistaElegir(d: DatosRegistro): string {
       separado = true;
       antes = `<p class="registro-separador"${busqueda.trim() ? " hidden" : ""}>Más ejercicios</p>`;
     }
-    // El primer grupo no lleva su banda: la barra de arriba ocupa su lugar y ya lo nombra.
-    const banda = i === 0 ? barraElegir(x.titulo, x.delDia)
+    // El primer grupo no lleva su banda: la barra de arriba ocupa su lugar y ya lo nombra. La
+    // barra va antes y fuera de su `.registro-seccion`: un sticky solo se pega dentro de su padre,
+    // y metida en la sección se iba con ella al pasar el primer grupo.
+    const banda = i === 0 ? ""
       : `<p class="registro-grupo${x.delDia ? " del-dia" : ""}">${escapar(x.titulo)}</p>`;
+    const barra = i === 0 ? barraElegir(x.titulo, x.delDia) : "";
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
-    return `${antes}
+    return `${antes}${barra}
       <div class="registro-seccion"${hay ? "" : " hidden"}>
         ${banda}
         <div class="registro-grid">${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
