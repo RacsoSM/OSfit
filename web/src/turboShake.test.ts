@@ -196,15 +196,40 @@ describe("turboShake", () => {
     expect(j.muerto).toBe(true);
   });
 
-  it("en niveles avanzados genera combos de más de 5 discos en secuencia", () => {
+  it("desde los 1000 puntos genera combos de más de 5 discos en secuencia", () => {
     const j = nuevoJuego();
     j.proximaOla = 9999;
     j.proximoLaser = 9999;
-    j.x = 600; // nivel 3+
+    j.x = 1100;
     j.proximoDisco = 0.01;
     avanzar(j, 0.02, false, () => 0.1);
     expect(j.discos.length).toBeGreaterThan(5);
     expect(j.discos.every((d) => d.aviso > 0)).toBe(true);
+  });
+
+  it("antes de los 1000 puntos no hay escalera de discos: solo oleadas sueltas", () => {
+    const j = nuevoJuego();
+    j.proximaOla = 9999;
+    j.proximoLaser = 9999;
+    j.x = 900;
+    j.proximoDisco = 0.01;
+    avanzar(j, 0.02, false, () => 0.1);
+    expect(j.discos.length).toBeLessThanOrEqual(5);
+  });
+
+  it("antes de los 1000 puntos no sale ningún combo de obstáculos", () => {
+    for (const x of [300, 600, 990]) {
+      const j = nuevoJuego();
+      j.x = x;
+      j.ultimoCombo = -1000;
+      j.proximoDisco = 9999;
+      j.proximoLaser = 9999;
+      j.proximaOla = j.x;
+      const rayosAntes = j.rayos.length;
+      avanzar(j, 0.02, false, () => 0.01);
+      expect(j.ultimoCombo).toBe(-1000);
+      expect(j.rayos.length).toBeGreaterThanOrEqual(rayosAntes);
+    }
   });
 
   it("el chorro del jetpack hace salir volando los objetos tirados en el piso", () => {
@@ -222,8 +247,11 @@ describe("turboShake", () => {
 
   it("los 5 combos dinámicos generan obstáculos con pocas salidas pero siempre paso seguro", () => {
     expect(COMBOS).toHaveLength(5);
-    expect(probCombo(1)).toBe(0);
-    expect(probCombo(2)).toBeGreaterThan(0);
+    // Solo desde los 1000 puntos (nivel 5), y empiezan poco a poco (entrenador, 2026-12-08).
+    for (const n of [1, 2, 3, 4]) expect(probCombo(n)).toBe(0);
+    expect(probCombo(5)).toBeCloseTo(0.22);
+    expect(probCombo(6)).toBeGreaterThan(probCombo(5));
+    expect(probCombo(20)).toBeLessThanOrEqual(0.55);
 
     for (const tipo of COMBOS) {
       const j = nuevoJuego();

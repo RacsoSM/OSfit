@@ -119,8 +119,18 @@ export interface LaserFijo {
 export type ComboTurboShake = "tunelRayos" | "barridoLaser" | "lluviaMixta" | "serruchoElectrico" | "jaulaCohetes";
 export const COMBOS: readonly ComboTurboShake[] = ["tunelRayos", "barridoLaser", "lluviaMixta", "serruchoElectrico", "jaulaCohetes"];
 
+/**
+ * Desde cuántos puntos salen los combos (los de obstáculos y la escalera de discos): antes el
+ * juego es más sencillo (entrenador, 2026-12-08; salían desde los 250 y los 500 y lo hacían muy
+ * difícil desde el principio).
+ */
+export const PUNTOS_COMBOS = 1000;
+/** El nivel en que empiezan los combos (cada nivel son `TRAMO_ZONA` puntos): el 5. */
+export const NIVEL_COMBOS = Math.floor(PUNTOS_COMBOS / TRAMO_ZONA) + 1;
+
+/** Qué tan seguido sale un combo en ese nivel: nada antes de los 1000 puntos y luego poco a poco. */
 export function probCombo(n: number): number {
-  return n < 2 ? 0 : Math.min(0.55, 0.22 + (n - 2) * 0.08);
+  return n < NIVEL_COMBOS ? 0 : Math.min(0.55, 0.22 + (n - NIVEL_COMBOS) * 0.08);
 }
 
 export interface JuegoTurboShake {
@@ -539,7 +549,7 @@ export function avanzar(
   // Generación de olas (rayos + scoops) o combos dinámicos, pausada mientras hay láseres fijos activos
   if (j.laseres.length === 0 && j.x + ANCHO_VISTA >= j.proximaOla) {
     const baseX = j.proximaOla + 2;
-    if (niv >= 2 && j.x - j.ultimoCombo > 55 && azar() < probCombo(niv)) {
+    if (niv >= NIVEL_COMBOS && j.x - j.ultimoCombo > 55 && azar() < probCombo(niv)) {
       const fin = generarCombo(j, undefined, azar);
       j.ultimoCombo = fin;
       j.proximaOla = fin + 7;
@@ -564,10 +574,10 @@ export function avanzar(
     j.proximaCapsula = j.x + 38 + azar() * 22;
   }
 
-  // Discos voladores, oleadas numerosas y combos en secuencia (arriba↔abajo) en niveles altos
+  // Discos voladores, oleadas numerosas y, desde los 1000 puntos, combos en secuencia (arriba↔abajo)
   j.proximoDisco -= paso;
   if (j.proximoDisco <= 0) {
-    const esCombo = niv >= 3 && azar() < 0.45;
+    const esCombo = niv >= NIVEL_COMBOS && azar() < 0.45;
     if (esCombo) {
       // Secuencia en escalera de extremo a extremo: obliga a cruzar de arriba abajo (o viceversa)
       const cantidad = Math.min(8, 5 + Math.floor(niv / 2));
