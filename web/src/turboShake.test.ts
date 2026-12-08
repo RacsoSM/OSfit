@@ -365,3 +365,66 @@ describe("turboShake", () => {
     expect(j.y).toBeLessThan(ALTO_PASILLO - 1.5);
   });
 });
+
+describe("túnel de rayos", () => {
+  const tunel = (prep?: (j: ReturnType<typeof nuevoJuego>) => void) => {
+    const j = nuevoJuego();
+    j.x = 1100;
+    prep?.(j);
+    const fin = generarCombo(j, "tunelRayos", () => 0.3);
+    return { j, fin };
+  };
+
+  it("deja un paso de al menos 3.4 m entre sus rieles (antes 2.5 m)", () => {
+    const { j } = tunel();
+    const horizontales = j.rayos.filter((r) => r.y1 === r.y2);
+    const porTramo = new Map<number, number[]>();
+    for (const r of horizontales) porTramo.set(r.x1, [...(porTramo.get(r.x1) ?? []), r.y1]);
+    expect(porTramo.size).toBe(2);
+    for (const ys of porTramo.values()) {
+      // Con dos rieles, el paso es lo que hay entre ellos; con uno, lo que hay hasta el piso o el techo.
+      const paso = ys.length === 2 ? Math.abs(ys[0]! - ys[1]!) : Math.max(ys[0]!, ALTO_PASILLO - ys[0]!);
+      expect(paso).toBeGreaterThanOrEqual(3.4);
+    }
+  });
+
+  it("cancela los cohetes que esperaban en la orilla", () => {
+    const { j } = tunel((j) => { j.discos.push({ x: j.x + 19.5, y: 3, aviso: 1.2, velocidad: j.velocidad + 8 }); });
+    expect(j.discos.filter((d) => d.aviso > 0)).toHaveLength(0);
+  });
+
+  it("empieza después de que pasen los cohetes que ya venían volando", () => {
+    // A toda velocidad: el cohete tarda en pasar más de lo que tardas en llegar a donde salía el túnel.
+    const { j } = tunel((j) => {
+      j.velocidad = VEL_MAXIMA;
+      j.discos.push({ x: j.x + 19, y: 3, aviso: 0, velocidad: j.velocidad + 7.5 });
+    });
+    const d = j.discos[0]!;
+    const pasaEn = (d.x - j.x) / (d.velocidad - j.velocidad);
+    const inicio = Math.min(...j.rayos.map((r) => Math.min(r.x1, r.x2)));
+    expect(inicio).toBeGreaterThan(j.x + pasaEn * j.velocidad);
+  });
+
+  it("mientras estás adentro no sale ningún cohete, y al salir vuelven", () => {
+    const { j, fin } = tunel();
+    j.proximaOla = 99999;
+    j.proximoLaser = 99999;
+    j.proximoObjetoPiso = 99999;
+    j.proximoDisco = 0.01;
+    // Sin chocar con los rieles: aquí solo importa si salen cohetes.
+    j.invulnerable = 99999;
+    let vistos = 0;
+    while (j.x < fin - 1) {
+      const antes = j.discos.length;
+      avanzar(j, 0.02, false, () => 0.5);
+      if (j.discos.length > antes) vistos++;
+    }
+    expect(j.muriendo).toBe(false);
+    expect(vistos).toBe(0);
+    j.invulnerable = 0;
+    j.x = fin + 2;
+    j.proximoDisco = 0.01;
+    avanzar(j, 0.02, false, () => 0.5);
+    expect(j.discos.length).toBeGreaterThan(0);
+  });
+});

@@ -184,6 +184,8 @@ export interface JuegoTurboShake {
   proximoObjetoPiso: number;
   /** Dónde terminó el último combo para no encimarlos. */
   ultimoCombo: number;
+  /** Hasta dónde (x) no sale ningún cohete: el final del túnel de rayos mientras lo cruzas. */
+  sinCohetesHasta: number;
   tiempo: number;
 }
 
@@ -223,6 +225,7 @@ export function nuevoJuego(): JuegoTurboShake {
     proximaCapsula: 28,
     proximoObjetoPiso: 6,
     ultimoCombo: 0,
+    sinCohetesHasta: 0,
     tiempo: 0,
   };
 }
@@ -318,21 +321,33 @@ export function generarCombo(
   const niv = nivelDe(puntos(j));
 
   if (elegido === "tunelRayos") {
-    // Dos tramos de túnel electrificado (~2.5 m de paso) con espacio suficiente para cambiar de altura.
+    // Dos tramos de túnel electrificado con 3.4 m de paso (entrenador, 2026-12-08: antes 2.5 m) y
+    // espacio suficiente entre ellos para cambiar de altura.
+    // Adentro no te puede caer ningún cohete: se cancelan los que esperaban en la orilla, el túnel
+    // empieza después de que pasen los que ya venían volando y no sale ninguno hasta que lo cruzas.
+    j.discos = j.discos.filter((d) => d.aviso <= 0);
+    let inicio = baseX;
+    for (const d of j.discos) {
+      const relativa = d.velocidad - j.velocidad;
+      if (relativa > 0 && d.x > j.x) inicio = Math.max(inicio, j.x + ((d.x - j.x) / relativa) * j.velocidad + 3);
+    }
     const sube = azar() < 0.5;
-    const yA = sube ? 1.65 : 5.0;
-    const yB = sube ? 5.0 : 1.65;
-    const hueco = 1.25;
+    const yA = sube ? 1.7 : 4.8;
+    const yB = sube ? 4.8 : 1.7;
+    const hueco = 1.7;
     for (const [tramo, centroY] of [[0, yA], [1, yB]] as const) {
-      const xIni = baseX + tramo * 11.0;
+      const xIni = inicio + tramo * 11.0;
       const xFin = xIni + 6.5;
       if (centroY - hueco > 0.5) j.rayos.push({ x1: xIni, y1: centroY - hueco, x2: xFin, y2: centroY - hueco, angulo: 0, velGiro: 0 });
       if (centroY + hueco < ALTO_PASILLO - 0.5) j.rayos.push({ x1: xIni, y1: centroY + hueco, x2: xFin, y2: centroY + hueco, angulo: 0, velGiro: 0 });
       for (let k = 0; k < 5; k++) j.scoops.push({ x: xIni + 1 + k * 1.1, y: centroY, recogido: false });
     }
+    const fin = inicio + 18;
+    j.sinCohetesHasta = fin + RADIO_JUGADOR;
     j.proximoDisco = Math.max(j.proximoDisco, 4.0);
-    j.proximoLaser = Math.max(j.proximoLaser, 6.0);
-    return baseX + 18;
+    // Los láseres fijos tampoco te agarran adentro: esperan lo que tardas en cruzarlo.
+    j.proximoLaser = Math.max(j.proximoLaser, 6.0, (fin - j.x) / j.velocidad);
+    return fin;
   }
 
   if (elegido === "barridoLaser") {
@@ -574,8 +589,10 @@ export function avanzar(
     j.proximaCapsula = j.x + 38 + azar() * 22;
   }
 
-  // Discos voladores, oleadas numerosas y, desde los 1000 puntos, combos en secuencia (arriba↔abajo)
+  // Discos voladores, oleadas numerosas y, desde los 1000 puntos, combos en secuencia (arriba↔abajo).
+  // Mientras cruzas el túnel de rayos no sale ninguno: esperan a que salgas.
   j.proximoDisco -= paso;
+  if (j.proximoDisco <= 0 && j.x < j.sinCohetesHasta) j.proximoDisco = 0.5;
   if (j.proximoDisco <= 0) {
     const esCombo = niv >= NIVEL_COMBOS && azar() < 0.45;
     if (esCombo) {
