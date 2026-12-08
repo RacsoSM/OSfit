@@ -1118,7 +1118,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Empuje, jalón y 
 | Pec deck | 3 | 12 |
 | Elevaciones laterales | 3 | 15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps en polea | 3 | 10-12 |
+| Extensión de tríceps agarre V | 3 | 10-12 |
 
 **Día 2 · Jalón**
 
@@ -1437,7 +1437,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Tres días
 | Elevaciones laterales | 4 | 12-15 |
 | Pec deck | 3 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps en polea | 3 | 10-12 |
+| Extensión de tríceps agarre V | 3 | 10-12 |
 
 **Día 3 · Glúteo y femoral**
 
@@ -1703,7 +1703,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Dominadas asistidas | 4 | 8-10 |
-| Remo en T con apoyo de pecho | 4 | 8-10 |
+| Remo en máquina | 4 | 8-10 |
 | Remo sentado en polea | 3 | 10-12 |
 | Pullover en polea | 3 | 12 |
 | Face pull | 3 | 15 |
@@ -1714,7 +1714,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin 
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Hip thrust | 4 | 8-10 |
+| Hip thrust libre | 4 | 8-10 |
 | Prensa de piernas | 3 | 12-15 |
 | Curl femoral acostado | 4 | 10-12 |
 | Sentadilla búlgara | 2 | 10 ×lado |
@@ -1731,7 +1731,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos vece
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Press de banca | 4 | 6-8 |
-| Remo en T con apoyo de pecho | 4 | 6-8 |
+| Remo en máquina | 4 | 6-8 |
 | Press militar en máquina | 3 | 8-10 |
 | Jalón al pecho | 3 | 8-10 |
 | Elevaciones laterales | 3 | 12-15 |
@@ -1742,7 +1742,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos vece
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Hip thrust | 4 | 6-8 |
+| Hip thrust libre | 4 | 6-8 |
 | Sentadilla búlgara | 3 | 10 ×lado |
 | Curl femoral acostado | 4 | 8-10 |
 | Extensión de cuádriceps | 3 | 12-15 |
@@ -1767,7 +1767,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos vece
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 12-15 |
-| Hip thrust en máquina | 4 | 10-12 |
+| Hip thrust en máquina de discos | 4 | 10-12 |
 | Curl femoral sentado | 4 | 12 |
 | Extensión de cuádriceps | 3 | 15 |
 | Patada de glúteo en máquina | 3 | 15 ×lado |
@@ -1781,7 +1781,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Hip thrust | 4 | 8-10 |
+| Hip thrust libre | 4 | 8-10 |
 | Sentadilla búlgara | 3 | 10 ×lado |
 | Extensión de cuádriceps | 3 | 12-15 |
 | Patada de glúteo en máquina | 3 | 12 ×lado |
@@ -1799,14 +1799,14 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Pec deck | 3 | 12-15 |
 | Elevaciones laterales | 4 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps en polea | 3 | 10-12 |
+| Extensión de tríceps agarre V | 3 | 10-12 |
 
 **Día 3 · Femoral**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Curl femoral acostado | 4 | 8-10 |
-| Hip thrust en máquina | 4 | 10-12 |
+| Hip thrust en máquina de discos | 4 | 10-12 |
 | Curl femoral parado en polea | 3 | 12 ×lado |
 | Patada de glúteo en polea | 3 | 15 ×lado |
 | Aductores en máquina | 3 | 15 |
@@ -1817,7 +1817,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Dominadas asistidas | 4 | 8-10 |
-| Remo en T con apoyo de pecho | 4 | 8-10 |
+| Remo en máquina | 4 | 8-10 |
 | Remo sentado en polea | 3 | 10-12 |
 | Pullover en polea | 3 | 12 |
 | Face pull | 3 | 15 |
@@ -1829,7 +1829,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 12-15 |
-| Hip thrust | 4 | 10-12 |
+| Hip thrust libre | 4 | 10-12 |
 | Curl femoral sentado | 3 | 12-15 |
 | Extensión de cuádriceps | 3 | 15 |
 | Abductores en máquina | 3 | 15 |
@@ -1844,7 +1844,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Press de banca | 4 | 6-8 |
-| Remo en T con apoyo de pecho | 4 | 6-8 |
+| Remo en máquina | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Dominadas asistidas | 3 | 8-10 |
 | Pec deck | 3 | 12 |
@@ -1866,7 +1866,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Hip thrust | 4 | 6-8 |
+| Hip thrust libre | 4 | 6-8 |
 | Sentadilla búlgara | 3 | 10 ×lado |
 | Curl femoral acostado | 4 | 8-10 |
 | Extensión de cuádriceps | 3 | 12-15 |
@@ -1889,20 +1889,20 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de hombro con mancuernas | 3 | 10-12 |
+| Press militar con mancuernas | 3 | 10-12 |
 | Elevaciones laterales en polea | 4 | 15 ×lado |
 | Face pull | 3 | 15 |
 | Curl inclinado con mancuernas | 3 | 12 |
 | Extensión de tríceps trasnuca en polea | 3 | 12 |
 | Curl en polea | 3 | 15 |
-| Extensión de tríceps en polea | 3 | 12-15 |
+| Extensión de tríceps agarre V | 3 | 12-15 |
 
 **Día 6 · Pierna B**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 12-15 |
-| Hip thrust en máquina | 4 | 12 |
+| Hip thrust en máquina de discos | 4 | 12 |
 | Curl femoral sentado | 4 | 12-15 |
 | Extensión de cuádriceps | 3 | 15 |
 | Patada de glúteo en polea | 3 | 15 ×lado |
