@@ -225,7 +225,7 @@ const CACHE_NOMBRES_MS = 60_000;
 let cacheNombres: { expira: number; mapa: Map<string, string> } | null = null;
 
 /** Los nombres de clientes rara vez cambian; guardarlos 1 min evita leer toda la colección en cada lista. */
-async function nombresClientes(): Promise<Map<string, string>> {
+export async function nombresClientes(): Promise<Map<string, string>> {
   const ahora = Date.now();
   if (cacheNombres && ahora < cacheNombres.expira) return cacheNombres.mapa;
   const clientes = await db().collection("clientes").select("nombre").get();

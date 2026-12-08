@@ -30,4 +30,5 @@ export { intentarRobo, listaRobos } from "./robos";
 export { historialRobos, mensajeRobo, ofrecerRescate, responderRescate } from "./rescateRobo";
 export { acompanarMascota, comprarAspecto, comprarBanner, comprarComodin, comprarMascota, comprarVida, miTiendaArcade, nombrarMascotaArcade, ponerAspecto, ponerBanner, ponerMascota, usarVida } from "./tiendaArcade";
 export { historialMonedas } from "./movimientosMonedas";
+export { graciasPedido, jugadoresArcade, misPedidos, pedirMonedas, responderPedido } from "./pedidosMonedas";
 export { abrirCofre, repartirPremios } from "./cofre";
