@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
-  lleva8h, redondearUmbral, siguienteLider, sortear, textoDe,
+  lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
 const extra = { juego: "kettlebellBird", umbral: 320, liderAhora8h: false };
@@ -154,6 +154,24 @@ describe("1er lugar 8 horas", () => {
     expect(lleva8h(previo, "ana", Date.parse(mas(7, 59)))).toBe(false);
     expect(lleva8h(previo, "bety", Date.parse(mas(20)))).toBe(false);
     expect(lleva8h(null, "ana", Date.parse(mas(20)))).toBe(false);
+  });
+});
+
+describe("puedeReclamar", () => {
+  const c = contadoresVacios("2026-12-08", "2026-12-07");
+  it("no vigente, no cumplida, ya reclamada (doble toque) o se puede", () => {
+    expect(puedeReclamar("ochoPartidas", c, ["unRobo"], true)).toBe("no_vigente");
+    expect(puedeReclamar("ochoPartidas", c, ["ochoPartidas"], false)).toBe("no_cumplida");
+    expect(puedeReclamar("ochoPartidas", { ...c, reclamadas: ["2026-12-08:ochoPartidas"] }, ["ochoPartidas"], true)).toBe("ya_reclamada");
+    expect(puedeReclamar("ochoPartidas", c, ["ochoPartidas"], true)).toBeNull();
+    // Una semanal se reclama una vez por semana.
+    expect(puedeReclamar("dosRobos", { ...c, reclamadas: ["2026-12-07:dosRobos"] }, ["dosRobos"], true)).toBe("ya_reclamada");
+  });
+});
+
+describe("renovaciones: cuándo se renuevan (medianoche de Mazatlán, UTC-7)", () => {
+  it("la del día a las 07:00 UTC del día siguiente; la de la semana, el lunes que sigue", () => {
+    expect(renovaciones("2026-12-08", "2026-12-07")).toEqual({ dia: "2026-12-09T07:00:00.000Z", semana: "2026-12-14T07:00:00.000Z" });
   });
 });
 

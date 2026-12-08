@@ -7,6 +7,7 @@
  *
  * Aquí las reglas puras: catálogo, sorteo, contadores y avance. Lo decide el servidor.
  */
+import { cierreDe } from "./semanaArcade";
 
 export type IdMision =
   | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX"
@@ -120,6 +121,21 @@ export function contarPartida(c: Contadores, p: { juego: string; puntos: number;
 export function contarRobo(c: Contadores, r: { exito: boolean; hoy: string; lunes: string }): Contadores {
   const d = alDia(c, r.hoy, r.lunes);
   return { ...d, robosDia: d.robosDia + 1, robosExitososSemana: d.robosExitososSemana + (r.exito ? 1 : 0) };
+}
+
+/** El motivo por el que no se puede reclamar, o null si se puede. Una por día (o por semana). */
+export function puedeReclamar(id: IdMision, c: Contadores, vigentes: readonly IdMision[], cumplida: boolean): string | null {
+  if (!vigentes.includes(id)) return "no_vigente";
+  if (!cumplida) return "no_cumplida";
+  if (c.reclamadas.includes(claveMision(id, c))) return "ya_reclamada";
+  return null;
+}
+
+/** Cuándo se renuevan: medianoche de Mazatlán del día siguiente y del lunes que sigue (ISO). */
+export function renovaciones(hoy: string, lunes: string): { dia: string; semana: string } {
+  const [a, m, d] = hoy.split("-").map(Number) as [number, number, number];
+  const manana = new Date(Date.UTC(a, m - 1, d + 1, 7)).toISOString();
+  return { dia: manana, semana: cierreDe(lunes) };
 }
 
 /** 8 horas seguidas de 1er lugar semanal (entrenador, 2026-12-08). */

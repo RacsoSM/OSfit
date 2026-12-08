@@ -5,11 +5,15 @@
  */
 import type { DocumentData } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
-import { db, hoyEnMazatlan } from "./comun";
+import { HttpsError, onCall } from "firebase-functions/v2/https";
+import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { anotarMovimiento } from "./movimientosMonedas";
+import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 import { lunesDe } from "./semanaArcade";
 import {
-  JUEGOS_MISION, alDia, avancesEntre, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia, redondearUmbral,
-  siguienteLider, type Avance, type Contadores, type Lider,
+  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, contadoresVacios, juegoDelDia, lleva8h,
+  misionesDeLaSemana, misionesDelDia, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, textoDe,
+  type Avance, type Contadores, type IdMision, type Lider, type Premio,
 } from "./misionesArcade";
 
 const lista = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : []);
@@ -98,3 +102,54 @@ export async function registrarEnMisiones(clienteId: string, cambiar: (c: Contad
     return [];
   }
 }
+
+export interface MisionVista { id: IdMision; texto: string; avance: number; meta: number; premio: Premio; cumplida: boolean; reclamada: boolean }
+
+/** El avance de las misiones vigentes de alguien, para la pantalla y para reclamar. */
+async function vistaDe(clienteId: string, c: Contadores, hoy: string, lunes: string): Promise<{ hoy: MisionVista[]; semana: MisionVista[] }> {
+  const [base, lideres] = await Promise.all([umbralDelDia(hoy), lideresDeLaSemana(lunes)]);
+  const ahora = Date.now();
+  const extra = { ...base, liderAhora8h: lideres.some((l) => lleva8h(l, clienteId, ahora)) };
+  const ver = (id: IdMision): MisionVista => {
+    const a = avanceDe(id, c, extra);
+    return { id, texto: textoDe(id, extra), ...a, premio: PREMIOS[id], cumplida: a.avance >= a.meta, reclamada: c.reclamadas.includes(claveMision(id, c)) };
+  };
+  return { hoy: misionesDelDia(hoy).map(ver), semana: misionesDeLaSemana(lunes).map(ver) };
+}
+
+/** Las misiones de hoy y de la semana de quien pregunta, con su avance y cuándo se renuevan. */
+export const misMisiones = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const hoy = hoyEnMazatlan(), lunes = lunesDe(hoy);
+  const c = contadoresDesdeDoc((await refMisiones(clienteId).get()).data(), hoy, lunes);
+  const v = await vistaDe(clienteId, c, hoy, lunes);
+  const r = renovaciones(hoy, lunes);
+  const porReclamar = [...v.hoy, ...v.semana].filter((m) => m.cumplida && !m.reclamada).length;
+  return { ...v, renuevaDia: r.dia, renuevaSemana: r.semana, porReclamar };
+});
+
+const ES_MISION = new Set<string>([...DIARIAS, ...SEMANALES]);
+
+/** Reclamar una misión cumplida: el premio a la cartera del Arcade y al historial, una sola vez. */
+export const reclamarMision = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const id = (request.data as { id?: unknown } | null)?.id;
+  if (typeof id !== "string" || !ES_MISION.has(id)) throw new HttpsError("invalid-argument", "mision_invalida");
+  const mision = id as IdMision;
+  const hoy = hoyEnMazatlan(), lunes = lunesDe(hoy);
+  // El avance (incluye las 8 h de líder) se calcula antes; la transacción revisa que no se haya reclamado.
+  const previo = contadoresDesdeDoc((await refMisiones(clienteId).get()).data(), hoy, lunes);
+  const vista = await vistaDe(clienteId, previo, hoy, lunes);
+  const m = [...vista.hoy, ...vista.semana].find((x) => x.id === mision);
+  return db().runTransaction(async (tx) => {
+    const [docM, docC] = await Promise.all([tx.get(refMisiones(clienteId)), tx.get(refCartera(clienteId))]);
+    const c = contadoresDesdeDoc(docM.data(), hoy, lunes);
+    const motivo = puedeReclamar(mision, c, [...misionesDelDia(hoy), ...misionesDeLaSemana(lunes)], !!m?.cumplida);
+    if (motivo) throw new HttpsError("failed-precondition", motivo);
+    const premio = PREMIOS[mision], cartera = carteraDesdeDoc(docC.data());
+    tx.set(refCartera(clienteId), { monedas: cartera.monedas + premio.monedas, vidas: cartera.vidas + premio.vidas }, { merge: true });
+    if (premio.monedas > 0) anotarMovimiento(tx, clienteId, premio.monedas, `Misión: ${m!.texto}`);
+    tx.set(refMisiones(clienteId), { ...c, reclamadas: [...c.reclamadas, claveMision(mision, c)] });
+    return { premio, monedas: cartera.monedas + premio.monedas, vidas: cartera.vidas + premio.vidas };
+  });
+});
