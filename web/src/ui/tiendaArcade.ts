@@ -847,8 +847,19 @@ const MENSAJES_PEDIR: Record<string, string> = {
   cantidad_invalida: `Puedes pedir de 1 a ${TOPE_PEDIDO} monedas.`,
   no_pendiente: "Ese pedido ya se respondió o venció.",
   sin_arcade: "Esa persona todavía no entra al Arcade.",
+  sin_gracias: "Ya le mandaste tu ¡Gracias!",
 };
 const mensajePedir = (e: unknown): string => MENSAJES_PEDIR[(e as { message?: string })?.message ?? ""] ?? "No se pudo. Revisa tu conexión e inténtalo otra vez.";
+
+/** Quita el pedido ya respondido de la lista, en cuanto sale bien (no espera a recargar). */
+export function sinPedidoDe(p: MisPedidos, de: string): MisPedidos {
+  return { ...p, paraMi: p.paraMi.filter((x) => x.de !== de) };
+}
+
+/** Marca el "¡Gracias!" como mandado, en cuanto sale bien. */
+export function conGraciasA(p: MisPedidos, para: string): MisPedidos {
+  return { ...p, mios: p.mios.map((x) => (x.para === para ? { ...x, gracias: true } : x)) };
+}
 
 /** Los que ya se abrieron solos (ids de quien pidió), para no abrir la hoja cada vez. */
 const LLAVE_PEDIDOS_VISTOS = "osfit:pedidos-vistos";
@@ -908,6 +919,7 @@ async function responder(api: ApiTienda, de: string, dar: boolean): Promise<void
     const r = await api.responderPedido(de, dar ? aDar(de, p.cuantas) : 0);
     avisoHoja = r.dadas > 0 ? `Le diste ${r.dadas} a ${p.nombre}.` : `Le avisamos a ${p.nombre} que esta vez no.`;
     darCuantas.delete(de);
+    if (pedidos) pedidos = sinPedidoDe(pedidos, de);
     recargarTiendaArcade(); cargarPedidos(api); cargarHistorial();
   } catch (e) {
     avisoHoja = mensajePedir(e);
@@ -923,6 +935,7 @@ async function darGracias(api: ApiTienda, para: string): Promise<void> {
   try {
     await api.graciasPedido(para);
     avisoHoja = "Le mandamos tu ¡Gracias!";
+    if (pedidos) pedidos = conGraciasA(pedidos, para);
   } catch (e) {
     avisoHoja = mensajePedir(e);
   } finally {

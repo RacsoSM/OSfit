@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, sinPedidoDe, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -315,6 +315,18 @@ describe("bienvenida y hoja de monedas", () => {
     expect(h).toContain("Te faltan 70 monedas");
     expect(h).toMatch(/data-tienda-ar="pedir-menos"[^>]*>−<\/button>\s*<b>50<\/b>/);
     _ponerHojaMonedas(null);
+  });
+
+  it("lo ya respondido se quita en cuanto sale bien, sin esperar a recargar", () => {
+    const p = {
+      paraMi: [{ de: "s", nombre: "Said", cuantas: 12, vence: "2026-12-10T10:00:00Z" }, { de: "b", nombre: "Bety", cuantas: 3, vence: "2026-12-10T10:00:00Z" }],
+      mios: [{ para: "a", nombre: "Andrea", cuantas: 10, estado: "dado" as const, dadas: 8, gracias: false }],
+    };
+    expect(sinPedidoDe(p, "s").paraMi.map((x) => x.de)).toEqual(["b"]);
+    expect(conGraciasA(p, "a").mios[0]!.gracias).toBe(true);
+    // Sin tocar el original.
+    expect(p.paraMi).toHaveLength(2);
+    expect(p.mios[0]!.gracias).toBe(false);
   });
 
   it("con alguien pidiéndote, el contador de monedas lleva su puntito", () => {

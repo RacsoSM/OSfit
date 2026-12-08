@@ -1130,6 +1130,14 @@ hoja con:
 
 #### Pedir y regalar monedas
 
+> **HECHO (2026-12-08), en la cartera del Arcade** (`tiendaArcade/{id}`, no en `monedas/`, que
+> es de Mi espacio e inactiva): historial real en la hoja de monedas (desde ese día; lo de antes
+> no se guardó), pedir monedas con a quién y cuántas, aviso a la otra persona, dar todas, menos o
+> ninguna, y "¡Gracias!". Cuidados aprobados: una solicitud pendiente a la vez por pareja, caduca
+> a las 48 h y tope de 50. Comprar sin monedas suficientes abre "Pedir monedas" con lo que falta.
+> Diseño: `docs/superpowers/specs/2026-12-08-historial-pedir-monedas-design.md`. Quedó fuera:
+> regalar sin que te pidan y la opción de "no recibir solicitudes".
+
 1. Quien pide elige **a quién** (un selector con los demás jugadores) y **cuántas** monedas pide.
 2. A la otra persona le llega una notificación: "*nombrePersona* te está pidiendo monedas,
    ¿deseas echarle la mano?".
