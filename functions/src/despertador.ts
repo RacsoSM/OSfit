@@ -18,7 +18,7 @@ import { REGION } from "./comun";
  * Las que más se esperan: guardar el entrenamiento, Amigos, la asistencia al empezar y
  * `sesion`, que canjea el link cuando el teléfono perdió la sesión guardada (pasa en iPhone).
  */
-export const DESPERTAR = ["registrarSesion", "compararMusculos", "marcarAsistencia", "sesion"] as const;
+export const DESPERTAR = ["registrarSesion", "compararMusculos", "marcarAsistencia", "sesion", "listaRobos", "historialRobos"] as const;
 
 export function urlDe(nombre: string, proyecto: string): string {
   return `https://${REGION}-${proyecto}.cloudfunctions.net/${nombre}`;

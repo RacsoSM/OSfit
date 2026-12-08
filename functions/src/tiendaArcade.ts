@@ -4,6 +4,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { limpiarNombre } from "./espacioTienda";
 import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
+import { RANURAS_ASPECTO, aspectoDe, esAspecto, esRanuraAspecto, type RanuraAspecto } from "./aspectosArcade";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): banners para el renglón de cada quien en el
@@ -20,8 +21,13 @@ import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "
 export const BANNERS = [
   "dorado", "llamarada", "galaxia", "tormenta", "holograma", "atardecer",
   "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura", "ranita",
+  "santa", "nieve", "grinch",
 ] as const;
 export type Banner = (typeof BANNERS)[number];
+export const BANNERS_NAVIDAD: ReadonlySet<string> = new Set(["santa", "nieve", "grinch"]);
+/** Fin de año 2026 en Mazatlán (UTC-7): 2026-12-31 23:59:59. */
+export const FIN_NAVIDAD_MS = Date.parse("2027-01-01T07:00:00Z");
+export const temporadaNavidadActiva = (ahora = Date.now()): boolean => ahora < FIN_NAVIDAD_MS;
 
 /** Precios de la economía del Arcade (entrenador, 2026-12-06; `docs/backlog-2.md`, sección 29). */
 export const PRECIO_BANNER = 10;
@@ -107,19 +113,22 @@ export interface Cartera {
   cobrados?: string[];
   /** Lo que consiguió robando (`robos.ts`): en la lista de Robos sale como "Botín de alguien". */
   botin?: Botin;
+  /** Aspectos estéticos por juego (`aspectosArcade.ts`). */
+  aspectos?: string[];
+  aspectoPuesto?: Partial<Record<RanuraAspecto, string>>;
 }
 
 /**
  * Lo robado (entrenador, 2026-12-06: que no se sepa quién robó). Al leer se recorta a lo que de
  * verdad tiene: si gastó la vida robada, ya no hay botín de vidas.
  */
-export interface Botin { mascotas: string[]; banners: Banner[]; vidas: number; comodines: number }
+export interface Botin { mascotas: string[]; banners: Banner[]; vidas: number; comodines: number; aspectos?: string[] }
 
-export const BOTIN_VACIO: Botin = { mascotas: [], banners: [], vidas: 0, comodines: 0 };
+export const BOTIN_VACIO: Botin = { mascotas: [], banners: [], vidas: 0, comodines: 0, aspectos: [] };
 
 export function botinDe(c: Pick<Cartera, "botin">): Botin { return c.botin ?? BOTIN_VACIO; }
 
-function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vidas" | "comodines">): Botin {
+function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vidas" | "comodines" | "aspectos">): Botin {
   const b = (x ?? {}) as Record<string, unknown>;
   const ids = (y: unknown) => (Array.isArray(y) ? [...new Set(y.filter((z): z is string => typeof z === "string"))] : []);
   const n = (y: unknown) => (typeof y === "number" && Number.isFinite(y) && y > 0 ? Math.floor(y) : 0);
@@ -128,6 +137,7 @@ function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vi
     banners: ids(b.banners).filter((id): id is Banner => c.banners.includes(id as Banner)),
     vidas: Math.min(n(b.vidas), c.vidas),
     comodines: Math.min(n(b.comodines), c.comodines),
+    aspectos: ids(b.aspectos).filter((id) => (c.aspectos ?? []).includes(id)),
   };
 }
 
@@ -219,8 +229,15 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
     if (p && !cofre.some((y) => y.id === p.id)) cofre.push(p);
   }
   const cobrados = Array.isArray(d?.cobrados) ? (d!.cobrados as unknown[]).filter((x): x is string => typeof x === "string") : [];
-  const botin = botinDesdeDoc(d?.botin, { mascotas, banners, vidas, comodines });
-  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados, botin };
+  const aspectos = Array.isArray(d?.aspectos) ? [...new Set((d!.aspectos as unknown[]).filter(esAspecto))] : [];
+  const puestoCrudo = (d?.aspectoPuesto ?? {}) as Record<string, unknown>;
+  const aspectoPuesto: Partial<Record<RanuraAspecto, string>> = {};
+  for (const r of RANURAS_ASPECTO) {
+    const val = puestoCrudo[r];
+    if (typeof val === "string" && aspectos.includes(val) && aspectoDe(val)?.ranura === r) aspectoPuesto[r] = val;
+  }
+  const botin = botinDesdeDoc(d?.botin, { mascotas, banners, vidas, comodines, aspectos });
+  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados, botin, aspectos, aspectoPuesto };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
@@ -228,6 +245,13 @@ export function comprar(c: Cartera, banner: Banner, precio = PRECIO_BANNER): Car
   if (c.banners.includes(banner)) return "ya_lo_tienes";
   if (c.monedas < precio) return "sin_monedas";
   return { ...c, monedas: c.monedas - precio, banners: [...c.banners, banner] };
+}
+
+export function comprarAspectoEn(c: Cartera, id: string, precio: number): Cartera | "ya_lo_tienes" | "sin_monedas" {
+  const lista = c.aspectos ?? [];
+  if (lista.includes(id)) return "ya_lo_tienes";
+  if (c.monedas < precio) return "sin_monedas";
+  return { ...c, monedas: c.monedas - precio, aspectos: [...lista, id] };
 }
 
 /**
@@ -318,6 +342,7 @@ export const comprarBanner = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const banner = (request.data as { banner?: unknown } | null)?.banner;
   if (!esBanner(banner)) throw new HttpsError("invalid-argument", "banner_invalido");
+  if (BANNERS_NAVIDAD.has(banner) && !temporadaNavidadActiva()) throw new HttpsError("failed-precondition", "temporada_terminada");
   const [admin, racha] = await Promise.all([esAdministrador(clienteId), rachaPoderesDe(clienteId)]);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
@@ -326,6 +351,47 @@ export const comprarBanner = onCall({ region: REGION }, async (request) => {
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, banners: r.banners, comprasGolden: g.comprasGolden }, { merge: true });
     return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(admin), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
+  });
+});
+
+export const comprarAspecto = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const id = (request.data as { aspecto?: unknown } | null)?.aspecto;
+  const ficha = aspectoDe(id);
+  if (!ficha) throw new HttpsError("invalid-argument", "aspecto_invalido");
+  if (ficha.temporada === "navidad" && !temporadaNavidadActiva()) throw new HttpsError("failed-precondition", "temporada_terminada");
+  const racha = await rachaPoderesDe(clienteId);
+  return db().runTransaction(async (tx) => {
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    const g = precioConGolden(c, ficha.precio, poderActivo(c, racha, "golden"));
+    const r = comprarAspectoEn(c, ficha.id, g.precio);
+    if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+    const puesto = { ...(r.aspectoPuesto ?? {}), [ficha.ranura]: ficha.id };
+    tx.set(ref(clienteId), { monedas: r.monedas, aspectos: r.aspectos, aspectoPuesto: puesto, comprasGolden: g.comprasGolden }, { merge: true });
+    return { ...r, aspectoPuesto: puesto, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
+  });
+});
+
+export const ponerAspecto = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const d = (request.data ?? {}) as { ranura?: unknown; aspecto?: unknown };
+  if (!esRanuraAspecto(d.ranura)) throw new HttpsError("invalid-argument", "ranura_invalida");
+  const ranura = d.ranura;
+  const id = d.aspecto == null ? null : typeof d.aspecto === "string" ? d.aspecto : undefined;
+  if (id === undefined) throw new HttpsError("invalid-argument", "aspecto_invalido");
+  if (id !== null) {
+    const f = aspectoDe(id);
+    if (!f || f.ranura !== ranura) throw new HttpsError("invalid-argument", "aspecto_invalido");
+  }
+  const racha = await rachaPoderesDe(clienteId);
+  return db().runTransaction(async (tx) => {
+    const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    if (id !== null && !(c.aspectos ?? []).includes(id)) throw new HttpsError("failed-precondition", "no_lo_tienes");
+    const aspectoPuesto = { ...(c.aspectoPuesto ?? {}) };
+    if (id === null) delete aspectoPuesto[ranura];
+    else aspectoPuesto[ranura] = id;
+    tx.set(ref(clienteId), { aspectoPuesto }, { merge: true });
+    return { ...c, aspectoPuesto, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan() };
   });
 });
 

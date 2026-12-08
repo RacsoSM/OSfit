@@ -14,7 +14,7 @@
  * regla nueva en el camino, y nadie que no toque el combo ve un píxel distinto.
  */
 
-export type IdEstilo = "clasico" | "pixel" | "neon" | "comic" | "minimalista" | "sakura" | "halloween";
+export type IdEstilo = "clasico" | "pixel" | "neon" | "comic" | "minimalista" | "sakura" | "halloween" | "navidad";
 
 export interface Estilo {
   id: IdEstilo;
@@ -58,6 +58,11 @@ export const ESTILOS: readonly Estilo[] = [
     nombre: "Halloween",
     descripcion: "Noche de brujas: luna llena, calabazas encendidas, fantasmas, murciélagos y telarañas. Toca la pantalla y suelta un fantasma.",
   },
+  {
+    id: "navidad",
+    nombre: "Navidad",
+    descripcion: "Noche invernal con pinos nevados, luces cálidas y nieve cayendo sobre la pantalla.",
+  },
 ];
 
 /**
@@ -81,6 +86,7 @@ export const FUENTES: Record<Exclude<IdEstilo, "clasico">, string> = {
   // Creepster, la letra que chorrea de los carteles de terror, solo en títulos grandes; el texto
   // va en Grandstander, redondeada y juguetona, que se lee bien a 16 px.
   halloween: "https://fonts.googleapis.com/css2?family=Creepster&family=Grandstander:wght@400;600;800&display=swap",
+  navidad: "https://fonts.googleapis.com/css2?family=Mountains+of+Christmas:wght@700&family=Nunito:wght@400;600;800&display=swap",
 };
 
 export const ESTILO_POR_DEFECTO: IdEstilo = "clasico";

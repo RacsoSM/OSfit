@@ -4,7 +4,7 @@ import { FUENTES, aplicarEstilo, hojaDeEstilo, onomatopeya, retrasosDeCortina, t
 type Fondos = typeof import("./fondosDeEstilo");
 let fondos: Fondos | null = null;
 let pidiendoFondos: Promise<Fondos> | null = null;
-const CON_FONDO: ReadonlySet<IdEstilo> = new Set<IdEstilo>(["pixel", "sakura", "halloween"]);
+const CON_FONDO: ReadonlySet<IdEstilo> = new Set<IdEstilo>(["pixel", "sakura", "halloween", "navidad"]);
 function pedirFondos(): Promise<Fondos> {
   pidiendoFondos ??= import("./fondosDeEstilo").then(
     (m) => (fondos = m),
@@ -40,6 +40,7 @@ const COLOR_BARRA: Record<IdEstilo, string> = {
   minimalista: "#F5F5F3",
   sakura: "#FFF0F4",
   halloween: "#1A0B2E",
+  navidad: "#091428",
 };
 
 /**
@@ -78,6 +79,7 @@ export function pausarFondoAnimado(pausar: boolean): void {
   if (pausar) {
     fondos.detenerPetalos();
     fondos.detenerSustos();
+    fondos.detenerNieve();
     return;
   }
   ponerFondo((document.documentElement.getAttribute("data-estilo") ?? "clasico") as IdEstilo);
@@ -86,10 +88,18 @@ export function pausarFondoAnimado(pausar: boolean): void {
 /** Lo que el CSS del estilo necesita que exista, con la parte de los fondos ya cargada. */
 function ponerFondo(id: IdEstilo): void {
   if (!fondos) return;
-  const { detenerPetalos, detenerSustos, fondoHalloween, fondoPixel, fondoSakura, iniciarPetalos, iniciarSustos } = fondos;
-  // Pixel, sakura y halloween son los únicos fondos que necesitan nodos: los demás son CSS puro.
+  const { detenerNieve, detenerPetalos, detenerSustos, fondoHalloween, fondoNavidad, fondoPixel, fondoSakura, iniciarNieve, iniciarPetalos, iniciarSustos } = fondos;
+  // Pixel, sakura, halloween y navidad son los únicos fondos que necesitan nodos: los demás son CSS puro.
   if (id === "pixel" && !document.getElementById("fondo-pixel")) {
     document.body.insertAdjacentHTML("afterbegin", fondoPixel());
+  }
+  if (id === "navidad") {
+    if (!document.getElementById("fondo-navidad")) {
+      document.body.insertAdjacentHTML("afterbegin", fondoNavidad());
+    }
+    iniciarNieve(document.querySelector<HTMLCanvasElement>("#nieve-fondo"));
+  } else {
+    detenerNieve();
   }
   if (id === "halloween") {
     if (!document.getElementById("fondo-halloween")) {
@@ -289,6 +299,7 @@ const TRANSICIONES: Record<IdEstilo, Transicion> = {
   minimalista: fundido("#F5F5F3"),
   sakura: rafagaSakura,
   halloween: nocheDeBrujas,
+  navidad: fundido("#091428"),
 };
 
 /**

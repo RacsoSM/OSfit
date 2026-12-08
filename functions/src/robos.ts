@@ -3,6 +3,7 @@ import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
+import { aspectoDe, esAspecto } from "./aspectosArcade";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
   PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, botinDe, carteraDesdeDoc, esBanner, esMascota,
@@ -18,11 +19,13 @@ import {
  * un aviso, sin saber quién fue.
  */
 
-export const TIPOS_ROBO = ["mascota", "banner", "comodin", "vida"] as const;
+export const TIPOS_ROBO = ["mascota", "banner", "aspecto", "comodin", "vida"] as const;
 export type TipoRobo = (typeof TIPOS_ROBO)[number];
 export const esTipoRobo = (x: unknown): x is TipoRobo => typeof x === "string" && (TIPOS_ROBO as readonly string[]).includes(x);
 
-const PRECIOS: Record<TipoRobo, number> = { mascota: PRECIO_MASCOTA, banner: PRECIO_BANNER, comodin: PRECIO_COMODIN, vida: PRECIO_VIDA };
+const PRECIOS: Record<Exclude<TipoRobo, "aspecto">, number> = { mascota: PRECIO_MASCOTA, banner: PRECIO_BANNER, comodin: PRECIO_COMODIN, vida: PRECIO_VIDA };
+export const precioDeRobo = (tipo: TipoRobo, id: string): number =>
+  tipo === "aspecto" ? (aspectoDe(id)?.precio ?? 20) : PRECIOS[tipo];
 
 /** La mitad del precio de la tienda más 1 (entrenador: "por la mitad de precio y un poquito más"). */
 export const costoRobo = (precio: number): number => Math.floor(precio / 2) + 1;
@@ -33,7 +36,7 @@ export const NOMBRES_MASCOTA: Record<Mascota, string> = {
 const NOMBRES_BANNER: Record<Banner, string> = {
   dorado: "Dorado", llamarada: "Llamarada", galaxia: "Galaxia", tormenta: "Tormenta", holograma: "Holograma",
   atardecer: "Atardecer", glaciar: "Glaciar", hierro: "Hierro", codigo: "Código", carbono: "Carbono", pixel: "Pixel",
-  sakura: "Sakura", ranita: "Ranita",
+  sakura: "Sakura", ranita: "Ranita", santa: "Santa Claus", nieve: "Mono de nieve", grinch: "Grinch",
 };
 
 /**
@@ -46,6 +49,7 @@ export function nombreObjeto(tipo: TipoRobo, id: string, c?: Pick<Cartera, "masc
     return m?.nombre || (m ? NOMBRES_MASCOTA[m.raza] : "mascota");
   }
   if (tipo === "banner") return `banner ${NOMBRES_BANNER[id as Banner] ?? id}`;
+  if (tipo === "aspecto") return aspectoDe(id)?.nombre ?? id;
   return tipo === "vida" ? "vida extra" : "comodín extra";
 }
 
@@ -77,7 +81,7 @@ export function tokenBotin(quienMira: string, dueno: string): string {
 
 export const DUENO_BOTIN = "alguien";
 
-const ORDEN_TIPO: Record<TipoRobo, number> = { mascota: 0, banner: 1, comodin: 2, vida: 3 };
+const ORDEN_TIPO: Record<TipoRobo, number> = { mascota: 0, banner: 1, aspecto: 2, comodin: 3, vida: 4 };
 export const MAXIMO_LISTA = 60;
 
 /** Lo que se le puede robar a cada quien, de lo más valioso a lo menos, sin lo del ladrón. */
@@ -86,12 +90,16 @@ export function armarLista(duenos: readonly { id: string; nombre: string; carter
   for (const d of duenos) {
     if (d.id === ladron) continue;
     const b = botinDe(d.cartera);
-    const base = (tipo: TipoRobo, id: string, cantidad: number, botin: boolean): ObjetoRobable => ({
-      victima: botin ? tokenBotin(ladron, d.id) : d.id, dueno: botin ? DUENO_BOTIN : d.nombre, tipo, id,
-      nombre: nombreObjeto(tipo, id, d.cartera), cantidad, precio: PRECIOS[tipo], costo: costoRobo(PRECIOS[tipo]), ...(botin ? { botin: true } : {}),
-    });
+    const base = (tipo: TipoRobo, id: string, cantidad: number, botin: boolean): ObjetoRobable => {
+      const precio = precioDeRobo(tipo, id);
+      return {
+        victima: botin ? tokenBotin(ladron, d.id) : d.id, dueno: botin ? DUENO_BOTIN : d.nombre, tipo, id,
+        nombre: nombreObjeto(tipo, id, d.cartera), cantidad, precio, costo: costoRobo(precio), ...(botin ? { botin: true } : {}),
+      };
+    };
     for (const m of d.cartera.mascotas) o.push({ ...base("mascota", m.id, 1, b.mascotas.includes(m.id)), raza: m.raza });
     for (const x of d.cartera.banners) o.push(base("banner", x, 1, b.banners.includes(x)));
+    for (const a of d.cartera.aspectos ?? []) o.push(base("aspecto", a, 1, (b.aspectos ?? []).includes(a)));
     if (d.cartera.comodines - b.comodines > 0) o.push(base("comodin", "", d.cartera.comodines - b.comodines, false));
     if (b.comodines > 0) o.push(base("comodin", "", b.comodines, true));
     if (d.cartera.vidas - b.vidas > 0) o.push(base("vida", "", d.cartera.vidas - b.vidas, false));
@@ -106,6 +114,7 @@ export function armarLista(duenos: readonly { id: string; nombre: string; carter
 export function tieneObjeto(c: Cartera, tipo: TipoRobo, id: string): boolean {
   if (tipo === "mascota") return c.mascotas.some((m) => m.id === id);
   if (tipo === "banner") return c.banners.includes(id as Banner);
+  if (tipo === "aspecto") return (c.aspectos ?? []).includes(id);
   return tipo === "vida" ? c.vidas > 0 : c.comodines > 0;
 }
 
@@ -115,6 +124,7 @@ export function tieneParte(c: Cartera, tipo: TipoRobo, id: string, deBotin: bool
   const b = botinDe(c);
   if (tipo === "mascota") return b.mascotas.includes(id) === deBotin;
   if (tipo === "banner") return b.banners.includes(id as Banner) === deBotin;
+  if (tipo === "aspecto") return (b.aspectos ?? []).includes(id) === deBotin;
   const total = tipo === "vida" ? c.vidas : c.comodines;
   const robadas = tipo === "vida" ? b.vidas : b.comodines;
   return deBotin ? robadas > 0 : total - robadas > 0;
@@ -132,6 +142,11 @@ export function moverBotin(ladron: Cartera, victima: Cartera, tipo: TipoRobo, id
     // Si ya lo tenía comprado, sigue siendo suyo y no botín.
     const yaLoTenia = ladron.banners.includes(b) && !l.banners.includes(b);
     return { ladron: yaLoTenia ? l : { ...l, banners: [...l.banners.filter((x) => x !== b), b] }, victima: { ...v, banners: v.banners.filter((x) => x !== b) } };
+  }
+  if (tipo === "aspecto") {
+    const la = l.aspectos ?? [], va = v.aspectos ?? [];
+    const yaLoTenia = (ladron.aspectos ?? []).includes(id) && !la.includes(id);
+    return { ladron: yaLoTenia ? l : { ...l, aspectos: [...la.filter((x) => x !== id), id] }, victima: { ...v, aspectos: va.filter((x) => x !== id) } };
   }
   if (tipo === "vida") return { ladron: { ...l, vidas: l.vidas + 1 }, victima: { ...v, vidas: deBotin ? Math.max(0, v.vidas - 1) : v.vidas } };
   return { ladron: { ...l, comodines: l.comodines + 1 }, victima: { ...v, comodines: deBotin ? Math.max(0, v.comodines - 1) : v.comodines } };
@@ -154,6 +169,16 @@ export function moverObjeto(ladron: Cartera, victima: Cartera, tipo: TipoRobo, i
     return {
       ladron: { ...ladron, banners: ladron.banners.includes(b) ? ladron.banners : [...ladron.banners, b] },
       victima: { ...victima, banners: victima.banners.filter((x) => x !== b), banner: victima.banner === b ? null : victima.banner },
+    };
+  }
+  if (tipo === "aspecto") {
+    const la = ladron.aspectos ?? [], va = victima.aspectos ?? [];
+    const ranura = aspectoDe(id)?.ranura;
+    const puesto = { ...(victima.aspectoPuesto ?? {}) };
+    if (ranura && puesto[ranura] === id) delete puesto[ranura];
+    return {
+      ladron: { ...ladron, aspectos: la.includes(id) ? la : [...la, id] },
+      victima: { ...victima, aspectos: va.filter((x) => x !== id), aspectoPuesto: puesto },
     };
   }
   if (tipo === "vida") return { ladron: { ...ladron, vidas: ladron.vidas + 1 }, victima: { ...victima, vidas: victima.vidas - 1 } };
@@ -200,18 +225,31 @@ export function avisoRobo(victima: string, tipo: TipoRobo, que: string, exito: b
   return { id, titulo: mascota ? `Alguien intentó robarte a ${que}` : `Alguien intentó robarte tu ${que}`, texto: `Pero no pudo. ${sigue}` };
 }
 
+const CACHE_NOMBRES_MS = 60_000;
+let cacheNombres: { expira: number; mapa: Map<string, string> } | null = null;
+
+/** Los nombres de clientes rara vez cambian; guardarlos 1 min evita leer toda la colección en cada lista. */
+async function nombresClientes(): Promise<Map<string, string>> {
+  const ahora = Date.now();
+  if (cacheNombres && ahora < cacheNombres.expira) return cacheNombres.mapa;
+  const clientes = await db().collection("clientes").select("nombre").get();
+  const mapa = new Map(clientes.docs.map((d) => [d.id, ((d.get("nombre") as string | undefined) ?? "").trim().replace(/\s+/g, " ") || "Sin nombre"]));
+  cacheNombres = { expira: ahora + CACHE_NOMBRES_MS, mapa };
+  return mapa;
+}
+
 export const listaRobos = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const firestore = db();
-  const [carteras, clientes] = await Promise.all([
+  const [carteras, nombres, racha] = await Promise.all([
     firestore.collection("tiendaArcade").get(),
-    firestore.collection("clientes").select("nombre").get(),
+    nombresClientes(),
+    rachaPoderesDe(clienteId),
   ]);
-  const nombres = new Map(clientes.docs.map((d) => [d.id, ((d.get("nombre") as string | undefined) ?? "").trim().replace(/\s+/g, " ") || "Sin nombre"]));
   const duenos = carteras.docs.map((d) => ({ id: d.id, nombre: nombres.get(d.id) ?? "Sin nombre", cartera: carteraDesdeDoc(d.data()) }));
   const mia = carteraDesdeDoc(carteras.docs.find((d) => d.id === clienteId)?.data());
   // Siamés: la lista ya trae el costo rebajado.
-  const siames = poderActivo(mia, await rachaPoderesDe(clienteId), "siames");
+  const siames = poderActivo(mia, racha, "siames");
   const objetos = armarLista(duenos, clienteId).map((o) => ({ ...o, costo: costoConSiames(o.costo, siames) }));
   return { monedas: mia.monedas, objetos };
 });
@@ -223,7 +261,7 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   const tipo = d.tipo;
   const id = typeof d.id === "string" ? d.id : "";
   if (!pedida || !esTipoRobo(tipo)) throw new HttpsError("invalid-argument", "objeto_invalido");
-  if ((tipo === "mascota" && !id) || (tipo === "banner" && !esBanner(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
+  if ((tipo === "mascota" && !id) || (tipo === "banner" && !esBanner(id)) || (tipo === "aspecto" && !esAspecto(id))) throw new HttpsError("invalid-argument", "objeto_invalido");
 
   const firestore = db();
   // Un botín llega con su código: se busca de quién es sin que el teléfono lo sepa.
@@ -240,7 +278,7 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
     const ladron = carteraDesdeDoc(docLadron.data());
     const v = carteraDesdeDoc(docVictima.data());
     if (!tieneParte(v, tipo, id, deBotin)) throw new HttpsError("failed-precondition", "ya_no_lo_tiene");
-    const costo = costoConSiames(costoRobo(PRECIOS[tipo]), poderActivo(ladron, rachaLadron, "siames"));
+    const costo = costoConSiames(costoRobo(precioDeRobo(tipo, id)), poderActivo(ladron, rachaLadron, "siames"));
     if (ladron.monedas < costo) throw new HttpsError("failed-precondition", "sin_monedas");
     // 50/50 exacto: `randomInt(2)` de node:crypto.
     const exito = randomInt(2) === 1;
@@ -251,11 +289,11 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
       const botin = moverBotin(ladron, v, tipo, id, deBotin);
       const m = moverObjeto(nuevoLadron, v, tipo, id);
       nuevoLadron = { ...m.ladron, botin: botin.ladron };
-      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, vidas: m.victima.vidas, comodines: m.victima.comodines, botin: botin.victima }, { merge: true });
+      tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, aspectos: m.victima.aspectos ?? [], aspectoPuesto: m.victima.aspectoPuesto ?? {}, vidas: m.victima.vidas, comodines: m.victima.comodines, botin: botin.victima }, { merge: true });
     } else if (pago.paraLaVictima > 0) {
       tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
     }
-    tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines, botin: botinDe(nuevoLadron) }, { merge: true });
+    tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, aspectos: nuevoLadron.aspectos ?? [], vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines, botin: botinDe(nuevoLadron) }, { merge: true });
     tx.set(registro, { ladron: clienteId, victima, tipo, id, nombre: que, costo, exito, botin: deBotin, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
     return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, que };
   });

@@ -7,7 +7,7 @@ import { REGION, clienteDeLaSesion, db } from "./comun";
  * GEMELO: los ids de `ESTILOS` en `web/src/estilo.ts`. Si se agrega un estilo allá y no acá,
  * la clienta lo ve en su teléfono pero no se le guarda en la cuenta.
  */
-export const ESTILOS_VALIDOS = ["clasico", "pixel", "neon", "comic", "minimalista", "sakura", "halloween"] as const;
+export const ESTILOS_VALIDOS = ["clasico", "pixel", "neon", "comic", "minimalista", "sakura", "halloween", "navidad"] as const;
 
 export function esEstiloValido(valor: unknown): valor is (typeof ESTILOS_VALIDOS)[number] {
   return typeof valor === "string" && (ESTILOS_VALIDOS as readonly string[]).includes(valor);

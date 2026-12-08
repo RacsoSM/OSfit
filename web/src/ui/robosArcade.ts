@@ -4,6 +4,7 @@ import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
 import { MASCOTAS_ARCADE } from "../mascotasArcade";
 import { CORAZON, MONEDA, faltaPara } from "../semanaArcade";
+import { svgAspecto } from "./aspectosJuego";
 
 /**
  * Robos (entrenador, 2026-12-06; plan en `docs/superpowers/plans/2026-12-06-robos-arcade.md`):
@@ -15,7 +16,7 @@ import { CORAZON, MONEDA, faltaPara } from "../semanaArcade";
  * Arcade y cortaría la ruleta a media vuelta (lo mismo que `ruleta.ts`).
  */
 
-export type TipoRobo = "mascota" | "banner" | "comodin" | "vida";
+export type TipoRobo = "mascota" | "banner" | "aspecto" | "comodin" | "vida";
 export interface ObjetoRobable {
   victima: string; dueno: string; tipo: TipoRobo; id: string; nombre: string; cantidad: number; precio: number; costo: number;
   /** Solo mascotas: su raza (el `id` es el de esa mascota, que tiene nombre). */
@@ -92,7 +93,10 @@ const estado: Estado = {
   abierto: false, lista: null, cargando: false, fallo: false, aviso: null, objetivo: null, fase: "listo", angulo: 0, resultado: null,
   pestana: "robar", historial: null, cargandoHistorial: false, falloHistorial: false, dialogo: null, respondiendo: null,
 };
+const RECARGAR_TRAS_MS = 60_000;
 let api: ApiRobos | null = null;
+let listaCargadaEn = 0;
+let historialCargadoEn = 0;
 
 const MENSAJES: Record<string, string> = {
   sin_monedas: "No te alcanzan las monedas.",
@@ -114,6 +118,7 @@ export const ICONO_ROBOS = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d=
 
 function dibujo(o: ObjetoRobable): string {
   if (o.tipo === "mascota") return `<img src="/mascotas/${escapar(o.raza ?? "")}.webp" alt="" width="64" height="64" loading="lazy">`;
+  if (o.tipo === "aspecto") return svgAspecto(o.id);
   if (o.tipo === "vida") return `<span class="rb-corazon">❤️</span>`;
   if (o.tipo === "comodin") return CARTA;
   return "";
@@ -164,6 +169,7 @@ const RIBETE = `<svg viewBox="0 0 24 24" class="rb-icono-banner" aria-hidden="tr
 /** Lo que se ve en el centro de la ruleta: lo que se intenta robar. */
 function centro(o: ObjetoRobable): string {
   if (o.tipo === "banner") return RIBETE;
+  if (o.tipo === "aspecto") return svgAspecto(o.id);
   return dibujo(o);
 }
 
@@ -221,7 +227,7 @@ const PATA = `<svg viewBox="0 0 24 24" class="rb-icono-pata" aria-hidden="true">
 
 /** El dibujo chico de cada renglón del historial. */
 function iconoHistorial(tipo: TipoRobo): string {
-  if (tipo === "banner") return RIBETE;
+  if (tipo === "banner" || tipo === "aspecto") return RIBETE;
   if (tipo === "vida") return CORAZON;
   if (tipo === "comodin") return CARTA;
   return PATA;
@@ -412,29 +418,62 @@ function pintar(): void {
   document.body.classList.toggle("con-robos", estado.abierto);
 }
 
+/** Solo cambia la pestaña activa y el contenido de la lista, sin reconstruir toda la ventana. */
+function pintarPestana(): boolean {
+  const n = document.querySelector<HTMLElement>("#robos");
+  const lista = n?.querySelector<HTMLElement>(".ar-tienda-lista");
+  if (!n || !lista) return false;
+  n.querySelectorAll<HTMLElement>("[data-robos=\"pestana\"]").forEach((b) => {
+    const activa = b.dataset.pestana === estado.pestana;
+    b.classList.toggle("activa", activa);
+    b.setAttribute("aria-selected", String(activa));
+  });
+  if (!estado.aviso) n.querySelector(".ar-tienda-aviso")?.remove();
+  lista.innerHTML = estado.pestana === "robar" ? htmlLista() : htmlHistorial();
+  lista.scrollTop = 0;
+  return true;
+}
+
 function cargar(): void {
   if (!api || estado.cargando) return;
   estado.cargando = true;
   estado.fallo = false;
-  api.lista().then((l) => { estado.lista = l; }, () => { estado.fallo = true; }).finally(() => { estado.cargando = false; pintar(); });
+  listaCargadaEn = Date.now();
+  api.lista().then((l) => { estado.lista = l; }, () => { estado.fallo = true; }).finally(() => {
+    estado.cargando = false;
+    if (estado.abierto) pintar();
+  });
 }
 
 function cargarHistorial(): void {
   if (!api || estado.cargandoHistorial) return;
   estado.cargandoHistorial = true;
   estado.falloHistorial = false;
-  api.historial().then((h) => { estado.historial = h; }, () => { estado.falloHistorial = true; }).finally(() => { estado.cargandoHistorial = false; pintar(); });
+  historialCargadoEn = Date.now();
+  api.historial().then((h) => { estado.historial = h; }, () => { estado.falloHistorial = true; }).finally(() => {
+    estado.cargandoHistorial = false;
+    if (estado.abierto) pintar();
+  });
+}
+
+/** Precarga lista e historial al entrar al Arcade para que Robos y sus pestañas abran al instante. */
+export function precargarRobos(a: ApiRobos): void {
+  api = a;
+  const ahora = Date.now();
+  if ((!estado.lista && !estado.fallo) || (estado.lista && ahora - listaCargadaEn > RECARGAR_TRAS_MS)) cargar();
+  if ((!estado.historial && !estado.falloHistorial) || (estado.historial && ahora - historialCargadoEn > RECARGAR_TRAS_MS)) cargarHistorial();
 }
 
 export function abrirRobos(a: ApiRobos): void {
   api = a;
   estado.abierto = true;
   estado.pestana = "robar";
-  estado.historial = null;
   estado.dialogo = null;
   estado.aviso = null;
   estado.objetivo = null;
-  cargar();
+  const ahora = Date.now();
+  if (!estado.lista || ahora - listaCargadaEn > RECARGAR_TRAS_MS) cargar();
+  if (!estado.historial || ahora - historialCargadoEn > RECARGAR_TRAS_MS) cargarHistorial();
   pintar();
 }
 
@@ -528,10 +567,12 @@ async function tocar(ev: Event): Promise<void> {
     if (!p || p === estado.pestana) return;
     estado.pestana = p;
     estado.aviso = null;
-    if (p !== "robar" && !estado.historial) cargarHistorial();
-    pintar();
-    const l = nodo().querySelector<HTMLElement>(".ar-tienda-lista");
-    if (l) l.scrollTop = 0;
+    if (p !== "robar" && (!estado.historial || Date.now() - historialCargadoEn > RECARGAR_TRAS_MS)) cargarHistorial();
+    if (!pintarPestana()) {
+      pintar();
+      const l = nodo().querySelector<HTMLElement>(".ar-tienda-lista");
+      if (l) l.scrollTop = 0;
+    }
     return;
   }
   if (que === "robar") {
@@ -565,7 +606,8 @@ async function tocar(ev: Event): Promise<void> {
       estado.resultado = res;
       estado.fase = res.exito ? "gano" : "perdio";
       if (estado.lista) estado.lista.monedas = res.monedas;
-      estado.historial = null;
+      historialCargadoEn = 0;
+      cargarHistorial();
       api.alRobar();
     } catch (e) {
       const m = (e as { message?: string }).message ?? "";

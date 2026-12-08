@@ -6,7 +6,11 @@
 export const BANNERS = [
   "dorado", "llamarada", "galaxia", "tormenta", "holograma", "atardecer",
   "glaciar", "hierro", "codigo", "carbono", "pixel", "sakura", "ranita",
+  "santa", "nieve", "grinch",
 ] as const;
+
+export const BANNERS_NAVIDAD: readonly string[] = ["santa", "nieve", "grinch"];
+export const esBannerNavidad = (id: string): boolean => BANNERS_NAVIDAD.includes(id);
 
 export const PRECIO_BANNER = 10;
 
@@ -31,7 +35,7 @@ export function selloBanner(banner: string | null | undefined): string {
 }
 
 /** Los banners con adornos que no deben tapar ni el nombre ni la puntuación. */
-const CON_ZONA: ReadonlySet<string> = new Set([BANNER_ADMIN, "ranita"]);
+const CON_ZONA: ReadonlySet<string> = new Set([BANNER_ADMIN, "ranita", "santa", "nieve", "grinch"]);
 
 /**
  * El espacio de los adornos, justo antes de la puntuación (entrenador, 2026-12-05): ocupa su

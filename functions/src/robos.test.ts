@@ -120,7 +120,7 @@ describe("el botín (lo robado sale sin dueño)", () => {
 
   it("lo robado entra al botín del ladrón y sale del de la víctima", () => {
     expect(moverBotin(vacia, ana, "mascota", "pancho01", true)).toEqual({
-      ladron: { mascotas: ["pancho01"], banners: [], vidas: 0, comodines: 0 },
+      ladron: { mascotas: ["pancho01"], banners: [], vidas: 0, comodines: 0, aspectos: [] },
       victima: { mascotas: [], banners: ["sakura"], vidas: 1, comodines: 0 },
     });
     expect(moverBotin(vacia, ana, "vida", "", false).victima.vidas).toBe(1);

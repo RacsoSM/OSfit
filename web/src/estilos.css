@@ -2920,6 +2920,8 @@ body:has(.arcade) :is(.fondo, .fondo-pixel, .fondo-sakura, .fondo-halloween, .pe
 .ar-maquina.naranja .ar-titulo-campeon { color: #ffb27a; text-shadow: 0 0 8px rgba(255, 138, 61, 0.8), 0 0 20px rgba(255, 138, 61, 0.4); }
 .ar-maquina.lima { box-shadow: 0 0 0 2px #9dff5c, 0 0 18px rgba(157, 255, 92, 0.4); }
 .ar-maquina.lima .ar-titulo-campeon { color: #b8ff8a; text-shadow: 0 0 8px rgba(157, 255, 92, 0.8), 0 0 20px rgba(157, 255, 92, 0.4); }
+.ar-maquina.morado { box-shadow: 0 0 0 2px #b388ff, 0 0 18px rgba(179, 136, 255, 0.45); }
+.ar-maquina.morado .ar-titulo-campeon { color: #d1b3ff; text-shadow: 0 0 8px rgba(179, 136, 255, 0.8), 0 0 20px rgba(179, 136, 255, 0.4); }
 .ar-maquina:active { transform: scale(0.98); }
 .ar-pantalla { position: relative; display: block; height: 150px; border-radius: 12px; overflow: hidden; background: #0d0e13; }
 .ar-pantalla img { width: 100%; height: 100%; object-fit: cover; display: block; }
@@ -2962,7 +2964,7 @@ body.con-juego { overflow: hidden; overscroll-behavior: none; }
 body.con-juego .cabecera { visibility: hidden; }
 /* Con un juego abierto, los fondos de los estilos ni se dibujan: el juego los tapa, y sus
    animaciones le quitaban cuadros (2026-11-27). Los de JS se detienen en `pausarFondoAnimado`. */
-body.con-juego :is(.fondo, .fondo-pixel, .fondo-sakura, .fondo-halloween, .petalos-frente, .hw-susto) { display: none; }
+body.con-juego :is(.fondo, .fondo-pixel, .fondo-sakura, .fondo-halloween, .fondo-navidad, .petalos-frente, .hw-susto) { display: none; }
 body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-pantalla {
   position: fixed; left: 50%; transform: translateX(-50%); width: min(100vw, 480px); top: 0; bottom: 0; z-index: 1;
@@ -2971,6 +2973,16 @@ body.con-juego .jd-pantalla { border-radius: 0; }
   touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
 }
 .jd-pantalla canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
+.ts-pantalla { width: 100vw; max-width: none; }
+.ts-pantalla.ts-horizontal { left: 50%; top: 50%; bottom: auto; transform: translate(-50%, -50%) rotate(90deg); }
+.ts-pantalla .jd-capa-caja { max-width: 420px; }
+/* Al rotar 90° en móvil, el eje vertical de la lista coincide con pan-x en pantalla física, y quitar sticky deja ver varias filas. */
+.ts-pantalla.ts-horizontal .jd-hoja { max-height: 94%; padding: 12px 16px 10px; }
+.ts-pantalla.ts-horizontal .jd-hoja-titulo { font-size: 20px; }
+.ts-pantalla.ts-horizontal .jd-hoja-tuyo { margin: 2px 0 6px; font-size: 13px; }
+.ts-pantalla.ts-horizontal .jd-lista { touch-action: pan-x; -webkit-overflow-scrolling: touch; margin-bottom: 8px; }
+.ts-pantalla.ts-horizontal .jd-lista li.sem-cabeza { position: static; }
+.ts-pantalla.ts-horizontal .jd-boton { min-height: 42px; }
 /* La viñeta de Torre de discos: oscurece las orillas sin pintarse en cada cuadro (2026-11-27). */
 .jd-vineta {
   position: absolute; inset: 0; pointer-events: none;
@@ -3850,6 +3862,26 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 21s-7.5-4.6-9.6-9.3A5.2 5.2 0 0 1 12 6.6a5.2 5.2 0 0 1 9.6 5.1C19.5 16.4 12 21 12 21z' fill='%23ff4f86'/%3E%3Cellipse cx='8' cy='10' rx='1.8' ry='1.2' fill='%23fff' opacity='.6'/%3E%3C/svg%3E") left 5px bottom 3px/13px no-repeat,
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 44 40'%3E%3Cg%3E%3Cellipse cx='22' cy='27' rx='17' ry='12' fill='%235cc85a'/%3E%3Ccircle cx='13' cy='13' r='7' fill='%235cc85a'/%3E%3Ccircle cx='31' cy='13' r='7' fill='%235cc85a'/%3E%3C/g%3E%3Cellipse cx='22' cy='32' rx='9' ry='5.5' fill='%23a8e89a'/%3E%3Ccircle cx='13' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='31' cy='13' r='4.4' fill='%23fff'/%3E%3Ccircle cx='14' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='30' cy='14' r='2.3' fill='%2324402a'/%3E%3Ccircle cx='14.8' cy='13' r='.8' fill='%23fff'/%3E%3Ccircle cx='30.8' cy='13' r='.8' fill='%23fff'/%3E%3Cpath d='M15 24.5 Q22 30 29 24.5' fill='none' stroke='%2324402a' stroke-width='1.8' stroke-linecap='round'/%3E%3Cellipse cx='10.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3Cellipse cx='33.5' cy='25' rx='2.6' ry='1.6' fill='%23ff8fb1' opacity='.85'/%3E%3C/svg%3E") right 0 center/38px no-repeat; }
 
+/* Banners de temporada de Navidad (`santa`, `nieve`, `grinch`). */
+:root .jd-lista li.b-santa { color: #fff; background: linear-gradient(95deg, #450a0a, #991b1b 45%, #dc2626 85%, #7f1d1d); box-shadow: inset 0 0 0 1px rgba(255, 212, 92, 0.55); }
+:root .jd-lista li.b-santa .banner-zona { width: 98px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 110 44'%3E%3Ccircle cx='12' cy='10' r='1.3' fill='%23fef08a' opacity='.85'/%3E%3Ccircle cx='24' cy='28' r='1' fill='%23fff' opacity='.7'/%3E%3Ccircle cx='98' cy='9' r='1.5' fill='%23fef08a'/%3E%3Cpath d='M10 35h74q12 0 16-8' fill='none' stroke='%23ffd43b' stroke-width='2.6' stroke-linecap='round'/%3E%3Cpath d='M24 35v-5M52 35v-5M76 35v-5' stroke='%23eab308' stroke-width='2'/%3E%3Cpath d='M22 19c4-6 14-7 19-1l2 9H20z' fill='%2378350f' stroke='%23d97706' stroke-width='1.2'/%3E%3Crect x='27' y='13' width='8' height='7' rx='1' fill='%2322c55e'/%3E%3Cpath d='M31 13v7M27 16.5h8' stroke='%23ef4444' stroke-width='1.2'/%3E%3Crect x='36' y='15' width='7' height='6' rx='1' fill='%233b82f6'/%3E%3Cpath d='M39.5 15v6' stroke='%23fde047' stroke-width='1.2'/%3E%3Ccircle cx='58' cy='18' r='6.5' fill='%23fde68a'/%3E%3Ccircle cx='56' cy='17' r='1' fill='%23111'/%3E%3Ccircle cx='60.5' cy='17' r='1' fill='%23111'/%3E%3Ccircle cx='58.5' cy='19' r='1.4' fill='%23ef4444'/%3E%3Cpath d='M51 19c0 7 14 7 14 0z' fill='%23fff'/%3E%3Cpath d='M51 14l7-8 7 8z' fill='%23dc2626'/%3E%3Crect x='50' y='13' width='16' height='3' rx='1.5' fill='%23fff'/%3E%3Ccircle cx='58' cy='5.5' r='2.2' fill='%23fff'/%3E%3Cpath d='M48 23h20v7H48z' fill='%23dc2626'/%3E%3Cpath d='M16 21l24 3c8 1 14-3 22-3h22q8 0 6 7c-2 4-8 5-16 5H22q-7 0-6-12z' fill='%23b91c1c' stroke='%23ffd43b' stroke-width='1.8'/%3E%3Cpath d='M22 25h62' stroke='%23fde047' stroke-width='1.3' opacity='.85'/%3E%3Cpath d='M84 22l18-5' stroke='%23fde68a' stroke-width='1' opacity='.75'/%3E%3C/svg%3E") right 0 center/94px no-repeat; }
+:root .jd-lista li.b-nieve { color: #fff; background: linear-gradient(100deg, #0f172a, #1d4ed8 55%, #38bdf8); }
+:root .jd-lista li.b-nieve::before {
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='48'%3E%3Cg fill='%23ffffff' opacity='.85'%3E%3Ccircle cx='12' cy='10' r='2'/%3E%3Ccircle cx='34' cy='22' r='1.6'/%3E%3Ccircle cx='54' cy='8' r='2.2'/%3E%3Ccircle cx='22' cy='38' r='1.8'/%3E%3Ccircle cx='46' cy='36' r='1.5'/%3E%3C/g%3E%3C/svg%3E");
+  animation: b-nieve 3.8s linear infinite;
+}
+@keyframes b-nieve { from { background-position: 0 0; } to { background-position: 64px 48px; } }
+:root .jd-lista li.b-nieve .banner-zona { width: 42px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Ccircle cx='20' cy='29' r='8.5' fill='%23fff'/%3E%3Ccircle cx='20' cy='17' r='6.5' fill='%23fff'/%3E%3Crect x='14' y='21' width='12' height='3' rx='1.5' fill='%23ef4444'/%3E%3Cpolygon points='20,17 28,18.5 20,20' fill='%23f97316'/%3E%3Ccircle cx='18' cy='15' r='1.2' fill='%230f172a'/%3E%3Ccircle cx='22' cy='15' r='1.2' fill='%230f172a'/%3E%3Crect x='14' y='8' width='12' height='3' fill='%230f172a'/%3E%3Crect x='16' y='3' width='8' height='6' fill='%230f172a'/%3E%3C/svg%3E") right 2px center/34px no-repeat; }
+:root .jd-lista li.b-grinch { color: #fef08a; background: linear-gradient(95deg, #052e16, #14532d 48%, #4d7c0f); box-shadow: inset 0 0 0 1px rgba(190, 242, 100, 0.45); }
+:root .jd-lista li.b-grinch .banner-zona { width: 46px; background: url("/arcade/grinch-cara.png") right 0 center/contain no-repeat; }
+
+.ar-navidad-banner { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; margin-bottom: 12px; border-radius: 14px; background: linear-gradient(120deg, rgba(185, 28, 28, 0.36), rgba(21, 128, 61, 0.36)); border: 1px solid rgba(255, 212, 92, 0.35); color: #fff; }
+.ar-navidad-banner b { display: block; font-size: 14px; }
+.ar-navidad-banner small { color: rgba(255, 255, 255, 0.78); font-size: 12px; }
+.ar-navidad-timer { flex: none; padding: 6px 10px; border-radius: 999px; background: rgba(255, 212, 92, 0.18); color: #ffd45c; font: 800 12px system-ui, sans-serif; white-space: nowrap; }
+
 /* Banner exclusivo del administrador (`docs/propuestas/banner-administrador-calavera.html`, R4):
    borde rojo que gira, fondo que late como alarma, sello ADMIN y una calavera que aparece en
    penumbra y se le prenden los ojos. Lleva el sello y la calavera en spans propios (ui/bannersArcade.ts, selloBanner y zonaBanner). */
@@ -4376,3 +4408,21 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 @media (prefers-reduced-motion: reduce) {
   .ar-compra, .ar-compra-icono, .ar-compra-banner, .ar-compra-chispas i { animation: none; }
 }
+
+.ar-asp-subtitulo { margin: 12px 0 4px; font-size: 12px; font-weight: 800; text-transform: uppercase; letter-spacing: 1px; color: #7ef3ff; }
+.ar-asp-card { display: flex; align-items: center; gap: 12px; padding: 10px 12px; margin-bottom: 10px; border-radius: 16px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(126, 243, 255, 0.18); }
+.ar-asp-preview { flex: none; width: 64px; height: 64px; border-radius: 14px; background: radial-gradient(circle at 50% 35%, #1c1638, #0b0917); border: 1px solid rgba(255, 255, 255, 0.12); display: flex; align-items: center; justify-content: center; overflow: hidden; }
+.ar-asp-preview svg { width: 58px; height: 58px; }
+.ar-asp-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ar-asp-info small { color: rgba(255, 255, 255, 0.62); font-size: 12px; line-height: 1.3; }
+.ar-asp-acciones { flex: none; display: flex; flex-direction: column; gap: 6px; align-items: stretch; }
+.ar-asp-acciones .ar-tienda-accion { width: auto; margin: 0; }
+.ar-asp-ver { border: 1px solid rgba(126, 243, 255, 0.45); background: rgba(126, 243, 255, 0.12); color: #7ef3ff; font: 700 12px system-ui, sans-serif; padding: 5px 10px; border-radius: 10px; cursor: pointer; }
+.ar-asp-modal { position: fixed; inset: 0; z-index: 65; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(5, 3, 12, 0.84); }
+.ar-asp-modal-caja { width: 100%; max-width: 360px; border-radius: 22px; background: #141024; border: 2px solid #7ef3ff; box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85); padding: 16px; text-align: center; color: #fff; }
+.ar-asp-modal-caja h3 { margin: 0 0 4px; font-size: 18px; color: #ffd45c; }
+.ar-asp-modal-caja p { margin: 0 0 12px; font-size: 13px; color: rgba(255, 255, 255, 0.7); }
+.ar-asp-escena { width: 100%; height: 190px; border-radius: 16px; overflow: hidden; border: 1px solid rgba(255, 255, 255, 0.14); margin-bottom: 14px; }
+.ar-asp-escena > svg, .ar-asp-escena > canvas { width: 100%; height: 100%; display: block; }
+.ar-asp-flota { animation: ar-asp-flota 1.6s ease-in-out infinite alternate; }
+@keyframes ar-asp-flota { from { transform: translateY(-6px); } to { transform: translateY(6px); } }

@@ -7,6 +7,8 @@ import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
+import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { CAM_ALTO, CAM_ATRAS, CARRIL, ORILLA, caja3d, crearVista, niebla, proyectar, quadFrente, quadPiso } from "./pesaRun3d";
 import { cosasDeEscena, lineasVelocidad, pintarBanca, pintarBarra, pintarBatido, pintarColchonetas, pintarCarro, pintarCunaDe, pintarFosa, DETALLE, pintarMaquina, pintarPasillo, textoEnFrente, type Cosa } from "./pesaRunEscena";
 import { pintarMancuerna, type AnimMancuerna, type Gesto } from "./pesaRunMancuerna";
@@ -204,12 +206,26 @@ async function cargarTabla(): Promise<void> {
   actualizar();
 }
 
+let premioTipo: TipoPremioPartida | null = null;
+let monedaMetaPuntos: number | null = null;
+let monedaPos: { carril: -1 | 0 | 1; z: number; y: number } | null = null;
+let monedaRecogida = false;
+let monedaAnim = 0;
+let monedaAnimPos: { x: number; y: number; z: number } | null = null;
+let monedaTiempo = 0;
+let monedaPausa = 0;
+
 function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   const total = puntos(carrera);
   if (total === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: total, apilados: total, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
+  const envio: EnvioPartida = {
+    puntos: total,
+    apilados: total,
+    duracionMs: Math.round(duracion),
+    revividas: vidas.estado.usadas,
+  };
   porConfirmar = Math.max(porConfirmar, total);
   if (tabla) {
     const local = conPartida(tabla, total, api.nombre, vidas.estado.usadas);
@@ -260,6 +276,14 @@ function jugar(): void {
   nivelVisto = 1;
   gesto = null;
   guardado = "nada"; record = false; hoja = false;
+  premioTipo = sortearPremioPartida();
+  monedaMetaPuntos = premioTipo ? 2000 + Math.floor(Math.random() * 250) : null;
+  monedaPos = null;
+  monedaRecogida = false;
+  monedaAnim = 0;
+  monedaAnimPos = null;
+  monedaTiempo = 0;
+  monedaPausa = 0;
   estado = "jugando";
   inicio = performance.now();
   duracion = 0;
@@ -300,9 +324,42 @@ function ciclo(ahora: number): void {
   reloj += dt;
   const aireAntes = enAire(carrera);
   const pasoAntes = Math.floor((carrera.z * 2.2) / Math.PI);
-  if (estado === "jugando") {
+  if (estado === "jugando" && monedaPausa > 0) {
+    monedaPausa = Math.max(0, monedaPausa - dt);
+    monedaAnim = Math.max(0, monedaAnim - dt);
+  } else if (estado === "jugando") {
     const antes = puntos(carrera);
     const ev = avanzar(carrera, dt);
+    monedaTiempo += dt;
+    if (!monedaRecogida && monedaMetaPuntos !== null) {
+      if (!monedaPos && puntos(carrera) >= monedaMetaPuntos) {
+        // Colocar el premio exactamente sobre un batido seguro ya generado (nunca en fosa ni obstáculo).
+        const b = carrera.batidos.find((x) => {
+          if (x.tomado || x.z < carrera.z + 34) return false;
+          const bloqueado = carrera.obstaculos.some(
+            (o) => o.carril === x.carril && o.tipo !== "colchoneta" && o.tipo !== "fosa" && x.z >= o.z - 2.5 && x.z <= o.z + largoDe(o) + 2.5,
+          );
+          const enFosa = carrera.obstaculos.some(
+            (o) => o.carril === x.carril && o.tipo === "fosa" && x.z >= o.z - 1 && x.z <= o.z + largoDe(o) + 1,
+          ) && !carrera.obstaculos.some(
+            (o) => o.carril === x.carril && o.tipo === "colchoneta" && x.z >= o.z && x.z <= o.z + largoDe(o),
+          );
+          return !bloqueado && !enFosa;
+        });
+        if (b) {
+          b.tomado = true;
+          monedaPos = { carril: b.carril, z: b.z, y: b.alto };
+        }
+      }
+      if (monedaPos && Math.abs(carrera.z - monedaPos.z) < 2.2 && Math.abs(carrera.x - monedaPos.carril) < 0.6 && Math.abs((carrera.y + 0.85) - monedaPos.y) < 1.5 && premioTipo) {
+        monedaRecogida = true;
+        monedaAnim = DURACION_ANIM_MONEDA;
+        monedaPausa = DURACION_ANIM_MONEDA;
+        monedaAnimPos = { x: carrera.x * CARRIL, y: monedaPos.y, z: carrera.z };
+        cobrarPremioPartida(premioTipo, vidas);
+      }
+    }
+    if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
     if (ev === "batido") {
       feliz = 0.6;
       letreros.push({ texto: `+${PUNTOS_BATIDO}`, vida: 1 });
@@ -461,6 +518,19 @@ function dibujar(): void {
     if (b.tomado || b.z > v.lejos || b.z < v.camZ + 0.8) continue;
     cosas.push({ z: b.z, pintar: () => { c.globalAlpha = niebla(v, b.z); pintarBatido(c, v, b, reloj); c.globalAlpha = 1; } });
   }
+  if (!monedaRecogida && premioTipo && monedaPos && monedaPos.z <= v.lejos && monedaPos.z >= v.camZ + 0.8) {
+    const mp = monedaPos;
+    const pt = premioTipo;
+    cosas.push({
+      z: mp.z,
+      pintar: () => {
+        const p = proyectar(v, mp.carril * CARRIL, mp.y + 0.25, mp.z);
+        c.globalAlpha = niebla(v, mp.z);
+        pintarPremioBrillante(c, p.x, p.y, Math.max(10, p.s * 0.42), monedaTiempo, pt);
+        c.globalAlpha = 1;
+      },
+    });
+  }
   const anim: AnimMancuerna = { reloj, gesto: gestoActual(), aterrizaje, suda: nivel(metros(carrera)) >= 3 };
   cosas.push({ z: carrera.z + 0.01, pintar: () => pintarMancuerna(c, v, carrera, anim) });
   // Primero la utilería de las orillas (de lejos a cerca), luego lo de los carriles.
@@ -483,6 +553,13 @@ function dibujar(): void {
     c.globalAlpha = Math.max(0, l.vida);
     c.strokeStyle = "#7a1a5c"; c.lineWidth = Math.max(2, yo.s * 0.05); c.strokeText(l.texto, yo.x, y);
     c.fillStyle = "#ffd45c"; c.fillText(l.texto, yo.x, y); c.restore();
+  }
+  if (monedaAnim > 0 && monedaAnimPos && premioTipo) {
+    const pm = proyectar(v, monedaAnimPos.x, monedaAnimPos.y, Math.max(v.camZ + 1.2, monedaAnimPos.z));
+    pintarAnimacionPremio(c, pm.x, pm.y, Math.max(12, pm.s * 0.44), 1 - monedaAnim / DURACION_ANIM_MONEDA, premioTipo, W, H);
+  }
+  if (premioTipo && estado === "jugando" && monedaTiempo < DURACION_AVISO_MONEDA) {
+    pintarAvisoPremio(c, W, H, monedaTiempo, premioTipo);
   }
 }
 
@@ -564,4 +641,17 @@ function conectar(cont: HTMLElement): void {
     if (a) { ev.preventDefault(); mover(a); }
   });
   vigilarMarcoJuego(() => { if (!cont.hidden) ajustarMarco(); });
+}
+
+/** Vista previa real en Canvas para la tienda. */
+export function pintarVistaPreviaPesaRun(c: CanvasRenderingContext2D, W: number, H: number, t: number): void {
+  const z = t * 14;
+  const v = crearVista(W, H, 0, CAM_ALTO, z - CAM_ATRAS, z + 55);
+  pintarPasillo(c, v, z, t, []);
+  const car = nuevaCarrera();
+  car.z = z;
+  car.x = 0;
+  car.carril = 0;
+  car.vel = 14;
+  pintarMancuerna(c, v, car, { reloj: t, gesto: "corre", aterrizaje: 0, suda: false });
 }

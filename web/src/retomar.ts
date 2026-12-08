@@ -31,6 +31,7 @@ const EN_SU_LUGAR: Record<string, string> = {
   kettlebell: "arcade",
   boxjump: "arcade",
   pesarun: "arcade",
+  turboshake: "arcade",
 };
 
 export function anotarLugar(almacen: AlmacenRetomar | null, ventana: string, scroll: number, ahora: number): void {

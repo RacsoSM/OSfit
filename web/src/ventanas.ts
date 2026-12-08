@@ -55,7 +55,7 @@ import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./
 
 export type IdVentana =
   | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "estadisticas"
-  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "espacio" | "administrador";
+  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake" | "espacio" | "administrador";
 
 /** Todo lo que los listeners de Firestore tienen a mano en cada repintado. */
 export interface DatosCliente {
@@ -260,7 +260,7 @@ export interface Ventana {
    * propio que `innerHTML` destruiría, ver `pintarVideos` en `main.ts`) y el minijuego (su
    * canvas a media partida, ver `mostrarJuego`).
    */
-  contenedorPropio?: "videos" | "juego" | "kettlebell" | "boxjump" | "pesarun";
+  contenedorPropio?: "videos" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake";
 }
 
 /**
@@ -400,6 +400,7 @@ export const VENTANAS: readonly Ventana[] = [
   { id: "kettlebell", titulo: "Fit Bird", icono: "🏋️", grupo: "sub", contenedorPropio: "kettlebell" },
   { id: "boxjump", titulo: "Jumper", icono: "🏋️", grupo: "sub", contenedorPropio: "boxjump" },
   { id: "pesarun", titulo: "Correle pa", icono: "🏋️", grupo: "sub", contenedorPropio: "pesarun" },
+  { id: "turboshake", titulo: "Turbo Shake", icono: "🚀", grupo: "sub", contenedorPropio: "turboshake" },
   // Medallas y Logros personales, ocultas del menú (decisión del entrenador, 2026-10-21). Las
   // ventanas siguen existiendo: volver a mostrarlas es quitar `oculta`.
   {

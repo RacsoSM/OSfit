@@ -9,3 +9,4 @@ export { detenerPetalos, iniciarPetalos, rafagaDePetalos } from "./petalos";
 export {
   IMAGEN_CALABAZA, IMAGEN_MURCIELAGO, bandadaDeMurcielagos, detenerSustos, fondoHalloween, iniciarSustos,
 } from "./halloween";
+export { fondoNavidad, iniciarNieve, detenerNieve } from "./navidad";

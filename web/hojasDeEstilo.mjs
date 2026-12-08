@@ -17,7 +17,7 @@ import path from "node:path";
 import { transform } from "lightningcss";
 
 /** Gemela de `ESTILOS` en `src/estilo.ts` sin el clásico (lo revisa `estilo.test.ts`). */
-export const ESTILOS_CON_HOJA = ["pixel", "neon", "comic", "minimalista", "sakura", "halloween"];
+export const ESTILOS_CON_HOJA = ["pixel", "neon", "comic", "minimalista", "sakura", "halloween", "navidad"];
 export const archivoDeHoja = (id) => `estilo${id[0].toUpperCase()}${id.slice(1)}.css`;
 
 /** El script que va al final del `<head>`. */

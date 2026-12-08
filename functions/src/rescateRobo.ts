@@ -175,13 +175,15 @@ export function avisoRespuesta(reg: RegistroRobo, resultado: "aceptado" | "recha
 export function devolverPorRescate(victima: Cartera, ladron: Cartera, reg: Pick<RegistroRobo, "tipo" | "id">, monedas: number): { victima: Cartera; ladron: Cartera } | "sin_monedas" | "ya_no_lo_tiene" {
   if (!tieneObjeto(ladron, reg.tipo, reg.id)) return "ya_no_lo_tiene";
   if (reg.tipo === "banner" && victima.banners.includes(reg.id as Banner)) return "ya_no_lo_tiene";
+  if (reg.tipo === "aspecto" && (victima.aspectos ?? []).includes(reg.id)) return "ya_no_lo_tiene";
   if (victima.monedas < monedas) return "sin_monedas";
   const m = moverObjeto(victima, ladron, reg.tipo, reg.id);
   const b = botinDe(ladron);
   const botin = reg.tipo === "mascota" ? { ...b, mascotas: b.mascotas.filter((x) => x !== reg.id) }
     : reg.tipo === "banner" ? { ...b, banners: b.banners.filter((x) => x !== reg.id) }
-      : reg.tipo === "vida" ? { ...b, vidas: Math.max(0, b.vidas - 1) }
-        : { ...b, comodines: Math.max(0, b.comodines - 1) };
+      : reg.tipo === "aspecto" ? { ...b, aspectos: (b.aspectos ?? []).filter((x) => x !== reg.id) }
+        : reg.tipo === "vida" ? { ...b, vidas: Math.max(0, b.vidas - 1) }
+          : { ...b, comodines: Math.max(0, b.comodines - 1) };
   return {
     victima: { ...m.ladron, monedas: m.ladron.monedas - monedas },
     ladron: { ...m.victima, monedas: m.victima.monedas + monedas, botin },
@@ -291,6 +293,7 @@ export const responderRescate = onCall({ region: REGION }, async (request) => {
     }
     const escribir = (id: string, c: Cartera) => tx.set(refCartera(id), {
       monedas: c.monedas, mascotas: c.mascotas, mascota: c.mascota, manada: c.manada ?? [], banners: c.banners, banner: c.banner,
+      aspectos: c.aspectos ?? [], aspectoPuesto: c.aspectoPuesto ?? {},
       vidas: c.vidas, comodines: c.comodines, botin: botinDe(c),
     }, { merge: true });
     escribir(reg.victima, hecho.victima);

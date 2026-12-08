@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerRobos, cuando, htmlHecho, htmlObjeto, htmlRecibido, htmlRobos, type ObjetoRobable } from "./robosArcade";
+import { _ponerRobos, cuando, htmlHecho, htmlObjeto, htmlRecibido, htmlRobos, precargarRobos, type ApiRobos, type ObjetoRobable } from "./robosArcade";
 
 const gato: ObjetoRobable = { victima: "ana", dueno: "Ana López", tipo: "mascota", id: "gil001", nombre: "Gilberto", raza: "siames", cantidad: 1, precio: 1, costo: 1 };
 const vidas: ObjetoRobable = { victima: "ana", dueno: "Ana López", tipo: "vida", id: "", nombre: "vida extra", cantidad: 3, precio: 1, costo: 1 };
@@ -131,5 +131,27 @@ describe("botín, mensajes y rescate", () => {
     expect(h).toContain('data-robos="contestar"');
     expect(htmlHecho({ ...H, tipo: "mascota", objeto: "Pancho", a: "alguien", costo: 26, exito: true, devuelto: 0, fecha: hoy, mensajes: [{ mio: false, texto: "x", fecha: hoy }] }, ahora))
       .toContain("<small>Tu víctima</small>");
+  });
+
+  it("precargarRobos pide lista e historial una sola vez y reutiliza el caché", async () => {
+    let listas = 0;
+    let historiales = 0;
+    const api: ApiRobos = {
+      lista: async () => { listas++; return { monedas: 10, objetos: [] }; },
+      historial: async () => { historiales++; return { hechos: [], recibidos: [] }; },
+      robar: async () => ({ exito: false, monedas: 9, objeto: "" }),
+      mensaje: async () => ({}),
+      ofrecer: async () => ({}),
+      responder: async () => ({}),
+      alRobar: () => {},
+    };
+    _ponerRobos({ abierto: false, lista: null, historial: null, fallo: false, falloHistorial: false });
+    precargarRobos(api);
+    await new Promise((r) => setTimeout(r, 0));
+    precargarRobos(api);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(listas).toBe(1);
+    expect(historiales).toBe(1);
+    _ponerRobos({ lista: null, historial: null });
   });
 });

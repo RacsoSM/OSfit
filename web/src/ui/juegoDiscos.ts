@@ -8,6 +8,9 @@ import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
+import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
+import { aspectoActual } from "./aspectosJuego";
 
 /**
  * La ventana del minijuego Torre de discos (lógica en `../juegoDiscos.ts`) y su tabla de
@@ -30,11 +33,15 @@ import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. Y la tabla de la semana. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
-export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number }
+export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean }
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;
   /** Gato naranja: el récord personal dio 1 moneda. */
   monedaGloton?: boolean;
+  /** Moneda rara recogida durante la partida (tope 2 por día). */
+  monedaPartida?: boolean;
+  /** Vida extra rara recogida durante la partida (tope 1 por día). */
+  vidaPartida?: boolean;
 }
 
 export interface ApiJuego {
@@ -299,12 +306,25 @@ async function cargarTabla(): Promise<void> {
   actualizar();
 }
 
+let premioTipo: TipoPremioPartida | null = null;
+let monedaAltura: number | null = null;
+let monedaRecogida = false;
+let monedaAnim = 0;
+let monedaAnimPos: { x: number; y: number } | null = null;
+let monedaTiempo = 0;
+let monedaPausa = 0;
+
 /** Termina la partida: el resultado y el récord salen ya; guardar va por detrás. */
 function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   if (partida.apilados === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: partida.puntos, apilados: partida.apilados, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
+  const envio: EnvioPartida = {
+    puntos: partida.puntos,
+    apilados: partida.apilados,
+    duracionMs: Math.round(duracion),
+    revividas: vidas.estado.usadas,
+  };
   porConfirmar = Math.max(porConfirmar, partida.apilados);
   if (tabla) {
     const local = conPartida(tabla, partida.apilados, api.nombre, vidas.estado.usadas);
@@ -354,6 +374,13 @@ function jugar(): void {
   pedazos = []; ondas = []; chispas = []; letreros = [];
   sacudida = 0;
   guardado = "nada"; record = false; hoja = false;
+  premioTipo = sortearPremioPartida();
+  monedaAltura = premioTipo ? 23 + Math.floor(Math.random() * 10) : null;
+  monedaRecogida = false;
+  monedaAnim = 0;
+  monedaAnimPos = null;
+  monedaTiempo = 0;
+  monedaPausa = 0;
   estado = "jugando";
   inicio = performance.now();
   duracion = 0;
@@ -367,7 +394,7 @@ function avisar(l: Letrero): void { letreros = [l]; }
 const alturaDe = (i: number) => (i + 1) * GRUESO;
 
 function tocar(): void {
-  if (estado !== "jugando") return;
+  if (estado !== "jugando" || monedaPausa > 0) return;
   const movil = { ...partida.movil };
   const r = soltar(partida);
   const n = partida.torre.length;
@@ -384,6 +411,13 @@ function tocar(): void {
     return;
   }
   const tope = partida.torre[n - 1]!;
+  if (!monedaRecogida && premioTipo && monedaAltura !== null && partida.apilados === monedaAltura) {
+    monedaRecogida = true;
+    monedaAnim = DURACION_ANIM_MONEDA;
+    monedaPausa = DURACION_ANIM_MONEDA;
+    monedaAnimPos = { x: tope.x + tope.ancho / 2, y: alturaDe(n - 1) };
+    cobrarPremioPartida(premioTipo, vidas);
+  }
   if (r.tipo === "corte") {
     pedazos.push({ x: movil.x, ancho: movil.ancho, corteX0: r.cortado.x, corteX1: r.cortado.x + r.cortado.ancho, y: alturaDe(n - 1),
       vy: 4, vx: (r.cortado.x < tope.x ? -1 : 1) * 14, giro: 0, vg: (r.cortado.x < tope.x ? -1 : 1) * 3, kg: pesoDe(movil.ancho).kg });
@@ -409,7 +443,11 @@ function ciclo(ahora: number): void {
   ultimo = ahora;
   reloj += dt;
   // En la portada el disco también se pasea, más despacio, para que la escena esté viva.
-  if (estado === "jugando" || estado === "inicio") avanzar(partida, estado === "inicio" ? dt * 0.6 : dt);
+  if (estado === "jugando" && monedaPausa > 0) {
+    monedaPausa = Math.max(0, monedaPausa - dt);
+  } else if (estado === "jugando" || estado === "inicio") {
+    avanzar(partida, estado === "inicio" ? dt * 0.6 : dt);
+  }
   for (const p of pedazos) { p.vy -= 160 * dt; p.y += p.vy * dt; p.x += p.vx * dt; p.corteX0 += p.vx * dt; p.corteX1 += p.vx * dt; p.giro += p.vg * dt; }
   pedazos = pedazos.filter((p) => p.y > camY - 60);
   for (const o of ondas) { o.vida -= dt * 1.6; o.r += dt * 40; }
@@ -466,10 +504,108 @@ function pintarSombra(c: CanvasRenderingContext2D, cx: number, cy: number, rx: n
  * Un disco en 3/4 con su cara de arriba centrada en (cx, cy): el canto de caucho, la cara con
  * su brillo, el borde, el peso impreso, el aro de acero y el hoyo.
  */
+function pintarDiscoPixel(
+  c: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  grueso: number,
+  ancho: number,
+): void {
+  const paletas = [
+    { base: "#4338ca", luz: "#818cf8", sombra: "#1e1b4b", borde: "#00e5ff" },
+    { base: "#db2777", luz: "#f472b6", sombra: "#831843", borde: "#ff99ee" },
+    { base: "#16a34a", luz: "#4ade80", sombra: "#14532d", borde: "#86efac" },
+    { base: "#d97706", luz: "#facc15", sombra: "#78350f", borde: "#fef08a" },
+  ] as const;
+  const pal = paletas[Math.abs(Math.round(ancho)) % paletas.length]!;
+  const p = Math.max(2, Math.round(rx / 13));
+  const snap = (v: number) => Math.round(v / p) * p;
+  const x0 = snap(cx - rx);
+  const w = Math.max(p * 6, snap(rx * 2));
+  const hTop = Math.max(p * 4, snap(ry * 2));
+  const yTop = snap(cy - hTop / 2);
+  const gH = Math.max(p * 2, snap(grueso));
+  const yMid = yTop + hTop;
+
+  // Sombra escalonada 8-bit debajo del bloque.
+  c.fillStyle = "rgba(0, 0, 0, 0.5)";
+  c.fillRect(x0 + p, yMid + gH - p, w - p * 2, p * 2);
+
+  // Canto frontal con escalonado pixel y sombreado por bloques.
+  c.fillStyle = pal.sombra;
+  c.fillRect(x0 + p, yMid, w - p * 2, gH);
+  c.fillRect(x0, yMid - p, w, gH - p);
+  // Franja de luz izquierda y textura dithering en el frente.
+  c.fillStyle = pal.base;
+  c.fillRect(x0 + p, yMid, Math.max(p, snap(w * 0.62)), gH - p);
+  c.fillStyle = pal.luz;
+  c.fillRect(x0 + p, yMid, p * 2, gH - p);
+  c.fillStyle = "rgba(0, 0, 0, 0.28)";
+  for (let gx = x0 + p * 4; gx < x0 + w - p * 3; gx += p * 2) {
+    c.fillRect(gx, yMid + p, p, p);
+    if (gH >= p * 4) c.fillRect(gx + p, yMid + p * 2, p, p);
+  }
+  // Borde inferior neón en el canto.
+  c.fillStyle = pal.borde;
+  c.fillRect(x0 + p, yMid + gH - p, w - p * 2, p);
+
+  // Cara superior: rectángulo 8-bit con esquinas recortadas 1 paso.
+  c.fillStyle = pal.base;
+  c.fillRect(x0 + p, yTop, w - p * 2, hTop);
+  c.fillRect(x0, yTop + p, w, hTop - p * 2);
+
+  // Bisel pixelado: luz arriba-izquierda, sombra abajo-derecha.
+  c.fillStyle = pal.luz;
+  c.fillRect(x0 + p, yTop + p, w - p * 3, p);
+  c.fillRect(x0 + p, yTop + p, p, hTop - p * 3);
+  c.fillStyle = pal.sombra;
+  c.fillRect(x0 + p * 2, yTop + hTop - p * 2, w - p * 3, p);
+  c.fillRect(x0 + w - p * 2, yTop + p * 2, p, hTop - p * 3);
+
+  // Contorno neón pixelado alrededor de la cara superior.
+  c.fillStyle = pal.borde;
+  c.fillRect(x0 + p, yTop, w - p * 2, p);
+  c.fillRect(x0 + p, yTop + hTop - p, w - p * 2, p);
+  c.fillRect(x0, yTop + p, p, hTop - p * 2);
+  c.fillRect(x0 + w - p, yTop + p, p, hTop - p * 2);
+
+  if (rx < 7) return;
+  // Remaches pixel en las 4 esquinas interiores.
+  c.fillStyle = "#ffffff";
+  c.fillRect(x0 + p * 2, yTop + p * 2, p, p);
+  c.fillRect(x0 + w - p * 3, yTop + p * 2, p, p);
+  c.fillRect(x0 + p * 2, yTop + hTop - p * 3, p, p);
+  c.fillRect(x0 + w - p * 3, yTop + hTop - p * 3, p, p);
+
+  // Aro central cuadrado estilo sprite 8-bit + hoyo negro.
+  const hw = Math.max(p * 3, snap(rx * 0.42));
+  const hh = Math.max(p * 2, snap(ry * 0.48));
+  const hx = snap(cx - hw / 2);
+  const hy = snap(cy - hh / 2);
+  c.fillStyle = "#cbd5e1";
+  c.fillRect(hx, hy, hw, hh);
+  c.fillStyle = "#64748b";
+  c.fillRect(hx + hw - p, hy, p, hh);
+  c.fillRect(hx, hy + hh - p, hw, p);
+  c.fillStyle = "#0a0a0c";
+  c.fillRect(hx + p, hy + p, Math.max(p, hw - p * 2), Math.max(p, hh - p * 2));
+}
+
 function pintarDisco(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, grueso: number, ancho: number, base = false): void {
   const ry = rx * INCLINACION;
   const peso = pesoDe(ancho);
-  const color = base ? BASE.color : peso.color;
+  const asp = base ? null : aspectoActual("discos");
+  if (asp === "d-pixel") {
+    pintarDiscoPixel(c, cx, cy, rx, ry, grueso, ancho);
+    return;
+  }
+  const color = base ? BASE.color
+    : asp === "d-neon" ? (Math.round(ancho) % 2 === 0 ? "#083344" : "#3b0764")
+      : asp === "d-oro" ? "#f59f00"
+        : asp === "d-marmol" ? "#2f323b"
+          : peso.color;
   // Sombra suave debajo (oclusión): lo separa del disco de abajo.
   pintarSombra(c, cx, cy + grueso + ry * 0.15, rx * 1.12, ry * 1.25, 0.55);
   // Canto.
@@ -505,8 +641,11 @@ function pintarDisco(c: CanvasRenderingContext2D, cx: number, cy: number, rx: nu
   c.beginPath(); c.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2); c.fill();
   if (rx < 7) return;
   // Borde levantado y el anillo interior, como los discos de caucho.
-  c.lineWidth = Math.max(1, rx * 0.035);
-  c.strokeStyle = oscurecer(color, 0.62);
+  c.lineWidth = Math.max(1, rx * (asp ? 0.055 : 0.035));
+  c.strokeStyle = asp === "d-neon" ? (Math.round(ancho) % 2 === 0 ? "#00e5ff" : "#ff3bd4")
+    : asp === "d-oro" ? "#fff9db"
+      : asp === "d-marmol" ? "#e5b887"
+        : oscurecer(color, 0.62);
   c.beginPath(); c.ellipse(cx, cy, rx * 0.93, ry * 0.93, 0, 0, Math.PI * 2); c.stroke();
   c.strokeStyle = "rgba(255, 255, 255, 0.12)";
   c.beginPath(); c.ellipse(cx, cy - 1, rx * 0.93, ry * 0.93, 0, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
@@ -710,6 +849,24 @@ function dibujar(dt: number): void {
     c.fillText(l.texto, 0, 0);
     c.restore();
   }
+  if (estado === "jugando") monedaTiempo += dt;
+  if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
+
+  // Premio raro (moneda o vida extra) flotando en la altura sorteada (23-32)
+  if (!monedaRecogida && premioTipo && monedaAltura !== null && estado !== "fin") {
+    const t = partida.torre[n - 1]!;
+    const my = sy(alturaDe(monedaAltura));
+    if (my > -60 && my < H + 60) {
+      pintarPremioBrillante(c, sx(t.x + t.ancho / 2), my, Math.max(13, e * 4.5), monedaTiempo, premioTipo);
+    }
+  }
+  if (monedaAnim > 0 && monedaAnimPos && premioTipo) {
+    pintarAnimacionPremio(c, sx(monedaAnimPos.x), sy(monedaAnimPos.y), Math.max(14, e * 4.8), 1 - monedaAnim / DURACION_ANIM_MONEDA, premioTipo, W, H);
+  }
+  if (premioTipo && estado === "jugando" && monedaTiempo < DURACION_AVISO_MONEDA) {
+    pintarAvisoPremio(c, W, H, monedaTiempo, premioTipo);
+  }
+
   // La viñeta que oscurece las orillas es una capa de CSS encima (`.jd-vineta`): no cambia, así
   // que no se pinta en cada cuadro.
 }
@@ -811,4 +968,37 @@ function conectar(c: HTMLElement): void {
     tocar();
   });
   vigilarMarcoJuego(() => { if (!c.hidden) ajustarMarco(); });
+}
+
+/** Vista previa real en Canvas para la tienda. */
+export function pintarVistaPreviaDiscos(c: CanvasRenderingContext2D, W: number, H: number, t: number): void {
+  const esPixel = aspectoActual("discos") === "d-pixel";
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, esPixel ? "#090b1a" : "#10121a");
+  g.addColorStop(1, esPixel ? "#161130" : "#1b1628");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  if (esPixel) {
+    c.fillStyle = "rgba(0, 229, 255, 0.06)";
+    for (let gx = 0; gx < W; gx += 16) c.fillRect(gx, 0, 1, H);
+    for (let gy = 0; gy < H; gy += 16) c.fillRect(0, gy, W, 1);
+    for (let k = 0; k < 8; k++) {
+      const sx = ((k * 43 + 17) % Math.max(40, W - 20)) + 10;
+      const sy = ((k * 29 + 11) % Math.max(30, H - 70)) + 8;
+      c.fillStyle = Math.sin(t * 4 + k) > 0 ? "#fef08a" : "#00e5ff";
+      c.fillRect(sx, sy, 3, 3);
+    }
+  } else {
+    c.fillStyle = "rgba(255, 240, 210, 0.08)";
+    c.beginPath(); c.moveTo(W / 2, 0); c.lineTo(W * 0.18, H); c.lineTo(W * 0.82, H); c.closePath(); c.fill();
+  }
+  c.fillStyle = esPixel ? "#312e81" : "#8a5a32";
+  c.fillRect(W * 0.2, H - 24, W * 0.6, 18);
+  const e = W / 120;
+  const anchos = esPixel ? [46, 41, 36, 31] : [46, 40, 34, 28];
+  for (let i = 0; i < anchos.length; i++) {
+    pintarDisco(c, W / 2, H - 30 - i * 14, (anchos[i]! / 2) * e, 12, anchos[i]!, i === 0);
+  }
+  const movX = W / 2 + Math.sin(t * 2.4) * 32;
+  pintarDisco(c, movX, H - 30 - 4 * 14 - 16, 14 * e, 12, esPixel ? 30 : 28, false);
 }

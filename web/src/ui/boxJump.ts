@@ -7,6 +7,9 @@ import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
+import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
+import { aspectoActual } from "./aspectosJuego";
 
 /**
  * La pantalla de Box Jump (lógica en `../boxJump.ts`), del Arcade. Como los otros juegos: toda la
@@ -181,12 +184,26 @@ async function cargarTabla(): Promise<void> {
   actualizar();
 }
 
+let premioTipo: TipoPremioPartida | null = null;
+let monedaMetaPuntos: number | null = null;
+let monedaCajon: { x: number; h: number; ancho: number } | null = null;
+let monedaRecogida = false;
+let monedaAnim = 0;
+let monedaAnimPos: { x: number; h: number } | null = null;
+let monedaTiempo = 0;
+let monedaPausa = 0;
+
 function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   const m = metros(salto);
   if (m === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: m, apilados: m, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
+  const envio: EnvioPartida = {
+    puntos: m,
+    apilados: m,
+    duracionMs: Math.round(duracion),
+    revividas: vidas.estado.usadas,
+  };
   porConfirmar = Math.max(porConfirmar, m);
   if (tabla) {
     const local = conPartida(tabla, m, api.nombre, vidas.estado.usadas);
@@ -241,6 +258,14 @@ function jugar(): void {
   pisoVisto = 1;
   objetivo = null; dedoX = null;
   guardado = "nada"; record = false; hoja = false;
+  premioTipo = sortearPremioPartida();
+  monedaMetaPuntos = premioTipo ? 250 + Math.floor(Math.random() * 151) : null;
+  monedaCajon = null;
+  monedaRecogida = false;
+  monedaAnim = 0;
+  monedaAnimPos = null;
+  monedaTiempo = 0;
+  monedaPausa = 0;
   estado = "jugando";
   inicio = performance.now();
   duracion = 0;
@@ -259,7 +284,10 @@ function ciclo(ahora: number): void {
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
   reloj += dt;
-  if (estado === "jugando") {
+  if (estado === "jugando" && monedaPausa > 0) {
+    monedaPausa = Math.max(0, monedaPausa - dt);
+    monedaAnim = Math.max(0, monedaAnim - dt);
+  } else if (estado === "jugando") {
     const apunta = teclas !== 0 ? salto.x + teclas * 30 : objetivo;
     const xAntes = salto.x;
     const ev = avanzar(salto, dt, apunta);
@@ -280,6 +308,25 @@ function ciclo(ahora: number): void {
       }
     }
     const p = piso(metros(salto));
+    monedaTiempo += dt;
+    if (!monedaRecogida && monedaMetaPuntos !== null) {
+      if (!monedaCajon && metros(salto) >= monedaMetaPuntos - 25) {
+        const cand = salto.cajones.find((cj) => !cj.roto && cj.ancho > 0 && cj.h > salto.h + 8);
+        if (cand) monedaCajon = cand;
+      }
+      if (monedaCajon) {
+        const mx = monedaCajon.x + monedaCajon.ancho / 2;
+        const mh = monedaCajon.h + 4.5;
+        if (Math.hypot(salto.x - mx, salto.h - mh) < RADIO + 4.8 && premioTipo) {
+          monedaRecogida = true;
+          monedaAnim = DURACION_ANIM_MONEDA;
+          monedaPausa = DURACION_ANIM_MONEDA;
+          monedaAnimPos = { x: mx, h: mh };
+          cobrarPremioPartida(premioTipo, vidas);
+        }
+      }
+    }
+    if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
     if (p > pisoVisto) {
       pisoVisto = p;
       // Discreto, como en Kettlebell Bird: sin letrero en medio; brilla la línea del nivel abajo.
@@ -662,20 +709,63 @@ function pintarResorte(c: CanvasRenderingContext2D, cj: Cajon, cx: number, y: nu
 
 /** La kettlebell del Arcade, con piernitas y tenis (entrenador, 2026-11-25: "que el avatar sea una kettlebell"). */
 function pintarAvatar(c: CanvasRenderingContext2D, x: number, y: number, r: number, subiendo: boolean): void {
+  const asp = aspectoActual("jumper");
   c.save();
   c.translate(x, y);
   c.scale(1 / Math.sqrt(aplaste), aplaste);
   const pies = subiendo ? r * 0.05 : r * 0.35;
-  c.strokeStyle = "#2a2c31"; c.lineWidth = r * 0.14;
+  c.strokeStyle = asp === "jp-astro" ? "#cbd5e1" : asp === "jp-rana" ? "#16a34a" : "#2a2c31";
+  c.lineWidth = r * 0.14;
   for (const lado of [-1, 1]) { c.beginPath(); c.moveTo(lado * r * 0.35, r * 0.7); c.lineTo(lado * r * 0.4, r * 0.95 + pies); c.stroke(); }
-  for (const lado of [-1, 1]) { c.fillStyle = "#f2f2f2"; redondeado(c, lado * r * 0.4 - r * 0.2 + lado * r * 0.08, r * 0.92 + pies, r * 0.44, r * 0.24, r * 0.1); c.fill(); }
-  c.strokeStyle = "#2a2c31"; c.lineWidth = r * 0.28;
-  c.beginPath(); c.arc(0, -r * 0.7, r * 0.55, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
-  const g = c.createRadialGradient(-r * 0.35, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
-  g.addColorStop(0, "#6b6f78"); g.addColorStop(0.55, "#2a2c31"); g.addColorStop(1, "#0f1013");
-  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 0.85, 0, Math.PI * 2); c.fill();
-  c.fillStyle = "#fff"; for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.25, -r * 0.1, r * 0.14, 0, Math.PI * 2); c.fill(); }
-  c.fillStyle = "#111"; for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.25 + r * 0.03, -r * 0.07, r * 0.07, 0, Math.PI * 2); c.fill(); }
+  for (const lado of [-1, 1]) {
+    c.fillStyle = asp === "jp-robot" ? "#00e5ff" : asp === "jp-ninja" ? "#111827" : asp === "jp-rana" ? "#4ade80" : "#f2f2f2";
+    redondeado(c, lado * r * 0.4 - r * 0.2 + lado * r * 0.08, r * 0.92 + pies, r * 0.44, r * 0.24, r * 0.1);
+    c.fill();
+  }
+  if (asp === "jp-robot") {
+    c.strokeStyle = "#00e5ff"; c.lineWidth = r * 0.1;
+    c.beginPath(); c.moveTo(0, -r * 0.85); c.lineTo(0, -r * 1.2); c.stroke();
+    c.fillStyle = "#ff3bd4"; c.beginPath(); c.arc(0, -r * 1.25, r * 0.14, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#334155"; c.strokeStyle = "#00e5ff"; c.lineWidth = r * 0.1;
+    redondeado(c, -r * 0.85, -r * 0.85, r * 1.7, r * 1.65, r * 0.35); c.fill(); c.stroke();
+    c.fillStyle = "#00e5ff"; redondeado(c, -r * 0.55, -r * 0.35, r * 1.1, r * 0.38, r * 0.15); c.fill();
+  } else if (asp === "jp-ninja") {
+    c.fillStyle = "#ef4444"; c.beginPath(); c.moveTo(-r * 0.8, -r * 0.45); c.lineTo(-r * 1.55, -r * 0.65); c.lineTo(-r * 1.4, -r * 0.2); c.closePath(); c.fill();
+    c.fillStyle = "#111827"; c.beginPath(); c.arc(0, 0, r * 0.86, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#ef4444"; c.fillRect(-r * 0.85, -r * 0.48, r * 1.7, r * 0.26);
+    c.fillStyle = "#fde68a"; redondeado(c, -r * 0.56, -r * 0.22, r * 1.12, r * 0.36, r * 0.14); c.fill();
+    c.fillStyle = "#111"; for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.25, -r * 0.04, r * 0.08, 0, Math.PI * 2); c.fill(); }
+  } else if (asp === "jp-astro") {
+    c.fillStyle = "#cbd5e1"; redondeado(c, -r * 1.05, -r * 0.35, r * 2.1, r * 0.95, r * 0.28); c.fill();
+    c.fillStyle = "#f8fafc"; c.strokeStyle = "#94a3b8"; c.lineWidth = r * 0.1;
+    c.beginPath(); c.arc(0, -r * 0.05, r * 0.9, 0, Math.PI * 2); c.fill(); c.stroke();
+    c.fillStyle = "#0284c7"; c.beginPath(); c.ellipse(0, -r * 0.05, r * 0.62, r * 0.45, 0, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#bae6fd"; c.beginPath(); c.ellipse(-r * 0.22, -r * 0.22, r * 0.22, r * 0.1, -0.3, 0, Math.PI * 2); c.fill();
+  } else if (asp === "jp-rana") {
+    for (const lado of [-1, 1]) {
+      c.fillStyle = "#4ade80"; c.beginPath(); c.arc(lado * r * 0.48, -r * 0.72, r * 0.32, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#111"; c.beginPath(); c.arc(lado * r * 0.48, -r * 0.72, r * 0.14, 0, Math.PI * 2); c.fill();
+    }
+    c.fillStyle = "#22c55e"; c.beginPath(); c.arc(0, 0, r * 0.85, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#ff3bd4"; c.fillRect(-r * 0.82, -r * 0.44, r * 1.64, r * 0.22);
+    c.fillStyle = "#bbf7d0"; c.beginPath(); c.ellipse(0, r * 0.28, r * 0.52, r * 0.4, 0, 0, Math.PI * 2); c.fill();
+  } else if (asp === "jp-calavera") {
+    c.fillStyle = "#7c3aed"; c.beginPath(); c.arc(0, r * 0.1, r * 0.92, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#f8fafc"; c.beginPath(); c.arc(0, -r * 0.12, r * 0.76, 0, Math.PI * 2); c.fill();
+    redondeado(c, -r * 0.42, r * 0.26, r * 0.84, r * 0.42, r * 0.14); c.fill();
+    for (const lado of [-1, 1]) {
+      c.fillStyle = "#0f172a"; c.beginPath(); c.arc(lado * r * 0.28, -r * 0.14, r * 0.2, 0, Math.PI * 2); c.fill();
+      c.fillStyle = "#ff3bd4"; c.beginPath(); c.arc(lado * r * 0.28, -r * 0.14, r * 0.08, 0, Math.PI * 2); c.fill();
+    }
+  } else {
+    c.strokeStyle = "#2a2c31"; c.lineWidth = r * 0.28;
+    c.beginPath(); c.arc(0, -r * 0.7, r * 0.55, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
+    const g = c.createRadialGradient(-r * 0.35, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
+    g.addColorStop(0, "#6b6f78"); g.addColorStop(0.55, "#2a2c31"); g.addColorStop(1, "#0f1013");
+    c.fillStyle = g; c.beginPath(); c.arc(0, 0, r * 0.85, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff"; for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.25, -r * 0.1, r * 0.14, 0, Math.PI * 2); c.fill(); }
+    c.fillStyle = "#111"; for (const lado of [-1, 1]) { c.beginPath(); c.arc(lado * r * 0.25 + r * 0.03, -r * 0.07, r * 0.07, 0, Math.PI * 2); c.fill(); }
+  }
   c.restore();
 }
 
@@ -726,6 +816,15 @@ function dibujar(_dt: number): void {
     if (y < -40 || y > H + 40) continue;
     pintarPlataforma(c, cj, cj.x * e, y, cj.ancho * e, e);
   }
+  if (!monedaRecogida && premioTipo && monedaCajon && monedaCajon.ancho > 0) {
+    const my = sy(monedaCajon.h + 4.5);
+    if (my > -50 && my < H + 50) {
+      pintarPremioBrillante(c, (monedaCajon.x + monedaCajon.ancho / 2) * e, my, Math.max(12, 3.6 * e), monedaTiempo, premioTipo);
+    }
+  }
+  if (monedaAnim > 0 && monedaAnimPos && premioTipo) {
+    pintarAnimacionPremio(c, monedaAnimPos.x * e, sy(monedaAnimPos.h), Math.max(13, 3.8 * e), 1 - monedaAnim / DURACION_ANIM_MONEDA, premioTipo, W, H);
+  }
   for (const pz of pedazos) {
     const w = (pz.cajon.ancho / 2) * e;
     const x = (pz.cajon.x + (pz.lado > 0 ? pz.cajon.ancho / 2 : 0) + pz.dx) * e;
@@ -756,6 +855,9 @@ function dibujar(_dt: number): void {
     c.strokeText(l.texto, lx, ly); c.fillText(l.texto, lx, ly); c.restore();
   }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (premioTipo && estado === "jugando" && monedaTiempo < DURACION_AVISO_MONEDA) {
+    pintarAvisoPremio(c, W, H, monedaTiempo, premioTipo);
+  }
   if (destello > 0) { c.fillStyle = `rgba(255, 255, 255, ${destello * 0.5})`; c.fillRect(0, 0, W, H); }
 }
 
@@ -838,4 +940,20 @@ function conectar(c: HTMLElement): void {
   });
   document.addEventListener("keyup", (ev) => { if (ev.key === "ArrowLeft" || ev.key === "ArrowRight") teclas = 0; });
   vigilarMarcoJuego(() => { if (!c.hidden) ajustarMarco(); });
+}
+
+/** Vista previa real en Canvas para la tienda. */
+export function pintarVistaPreviaBoxJump(c: CanvasRenderingContext2D, W: number, H: number, t: number): void {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0b1b1e");
+  g.addColorStop(1, "#122932");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  const e = W / ANCHO;
+  pintarPlataforma(c, { x: 25, h: 10, ancho: 45, tipo: "firme", trampolin: false, roto: false, vx: 0 }, W * 0.28, H * 0.78, W * 0.44, e);
+  pintarPlataforma(c, { x: 10, h: 40, ancho: 30, tipo: "firme", trampolin: false, roto: false, vx: 0 }, W * 0.08, H * 0.46, W * 0.26, e);
+  pintarPlataforma(c, { x: 60, h: 55, ancho: 30, tipo: "firme", trampolin: false, roto: false, vx: 0 }, W * 0.66, H * 0.34, W * 0.26, e);
+  const fase = Math.abs(Math.sin(t * 3.1));
+  const y = H * 0.78 - 16 - fase * 56;
+  pintarAvatar(c, W * 0.5, y, 16, Math.cos(t * 3.1) > 0);
 }

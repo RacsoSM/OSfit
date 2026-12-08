@@ -1,10 +1,12 @@
 import type { CarteraArcade, PremioCofre, MascotaAdoptada } from "../acciones";
 import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderActivo, siguienteGratis } from "../poderesMascota";
 import { companeroTriste, type Companera } from "./companero";
-import { BANNERS, BANNER_ADMIN, PRECIO_BANNER, claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
+import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
+import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
+import { arrancarCanvasVistaPrevia, guardarAspectosLocal, svgAspecto } from "./aspectosJuego";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): el cuadrito dorado debajo de la flecha de
@@ -32,6 +34,9 @@ export interface ApiTienda {
   comprarVida: () => Promise<CarteraArcade>;
   /** Comprar un comodín extra para revivir la racha (avisa a la tarjeta de revivir). */
   comprarComodin: () => Promise<CarteraArcade>;
+  /** Comprar y equipar aspectos estéticos por juego (`aspectosArcade.ts`). */
+  comprarAspecto?: (aspecto: string) => Promise<CarteraArcade>;
+  ponerAspecto?: (ranura: RanuraAspecto, aspecto: string | null) => Promise<CarteraArcade>;
   /** Para que las mascotas salgan (o se vayan) en ese momento: la manada que acompaña. */
   alPonerMascota: (manada: Companera[]) => void;
   /** Para que el marcador guardado en el teléfono ya lo traiga. */
@@ -84,18 +89,30 @@ let leyenda: 0 | 1 | 2 = 0;
 /** Lo que lleva escrito en el nombre, para que un repintado no lo borre. */
 let nombreEscrito = "";
 let errorNombre: string | null = null;
+let vistaPrevia: FichaAspecto | null = null;
+let detenerVistaPrevia: (() => void) | null = null;
 
 /** Para las pruebas. */
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSeccion = "banners"): void {
   cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null; leyenda = revelada ? 1 : 0;
-  pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado"; compra = null;
+  pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado"; compra = null; vistaPrevia = null;
 }
 
 /** Para las pruebas. */
 export function _ponerCompra(c: Compra | null): void { compra = c; }
 
 /** "llamarada" → "Llamarada"; los que llevan acento, con su acento. */
-const NOMBRE_BANNER: Readonly<Record<string, string>> = { codigo: "Código" };
+const NOMBRE_BANNER: Readonly<Record<string, string>> = { codigo: "Código", santa: "Santa Claus", nieve: "Mono de nieve", grinch: "Grinch" };
+export const FIN_NAVIDAD_MS = Date.parse("2027-01-01T07:00:00Z");
+export const temporadaNavidadActiva = (ahora = Date.now()): boolean => ahora < FIN_NAVIDAD_MS;
+export function faltaNavidad(ahora = Date.now()): string {
+  const ms = Math.max(0, FIN_NAVIDAD_MS - ahora);
+  if (ms === 0) return "Finalizada";
+  const min = Math.floor(ms / 60_000), h = Math.floor(min / 60), d = Math.floor(h / 24);
+  if (d > 0) return `${d}d ${h % 24}h`;
+  if (h > 0) return `${h}h ${min % 60}m`;
+  return `${Math.max(1, min)}m`;
+}
 export function nombreDeBanner(id: string): string {
   return NOMBRE_BANNER[id] ?? id.charAt(0).toUpperCase() + id.slice(1);
 }
@@ -135,8 +152,14 @@ const ICONO_TIENDA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l
  * Banners y, desde el 2026-12-06, Mascotas (peluches de 3 perros y 3 gatos que acompañan en la app).
  */
 const SECCIONES = [
+  { id: "navidad", titulo: "Temporada", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3l-5 6h3l-4 6h4l-3 5h10l-3-5h4l-4-6h3z"/></svg>` },
   { id: "banners", titulo: "Banners", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M6.5 12h6M16 12h1.5"/></svg>` },
   { id: "mascotas", titulo: "Mascotas", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><ellipse cx="12" cy="16.5" rx="5" ry="4"/><ellipse cx="5.5" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="18.5" cy="10.5" rx="2.2" ry="2.8"/><ellipse cx="9" cy="5.8" rx="2.1" ry="2.7"/><ellipse cx="15" cy="5.8" rx="2.1" ry="2.7"/></svg>` },
+  { id: "discos", titulo: "Discos", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v4c0 1.7 3.6 3 8 3s8-1.3 8-3V8"/><path d="M4 12v4c0 1.7 3.6 3 8 3s8-1.3 8-3v-4"/></svg>` },
+  { id: "fitbird", titulo: "Fit Bird", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12c4-5 7-5 9-1 2-4 5-4 9 1-3 3-6 4-9 2-3 2-6 1-9-2z"/></svg>` },
+  { id: "jumper", titulo: "Jumper", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3.5"/><path d="M7 20l2-7h6l2 7"/></svg>` },
+  { id: "correle", titulo: "Correle", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19l4-8 4 3 4-9"/><circle cx="17" cy="4" r="2"/></svg>` },
+  { id: "turboshake", titulo: "Turbo", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c3 4 4 8 3 13H9C8 10 9 6 12 2z"/><path d="M9 15l-3 3M15 15l3 3"/></svg>` },
   { id: "otros", titulo: "Otros", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>` },
 ] as const;
 type IdSeccion = (typeof SECCIONES)[number]["id"];
@@ -161,7 +184,7 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
   const exclusivo = c.exclusivos?.includes(BANNER_ADMIN)
     ? item(BANNER_ADMIN, quien, botonPoner(BANNER_ADMIN, c.banner === BANNER_ADMIN), ` exclusivo${c.banner === BANNER_ADMIN ? " puesto" : ""}`)
     : "";
-  const items = BANNERS.map((id) => {
+  const items = BANNERS.filter((id) => !esBannerNavidad(id)).map((id) => {
     const tiene = c.banners.includes(id);
     const puesto = c.banner === id;
     const boton = tiene
@@ -197,8 +220,8 @@ function seccionMascotas(c: CarteraArcade): string {
   const razas = new Set(tienes.map((m) => m.raza));
   const ocupado = enviando !== null ? "disabled" : "";
   const cajas = ESPECIES_ARCADE.map((e) => {
-    const total = MASCOTAS_ARCADE.filter((m) => m.especie === e.id).length;
-    const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && razas.has(m.id)).length;
+    const total = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && !("temporada" in m)).length;
+    const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && !("temporada" in m) && razas.has(m.id)).length;
     const boton = mias >= total
       ? `<button type="button" class="ar-tienda-accion puesto" disabled>¡Completo!</button>`
       : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_MASCOTA) ? "disabled" : ""}>${enviando === e.id ? "…" : etiquetaPrecio(PRECIO_MASCOTA)}</button>`;
@@ -347,13 +370,85 @@ async function adoptar(api: ApiTienda, id: string): Promise<void> {
   }
 }
 
+function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
+  const tiene = (c.aspectos ?? []).includes(a.id);
+  const puesto = c.aspectoPuesto?.[a.ranura] === a.id;
+  const accion = puesto
+    ? `<button type="button" class="ar-tienda-accion puesto" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.ranura}` ? "…" : "En uso · Quitar"}</button>`
+    : tiene
+      ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.id}` ? "…" : "Usar"}</button>`
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null || noAlcanza(c.monedas, a.precio) ? "disabled" : ""}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
+  return `<div class="ar-asp-card">
+    <span class="ar-asp-preview">${svgAspecto(a.id)}</span>
+    <span class="ar-asp-info"><b>${escapar(a.nombre)}</b><small>${escapar(a.desc)}</small></span>
+    <div class="ar-asp-acciones">${accion}<button type="button" class="ar-asp-ver" data-tienda-ar="ver-aspecto" data-aspecto="${a.id}">👁️ Ver</button></div>
+  </div>`;
+}
+
+function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake"): string {
+  if (sec === "turboshake") {
+    const pers = ASPECTOS.filter((a) => a.ranura === "turboshake" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");
+    const estelas = ASPECTOS.filter((a) => a.ranura === "estela" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");
+    return `<p class="ar-tienda-nota">Personaliza tu termo y la estela que deja en Turbo Shake. Toca 👁️ Ver para probar cómo luce.</p>
+      <p class="ar-asp-subtitulo">Personajes</p>${pers}
+      <p class="ar-asp-subtitulo">Estelas del propulsor</p>${estelas}`;
+  }
+  const notas: Record<"discos" | "fitbird" | "jumper" | "correle", string> = {
+    discos: "Estilos para los discos que apilas en Torre de discos.",
+    fitbird: "Alas y estilos para la kettlebell en Fit Bird.",
+    jumper: "Personajes completos para saltar en Jumper.",
+    correle: "Corredores completos para el pasillo 3D de Correle pa.",
+  };
+  return `<p class="ar-tienda-nota">${notas[sec]}</p>${ASPECTOS.filter((a) => a.ranura === sec && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("")}`;
+}
+
+function seccionNavidad(c: CarteraArcade, nombre: string): string {
+  const quien = nombre.trim() || "Tu nombre";
+  const banners = BANNERS_NAVIDAD.map((id) => {
+    const tiene = c.banners.includes(id);
+    const puesto = c.banner === id;
+    const boton = tiene
+      ? botonPoner(id, puesto)
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_BANNER) ? "disabled" : ""}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
+    return item(id, quien, boton, puesto ? " puesto" : "");
+  }).join("");
+  const aspectos = ASPECTOS.filter((a) => a.temporada === "navidad").map((a) => tarjetaAspecto(c, a)).join("");
+  return `
+    <div class="ar-navidad-banner">
+      <div><b>🎄 Temporada de Navidad</b><small>Edición limitada de fin de año</small></div>
+      <span class="ar-navidad-timer">⏳ ${faltaNavidad()}</span>
+    </div>
+    <p class="ar-asp-subtitulo">Banners navideños</p>
+    ${banners}
+    <p class="ar-asp-subtitulo">Aspectos navideños</p>
+    ${aspectos}`;
+}
+
+function htmlVistaPrevia(): string {
+  const v = vistaPrevia;
+  if (!v) return "";
+  return `<div class="ar-asp-modal" data-tienda-ar="cerrar-ver" role="dialog" aria-modal="true" aria-label="Vista previa">
+    <div class="ar-asp-modal-caja">
+      <h3>${escapar(v.nombre)}</h3>
+      <p>${escapar(v.desc)}</p>
+      <div class="ar-asp-escena"><canvas id="ar-asp-canvas"></canvas></div>
+      <button type="button" class="jd-boton" data-tienda-ar="cerrar-ver">Cerrar</button>
+    </div>
+  </div>`;
+}
+
 function contenido(nombre: string): string {
   const c = cartera;
   if (!c) {
     return `<p class="ar-tienda-nota">${fallo ? "No se pudo cargar la tienda." : "Cargando…"}</p>
       ${fallo ? `<button type="button" class="jd-boton" data-tienda-ar="reintentar">Reintentar</button>` : ""}`;
   }
-  return `${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}${seccion === "mascotas" ? seccionMascotas(c) : seccion === "otros" ? seccionOtros(c) : seccionBanners(c, nombre)}`;
+  const cuerpo = seccion === "navidad" ? seccionNavidad(c, nombre)
+    : seccion === "mascotas" ? seccionMascotas(c)
+      : seccion === "otros" ? seccionOtros(c)
+        : seccion === "banners" ? seccionBanners(c, nombre)
+          : seccionAspectos(c, seccion);
+  return `${aviso ? `<p class="ar-tienda-aviso">${escapar(aviso)}</p>` : ""}${cuerpo}`;
 }
 
 const FLECHA = `<svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>`;
@@ -389,12 +484,13 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
             <h2 class="ar-tienda-titulo">Tienda</h2>
             <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
           </header>
-          <nav class="ar-tienda-secciones" aria-label="Secciones de la tienda">${SECCIONES.map((x) =>
+          <nav class="ar-tienda-secciones" aria-label="Secciones de la tienda">${SECCIONES.filter((x) => x.id !== "navidad" || temporadaNavidadActiva()).map((x) =>
             `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}"><span class="espacio-cuadro">${x.icono}</span><small>${x.titulo}</small></button>`).join("")}</nav>
           <div class="ar-tienda-lista">${contenido(nombre)}</div>
         </div>
         ${htmlLeyenda()}
         ${htmlCompra(nombre)}
+        ${htmlVistaPrevia()}
       </section>` : ""}`;
 }
 
@@ -410,7 +506,8 @@ const PANTALLAS_BIENVENIDA = [
    <div class="ar-bv-tabla">
      <span>Entrenamiento<b>+1</b></span><span>Semana sin faltas<b>+3</b></span>
      <span>Mes sin faltas<b>+20</b></span><span>Campeón semanal<b>+10</b></span>
-   </div>`,
+   </div>
+   <p class="chico">También puedes encontrar <b>monedas</b> y <b>vidas extra</b> tiradas aleatoriamente mientras juegas en el Arcade.</p>`,
   `<h3>Campeones semanales</h3>
    <p>Cada juego tiene su tabla de la semana. Quienes queden arriba ganan premio:</p>
    <div class="ar-bv-tabla">
@@ -561,7 +658,7 @@ function cargar(api: ApiTienda): void {
   fallo = false;
   cargadaEn = Date.now();
   api.cargar().then(
-    (c) => { cartera = c; },
+    (c) => { cartera = c; guardarAspectosLocal(c.aspectoPuesto); },
     () => { fallo = true; },
   ).finally(() => { cargando = false; api.repintar(); });
 }
@@ -582,6 +679,7 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
   api.repintar();
   try {
     cartera = await accion();
+    guardarAspectosLocal(cartera.aspectoPuesto);
     revelada = cartera.nueva ?? null;
     // Recién adoptada: primero el nombre (lo pide `htmlLeyenda` mientras no tenga), luego su poder.
     if (revelada) { leyenda = 1; nombreEscrito = ""; errorNombre = null; }
@@ -648,5 +746,32 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     const banner = el.dataset.banner ?? "";
     if (que === "comprar" && banner) void hacer(api, banner, () => api.comprar(banner), false, { tipo: "banner", id: banner });
     if (que === "poner") void hacer(api, banner, () => api.poner(banner || null), true);
+    if (que === "ver-aspecto") {
+      const f = aspectoDe(el.dataset.aspecto);
+      if (f) {
+        detenerVistaPrevia?.();
+        vistaPrevia = f;
+        api.repintar();
+        const cv = document.querySelector<HTMLCanvasElement>("#ar-asp-canvas");
+        if (cv) detenerVistaPrevia = arrancarCanvasVistaPrevia(cv, f.ranura, f.id);
+      }
+      return;
+    }
+    if (que === "cerrar-ver") {
+      if (el.classList.contains("ar-asp-modal") && (ev.target as HTMLElement).closest(".ar-asp-modal-caja")) return;
+      detenerVistaPrevia?.(); detenerVistaPrevia = null;
+      vistaPrevia = null; api.repintar(); return;
+    }
+    if (que === "comprar-aspecto" && api.comprarAspecto) {
+      const id = el.dataset.aspecto ?? "";
+      if (id) void hacer(api, id, () => api.comprarAspecto!(id), false);
+      return;
+    }
+    if (que === "poner-aspecto" && api.ponerAspecto) {
+      const ranura = el.dataset.ranura as RanuraAspecto;
+      const asp = el.dataset.aspecto || null;
+      if (ranura) void hacer(api, `p:${asp ?? ranura}`, () => api.ponerAspecto!(ranura, asp), false);
+      return;
+    }
   }));
 }

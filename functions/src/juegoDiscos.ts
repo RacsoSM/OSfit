@@ -55,6 +55,12 @@ export const BOX_JUMP: Juego = {
 export const PESA_RUN: Juego = {
   coleccion: "juegoPesaRun", nombre: "Correle pa", clave: "pesaRun", ventana: "pesarun", msMinimos: 6, puntosPorPunto: 1, maximo: 1_000_000,
 };
+/**
+ * Turbo Shake: cada metro es un punto y cada scoop 5. Misma cota física que Correle pa.
+ */
+export const TURBO_SHAKE: Juego = {
+  coleccion: "juegoTurboShake", nombre: "Turbo Shake", clave: "turboShake", ventana: "turboshake", msMinimos: 6, puntosPorPunto: 1, maximo: 1_000_000,
+};
 /** En el nivel más alto las barras van a ~0.47 s una de otra: menos de 0.35 s es imposible. */
 export const KETTLEBELL_BIRD: Juego = {
   coleccion: "juegoKettlebell", nombre: "Fit Bird", clave: "kettlebellBird", ventana: "kettlebell", msMinimos: 350, puntosPorPunto: 1, maximo: 2000,
@@ -68,7 +74,9 @@ const MAXIMA_DURACION_MS = 3 * 60 * 60 * 1000;
  * Las páginas de antes no la mandan: cuenta como 0. GEMELO: `MAX_CONTINUAR` en la web.
  */
 export const MAX_REVIVIDAS = 3;
-export interface Partida { puntos: number; apilados: number; duracionMs: number; revividas: number }
+export const TOPE_MONEDAS_PARTIDA_DIA = 2;
+export const TOPE_VIDAS_PARTIDA_DIA = 1;
+export interface Partida { puntos: number; apilados: number; duracionMs: number; revividas: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean }
 
 /**
  * La partida si es posible, o null. Cada disco tarda un mínimo en apilarse. La puntuación es el
@@ -77,13 +85,17 @@ export interface Partida { puntos: number; apilados: number; duracionMs: number;
  */
 export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida | null {
   if (!x || typeof x !== "object") return null;
-  const { puntos, apilados, duracionMs, revividas = 0 } = x as Record<string, unknown>;
+  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida } = x as Record<string, unknown>;
   const entero = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (!entero(puntos) || !entero(apilados) || !entero(duracionMs) || !entero(revividas) || revividas > MAX_REVIVIDAS) return null;
   if (apilados > juego.maximo || duracionMs > MAXIMA_DURACION_MS) return null;
   if (puntos < apilados || puntos > apilados * juego.puntosPorPunto) return null;
   if (duracionMs < apilados * juego.msMinimos) return null;
-  return { puntos, apilados, duracionMs, revividas };
+  return {
+    puntos, apilados, duracionMs, revividas,
+    ...(monedaEnPartida === true ? { monedaEnPartida: true } : {}),
+    ...(vidaEnPartida === true ? { vidaEnPartida: true } : {}),
+  };
 }
 
 /** Su nombre completo, con los espacios en orden (entrenador, 2026-11-24: "nombre completo"). */
@@ -237,8 +249,19 @@ function guardarPartida(juego: Juego) {
     const [snap, banners] = await Promise.all([firestore.collection(juego.coleccion).get(), bannersPuestos()]);
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
-    const monedaGloton = record ? await monedaDelGloton(clienteId) : false;
-    return { record, tabla: armarTablas(registros, clienteId, banners, hoyEnMazatlan()), ...(monedaGloton ? { monedaGloton } : {}) };
+    const hoy = hoyEnMazatlan();
+    const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
+      record ? monedaDelGloton(clienteId) : Promise.resolve(false),
+      partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
+      partida.vidaEnPartida ? vidaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
+    ]);
+    return {
+      record,
+      tabla: armarTablas(registros, clienteId, banners, hoy),
+      ...(monedaGloton ? { monedaGloton } : {}),
+      ...(monedaPartida ? { monedaPartida } : {}),
+      ...(vidaPartida ? { vidaPartida } : {}),
+    };
   });
 }
 
@@ -262,6 +285,65 @@ async function monedaDelGloton(clienteId: string): Promise<boolean> {
     return false;
   }
 }
+
+/**
+ * Moneda rara encontrada durante una partida (entrenador, 2026-12-07): tope estricto de 2 por
+ * día por usuario (hora de Mazatlán). Si falla, la partida ya quedó guardada.
+ */
+async function monedaDeLaPartida(clienteId: string, hoy: string): Promise<boolean> {
+  try {
+    const ref = refCartera(clienteId);
+    return await db().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.data() as { monedasPartida?: { fecha?: unknown; cuantas?: unknown } } | undefined;
+      const reg = data?.monedasPartida;
+      const prev = reg?.fecha === hoy && typeof reg.cuantas === "number" && Number.isInteger(reg.cuantas) && reg.cuantas >= 0 ? reg.cuantas : 0;
+      if (prev >= TOPE_MONEDAS_PARTIDA_DIA) return false;
+      const c = carteraDesdeDoc(data);
+      tx.set(ref, { monedas: c.monedas + 1, monedasPartida: { fecha: hoy, cuantas: prev + 1 } }, { merge: true });
+      return true;
+    });
+  } catch (error) {
+    logger.error("No se pudo dar la moneda de la partida", { clienteId, error });
+    return false;
+  }
+}
+
+/**
+ * Vida extra rara encontrada durante una partida (entrenador, 2026-12-07): tope estricto de 1 por
+ * día por usuario (hora de Mazatlán). Si falla, la partida ya quedó guardada.
+ */
+async function vidaDeLaPartida(clienteId: string, hoy: string): Promise<boolean> {
+  try {
+    const ref = refCartera(clienteId);
+    return await db().runTransaction(async (tx) => {
+      const snap = await tx.get(ref);
+      const data = snap.data() as { vidasPartida?: { fecha?: unknown; cuantas?: unknown } } | undefined;
+      const reg = data?.vidasPartida;
+      const prev = reg?.fecha === hoy && typeof reg.cuantas === "number" && Number.isInteger(reg.cuantas) && reg.cuantas >= 0 ? reg.cuantas : 0;
+      if (prev >= TOPE_VIDAS_PARTIDA_DIA) return false;
+      const c = carteraDesdeDoc(data);
+      tx.set(ref, { vidas: c.vidas + 1, vidasPartida: { fecha: hoy, cuantas: prev + 1 } }, { merge: true });
+      return true;
+    });
+  } catch (error) {
+    logger.error("No se pudo dar la vida extra de la partida", { clienteId, error });
+    return false;
+  }
+}
+
+/**
+ * Reclama al instante una moneda o vida extra encontrada durante una partida (tope 2 monedas y
+ * 1 vida extra al día por usuario). Así el jugador la recibe de inmediato sin esperar a morir.
+ */
+export const reclamarPremioPartida = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const tipo = (request.data as { tipo?: unknown } | undefined)?.tipo;
+  if (tipo !== "moneda" && tipo !== "vida") throw new HttpsError("invalid-argument", "premio_invalido");
+  const hoy = hoyEnMazatlan();
+  const ok = tipo === "moneda" ? await monedaDeLaPartida(clienteId, hoy) : await vidaDeLaPartida(clienteId, hoy);
+  return { ok };
+});
 
 /**
  * Les deja el aviso en `notificaciones/`: el trigger `enviarNotificacion` lo pone en su buzón y
@@ -300,3 +382,5 @@ export const guardarPartidaBoxJump = guardarPartida(BOX_JUMP);
 export const tablaBoxJump = tabla(BOX_JUMP);
 export const guardarPartidaPesaRun = guardarPartida(PESA_RUN);
 export const tablaPesaRun = tabla(PESA_RUN);
+export const guardarPartidaTurboShake = guardarPartida(TURBO_SHAKE);
+export const tablaTurboShake = tabla(TURBO_SHAKE);

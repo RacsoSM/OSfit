@@ -1,0 +1,725 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turbo Shake — 5 nuevos estilos</title>
+<style>
+  :root {
+    --fondo: #121212;
+    --superficie: #1C1C1E;
+    --superficie-alta: #2C2C2E;
+    --texto: #E6E6E6;
+    --texto-tenue: #9A9A9E;
+    --primario: #B388FF;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--fondo);
+    color: var(--texto);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    line-height: 1.45;
+  }
+  main {
+    max-width: 720px;
+    margin: 0 auto;
+    padding: 20px 16px 56px;
+  }
+  h1 { font-size: 24px; margin: 0 0 6px; }
+  .sub { color: var(--texto-tenue); font-size: 14px; margin: 0 0 24px; }
+  .propuesta {
+    background: var(--superficie);
+    border: 1px solid rgba(255,255,255,.08);
+    border-radius: 16px;
+    padding: 16px;
+    margin-bottom: 24px;
+  }
+  .propuesta-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+  }
+  .propuesta h2 { font-size: 18px; margin: 0; }
+  .tag {
+    font-size: 12px;
+    font-weight: 600;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--superficie-alta);
+    color: var(--primario);
+  }
+  canvas {
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 12px;
+    background: #000;
+    border: 1px solid rgba(255,255,255,.1);
+  }
+  .controles {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-top: 10px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    background: var(--superficie-alta);
+    color: var(--texto);
+    border: 1px solid rgba(255,255,255,.14);
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .btn.activo {
+    background: #6A1B9A;
+    border-color: var(--primario);
+    color: #fff;
+  }
+  .paleta {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    font-size: 12px;
+    color: var(--texto-tenue);
+  }
+  .muestra {
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    border: 1px solid rgba(255,255,255,.25);
+  }
+  .desc {
+    margin: 10px 0 0;
+    font-size: 14px;
+    color: var(--texto-tenue);
+  }
+  .desc strong { color: var(--texto); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Turbo Shake — 5 estilos nuevos</h1>
+  <p class="sub">Cinco direcciones visuales distintas para el juego estilo <em>Jetpack Joyride</em>. Cada una está animada en vivo con el protagonista, chorro, obstáculos, scoops y modo vehículo.</p>
+
+  <!-- ESTILO 1: CÓMIC / POP-ART -->
+  <section class="propuesta">
+    <div class="propuesta-head">
+      <h2>1 · Cómic / Pop-Art ("ZAP! Gym")</h2>
+      <span class="tag">Tinta gruesa · Halftone</span>
+    </div>
+    <canvas id="cv1" width="640" height="320"></canvas>
+    <div class="controles">
+      <button class="btn" id="veh1" type="button">Probar modo Bici Voladora</button>
+      <div class="paleta">
+        Paleta:
+        <span class="muestra" style="background:#fff3b0"></span>
+        <span class="muestra" style="background:#111111"></span>
+        <span class="muestra" style="background:#e63946"></span>
+        <span class="muestra" style="background:#00bbf9"></span>
+        <span class="muestra" style="background:#ffbe0b"></span>
+      </div>
+    </div>
+    <p class="desc">
+      <strong>Cómo se siente:</strong> Historieta de alto impacto con bordes negros gruesos, sombras duras desplazadas,
+      trama de puntos en el fondo y chispazos tipo cómic. Súper expresivo y llamativo en móvil.
+    </p>
+  </section>
+
+  <!-- ESTILO 2: BLUEPRINT / PLANO TÉCNICO -->
+  <section class="propuesta">
+    <div class="propuesta-head">
+      <h2>2 · Blueprint ("Plano de Laboratorio")</h2>
+      <span class="tag">Cianotipo · Vectorial limpio</span>
+    </div>
+    <canvas id="cv2" width="640" height="320"></canvas>
+    <div class="controles">
+      <button class="btn" id="veh2" type="button">Probar modo Bici Voladora</button>
+      <div class="paleta">
+        Paleta:
+        <span class="muestra" style="background:#0a2463"></span>
+        <span class="muestra" style="background:#1e3a8a"></span>
+        <span class="muestra" style="background:#e0f2fe"></span>
+        <span class="muestra" style="background:#38bdf8"></span>
+        <span class="muestra" style="background:#f43f5e"></span>
+      </div>
+    </div>
+    <p class="desc">
+      <strong>Cómo se siente:</strong> Todo el juego luce como un plano técnico animado de laboratorio secreto:
+      cuadrícula milimétrica, trazos blancos y celestes, y alertas en rojo ingeniería. Muy limpio y original.
+    </p>
+  </section>
+
+  <!-- ESTILO 3: FORJA / VOLCÁN DEL CARDIO -->
+  <section class="propuesta">
+    <div class="propuesta-head">
+      <h2>3 · Forja / Brasa ("Infierno del Cardio")</h2>
+      <span class="tag">Acero · Fuego y lava</span>
+    </div>
+    <canvas id="cv3" width="640" height="320"></canvas>
+    <div class="controles">
+      <button class="btn" id="veh3" type="button">Probar modo Bici Voladora</button>
+      <div class="paleta">
+        Paleta:
+        <span class="muestra" style="background:#1a0a07"></span>
+        <span class="muestra" style="background:#4a150b"></span>
+        <span class="muestra" style="background:#ff5400"></span>
+        <span class="muestra" style="background:#ffbd00"></span>
+        <span class="muestra" style="background:#9ca3af"></span>
+      </div>
+    </div>
+    <p class="desc">
+      <strong>Cómo se siente:</strong> Gimnasio subterráneo de hierro forjado con brasas flotando,
+      chorro de fuego intenso del jetpack y rayos incandescentes. Sensación épica de alta intensidad.
+    </p>
+  </section>
+
+  <!-- ESTILO 4: ATARDECER SILUETA (ALTO'S ODYSSEY) -->
+  <section class="propuesta">
+    <div class="propuesta-head">
+      <h2>4 · Atardecer Silueta ("Estilo Alto's")</h2>
+      <span class="tag">Pastel zen · Siluetas</span>
+    </div>
+    <canvas id="cv4" width="640" height="320"></canvas>
+    <div class="controles">
+      <button class="btn" id="veh4" type="button">Probar modo Bici Voladora</button>
+      <div class="paleta">
+        Paleta:
+        <span class="muestra" style="background:#3d2c5e"></span>
+        <span class="muestra" style="background:#d96b6b"></span>
+        <span class="muestra" style="background:#f7b267"></span>
+        <span class="muestra" style="background:#1b1526"></span>
+        <span class="muestra" style="background:#fff1d0"></span>
+      </div>
+    </div>
+    <p class="desc">
+      <strong>Cómo se siente:</strong> Degradado suave de atardecer, ventanales panorámicos con siluetas en capas,
+      estela luminosa sedosa detrás del personaje y obstáculos oscuros de contraste perfecto.
+    </p>
+  </section>
+
+  <!-- ESTILO 5: TERMINAL CRT / MATRIX -->
+  <section class="propuesta">
+    <div class="propuesta-head">
+      <h2>5 · Terminal CRT ("Hack the Gym")</h2>
+      <span class="tag">Fósforo verde · Scanlines</span>
+    </div>
+    <canvas id="cv5" width="640" height="320"></canvas>
+    <div class="controles">
+      <button class="btn" id="veh5" type="button">Probar modo Bici Voladora</button>
+      <div class="paleta">
+        Paleta:
+        <span class="muestra" style="background:#040d06"></span>
+        <span class="muestra" style="background:#0f3818"></span>
+        <span class="muestra" style="background:#00ff66"></span>
+        <span class="muestra" style="background:#b7ffd8"></span>
+        <span class="muestra" style="background:#ff3b5c"></span>
+      </div>
+    </div>
+    <p class="desc">
+      <strong>Cómo se siente:</strong> Monitor retro de fósforo verde con líneas de escaneo CRT, dígitos cayendo al fondo
+      y gráficos vectoriales brillantes. Muy distinto a cualquier otro juego del Arcade.
+    </p>
+  </section>
+</main>
+
+<script>
+const veh = { 1: false, 2: false, 3: false, 4: false, 5: false };
+[1, 2, 3, 4, 5].forEach((n) => {
+  const b = document.getElementById("veh" + n);
+  b.addEventListener("click", () => {
+    veh[n] = !veh[n];
+    b.classList.toggle("activo", veh[n]);
+    b.textContent = veh[n] ? "Volver a Jetpack normal" : "Probar modo Bici Voladora";
+  });
+});
+
+// 1. CÓMIC / POP-ART
+const c1 = document.getElementById("cv1").getContext("2d");
+function draw1(t) {
+  const W = 640, H = 320, c = c1;
+  c.fillStyle = "#fff3b0";
+  c.fillRect(0, 0, W, H);
+
+  // Puntos halftone en franja superior
+  c.fillStyle = "rgba(230, 57, 70, 0.16)";
+  const pOff = (t * 70) % 24;
+  for (let y = 32; y < 140; y += 18) {
+    for (let x = -pOff; x < W + 24; x += 24) {
+      c.beginPath(); c.arc(x + ((y / 18) % 2) * 12, y, 4.5, 0, Math.PI * 2); c.fill();
+    }
+  }
+
+  // Líneas de velocidad
+  c.strokeStyle = "rgba(17,17,17,0.12)";
+  c.lineWidth = 2;
+  for (let i = 0; i < 6; i++) {
+    const lx = ((i * 130 - t * 260) % (W + 120) + (W + 120)) % (W + 120) - 80;
+    const ly = 55 + i * 36;
+    c.beginPath(); c.moveTo(lx, ly); c.lineTo(lx + 75, ly); c.stroke();
+  }
+
+  // Techo y piso cómic
+  c.fillStyle = "#111";
+  c.fillRect(0, 0, W, 24);
+  c.fillRect(0, H - 36, W, 36);
+  c.fillStyle = "#00bbf9";
+  c.fillRect(0, H - 36, W, 7);
+
+  // Scoops estrella cómic
+  for (let i = 0; i < 6; i++) {
+    const sx = ((340 + i * 34 - t * 180) % (W + 120) + (W + 120)) % (W + 120) - 60;
+    const sy = 122 - Math.sin((i / 5) * Math.PI) * 44;
+    c.fillStyle = "#111";
+    c.beginPath(); c.arc(sx + 2, sy + 2, 9, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#ffbe0b";
+    c.strokeStyle = "#111";
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(sx, sy, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+
+  // Láser con onomatopeya
+  const lx = ((520 - t * 180) % (W + 160) + (W + 160)) % (W + 160) - 80;
+  c.strokeStyle = "#111";
+  c.lineWidth = 14;
+  c.lineCap = "round";
+  c.beginPath(); c.moveTo(lx + 3, 173); c.lineTo(lx + 57, 243); c.stroke();
+  c.strokeStyle = "#e63946";
+  c.lineWidth = 8;
+  c.beginPath(); c.moveTo(lx, 170); c.lineTo(lx + 54, 240); c.stroke();
+  c.fillStyle = "#fff";
+  c.strokeStyle = "#111";
+  c.lineWidth = 3;
+  c.beginPath(); c.arc(lx, 170, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+  c.beginPath(); c.arc(lx + 54, 240, 9, 0, Math.PI * 2); c.fill(); c.stroke();
+
+  c.save();
+  c.translate(lx + 24, 154);
+  c.rotate(-0.12);
+  c.fillStyle = "#ffbe0b";
+  c.strokeStyle = "#111";
+  c.lineWidth = 2;
+  c.font = "900 13px system-ui";
+  c.strokeText("ZAP!", 0, 0);
+  c.fillText("ZAP!", 0, 0);
+  c.restore();
+
+  // Alerta cómic
+  if (Math.sin(t * 7) > -0.3) {
+    c.fillStyle = "#111";
+    c.fillRect(W - 42, 74, 30, 30);
+    c.fillStyle = "#e63946";
+    c.strokeStyle = "#111";
+    c.lineWidth = 3;
+    c.fillRect(W - 45, 71, 30, 30);
+    c.strokeRect(W - 45, 71, 30, 30);
+    c.fillStyle = "#fff";
+    c.font = "900 20px system-ui";
+    c.textAlign = "center";
+    c.fillText("!", W - 30, 93);
+    c.textAlign = "left";
+  }
+
+  // Protagonista
+  const py = 148 + Math.sin(t * 4.2) * 26;
+  const px = 120;
+  for (let i = 0; i < 7; i++) {
+    const age = (t * 13 + i * 0.4) % 1;
+    const jx = px - 18 - age * 26;
+    const jy = py + 16 + age * 44;
+    c.fillStyle = i % 2 === 0 ? "#00bbf9" : "#fff";
+    c.strokeStyle = "#111";
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(jx, jy, (1 - age) * 7 + 2, 0, Math.PI * 2); c.fill(); c.stroke();
+  }
+  c.save();
+  c.translate(px, py);
+  if (veh[1]) {
+    c.strokeStyle = "#111";
+    c.lineWidth = 7;
+    c.beginPath(); c.arc(-18, 16, 12, 0, Math.PI * 2); c.moveTo(-18, 16); c.lineTo(14, 10); c.lineTo(20, -10); c.stroke();
+    c.strokeStyle = "#00bbf9";
+    c.lineWidth = 3;
+    c.stroke();
+  }
+  // Sombra sólida
+  c.fillStyle = "#111";
+  c.beginPath(); c.roundRect(-21, -9, 13, 26, 4); c.fill();
+  c.beginPath(); c.roundRect(-7, -13, 26, 30, 8); c.fill();
+  // Cuerpo
+  c.fillStyle = "#e63946";
+  c.strokeStyle = "#111";
+  c.lineWidth = 3;
+  c.beginPath(); c.roundRect(-24, -12, 13, 26, 4); c.fill(); c.stroke();
+  c.fillStyle = "#00bbf9";
+  c.beginPath(); c.roundRect(-10, -16, 26, 30, 8); c.fill(); c.stroke();
+  c.fillStyle = "#fff";
+  c.beginPath(); c.arc(3, -1, 4.5, 0, Math.PI * 2); c.arc(13, -1, 4.5, 0, Math.PI * 2); c.fill();
+  c.fillStyle = "#111";
+  c.beginPath(); c.arc(4.5, -1, 2, 0, Math.PI * 2); c.arc(14.5, -1, 2, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  c.fillStyle = "#111";
+  c.font = "900 17px system-ui";
+  c.fillText("1,240 m", 16, 48);
+}
+
+// 2. BLUEPRINT
+const c2 = document.getElementById("cv2").getContext("2d");
+function draw2(t) {
+  const W = 640, H = 320, c = c2;
+  c.fillStyle = "#0a2463";
+  c.fillRect(0, 0, W, H);
+
+  // Cuadrícula milimétrica en movimiento
+  const gOff = (t * 90) % 40;
+  c.strokeStyle = "rgba(224,242,254,0.12)";
+  c.lineWidth = 1;
+  for (let x = -gOff; x < W; x += 40) {
+    c.beginPath(); c.moveTo(x, 0); c.lineTo(x, H); c.stroke();
+  }
+  for (let y = 0; y < H; y += 40) {
+    c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke();
+  }
+
+  // Techo y piso técnicos
+  c.strokeStyle = "#e0f2fe";
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, 24); c.lineTo(W, 24); c.moveTo(0, H - 36); c.lineTo(W, H - 36); c.stroke();
+  c.fillStyle = "rgba(56,189,248,0.12)";
+  c.fillRect(0, H - 36, W, 36);
+
+  // Scoops vectoriales
+  for (let i = 0; i < 6; i++) {
+    const sx = ((340 + i * 32 - t * 180) % (W + 120) + (W + 120)) % (W + 120) - 60;
+    const sy = 120 - Math.sin((i / 5) * Math.PI) * 45;
+    c.strokeStyle = "#38bdf8";
+    c.lineWidth = 2;
+    c.beginPath(); c.arc(sx, sy, 8, 0, Math.PI * 2); c.stroke();
+    c.beginPath(); c.moveTo(sx - 4, sy); c.lineTo(sx + 4, sy); c.moveTo(sx, sy - 4); c.lineTo(sx, sy + 4); c.stroke();
+  }
+
+  // Láser plano técnico
+  const lx = ((520 - t * 180) % (W + 160) + (W + 160)) % (W + 160) - 80;
+  c.strokeStyle = "#f43f5e";
+  c.lineWidth = 5;
+  c.setLineDash([8, 4]);
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+  c.setLineDash([]);
+  c.strokeStyle = "#e0f2fe";
+  c.lineWidth = 2;
+  c.beginPath(); c.arc(lx, 175, 9, 0, Math.PI * 2); c.stroke();
+  c.beginPath(); c.arc(lx + 54, 245, 9, 0, Math.PI * 2); c.stroke();
+
+  if (Math.sin(t * 7) > -0.3) {
+    c.strokeStyle = "#f43f5e";
+    c.lineWidth = 2;
+    c.strokeRect(W - 44, 72, 30, 30);
+    c.fillStyle = "#f43f5e";
+    c.font = "bold 18px monospace";
+    c.textAlign = "center";
+    c.fillText("!", W - 29, 93);
+    c.textAlign = "left";
+  }
+
+  const py = 148 + Math.sin(t * 4.2) * 26;
+  const px = 120;
+  for (let i = 0; i < 7; i++) {
+    const age = (t * 14 + i * 0.4) % 1;
+    c.strokeStyle = `rgba(56,189,248,${1 - age})`;
+    c.lineWidth = 1.5;
+    c.beginPath(); c.arc(px - 18 - age * 24, py + 16 + age * 42, (1 - age) * 7 + 2, 0, Math.PI * 2); c.stroke();
+  }
+  c.save();
+  c.translate(px, py);
+  if (veh[2]) {
+    c.strokeStyle = "#38bdf8";
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(-18, 16, 12, 0, Math.PI * 2); c.moveTo(-18, 16); c.lineTo(14, 10); c.lineTo(20, -10); c.stroke();
+  }
+  c.strokeStyle = "#e0f2fe";
+  c.fillStyle = "rgba(56,189,248,0.22)";
+  c.lineWidth = 2;
+  c.beginPath(); c.roundRect(-24, -12, 13, 26, 4); c.fill(); c.stroke();
+  c.beginPath(); c.roundRect(-10, -16, 26, 30, 8); c.fill(); c.stroke();
+  c.fillStyle = "#e0f2fe";
+  c.beginPath(); c.arc(3, -1, 3, 0, Math.PI * 2); c.arc(13, -1, 3, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  c.fillStyle = "#e0f2fe";
+  c.font = "bold 14px monospace";
+  c.fillText("DIST: 1240m  |  THRUST: ON", 16, 46);
+}
+
+// 3. FORJA / VOLCÁN
+const c3 = document.getElementById("cv3").getContext("2d");
+function draw3(t) {
+  const W = 640, H = 320, c = c3;
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#140605");
+  g.addColorStop(1, "#3b0f08");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+
+  // Vigas industriales
+  const off = (t * 95) % 160;
+  c.fillStyle = "rgba(0,0,0,0.45)";
+  for (let x = -off; x < W + 160; x += 160) {
+    c.fillRect(x, 24, 24, H - 60);
+  }
+
+  // Brasas flotando
+  c.fillStyle = "#ffbd00";
+  for (let i = 0; i < 14; i++) {
+    const bx = ((i * 53 - t * 110) % W + W) % W;
+    const by = ((H - 40 - ((t * 45 + i * 29) % 240)));
+    c.fillRect(bx, by, 3, 3);
+  }
+
+  c.fillStyle = "#1f120f";
+  c.fillRect(0, 0, W, 24);
+  c.fillRect(0, H - 36, W, 36);
+  c.fillStyle = "#ff5400";
+  c.fillRect(0, H - 36, W, 3);
+
+  // Scoops brasa dorada
+  for (let i = 0; i < 6; i++) {
+    const sx = ((340 + i * 32 - t * 180) % (W + 120) + (W + 120)) % (W + 120) - 60;
+    const sy = 120 - Math.sin((i / 5) * Math.PI) * 45;
+    c.fillStyle = "#ffbd00";
+    c.beginPath(); c.arc(sx, sy, 8, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff";
+    c.beginPath(); c.arc(sx - 2, sy - 2, 2.5, 0, Math.PI * 2); c.fill();
+  }
+
+  // Rayo incandescente
+  const lx = ((520 - t * 180) % (W + 160) + (W + 160)) % (W + 160) - 80;
+  c.strokeStyle = "#ff5400";
+  c.lineWidth = 10;
+  c.lineCap = "round";
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+  c.strokeStyle = "#fff3b0";
+  c.lineWidth = 3;
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+  c.fillStyle = "#4b5563";
+  c.beginPath(); c.arc(lx, 175, 9, 0, Math.PI * 2); c.arc(lx + 54, 245, 9, 0, Math.PI * 2); c.fill();
+
+  if (Math.sin(t * 7) > -0.3) {
+    c.fillStyle = "#ff5400";
+    c.fillRect(W - 44, 72, 30, 30);
+    c.fillStyle = "#fff";
+    c.font = "bold 20px system-ui";
+    c.textAlign = "center";
+    c.fillText("!", W - 29, 94);
+    c.textAlign = "left";
+  }
+
+  const py = 148 + Math.sin(t * 4.2) * 26;
+  const px = 120;
+  for (let i = 0; i < 8; i++) {
+    const age = (t * 14 + i * 0.4) % 1;
+    c.fillStyle = i % 2 === 0 ? `rgba(255,84,0,${1 - age})` : `rgba(255,189,0,${1 - age})`;
+    c.beginPath(); c.arc(px - 18 - age * 26, py + 16 + age * 46, (1 - age) * 8 + 2, 0, Math.PI * 2); c.fill();
+  }
+  c.save();
+  c.translate(px, py);
+  if (veh[3]) {
+    c.strokeStyle = "#9ca3af";
+    c.lineWidth = 4.5;
+    c.beginPath(); c.arc(-18, 16, 12, 0, Math.PI * 2); c.moveTo(-18, 16); c.lineTo(14, 10); c.lineTo(20, -10); c.stroke();
+  }
+  c.fillStyle = "#b91c1c";
+  c.beginPath(); c.roundRect(-24, -12, 13, 26, 4); c.fill();
+  c.fillStyle = "#4b5563";
+  c.strokeStyle = "#9ca3af";
+  c.lineWidth = 2;
+  c.beginPath(); c.roundRect(-10, -16, 26, 30, 8); c.fill(); c.stroke();
+  c.fillStyle = "#ffbd00";
+  c.beginPath(); c.arc(3, -1, 4, 0, Math.PI * 2); c.arc(13, -1, 4, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  c.fillStyle = "#ffedd5";
+  c.font = "bold 16px system-ui";
+  c.fillText("1,240 m", 16, 48);
+}
+
+// 4. ATARDECER SILUETA (ALTO'S)
+const c4 = document.getElementById("cv4").getContext("2d");
+function draw4(t) {
+  const W = 640, H = 320, c = c4;
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#3d2c5e");
+  g.addColorStop(0.55, "#d96b6b");
+  g.addColorStop(1, "#f7b267");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+
+  // Sol suave
+  c.fillStyle = "rgba(255,241,208,0.35)";
+  c.beginPath(); c.arc(480, 120, 48, 0, Math.PI * 2); c.fill();
+
+  // Arcos de gimnasio en silueta suave
+  const off = (t * 60) % 200;
+  c.fillStyle = "rgba(27,21,38,0.18)";
+  for (let x = -off; x < W + 200; x += 200) {
+    c.fillRect(x, 24, 26, H - 60);
+  }
+
+  c.fillStyle = "#1b1526";
+  c.fillRect(0, 0, W, 24);
+  c.fillRect(0, H - 36, W, 36);
+
+  // Scoops brillantes crema
+  for (let i = 0; i < 6; i++) {
+    const sx = ((340 + i * 32 - t * 180) % (W + 120) + (W + 120)) % (W + 120) - 60;
+    const sy = 120 - Math.sin((i / 5) * Math.PI) * 45;
+    c.fillStyle = "#fff1d0";
+    c.beginPath(); c.arc(sx, sy, 7.5, 0, Math.PI * 2); c.fill();
+  }
+
+  // Obstáculo silueta oscura
+  const lx = ((520 - t * 180) % (W + 160) + (W + 160)) % (W + 160) - 80;
+  c.strokeStyle = "#1b1526";
+  c.lineWidth = 10;
+  c.lineCap = "round";
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+  c.strokeStyle = "#fff1d0";
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+
+  if (Math.sin(t * 7) > -0.3) {
+    c.fillStyle = "#1b1526";
+    c.beginPath(); c.roundRect(W - 44, 72, 30, 30, 8); c.fill();
+    c.fillStyle = "#fff1d0";
+    c.font = "bold 18px system-ui";
+    c.textAlign = "center";
+    c.fillText("!", W - 29, 93);
+    c.textAlign = "left";
+  }
+
+  const py = 148 + Math.sin(t * 4.2) * 26;
+  const px = 120;
+  // Estela sedosa
+  for (let i = 0; i < 10; i++) {
+    const age = (t * 10 + i * 0.3) % 1;
+    c.fillStyle = `rgba(255,241,208,${0.45 * (1 - age)})`;
+    c.beginPath(); c.arc(px - 18 - age * 36, py + 14 + age * 36, (1 - age) * 7 + 2, 0, Math.PI * 2); c.fill();
+  }
+  c.save();
+  c.translate(px, py);
+  if (veh[4]) {
+    c.strokeStyle = "#1b1526";
+    c.lineWidth = 4.5;
+    c.beginPath(); c.arc(-18, 16, 12, 0, Math.PI * 2); c.moveTo(-18, 16); c.lineTo(14, 10); c.lineTo(20, -10); c.stroke();
+  }
+  c.fillStyle = "#1b1526";
+  c.beginPath(); c.roundRect(-24, -12, 13, 26, 4); c.fill();
+  c.beginPath(); c.roundRect(-10, -16, 26, 30, 8); c.fill();
+  c.fillStyle = "#fff1d0";
+  c.beginPath(); c.arc(4, -1, 3.2, 0, Math.PI * 2); c.arc(13, -1, 3.2, 0, Math.PI * 2); c.fill();
+  c.restore();
+
+  c.fillStyle = "#fff1d0";
+  c.font = "bold 16px system-ui";
+  c.fillText("1,240 m", 16, 48);
+}
+
+// 5. TERMINAL CRT / MATRIX
+const c5 = document.getElementById("cv5").getContext("2d");
+function draw5(t) {
+  const W = 640, H = 320, c = c5;
+  c.fillStyle = "#040d06";
+  c.fillRect(0, 0, W, H);
+
+  // Lluvia de bits en el fondo
+  c.fillStyle = "rgba(0,255,102,0.16)";
+  c.font = "12px monospace";
+  for (let i = 0; i < 16; i++) {
+    const x = i * 42 + 10;
+    const y = ((t * 50 + i * 37) % (H - 60)) + 34;
+    c.fillText(i % 2 === 0 ? "01" : "10", x, y);
+  }
+
+  c.strokeStyle = "#00ff66";
+  c.lineWidth = 2;
+  c.beginPath(); c.moveTo(0, 24); c.lineTo(W, 24); c.moveTo(0, H - 36); c.lineTo(W, H - 36); c.stroke();
+
+  // Scoops rombo
+  for (let i = 0; i < 6; i++) {
+    const sx = ((340 + i * 32 - t * 180) % (W + 120) + (W + 120)) % (W + 120) - 60;
+    const sy = 120 - Math.sin((i / 5) * Math.PI) * 45;
+    c.strokeStyle = "#b7ffd8";
+    c.lineWidth = 2;
+    c.strokeRect(sx - 5, sy - 5, 10, 10);
+  }
+
+  // Láser rojo alerta en monitor verde
+  const lx = ((520 - t * 180) % (W + 160) + (W + 160)) % (W + 160) - 80;
+  c.strokeStyle = "#ff3b5c";
+  c.lineWidth = 6;
+  c.beginPath(); c.moveTo(lx, 175); c.lineTo(lx + 54, 245); c.stroke();
+  c.strokeStyle = "#00ff66";
+  c.lineWidth = 2;
+  c.strokeRect(lx - 7, 168, 14, 14);
+  c.strokeRect(lx + 47, 238, 14, 14);
+
+  if (Math.sin(t * 7) > -0.3) {
+    c.strokeStyle = "#ff3b5c";
+    c.strokeRect(W - 44, 72, 30, 30);
+    c.fillStyle = "#ff3b5c";
+    c.font = "bold 18px monospace";
+    c.textAlign = "center";
+    c.fillText("!", W - 29, 93);
+    c.textAlign = "left";
+  }
+
+  const py = 148 + Math.sin(t * 4.2) * 26;
+  const px = 120;
+  for (let i = 0; i < 6; i++) {
+    const age = (t * 14 + i * 0.4) % 1;
+    c.fillStyle = `rgba(0,255,102,${1 - age})`;
+    c.fillRect(px - 20 - age * 24, py + 14 + age * 42, 6, 6);
+  }
+  c.save();
+  c.translate(px, py);
+  if (veh[5]) {
+    c.strokeStyle = "#b7ffd8";
+    c.lineWidth = 2.5;
+    c.beginPath(); c.arc(-18, 16, 12, 0, Math.PI * 2); c.moveTo(-18, 16); c.lineTo(14, 10); c.lineTo(20, -10); c.stroke();
+  }
+  c.strokeStyle = "#00ff66";
+  c.fillStyle = "#0f3818";
+  c.lineWidth = 2;
+  c.fillRect(-24, -12, 13, 26); c.strokeRect(-24, -12, 13, 26);
+  c.fillRect(-10, -16, 26, 30); c.strokeRect(-10, -16, 26, 30);
+  c.fillStyle = "#b7ffd8";
+  c.fillRect(1, -4, 4, 4); c.fillRect(11, -4, 4, 4);
+  c.restore();
+
+  // Scanlines CRT
+  c.fillStyle = "rgba(0,0,0,0.22)";
+  for (let y = 0; y < H; y += 4) c.fillRect(0, y, W, 1);
+
+  c.fillStyle = "#00ff66";
+  c.font = "bold 14px monospace";
+  c.fillText("> 1240m  |  SYS_OK", 16, 46);
+}
+
+let t0 = 0;
+function tick(ts) {
+  if (!t0) t0 = ts;
+  const t = (ts - t0) / 1000;
+  draw1(t); draw2(t); draw3(t); draw4(t); draw5(t);
+  requestAnimationFrame(tick);
+}
+requestAnimationFrame(tick);
+</script>
+</body>
+</html>

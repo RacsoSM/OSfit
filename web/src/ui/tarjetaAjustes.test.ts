@@ -11,6 +11,7 @@ describe("tarjetaAjustes", () => {
     expect(html).toContain(`<option value="minimalista">Minimalista</option>`);
     expect(html).toContain(`<option value="sakura">Sakura</option>`);
     expect(html).toContain(`<option value="halloween">Halloween</option>`);
+    expect(html).toContain(`<option value="navidad">Navidad</option>`);
   });
 
   it("marca el elegido y muestra su descripción", () => {

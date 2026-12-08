@@ -39,10 +39,10 @@ import { mesAnterior, type Tirada } from "./tirada";
 import {
   batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
-  guardarPartidaKettlebell, guardarPartidaPesaRun, tablaBoxJump, tablaPesaRun, tablaDiscos,
+  guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -104,7 +104,7 @@ import {
 } from "./navegacion";
 import type { EstadoComparar } from "./ui/comparar";
 import {
-  alCargar, cargando, parteArcade, parteBoxJump, partePesaRun, parteComparar, parteDiscos, parteEspacio, parteEstadisticas,
+  alCargar, cargando, parteArcade, parteBoxJump, partePesaRun, parteTurboShake, parteComparar, parteDiscos, parteEspacio, parteEstadisticas,
   parteKettlebell, parteResumen,
 } from "./perezoso";
 import { marcarBotonAtras } from "./ui/botonAtras";
@@ -655,7 +655,7 @@ async function arrancar(): Promise<void> {
   }
 
   /** Las subventanas de los juegos: volver de ellas al Arcade no cuenta como entrar. */
-  const JUEGOS_DEL_ARCADE: ReadonlySet<IdVentana> = new Set(["juego", "kettlebell", "boxjump", "pesarun"]);
+  const JUEGOS_DEL_ARCADE: ReadonlySet<IdVentana> = new Set(["juego", "kettlebell", "boxjump", "pesarun", "turboshake"]);
 
   function cargarAdministrador(): void {
     pedirAdministrador(async () => (await datosAdministrador({})).data, pintar);
@@ -720,7 +720,7 @@ async function arrancar(): Promise<void> {
     // repintado destruiría.
     const barra = barraInferior(BARRA.map(ventana));
     app.innerHTML = `${cabecera(saludo(nombre))}<div id="contenido"></div>` +
-      `<div id="videos" hidden></div><div id="juego" hidden></div><div id="kettlebell" hidden></div><div id="boxjump" hidden></div><div id="pesarun" hidden></div><div id="barra">${barra}</div>` +
+      `<div id="videos" hidden></div><div id="juego" hidden></div><div id="kettlebell" hidden></div><div id="boxjump" hidden></div><div id="pesarun" hidden></div><div id="turboshake" hidden></div><div id="barra">${barra}</div>` +
       `<div id="menu"></div><div id="ruleta"></div>`;
     conectarSaludo();
     conectarCabecera(abrirMenu, () => abrirVentana("ajustes"), () => abrirVentana("notificaciones"));
@@ -885,6 +885,7 @@ async function arrancar(): Promise<void> {
         "osfit:kettlebell-tabla": async () => (await tablaKettlebell({})).data,
         "osfit:boxjump-tabla": async () => (await tablaBoxJump({})).data,
         "osfit:pesarun-tabla": async () => (await tablaPesaRun({})).data,
+        "osfit:turboshake-tabla": async () => (await tablaTurboShake({})).data,
       }, () => { if (ventanaActiva() === "arcade") pintar(); })).catch(() => {});
     }
     // Cada vez y no solo al entrar: si el entrenador le pone el sexo con la ventana abierta,
@@ -1006,8 +1007,11 @@ async function arrancar(): Promise<void> {
     const cajaPesaRun = document.querySelector<HTMLElement>("#pesarun");
     const mPesaRun = juego(partePesaRun, "pesarun");
     if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => avisarGloton((await guardarPartidaPesaRun(p)).data), tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
+    const cajaTurboShake = document.querySelector<HTMLElement>("#turboshake");
+    const mTurboShake = juego(parteTurboShake, "turboshake");
+    if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
-    const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun";
+    const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake";
     document.body.classList.toggle("con-juego", conJuego);
     pausarFondoAnimado(conJuego);
     // Mi espacio también va a toda la pantalla, pero con el ☰ a la vista.
@@ -1133,6 +1137,8 @@ async function arrancar(): Promise<void> {
         cargar: async () => (await miTiendaArcade({})).data,
         comprar: async (banner: string) => (await comprarBanner({ banner })).data,
         poner: async (banner: string | null) => (await ponerBanner({ banner })).data,
+        comprarAspecto: async (aspecto: string) => (await comprarAspecto({ aspecto })).data,
+        ponerAspecto: async (ranura: Parameters<typeof ponerAspecto>[0]["ranura"], aspecto: string | null) => (await ponerAspecto({ ranura, aspecto })).data,
         comprarMascota: async (especie: string) => (await comprarMascota({ especie })).data,
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
         acompanarMascota: async (mascota: string, si: boolean) => (await acompanarMascota({ mascota, si })).data,

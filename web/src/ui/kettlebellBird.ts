@@ -6,6 +6,9 @@ import { ZONAS, pintarPolvo, pintarZona } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { marcasDe, pintarEtiqueta } from "./marcasRecords";
+import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
+import { aspectoActual } from "./aspectosJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 
 /**
@@ -171,11 +174,24 @@ async function cargarTabla(): Promise<void> {
   actualizar();
 }
 
+let premioTipo: TipoPremioPartida | null = null;
+let monedaObstaculo: number | null = null;
+let monedaRecogida = false;
+let monedaAnim = 0;
+let monedaAnimPos: { x: number; y: number } | null = null;
+let monedaTiempo = 0;
+let monedaPausa = 0;
+
 function terminarPartida(): void {
   vidas.alMorir();
   idPartida++;
   if (vuelo.puntos === 0 || !api) return;
-  const envio: EnvioPartida = { puntos: vuelo.puntos, apilados: vuelo.puntos, duracionMs: Math.round(duracion), revividas: vidas.estado.usadas };
+  const envio: EnvioPartida = {
+    puntos: vuelo.puntos,
+    apilados: vuelo.puntos,
+    duracionMs: Math.round(duracion),
+    revividas: vidas.estado.usadas,
+  };
   porConfirmar = Math.max(porConfirmar, vuelo.puntos);
   if (tabla) {
     const local = conPartida(tabla, vuelo.puntos, api.nombre, vidas.estado.usadas);
@@ -229,6 +245,13 @@ function jugar(): void {
   chispas = []; letreros = []; sacudida = 0; destello = 0;
   nivelVisto = 1; zonaAnterior = null; mezcla = 1;
   guardado = "nada"; record = false; hoja = false;
+  premioTipo = sortearPremioPartida();
+  monedaObstaculo = premioTipo ? 25 + Math.floor(Math.random() * 11) : null;
+  monedaRecogida = false;
+  monedaAnim = 0;
+  monedaAnimPos = null;
+  monedaTiempo = 0;
+  monedaPausa = 0;
   estado = "jugando";
   inicio = performance.now();
   duracion = 0;
@@ -238,7 +261,7 @@ function jugar(): void {
 }
 
 function tocar(): void {
-  if (estado !== "jugando") return;
+  if (estado !== "jugando" || monedaPausa > 0) return;
   aletear(vuelo);
   aleteo = 0;
 }
@@ -249,7 +272,9 @@ function ciclo(ahora: number): void {
   ultimo = ahora;
   reloj += dt;
   aleteo += dt;
-  if (estado === "jugando") {
+  if (estado === "jugando" && monedaPausa > 0) {
+    monedaPausa = Math.max(0, monedaPausa - dt);
+  } else if (estado === "jugando") {
     const ev = avanzar(vuelo, dt);
     if (ev === "punto" && nivel(vuelo.puntos) > nivelVisto) {
       zonaAnterior = nivelVisto - 1;
@@ -299,6 +324,25 @@ function ciclo(ahora: number): void {
   sacudida = Math.max(0, sacudida - dt * 2.5);
   mezcla = Math.min(1, mezcla + dt / 1.2);
   destello = Math.max(0, destello - dt * 4);
+  if (estado === "jugando" && monedaPausa > 0) {
+    monedaPausa = Math.max(0, monedaPausa - dt);
+  } else if (estado === "jugando") {
+    monedaTiempo += dt;
+    if (!monedaRecogida && monedaObstaculo !== null) {
+      const b = vuelo.barras.find((x) => x.n === monedaObstaculo);
+      if (b) {
+        const mx = b.x + ANCHO_DISCO / 2;
+        if (Math.hypot(vuelo.x - mx, vuelo.y - b.centro) < RADIO + 4.5 && premioTipo) {
+          monedaRecogida = true;
+          monedaAnim = DURACION_ANIM_MONEDA;
+          monedaPausa = DURACION_ANIM_MONEDA;
+          monedaAnimPos = { x: mx, y: b.centro };
+          cobrarPremioPartida(premioTipo, vidas);
+        }
+      }
+    }
+  }
+  if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
   cuadro = requestAnimationFrame(ciclo);
   pintarSeguro(dibujar);
 }
@@ -395,6 +439,15 @@ function dibujar(): void {
     pintarEtiqueta(c, m, "", cx, arriba + 3 * e + 10, "centro", superada);
   }
 
+  // Premio raro (moneda o vida extra) en el centro del hueco del obstáculo 25-35
+  if (!monedaRecogida && premioTipo && monedaObstaculo !== null) {
+    const b = vuelo.barras.find((x) => x.n === monedaObstaculo);
+    if (b) pintarPremioBrillante(c, (b.x + ANCHO_DISCO / 2) * e, b.centro * e, Math.max(12, 3.6 * e), monedaTiempo, premioTipo);
+  }
+  if (monedaAnim > 0 && monedaAnimPos && premioTipo) {
+    pintarAnimacionPremio(c, monedaAnimPos.x * e, monedaAnimPos.y * e, Math.max(13, 3.8 * e), 1 - monedaAnim / DURACION_ANIM_MONEDA, premioTipo, W, H);
+  }
+
   // La kettlebell.
   pintarKettlebell(c, vuelo.x * e, vuelo.y * e, RADIO * e, estado === "fin" ? 1.3 : Math.max(-0.45, Math.min(1.2, vuelo.vy / 110)));
 
@@ -412,6 +465,9 @@ function dibujar(): void {
   }
   pintarPolvo(c, zona, W, H, 1 / 60, reloj);
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (premioTipo && estado === "jugando" && monedaTiempo < DURACION_AVISO_MONEDA) {
+    pintarAvisoPremio(c, W, H, monedaTiempo, premioTipo);
+  }
   if (destello > 0) { c.fillStyle = `rgba(255, 255, 255, ${destello * 0.5})`; c.fillRect(0, 0, W, H); }
   // La viñeta es una capa de CSS encima (`.kb-vineta`): no se pinta en cada cuadro (2026-11-27).
 }
@@ -664,36 +720,66 @@ function shade(hex: string, f: number): string {
 
 /** La kettlebell negra con su asa, su peso y dos alas que baten al tocar. */
 function pintarKettlebell(c: CanvasRenderingContext2D, x: number, y: number, r: number, inclinacion: number): void {
+  const asp = aspectoActual("fitbird");
   c.save();
   c.translate(x, y);
   c.rotate(inclinacion * 0.6);
   // Alas: baten fuerte justo después del toque y luego planean.
   const bate = aleteo < 0.25 ? Math.sin((aleteo / 0.25) * Math.PI * 2) : Math.sin(reloj * 3) * 0.15;
+  const colorAla = asp === "fb-fuego" ? "#ff6b00"
+    : asp === "fb-cyber" ? "rgba(0, 229, 255, 0.45)"
+      : asp === "fb-bat" ? "#6b21a8"
+        : asp === "fb-oro" ? "#ffd43b"
+          : "#ffffff";
   for (const lado of [-1, 1]) {
     c.save();
     c.translate(lado * r * 0.75, -r * 0.2);
     c.rotate(lado * (-0.4 + bate * 0.9));
-    c.fillStyle = "#ffffff";
+    c.fillStyle = colorAla;
     c.beginPath();
-    c.moveTo(0, 0);
-    c.quadraticCurveTo(lado * r * 1.6, -r * 1.4, lado * r * 2.1, -r * 0.3);
-    c.quadraticCurveTo(lado * r * 1.4, -r * 0.2, lado * r * 1.5, r * 0.2);
-    c.quadraticCurveTo(lado * r * 0.8, r * 0.1, 0, r * 0.35);
+    if (asp === "fb-cyber") {
+      c.moveTo(0, 0); c.lineTo(lado * r * 2.1, -r * 0.9); c.lineTo(lado * r * 1.7, r * 0.3); c.lineTo(0, r * 0.35);
+    } else if (asp === "fb-bat") {
+      c.moveTo(0, 0); c.lineTo(lado * r * 2.1, -r * 1.1); c.lineTo(lado * r * 1.6, r * 0.35); c.lineTo(lado * r * 0.85, r * 0.05); c.lineTo(0, r * 0.35);
+    } else {
+      c.moveTo(0, 0);
+      c.quadraticCurveTo(lado * r * 1.6, -r * 1.4, lado * r * 2.1, -r * 0.3);
+      c.quadraticCurveTo(lado * r * 1.4, -r * 0.2, lado * r * 1.5, r * 0.2);
+      c.quadraticCurveTo(lado * r * 0.8, r * 0.1, 0, r * 0.35);
+    }
     c.closePath();
     c.fill();
-    c.strokeStyle = "rgba(160, 170, 190, 0.8)"; c.lineWidth = 1;
-    c.beginPath(); c.moveTo(lado * r * 0.5, -r * 0.1); c.quadraticCurveTo(lado * r * 1.2, -r * 0.6, lado * r * 1.7, -r * 0.4); c.stroke();
+    c.strokeStyle = asp === "fb-cyber" ? "#00e5ff" : asp === "fb-bat" ? "#c084fc" : "rgba(160, 170, 190, 0.8)";
+    c.lineWidth = asp === "fb-cyber" ? 1.8 : 1;
+    if (asp === "fb-cyber" || asp === "fb-bat") c.stroke();
+    else { c.beginPath(); c.moveTo(lado * r * 0.5, -r * 0.1); c.quadraticCurveTo(lado * r * 1.2, -r * 0.6, lado * r * 1.7, -r * 0.4); c.stroke(); }
     c.restore();
   }
+  if (asp === "fb-angel") {
+    c.strokeStyle = "#ffd43b"; c.lineWidth = Math.max(2, r * 0.14);
+    c.beginPath(); c.ellipse(0, -r * 1.45, r * 0.72, r * 0.2, 0, 0, Math.PI * 2); c.stroke();
+  }
   // Asa.
-  c.strokeStyle = "#2a2c31"; c.lineWidth = r * 0.32;
+  c.strokeStyle = asp === "fb-oro" || asp === "fb-fuego" ? "#ffd43b" : asp === "fb-cyber" ? "#00e5ff" : asp === "fb-bat" ? "#a855f7" : asp === "fb-angel" ? "#cbd5e1" : "#2a2c31";
+  c.lineWidth = r * 0.32;
   c.beginPath(); c.arc(0, -r * 0.75, r * 0.62, Math.PI * 1.05, Math.PI * 1.95); c.stroke();
   c.beginPath(); c.moveTo(-r * 0.6, -r * 0.7); c.lineTo(-r * 0.55, -r * 0.3); c.moveTo(r * 0.6, -r * 0.7); c.lineTo(r * 0.55, -r * 0.3); c.stroke();
   // Cuerpo.
   const g = c.createRadialGradient(-r * 0.35, -r * 0.3, r * 0.1, 0, 0, r * 1.1);
-  g.addColorStop(0, "#6b6f78"); g.addColorStop(0.55, "#2a2c31"); g.addColorStop(1, "#0f1013");
+  if (asp === "fb-angel") { g.addColorStop(0, "#ffffff"); g.addColorStop(1, "#cbd5e1"); }
+  else if (asp === "fb-fuego") { g.addColorStop(0, "#ff922b"); g.addColorStop(1, "#991b1b"); }
+  else if (asp === "fb-cyber") { g.addColorStop(0, "#1e293b"); g.addColorStop(1, "#020617"); }
+  else if (asp === "fb-bat") { g.addColorStop(0, "#4c1d95"); g.addColorStop(1, "#1e1b4b"); }
+  else if (asp === "fb-oro") { g.addColorStop(0, "#fff3bf"); g.addColorStop(0.5, "#ffd43b"); g.addColorStop(1, "#b3700c"); }
+  else { g.addColorStop(0, "#6b6f78"); g.addColorStop(0.55, "#2a2c31"); g.addColorStop(1, "#0f1013"); }
   c.fillStyle = g;
   c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill();
+  if (asp === "fb-cyber") {
+    c.fillStyle = "#00e5ff"; c.beginPath(); c.roundRect(-r * 0.52, -r * 0.22, r * 1.04, r * 0.32, r * 0.12); c.fill();
+  } else if (asp === "fb-bat" || asp === "fb-fuego") {
+    c.fillStyle = asp === "fb-bat" ? "#ff3bd4" : "#fff3bf";
+    c.beginPath(); c.arc(-r * 0.28, -r * 0.12, r * 0.13, 0, Math.PI * 2); c.arc(r * 0.28, -r * 0.12, r * 0.13, 0, Math.PI * 2); c.fill();
+  }
   c.restore();
 }
 
@@ -763,4 +849,22 @@ function conectar(c: HTMLElement): void {
     tocar();
   });
   vigilarMarcoJuego(() => { if (!c.hidden) ajustarMarco(); });
+}
+
+/** Vista previa real en Canvas para la tienda. */
+export function pintarVistaPreviaKettlebell(c: CanvasRenderingContext2D, W: number, H: number, t: number): void {
+  const g = c.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, "#0b1224");
+  g.addColorStop(1, "#1e1b4b");
+  c.fillStyle = g;
+  c.fillRect(0, 0, W, H);
+  c.fillStyle = "#111827";
+  c.fillRect(0, H - 18, W, 18);
+  const bx = ((W + 60) - ((t * 55) % (W + 120)));
+  const e = H / 100;
+  pintarBarraConDisco(c, bx, 12 * e, -10, H * 0.28, true, e);
+  pintarBarraConDisco(c, bx, 12 * e, H * 0.68, H - 18, false, e);
+  aleteo = (t * 2.2) % 0.5;
+  reloj = t;
+  pintarKettlebell(c, W * 0.34, H * 0.48 + Math.sin(t * 4) * 10, 14, Math.cos(t * 4) * 0.35);
 }

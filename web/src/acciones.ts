@@ -1,4 +1,5 @@
 import type { HistorialRobos, ListaRobos, ResultadoRobo } from "./ui/robosArcade";
+import type { RanuraAspecto } from "./aspectosArcade";
 import type { EnvioPartida, RespuestaPartida, TablaDiscos } from "./ui/juegoDiscos";
 import { httpsCallable, type HttpsCallableResult } from "firebase/functions";
 import type { Candidato, EleccionAmigos, PersonaComparar } from "./ui/comparar";
@@ -167,6 +168,15 @@ export const guardarPartidaPesaRun = llamable<EnvioPartida, RespuestaPartida>("g
 /** La tabla de puntuaciones de Correle pa. */
 export const tablaPesaRun = llamable<Record<string, never>, TablaDiscos>("tablaPesaRun");
 
+/** Turbo Shake: guarda la partida (metros + scoops) y devuelve su tabla. */
+export const guardarPartidaTurboShake = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaTurboShake");
+
+/** La tabla de puntuaciones de Turbo Shake. */
+export const tablaTurboShake = llamable<Record<string, never>, TablaDiscos>("tablaTurboShake");
+
+/** Reclama al instante una moneda o vida extra encontrada en una partida del Arcade. */
+export const reclamarPremioPartida = llamable<{ tipo: "moneda" | "vida" }, { ok: boolean }>("reclamarPremioPartida");
+
 /** La tabla de puntuaciones de Kettlebell Bird. */
 export const tablaKettlebell = llamable<Record<string, never>, TablaDiscos>("tablaKettlebell");
 
@@ -261,7 +271,10 @@ export interface CarteraArcade { monedas: number; banners: string[]; banner: str
   /** Pug: el día en que ya usó la revivida gratis. */ siestaUsada?: string | null;
   /** Hoy en el gimnasio, para comparar con `siestaUsada`. */ hoy?: string;
   /** La compra salió gratis por el Golden. */ gratis?: boolean;
-  /** La revivida fue la gratis del Pug. */ siesta?: boolean }
+  /** La revivida fue la gratis del Pug. */ siesta?: boolean;
+  /** Aspectos estéticos comprados/robados y puestos por ranura. */
+  aspectos?: string[];
+  aspectoPuesto?: Partial<Record<RanuraAspecto, string>>; }
 export const miTiendaArcade = llamable<Record<string, never>, CarteraArcade>("miTiendaArcade", true);
 export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("comprarBanner");
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");
@@ -279,3 +292,5 @@ export const responderRescate = llamable<{ robo: string; acepta: boolean }, { re
 export const intentarRobo = llamable<{ victima: string; tipo: string; id: string }, ResultadoRobo>("intentarRobo");
 export const comprarComodin = llamable<Record<string, never>, CarteraArcade>("comprarComodin");
 export const usarVida = llamable<{ comprar: boolean }, CarteraArcade>("usarVida");
+export const comprarAspecto = llamable<{ aspecto: string }, CarteraArcade>("comprarAspecto");
+export const ponerAspecto = llamable<{ ranura: RanuraAspecto; aspecto: string | null }, CarteraArcade>("ponerAspecto");

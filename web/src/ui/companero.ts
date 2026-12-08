@@ -24,7 +24,7 @@ let vigia: number | null = null;
 /** Poder apagado (racha de poderes debajo de 3): la líder se ve triste. */
 let tristeza = false;
 
-const OCUPADO = "#juego:not([hidden]), #kettlebell:not([hidden]), #boxjump:not([hidden]), #pesarun:not([hidden]), #videos:not([hidden])";
+const OCUPADO = "#juego:not([hidden]), #kettlebell:not([hidden]), #boxjump:not([hidden]), #pesarun:not([hidden]), #turboshake:not([hidden]), #videos:not([hidden])";
 
 /** Solo las que tienen forma de mascota de la tienda; máximo 3, una sola líder. */
 export function limpiarManada(x: unknown): Companera[] {

@@ -3,7 +3,7 @@ import { botonAtras } from "./botonAtras";
 import type { TablaDiscos } from "./juegoDiscos";
 import { conectarTiendaArcade, htmlTiendaArcade, type ApiTienda } from "./tiendaArcade";
 export { recargarTiendaArcade } from "./tiendaArcade";
-import { ICONO_ROBOS, abrirRobos, type ApiRobos } from "./robosArcade";
+import { ICONO_ROBOS, abrirRobos, precargarRobos, type ApiRobos } from "./robosArcade";
 
 /**
  * El Arcade (entrenador, 2026-11-24, diseño "B · Arcade neón"): la ventana del menú que reúne los
@@ -17,13 +17,13 @@ import { ICONO_ROBOS, abrirRobos, type ApiRobos } from "./robosArcade";
 
 export interface JuegoArcade {
   /** La ventana del juego. */
-  ventana: "juego" | "kettlebell" | "boxjump" | "pesarun";
+  ventana: "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake";
   nombre: string;
   imagen: string;
   /** Dónde guarda el teléfono su tabla. */
   llave: string;
   /** El color del neón de su marco. */
-  neon: "cian" | "rosa" | "lima" | "naranja";
+  neon: "cian" | "rosa" | "lima" | "naranja" | "morado";
   nuevo?: boolean;
 }
 
@@ -31,7 +31,8 @@ export const JUEGOS_ARCADE: readonly JuegoArcade[] = [
   { ventana: "juego", nombre: "Torre de discos", imagen: "/arcade/torre.webp", llave: "osfit:torre-tabla", neon: "cian" },
   { ventana: "kettlebell", nombre: "Fit Bird", imagen: "/arcade/kettlebell.webp?v=3", llave: "osfit:kettlebell-tabla", neon: "rosa" },
   { ventana: "boxjump", nombre: "Jumper", imagen: "/arcade/boxjump.webp?v=3", llave: "osfit:boxjump-tabla", neon: "lima" },
-  { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja", nuevo: true },
+  { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja" },
+  { ventana: "turboshake", nombre: "Turbo Shake", imagen: "/arcade/turboshake.svg", llave: "osfit:turboshake-tabla", neon: "morado", nuevo: true },
 ];
 
 function tablaDe(llave: string): TablaDiscos | null {
@@ -122,7 +123,10 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
 export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}, tienda: Omit<ApiTienda, "alPonerBanner"> | null = null, robos: ApiRobos | null = null): void {
   if (tienda) conectarTiendaArcade({ ...tienda, alPonerBanner: bannerEnLasTablas });
   // Robos (entrenador, 2026-12-06): el cuadrito debajo del de la tienda, solo con la tienda.
-  if (robos) document.querySelector<HTMLElement>("#contenido [data-robos-abrir]")?.addEventListener("click", () => abrirRobos(robos));
+  if (robos) {
+    precargarRobos(robos);
+    document.querySelector<HTMLElement>("#contenido [data-robos-abrir]")?.addEventListener("click", () => abrirRobos(robos));
+  }
   document.querySelectorAll<HTMLElement>("#contenido [data-arcade]").forEach((b) =>
     b.addEventListener("click", () => abrir(b.dataset.arcade as JuegoArcade["ventana"])));
   document.querySelector<HTMLElement>("#contenido [data-arcade-inicio]")?.addEventListener("click", alInicio);

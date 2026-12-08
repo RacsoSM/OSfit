@@ -61,6 +61,7 @@ export const parteDiscos = perezoso(() => import("./ui/juegoDiscos"));
 export const parteKettlebell = perezoso(() => import("./ui/kettlebellBird"));
 export const parteBoxJump = perezoso(() => import("./ui/boxJump"));
 export const partePesaRun = perezoso(() => import("./ui/pesaRun"));
+export const parteTurboShake = perezoso(() => import("./ui/turboShake"));
 export const parteEspacio = perezoso(() => import("./ui/espacio"));
 export const parteResumen = perezoso(() => import("./ui/resumenMensual"));
 export const parteComparar = perezoso(() => import("./ui/comparar"));

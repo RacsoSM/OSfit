@@ -61,6 +61,7 @@ const ACCION: Readonly<Record<string, string>> = {
   kettlebell: "Jugar Fit Bird",
   boxjump: "Jugar Jumper",
   pesarun: "Jugar Correle pa",
+  turboshake: "Jugar Turbo Shake",
   inicio: "Ir a Inicio",
   musculos: "Ver mis músculos",
   registro: "Ir a Registro",
