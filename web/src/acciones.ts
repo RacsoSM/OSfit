@@ -285,6 +285,26 @@ export const acompanarMascota = llamable<{ mascota: string; si: boolean }, Carte
 export const nombrarMascotaArcade = llamable<{ mascota: string; nombre: string }, CarteraArcade>("nombrarMascotaArcade");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");
 export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobos");
+
+/** Un renglón del historial de monedas (`functions/src/movimientosMonedas.ts`); `creado` en ISO. */
+export interface MovimientoMonedas { monedas: number; texto: string; creado: string }
+export const historialMonedas = llamable<Record<string, never>, { movimientos: MovimientoMonedas[] }>("historialMonedas", true);
+
+/** Pedir monedas (`functions/src/pedidosMonedas.ts`). GEMELO: `TOPE_PEDIDO`. */
+export const TOPE_PEDIDO = 50;
+export type EstadoPedido = "pendiente" | "dado" | "rechazado" | "vencido";
+export interface JugadorArcade { id: string; nombre: string }
+export interface MisPedidos {
+  /** Los que me hicieron, todavía pendientes. */
+  paraMi: { de: string; nombre: string; cuantas: number; vence: string }[];
+  /** Los que hice en los últimos días. */
+  mios: { para: string; nombre: string; cuantas: number; estado: EstadoPedido; dadas: number; gracias: boolean }[];
+}
+export const jugadoresArcade = llamable<Record<string, never>, { jugadores: JugadorArcade[] }>("jugadoresArcade", true);
+export const misPedidos = llamable<Record<string, never>, MisPedidos>("misPedidos", true);
+export const pedirMonedas = llamable<{ para: string; cuantas: number }, { ok: boolean }>("pedirMonedas");
+export const responderPedido = llamable<{ de: string; dar: number }, { dadas: number; monedas: number }>("responderPedido");
+export const graciasPedido = llamable<{ para: string }, { ok: boolean }>("graciasPedido");
 export const historialRobos = llamable<Record<string, never>, HistorialRobos>("historialRobos");
 export const mensajeRobo = llamable<{ robo: string; texto: string }, { ok: boolean }>("mensajeRobo");
 export const ofrecerRescate = llamable<{ robo: string; monedas: number }, { ok: boolean }>("ofrecerRescate");

@@ -4392,6 +4392,15 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-chiste { margin: 0; padding: 12px 14px; border-radius: 14px; background: rgba(92, 230, 140, 0.12); font-size: 14px; line-height: 1.4; color: #c9f7d8; }
 .ar-mn-titulo { margin: 4px 0 0; font-size: 12px; font-weight: 900; letter-spacing: 2px; color: rgba(255, 255, 255, 0.5); }
 .ar-mn-pronto { margin: 0; padding: 18px; border-radius: 14px; background: rgba(255, 255, 255, 0.05); text-align: center; color: rgba(255, 255, 255, 0.55); font-weight: 700; }
+/* El historial de monedas (entrenador, 2026-12-08): lo que entra en verde, lo que sale en rojo. */
+.ar-mn-movs { list-style: none; margin: 0; padding: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.05); max-height: 260px; overflow-y: auto; overscroll-behavior: contain; }
+.ar-mn-mov { display: grid; grid-template-columns: 52px 1fr auto; align-items: center; gap: 8px; padding: 10px 12px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.ar-mn-mov:first-child { border-top: 0; }
+.ar-mn-mov b { font: 900 15px ui-monospace, "SF Mono", Menlo, monospace; text-align: right; }
+.ar-mn-mov.entra b { color: #7dffb0; }
+.ar-mn-mov.sale b { color: #ff8a9b; }
+.ar-mn-mov span { min-width: 0; color: #fff; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-mn-mov small { color: rgba(255, 255, 255, 0.45); font-size: 11px; white-space: nowrap; }
 .ar-mn-tabla { display: flex; flex-direction: column; gap: 8px; }
 .ar-mn-tabla div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); font-size: 15px; }
 .ar-mn-tabla b { flex: none; color: #ffd45c; }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { _ponerCompra, _ponerHojaMonedas, _ponerTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -225,14 +225,13 @@ describe("bienvenida y hoja de monedas", () => {
     expect(h).toContain("¡Tienes premios!");
   });
 
-  it("las monedas abren su hoja: saldo, Conseguir más, Pedir y el historial próximamente, $$$", () => {
+  it("las monedas abren su hoja: saldo, Conseguir más, Pedir, $$$ y el historial", () => {
     _ponerTienda({ ...base, monedas: 34 });
     expect(htmlTiendaArcade("Oscar")).toContain('class="ar-monedas" data-tienda-ar="monedas"');
     _ponerHojaMonedas("inicio");
     const h = htmlTiendaArcade("Oscar");
     expect(h).toContain("34 <small>monedas</small>");
-    expect(h).toContain("Pedir monedas<small>Próximamente</small>");
-    expect(h.match(/Próximamente/g)).toHaveLength(2);
+    expect(h).toContain("HISTORIAL");
     expect(h).not.toContain("no somos vendidos");
     _ponerHojaMonedas("inicio", true);
     expect(htmlTiendaArcade("Oscar")).toContain("En esta aplicación no somos vendidos");
@@ -240,6 +239,24 @@ describe("bienvenida y hoja de monedas", () => {
     const c = htmlTiendaArcade("Oscar");
     expect(c).toContain("<span>Mes sin faltas</span><b>+20</b>");
     expect(c).toContain("<span>4º y 5º de la semana</span><b>1 vida</b>");
+    _ponerHojaMonedas(null);
+  });
+
+  it("el historial: lo que entra en verde, lo que sale en rojo, con su motivo", () => {
+    _ponerTienda({ ...base, monedas: 34 });
+    _ponerHojaMonedas("inicio");
+    _ponerHistorial([
+      { monedas: 3, texto: "3er lugar semanal en Fit Bird", creado: "2026-12-08T18:00:00Z" },
+      { monedas: -50, texto: "Perro sorpresa", creado: "2026-12-07T18:00:00Z" },
+    ]);
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).toMatch(/class="ar-mn-mov entra"[\s\S]*?\+3[\s\S]*?3er lugar semanal en Fit Bird/);
+    expect(h).toMatch(/class="ar-mn-mov sale"[\s\S]*?−50[\s\S]*?Perro sorpresa/);
+    expect(h).not.toMatch(/HISTORIAL<\/p>\s*<p class="ar-mn-pronto">Próximamente/);
+    _ponerHistorial([]);
+    expect(htmlTiendaArcade("Oscar")).toContain("Todavía no hay movimientos");
+    _ponerHistorial(null);
+    expect(htmlTiendaArcade("Oscar")).toContain("Cargando…");
     _ponerHojaMonedas(null);
   });
 

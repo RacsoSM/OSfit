@@ -1,4 +1,4 @@
-import type { CarteraArcade, PremioCofre, MascotaAdoptada } from "../acciones";
+import type { CarteraArcade, PremioCofre, MascotaAdoptada, MovimientoMonedas } from "../acciones";
 import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderActivo, siguienteGratis } from "../poderesMascota";
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
@@ -42,6 +42,8 @@ export interface ApiTienda {
   alPonerMascota: (manada: Companera[]) => void;
   /** Para que el marcador guardado en el teléfono ya lo traiga. */
   alPonerBanner: (banner: string | null) => void;
+  /** El historial de monedas (`historialMonedas`). */
+  historialMonedas?: () => Promise<MovimientoMonedas[]>;
   repintar: () => void;
 }
 
@@ -65,6 +67,8 @@ export const ID_BIENVENIDA = "bienvenida";
 /** La hoja que se abre al tocar las monedas: `null` cerrada. */
 let hojaMonedas: null | "inicio" | "conseguir" = null;
 let chisteMonedas = false;
+/** El historial de monedas: se pide cada vez que se abre la hoja; `null` mientras llega. */
+let historial: MovimientoMonedas[] | null = null;
 let cofreAbierto: PremioCofre[] = [];
 let errorCofre = false;
 let fallo = false;
@@ -143,6 +147,24 @@ export function htmlCompra(nombre: string): string {
 /** Para las pruebas. */
 export function _ponerHojaMonedas(h: null | "inicio" | "conseguir", chiste = false, paso = 1): void {
   hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso;
+}
+
+/** Para las pruebas. */
+export function _ponerHistorial(m: MovimientoMonedas[] | null): void {
+  historial = m;
+}
+
+/** Los renglones del historial: lo que entra en verde, lo que sale en rojo, con la fecha corta. */
+function htmlHistorial(): string {
+  if (historial === null) return `<p class="ar-mn-pronto">Cargando…</p>`;
+  if (historial.length === 0) return `<p class="ar-mn-pronto">Todavía no hay movimientos</p>`;
+  const fecha = (iso: string) => {
+    const d = new Date(iso);
+    return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+  };
+  return `<ul class="ar-mn-movs">${historial.map((m) => `
+    <li class="ar-mn-mov ${m.monedas > 0 ? "entra" : "sale"}"><b>${m.monedas > 0 ? "+" : "−"}${Math.abs(m.monedas)}</b>
+      <span>${escapar(m.texto)}</span><small>${fecha(m.creado)}</small></li>`).join("")}</ul>`;
 }
 
 const ICONO_TIENDA = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l2-5h14l2 5"/><path d="M3 9c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3c0 1.7 1.3 3 3 3s3-1.3 3-3"/><path d="M5 12v8h14v-8"/><path d="M10 20v-5h4v5"/></svg>`;
@@ -592,7 +614,7 @@ export function htmlHojaMonedas(): string {
        </div>
        ${chisteMonedas ? `<p class="ar-mn-chiste" role="status">En esta aplicación no somos vendidos. Si deseas más monedas, consíguelas por tus propios medios...</p>` : ""}
        <p class="ar-mn-titulo">HISTORIAL</p>
-       <p class="ar-mn-pronto">Próximamente</p>`
+       ${htmlHistorial()}`
     : `<div class="ar-mn-tabla">${CONSEGUIR.map(([q, c]) => `<div><span>${q}</span><b>${c}</b></div>`).join("")}</div>
        <p class="ar-mn-nota">Las faltas que revives con un comodín o con la ruleta no rompen tus bonos. Los premios llegan a tu cofre.</p>`;
   return `
@@ -720,6 +742,18 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
 }
 
 let apiActual: ApiTienda | null = null;
+
+/** Pide el historial de monedas y repinta la hoja si sigue abierta. Sin conexión, se queda vacío. */
+function cargarHistorial(): void {
+  const api = apiActual;
+  historial = null;
+  if (!api?.historialMonedas) { historial = []; return; }
+  api.historialMonedas().then(
+    (m) => { historial = m; if (hojaMonedas) api.repintar(); },
+    () => { historial = []; if (hojaMonedas) api.repintar(); },
+  );
+}
+
 /** Para Robos: tras un robo cambian las monedas y lo que tiene; se vuelve a pedir la cartera. */
 export function recargarTiendaArcade(): void { if (apiActual) { cargando = false; cargar(apiActual); } }
 
@@ -737,7 +771,7 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "abrir-cofre") { void abrirElCofre(api); return; }
     if (que === "bv-siguiente") { pasoBienvenida += 1; api.repintar(); return; }
     if (que === "bv-atras") { pasoBienvenida = Math.max(1, pasoBienvenida - 1); api.repintar(); return; }
-    if (que === "monedas") { hojaMonedas = "inicio"; chisteMonedas = false; api.repintar(); return; }
+    if (que === "monedas") { hojaMonedas = "inicio"; chisteMonedas = false; cargarHistorial(); api.repintar(); return; }
     if (que === "mn-cerrar") {
       // El fondo cierra; un toque dentro de la hoja no.
       if (el.classList.contains("ar-mn-fondo") && (ev.target as HTMLElement).closest(".ar-mn-hoja")) return;
