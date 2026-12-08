@@ -4426,3 +4426,6 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-asp-escena > svg, .ar-asp-escena > canvas { width: 100%; height: 100%; display: block; }
 .ar-asp-flota { animation: ar-asp-flota 1.6s ease-in-out infinite alternate; }
 @keyframes ar-asp-flota { from { transform: translateY(-6px); } to { transform: translateY(6px); } }
+/* La moneda dibujada en el contador, la tienda, Robos y Revivir, en vez del emoji: en iPhones con
+   iOS anterior a 14.2 el emoji de moneda salía como un cuadrito (2026-12-08). */
+:is(.ar-monedas, .ar-tienda-saldo, .ar-tienda-accion, .jd-boton) .sem-moneda { width: 1em; height: 1em; vertical-align: -0.15em; }

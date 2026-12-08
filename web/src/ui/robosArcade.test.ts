@@ -10,7 +10,7 @@ describe("Robos", () => {
     expect(h).toContain("<b>Gilberto</b>");
     expect(h).toContain("Siamés de Ana López");
     expect(h).toContain('src="/mascotas/siames.webp"');
-    expect(h).toContain("Robar · 🪙 1");
+    expect(h).toContain("Robar · <i class=\"sem-moneda\" aria-hidden=\"true\"></i> 1");
     expect(h).toContain('data-i="0"');
     expect(htmlObjeto(vidas, 1)).toContain("De Ana López · tiene 3");
   });

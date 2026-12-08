@@ -7,6 +7,7 @@
  * Mientras la tienda se prueba solo la ve el administrador: los juegos de los demás no reciben
  * `ApiVidas` y no muestran nada.
  */
+import { MONEDA } from "../semanaArcade";
 
 /** GEMELO: `PRECIO_VIDA` en `functions/src/tiendaArcade.ts`. */
 export const PRECIO_VIDA = 3;
@@ -54,7 +55,7 @@ export function htmlSeguir(e: EstadoVidas, attr: string): string {
       <p class="jd-capa-nota vidas">Te ${vidas === 1 ? "queda 1 vida" : `quedan ${vidas} vidas`}</p>`;
   }
   if (monedas >= PRECIO_VIDA) {
-    return `${error}<button type="button" class="jd-boton vida" data-${attr}="comprar-vida"${espera}>❤️ Revivir · 🪙 ${PRECIO_VIDA}</button>
+    return `${error}<button type="button" class="jd-boton vida" data-${attr}="comprar-vida"${espera}>❤️ Revivir · ${MONEDA} ${PRECIO_VIDA}</button>
       <p class="jd-capa-nota vidas">Compra una vida y sigue esta partida</p>`;
   }
   return `${error}<p class="jd-capa-nota vidas">Sin vidas ni monedas para revivir.</p>`;

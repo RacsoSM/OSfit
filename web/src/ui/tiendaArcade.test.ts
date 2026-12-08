@@ -8,7 +8,7 @@ describe("tienda del Arcade", () => {
   it("cerrada: solo las monedas y el cuadrito", () => {
     _ponerTienda({ monedas: 5000, banners: [], banner: null });
     const html = htmlTiendaArcade("Oscar");
-    expect(html).toContain("🪙 <b>5000</b>");
+    expect(html).toContain("sem-moneda\" aria-hidden=\"true\"></i> <b>5000</b>");
     expect(html).toContain("ar-tienda-boton");
     expect(html).not.toContain("ar-tienda-cabeza");
   });

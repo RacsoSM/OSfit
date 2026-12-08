@@ -6,6 +6,7 @@ import { escapar } from "./tarjetaDia";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
+import { MONEDA } from "../semanaArcade";
 import { arrancarCanvasVistaPrevia, guardarAspectosLocal, svgAspecto } from "./aspectosJuego";
 
 /**
@@ -202,7 +203,7 @@ const CAJA = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" wid
 
 /** El precio en el botón; "Gratis" cuando el Golden regala la siguiente compra. */
 function etiquetaPrecio(precio: number): string {
-  return siguienteGratis(cartera) ? "Gratis" : `🪙 ${precio}`;
+  return siguienteGratis(cartera) ? "Gratis" : `${MONEDA} ${precio}`;
 }
 
 /** Con el Golden regalando la siguiente, se puede comprar aunque no alcancen las monedas. */
@@ -469,7 +470,7 @@ export function yaSeVe(selector: string): boolean {
 export function htmlTiendaArcade(nombre: string, otros = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">🪙 <b>${monedas}</b></button>
+    <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
     <nav class="ar-barra" aria-label="Tienda y Robos">
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
@@ -482,7 +483,7 @@ export function htmlTiendaArcade(nombre: string, otros = ""): string {
           <header class="ar-tienda-cabeza">
             <button type="button" class="jd-esquina ar-tienda-cerrar" data-tienda-ar="cerrar" aria-label="Regresar al Arcade">${FLECHA}</button>
             <h2 class="ar-tienda-titulo">Tienda</h2>
-            <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
+            <span class="ar-tienda-saldo" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></span>
           </header>
           <nav class="ar-tienda-secciones" aria-label="Secciones de la tienda">${SECCIONES.filter((x) => x.id !== "navidad" || temporadaNavidadActiva()).map((x) =>
             `<button type="button" class="ar-tienda-seccion${x.id === seccion ? " activa" : ""}" data-tienda-ar="seccion" data-seccion="${x.id}" aria-pressed="${x.id === seccion}"><span class="espacio-cuadro">${x.icono}</span><small>${x.titulo}</small></button>`).join("")}</nav>

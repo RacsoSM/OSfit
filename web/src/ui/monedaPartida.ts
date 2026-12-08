@@ -210,7 +210,7 @@ export function pintarAnimacionPremio(
     pintarPremioBrillante(c, tx, ty, r * (1.15 - 0.35 * ease), p * 5, tipo);
   }
 
-  const etiqueta = esVida ? "+1 ❤️ ¡Vida sumada!" : "+1 🪙 ¡Moneda sumada!";
+  const etiqueta = esVida ? "+1 ❤️ ¡Vida sumada!" : "+1 ¡Moneda sumada!";
   c.globalAlpha = p < 0.15 ? p / 0.15 : p > 0.78 ? (1 - p) / 0.22 : 1;
   c.font = `900 ${Math.max(18, Math.round(r * 1.25))}px system-ui`;
   c.textAlign = "center";
@@ -274,7 +274,7 @@ export function pintarAvisoPremio(
   c.fillStyle = "#ffffff";
   c.font = `800 ${ancho < 380 ? 13 : 14}px system-ui`;
   c.fillText(
-    esVida ? "💖 Hay una vida extra tirada en algún lado" : "🪙 Hay una moneda tirada en algún lado",
+    esVida ? "💖 Hay una vida extra tirada en algún lado" : "Hay una moneda tirada en algún lado",
     0,
     -11,
   );

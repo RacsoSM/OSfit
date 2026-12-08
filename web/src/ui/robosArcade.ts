@@ -144,7 +144,7 @@ export function tituloRuleta(o: ObjetoRobable): string {
 }
 
 export function htmlObjeto(o: ObjetoRobable, i: number): string {
-  const boton = `<button type="button" class="ar-tienda-accion comprar" data-robos="robar" data-i="${i}">Robar · 🪙 ${o.costo}</button>`;
+  const boton = `<button type="button" class="ar-tienda-accion comprar" data-robos="robar" data-i="${i}">Robar · ${MONEDA} ${o.costo}</button>`;
   if (o.tipo === "banner") {
     return `<div class="rb-item rb-banner">${renglon(o.id, o.dueno)}
       <div class="rb-pie"><span><b>${escapar(titulo(o))}</b><small>${escapar(deQuien(o))}</small></span>${boton}</div></div>`;
@@ -376,7 +376,7 @@ export function htmlRobos(): string {
         <header class="ar-tienda-cabeza">
           <button type="button" class="jd-esquina ar-tienda-cerrar" data-robos="cerrar" aria-label="Regresar al Arcade"><svg class="trazo" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
           <h2 class="ar-tienda-titulo rb-titulo">Robos</h2>
-          <span class="ar-tienda-saldo" aria-label="Mis monedas">🪙 <b>${monedas}</b></span>
+          <span class="ar-tienda-saldo" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></span>
         </header>
         ${estado.aviso ? `<p class="ar-tienda-aviso">${escapar(estado.aviso)}</p>` : ""}
         ${htmlPestanas()}
