@@ -8,8 +8,8 @@ import { logger } from "firebase-functions";
 import { db, hoyEnMazatlan } from "./comun";
 import { lunesDe } from "./semanaArcade";
 import {
-  alDia, avancesEntre, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia, redondearUmbral,
-  type Avance, type Contadores,
+  JUEGOS_MISION, alDia, avancesEntre, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia, redondearUmbral,
+  siguienteLider, type Avance, type Contadores, type Lider,
 } from "./misionesArcade";
 
 const lista = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : []);
@@ -47,6 +47,36 @@ export async function umbralDelDia(hoy: string): Promise<{ juego: string; juegoN
   const umbral = redondearUmbral(mejores.length ? mejores.reduce((a, b) => a + b, 0) / mejores.length : 0);
   await ref.set({ juego: j.clave, umbral }, { merge: true });
   return { juego: j.clave, juegoNombre: j.nombre, umbral };
+}
+
+const refLider = (juego: string, lunes: string) => db().collection("lideresArcade").doc(`${juego}_${lunes}`);
+
+function liderDesdeDoc(d: DocumentData | undefined): Lider | null {
+  return d && typeof d.lider === "string" && typeof d.desde === "string" ? { lider: d.lider, puntos: numero(d.puntos), desde: d.desde } : null;
+}
+
+/**
+ * Tras guardar una partida: quién va primero esta semana en ese juego. Si alguien pierde el lugar
+ * tras 8 h, su misión queda cumplida. Si falla, la partida ya quedó guardada.
+ */
+export async function actualizarLider(juego: string, lunes: string, puntajes: readonly { clienteId: string; puntos: number }[]): Promise<void> {
+  try {
+    const mejor = puntajes.reduce<{ clienteId: string; puntos: number } | null>((m, p) => (!m || p.puntos > m.puntos ? p : m), null);
+    const cumplio = await db().runTransaction(async (tx) => {
+      const r = siguienteLider(liderDesdeDoc((await tx.get(refLider(juego, lunes))).data()), mejor, new Date().toISOString());
+      if (r.lider) tx.set(refLider(juego, lunes), r.lider);
+      return r.cumplioAnterior;
+    });
+    if (cumplio) await registrarEnMisiones(cumplio, (c) => ({ ...c, lider8h: true }));
+  } catch (error) {
+    logger.error("No se pudo anotar el líder de la semana", { juego, lunes, error });
+  }
+}
+
+/** Los líderes de la semana de los 5 juegos, para revisar las 8 h al leer las misiones. */
+export async function lideresDeLaSemana(lunes: string): Promise<(Lider | null)[]> {
+  const docs = await Promise.all(JUEGOS_MISION.map((j) => refLider(j.clave, lunes).get()));
+  return docs.map((d) => liderDesdeDoc(d.data()));
 }
 
 /**

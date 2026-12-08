@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
-  redondearUmbral, sortear, textoDe,
+  lleva8h, redondearUmbral, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
 const extra = { juego: "kettlebellBird", umbral: 320, liderAhora8h: false };
@@ -124,6 +124,36 @@ describe("avancesEntre: lo que se avisa", () => {
   it("una ya cumplida que sigue sumando no vuelve a avisar", () => {
     const ya = { ...antes, partidasDia: 8 }, mas = { ...antes, partidasDia: 9 };
     expect(avancesEntre(ya, mas, ["ochoPartidas"], ex)).toEqual([]);
+  });
+});
+
+describe("1er lugar 8 horas", () => {
+  const T0 = "2026-12-08T10:00:00.000Z";
+  const mas = (h: number, m = 0) => new Date(Date.parse(T0) + h * 3_600_000 + m * 60_000).toISOString();
+  const previo = { lider: "ana", puntos: 100, desde: T0 };
+
+  it("sin líder, el mejor lo es desde ahora", () => {
+    expect(siguienteLider(null, { clienteId: "ana", puntos: 100 }, T0)).toEqual({ lider: previo, cumplioAnterior: null });
+  });
+
+  it("un empate no cambia el líder", () => {
+    expect(siguienteLider(previo, { clienteId: "bety", puntos: 100 }, mas(9))).toEqual({ lider: previo, cumplioAnterior: null });
+  });
+
+  it("superarlo lo cambia; si el anterior duró 8 h exactas, la cumplió", () => {
+    expect(siguienteLider(previo, { clienteId: "bety", puntos: 101 }, mas(8))).toEqual({ lider: { lider: "bety", puntos: 101, desde: mas(8) }, cumplioAnterior: "ana" });
+    expect(siguienteLider(previo, { clienteId: "bety", puntos: 101 }, mas(7, 59)).cumplioAnterior).toBeNull();
+  });
+
+  it("si el líder mejora su propio puntaje sigue contando desde que llegó", () => {
+    expect(siguienteLider(previo, { clienteId: "ana", puntos: 150 }, mas(2))).toEqual({ lider: { ...previo, puntos: 150 }, cumplioAnterior: null });
+  });
+
+  it("lleva8h: solo el líder y con 8 h; sirve aunque nadie más juegue", () => {
+    expect(lleva8h(previo, "ana", Date.parse(mas(8)))).toBe(true);
+    expect(lleva8h(previo, "ana", Date.parse(mas(7, 59)))).toBe(false);
+    expect(lleva8h(previo, "bety", Date.parse(mas(20)))).toBe(false);
+    expect(lleva8h(null, "ana", Date.parse(mas(20)))).toBe(false);
   });
 });
 

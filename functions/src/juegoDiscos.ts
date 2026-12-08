@@ -7,7 +7,7 @@ import { cierreDe, lugares, lunesDe, semanasViejas } from "./semanaArcade";
 import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { contarPartida } from "./misionesArcade";
-import { registrarEnMisiones } from "./misionesFunciones";
+import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -253,7 +253,9 @@ function guardarPartida(juego: Juego) {
     const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
     const hoy = hoyEnMazatlan();
-    // Misiones (2026-12-08): la partida cuenta, y regresa lo que avanzó para el aviso de 3 s.
+    // Misiones (2026-12-08): quién va primero esta semana (para "1er lugar 8 horas")…
+    await actualizarLider(juego.clave, semana, registros.map((r) => ({ clienteId: r.clienteId, puntos: r.semanal?.[semana] ?? 0 })));
+    // …y la partida cuenta, y regresa lo que avanzó para el aviso de 3 s.
     const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana }));
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
       record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),

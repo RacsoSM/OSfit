@@ -122,6 +122,31 @@ export function contarRobo(c: Contadores, r: { exito: boolean; hoy: string; lune
   return { ...d, robosDia: d.robosDia + 1, robosExitososSemana: d.robosExitososSemana + (r.exito ? 1 : 0) };
 }
 
+/** 8 horas seguidas de 1er lugar semanal (entrenador, 2026-12-08). */
+export const MS_LIDER = 8 * 3_600_000;
+
+/** Quién va primero en la tabla semanal de un juego y desde cuándo (`lideresArcade/{juego}_{lunes}`). */
+export interface Lider { lider: string; puntos: number; desde: string }
+
+/**
+ * El líder tras una partida. Cambia solo si lo **superan** (más puntos; un empate no). Si el que
+ * pierde el lugar ya llevaba 8 h, `cumplioAnterior` es su id. Si el líder mejora su propio puntaje,
+ * sigue contando desde que llegó.
+ */
+export function siguienteLider(previo: Lider | null, mejor: { clienteId: string; puntos: number } | null, ahora: string): { lider: Lider | null; cumplioAnterior: string | null } {
+  if (!mejor || mejor.puntos <= 0) return { lider: previo, cumplioAnterior: null };
+  if (!previo) return { lider: { lider: mejor.clienteId, puntos: mejor.puntos, desde: ahora }, cumplioAnterior: null };
+  if (mejor.clienteId === previo.lider) return { lider: { ...previo, puntos: Math.max(previo.puntos, mejor.puntos) }, cumplioAnterior: null };
+  if (mejor.puntos <= previo.puntos) return { lider: previo, cumplioAnterior: null };
+  const duro = Date.parse(ahora) - Date.parse(previo.desde) >= MS_LIDER;
+  return { lider: { lider: mejor.clienteId, puntos: mejor.puntos, desde: ahora }, cumplioAnterior: duro ? previo.lider : null };
+}
+
+/** Si alguien sigue de líder y ya lleva 8 h (sirve aunque nadie más juegue: se revisa al leer). */
+export function lleva8h(l: Lider | null, clienteId: string, ahora: number): boolean {
+  return !!l && l.lider === clienteId && ahora - Date.parse(l.desde) >= MS_LIDER;
+}
+
 /** La clave de una misión en `reclamadas`: su día o su lunes. */
 export const claveMision = (id: IdMision, c: Pick<Contadores, "dia" | "semana">): string => `${DIARIAS.includes(id) ? c.dia : c.semana}:${id}`;
 
