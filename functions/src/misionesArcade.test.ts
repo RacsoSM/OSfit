@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
+  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRegalo, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
   completaLider, detalleDe, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
@@ -180,6 +180,22 @@ describe("detalleDe: lo que la app necesita para avisar a mitad de la partida", 
     expect(detalleDe("recordTres", c, extra)).toEqual({ juegos: ["pesaRun"] });
     expect(detalleDe("cuatroDias", c, extra)).toEqual({ juegos: ["2026-12-07"] });
     expect(detalleDe("ochoPartidas", c, extra)).toEqual({});
+  });
+});
+
+describe("regaloDia: consigue que alguien te regale mínimo una moneda", () => {
+  it("cuenta al recibir monedas regaladas, paga 1 moneda y se reinicia con el día", () => {
+    const c = contarRegalo(contadoresVacios("2026-12-09", "2026-12-07"), { hoy: "2026-12-09", lunes: "2026-12-07" });
+    expect(avanceDe("regaloDia", c, extra)).toEqual({ avance: 1, meta: 1 });
+    expect(PREMIOS.regaloDia).toEqual({ monedas: 1, vidas: 0 });
+    expect(textoDe("regaloDia", { juegoNombre: "", umbral: 1 })).toBe("Consigue que alguien te regale mínimo una moneda");
+    expect(alDia(c, "2026-12-10", "2026-12-07").regalosDia).toBe(0);
+  });
+
+  it("entra al sorteo desde el 2026-12-09: no cambia las misiones de hoy", () => {
+    expect(misionesDelDia("2026-12-08")).toEqual(sortear(DIARIAS.filter((x) => x !== "regaloDia"), 2, "dia:2026-12-08"));
+    const desde = Array.from({ length: 60 }, (_, i) => misionesDelDia(`2027-01-${String((i % 28) + 1).padStart(2, "0")}`)).flat();
+    expect(desde).toContain("regaloDia");
   });
 });
 

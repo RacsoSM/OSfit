@@ -28,7 +28,7 @@ export function contadoresDesdeDoc(d: DocumentData | undefined, hoy: string, lun
   if (!d || typeof d.dia !== "string" || typeof d.semana !== "string") return contadoresVacios(hoy, lunes);
   return alDia({
     dia: d.dia, partidasDia: numero(d.partidasDia), juegosDia: lista(d.juegosDia), partidasPorJuegoDia: mapa(d.partidasPorJuegoDia),
-    mejorDiaPorJuego: mapa(d.mejorDiaPorJuego), recordDia: numero(d.recordDia), robosDia: numero(d.robosDia),
+    mejorDiaPorJuego: mapa(d.mejorDiaPorJuego), recordDia: numero(d.recordDia), robosDia: numero(d.robosDia), regalosDia: numero(d.regalosDia),
     semana: d.semana, partidasSemana: numero(d.partidasSemana), juegosRecordSemana: lista(d.juegosRecordSemana),
     diasSemana: lista(d.diasSemana), robosExitososSemana: numero(d.robosExitososSemana), lider8h: d.lider8h === true,
     reclamadas: lista(d.reclamadas),

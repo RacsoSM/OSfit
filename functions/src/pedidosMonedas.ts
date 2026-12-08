@@ -12,6 +12,10 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { anotarMovimiento } from "./movimientosMonedas";
 import { avisarA, nombresClientes } from "./robos";
+import { contarRegalo } from "./misionesArcade";
+import { registrarEnMisiones } from "./misionesFunciones";
+import { lunesDe } from "./semanaArcade";
+import { hoyEnMazatlan } from "./comun";
 import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 
 /** Lo más que se puede pedir de una vez. */
@@ -169,6 +173,11 @@ export const responderPedido = onCall({ region: REGION }, async (request) => {
     }
     return { dadas: hecho.mover, monedas: da.monedas - hecho.mover };
   });
+  // Misiones (2026-12-08): "Consigue que alguien te regale mínimo una moneda", para quien recibe.
+  if (r.dadas > 0) {
+    const hoy = hoyEnMazatlan();
+    await registrarEnMisiones(de, (c) => contarRegalo(c, { hoy, lunes: lunesDe(hoy) }));
+  }
   const aviso = avisoRespuestaPedido(nombrePara, r.dadas, mensaje);
   await avisarA(de, `auto_pedido_${idPedido(de, para)}_${ahora}_respuesta`, aviso.titulo, aviso.texto, "pedido");
   return r;

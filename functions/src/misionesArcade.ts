@@ -10,17 +10,19 @@
 import { cierreDe } from "./semanaArcade";
 
 export type IdMision =
-  | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX"
+  | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX" | "regaloDia"
   | "lider8h" | "veintePartidas" | "dosRobos" | "recordTres" | "cuatroDias";
 
-export const DIARIAS: readonly IdMision[] = ["cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX"];
+export const DIARIAS: readonly IdMision[] = ["cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX", "regaloDia"];
+/** Desde cuándo entra cada diaria nueva al sorteo: así no cambian las misiones de un día ya empezado. */
+const DIARIA_DESDE: Partial<Record<IdMision, string>> = { regaloDia: "2026-12-09" };
 export const SEMANALES: readonly IdMision[] = ["lider8h", "veintePartidas", "dosRobos", "recordTres", "cuatroDias"];
 
 export interface Premio { monedas: number; vidas: number }
 const VIDA: Premio = { monedas: 0, vidas: 1 }, UNA: Premio = { monedas: 1, vidas: 0 }, DOS: Premio = { monedas: 2, vidas: 0 };
 
 export const PREMIOS: Readonly<Record<IdMision, Premio>> = {
-  cincoJuegos: VIDA, ochoPartidas: UNA, recordDia: UNA, unRobo: UNA, tresDelJuego: UNA, alcanzaX: UNA,
+  cincoJuegos: VIDA, ochoPartidas: UNA, recordDia: UNA, unRobo: UNA, tresDelJuego: UNA, alcanzaX: UNA, regaloDia: UNA,
   lider8h: DOS, veintePartidas: VIDA, dosRobos: DOS, recordTres: DOS, cuatroDias: VIDA,
 };
 
@@ -62,7 +64,8 @@ export function sortear<T>(lista: readonly T[], n: number, semilla: string): T[]
   return copia.slice(0, n);
 }
 
-export const misionesDelDia = (hoy: string): IdMision[] => sortear(DIARIAS, 2, `dia:${hoy}`);
+export const misionesDelDia = (hoy: string): IdMision[] =>
+  sortear(DIARIAS.filter((id) => !DIARIA_DESDE[id] || hoy >= DIARIA_DESDE[id]!), 2, `dia:${hoy}`);
 export const misionesDeLaSemana = (lunes: string): IdMision[] => sortear(SEMANALES, 3, `semana:${lunes}`);
 export const juegoDelDia = (hoy: string): { clave: string; nombre: string; coleccion: string } => sortear(JUEGOS_MISION, 1, `juego:${hoy}`)[0]!;
 
@@ -77,13 +80,15 @@ export function redondearUmbral(promedio: number): number {
 export interface Contadores {
   dia: string; partidasDia: number; juegosDia: string[]; partidasPorJuegoDia: Record<string, number>;
   mejorDiaPorJuego: Record<string, number>; recordDia: number; robosDia: number;
+  /** Veces que alguien le regaló monedas hoy (entrenador, 2026-12-08). */
+  regalosDia: number;
   semana: string; partidasSemana: number; juegosRecordSemana: string[]; diasSemana: string[];
   robosExitososSemana: number; lider8h: boolean;
   /** `"{fecha o lunes}:{id}"` de las ya reclamadas. */
   reclamadas: string[];
 }
 
-const delDia = (hoy: string) => ({ dia: hoy, partidasDia: 0, juegosDia: [], partidasPorJuegoDia: {}, mejorDiaPorJuego: {}, recordDia: 0, robosDia: 0 });
+const delDia = (hoy: string) => ({ dia: hoy, partidasDia: 0, juegosDia: [], partidasPorJuegoDia: {}, mejorDiaPorJuego: {}, recordDia: 0, robosDia: 0, regalosDia: 0 });
 const deLaSemana = (lunes: string) => ({ semana: lunes, partidasSemana: 0, juegosRecordSemana: [], diasSemana: [], robosExitososSemana: 0, lider8h: false });
 
 export function contadoresVacios(hoy: string, lunes: string): Contadores {
@@ -173,6 +178,12 @@ export function completaLider(lideres: readonly (Lider | null)[], clienteId: str
   return desde.length ? new Date(Math.min(...desde) + MS_LIDER).toISOString() : null;
 }
 
+/** Alguien le regaló monedas (respondió su pedido con al menos 1). */
+export function contarRegalo(c: Contadores, r: { hoy: string; lunes: string }): Contadores {
+  const d = alDia(c, r.hoy, r.lunes);
+  return { ...d, regalosDia: d.regalosDia + 1 };
+}
+
 /** La clave de una misión en `reclamadas`: su día o su lunes. */
 export const claveMision = (id: IdMision, c: Pick<Contadores, "dia" | "semana">): string => `${DIARIAS.includes(id) ? c.dia : c.semana}:${id}`;
 
@@ -203,6 +214,7 @@ export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: n
     case "unRobo": return v(c.robosDia, 1);
     case "tresDelJuego": return v(c.partidasPorJuegoDia[extra.juego] ?? 0, 3);
     case "alcanzaX": return v((c.mejorDiaPorJuego[extra.juego] ?? 0) >= extra.umbral ? 1 : 0, 1);
+    case "regaloDia": return v(c.regalosDia, 1);
     case "lider8h": return v(c.lider8h || extra.liderAhora8h ? 1 : 0, 1);
     case "veintePartidas": return v(c.partidasSemana, 20);
     case "dosRobos": return v(c.robosExitososSemana, 2);
@@ -233,6 +245,7 @@ export function textoDe(id: IdMision, extra: { juegoNombre: string; umbral: numb
     case "unRobo": return "Intenta un robo";
     case "tresDelJuego": return `Juega 3 partidas de ${extra.juegoNombre}`;
     case "alcanzaX": return `Alcanza ${extra.umbral} puntos en ${extra.juegoNombre}`;
+    case "regaloDia": return "Consigue que alguien te regale mínimo una moneda";
     case "lider8h": return "Mantén el 1er lugar semanal en cualquier juego al menos 8 horas seguidas";
     case "veintePartidas": return "Juega 20 partidas en cualquier juego";
     case "dosRobos": return "Logra 2 robos exitosos";
