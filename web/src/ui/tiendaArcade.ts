@@ -201,6 +201,9 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
 
 const CAJA = `<svg viewBox="0 0 64 64" aria-hidden="true"><rect x="8" y="26" width="48" height="32" rx="4" fill="#c2410c"/><rect x="5" y="18" width="54" height="12" rx="3" fill="#ea580c"/><rect x="28" y="18" width="8" height="40" fill="#fde047"/><path d="M32 18c-6-10-18-10-16-3 1 4 10 4 16 3zm0 0c6-10 18-10 16-3-1 4-10 4-16 3z" fill="#fde047"/></svg>`;
 
+/** El candadito de "Sin desbloquear" en las razas que todavía no tienes. */
+const CANDADO = `<svg class="ar-candado" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2" fill="currentColor"/><path d="M8 11V8a4 4 0 0 1 8 0v3" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>`;
+
 /** El precio en el botón; "Gratis" cuando el Golden regala la siguiente compra. */
 function etiquetaPrecio(precio: number): string {
   return siguienteGratis(cartera) ? "Gratis" : `${MONEDA} ${precio}`;
@@ -228,6 +231,20 @@ function seccionMascotas(c: CarteraArcade): string {
       : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_MASCOTA) ? "disabled" : ""}>${enviando === e.id ? "…" : etiquetaPrecio(PRECIO_MASCOTA)}</button>`;
     return `<div class="ar-mascota ar-caja"><span class="ar-caja-dibujo">${CAJA}<i>${e.emoji}</i></span>
       <b>${e.nombre}</b><small>Tienes ${mias} de ${total}</small>${boton}</div>`;
+  }).join("");
+  // Todas las razas (entrenador, 2026-12-08): las que no tienes salen en silueta, sin nombre y con
+  // su poder, para que sepa qué le puede tocar; las que ya descubriste, a color. La silueta es otra
+  // imagen (`/mascotas/silueta/`): la de color no se descarga hasta que te toca.
+  const catalogo = MASCOTAS_ARCADE.filter((m) => !("temporada" in m));
+  const descubiertas = catalogo.filter((m) => razas.has(m.id)).length;
+  const coleccion = catalogo.map((m) => {
+    const tiene = razas.has(m.id), poder = PODERES[m.id];
+    const especie = m.especie === "perro" ? "Perro" : "Gato";
+    return `<div class="ar-mascota ar-raza${tiene ? " descubierta" : " bloqueada"}">
+      <img src="/mascotas/${tiene ? "" : "silueta/"}${m.id}.webp" alt="" loading="lazy" width="160" height="160">
+      <b>${tiene ? escapar(m.nombre) : `${especie} por descubrir`}</b>
+      <small class="ar-mascota-raza">${tiene ? "Descubierta" : `${CANDADO} Sin desbloquear`}</small>
+      ${poder ? `<small class="ar-poder"><b>${escapar(poder.nombre)}</b> ${escapar(poder.texto)}</small>` : ""}</div>`;
   }).join("");
   // Cada una con su nombre; puede haber varias de la misma raza (robadas). Hasta 3 acompañan (la
   // manada); solo cuenta el poder de la líder.
@@ -259,6 +276,8 @@ function seccionMascotas(c: CarteraArcade): string {
   return `
     <p class="ar-tienda-nota ar-mascotas-nota">¡Adopta una raza al azar y descubre sus ventajas!</p>
     <div class="ar-mascotas">${cajas}</div>
+    <h3 class="ar-mascotas-titulo">Razas <small>Descubriste ${descubiertas} de ${catalogo.length}</small></h3>
+    <div class="ar-mascotas">${coleccion}</div>
     ${mias ? `<h3 class="ar-mascotas-titulo">Tus mascotas <small>${manada.length} de ${MAX_MANADA} te acompañan</small></h3><div class="ar-mascotas">${mias}</div>` : ""}`;
 }
 

@@ -4160,6 +4160,16 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mascota .ar-poder-estado { color: #ff8a9b; font-weight: 700; }
 .ar-mascota .ar-poder-estado.activo { color: #7dffb0; }
 .ar-mascota.triste img { filter: grayscale(0.8) brightness(0.8); }
+/* Las razas (entrenador, 2026-12-08): las que no tienes, en silueta con un brillo en la orilla para
+   que se lea sobre el fondo oscuro, borde punteado y "Sin desbloquear" con candado. */
+.ar-raza.bloqueada { border-style: dashed; border-color: rgba(255, 255, 255, 0.22); background: rgba(255, 255, 255, 0.03); }
+.ar-raza.bloqueada img { filter: drop-shadow(0 0 1.5px rgba(126, 243, 255, 0.85)) drop-shadow(0 0 8px rgba(126, 243, 255, 0.25)); }
+.ar-raza.bloqueada b { color: rgba(255, 255, 255, 0.75); }
+.ar-raza.bloqueada .ar-mascota-raza { display: inline-flex; align-items: center; gap: 4px; color: rgba(255, 255, 255, 0.55); font-weight: 700; }
+.ar-raza.bloqueada .ar-poder b { color: rgba(255, 212, 92, 0.75); }
+.ar-raza.bloqueada .ar-poder { color: rgba(255, 255, 255, 0.5); }
+.ar-raza.descubierta .ar-mascota-raza { color: #7dffb0; font-weight: 700; }
+.ar-candado { width: 12px; height: 12px; flex: none; }
 .ar-caja-dibujo { position: relative; display: block; width: 100%; max-width: 120px; aspect-ratio: 1; margin: 6px 0 4px; }
 .ar-caja-dibujo svg { width: 100%; height: 100%; filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.45)); animation: ar-caja-mece 2.6s ease-in-out infinite; }
 .ar-caja-dibujo i { position: absolute; right: -4px; bottom: -2px; font-size: 34px; font-style: normal; }

@@ -49,6 +49,26 @@ describe("tienda del Arcade", () => {
     expect(html).not.toContain("ar-mascota-revela");
   });
 
+  it("mascotas: las razas que no tienes salen en silueta, sin nombre y con su poder", () => {
+    _ponerTienda({ monedas: 1, banners: [], banner: null, mascotas: [{ id: "pug001", raza: "pug", nombre: "Gilberto" }], mascota: "pug001" }, true, "mascotas");
+    const html = htmlTiendaArcade("Oscar");
+    expect(html).toContain("Descubriste 1 de 6");
+    // Las 5 que faltan: silueta, "Sin desbloquear" y su poder, sin la imagen de color ni el nombre.
+    for (const no of ["golden", "doberman", "naranja", "siames", "negro"]) {
+      expect(html).toContain(`src="/mascotas/silueta/${no}.webp"`);
+      expect(html).not.toContain(`src="/mascotas/${no}.webp"`);
+    }
+    expect(html.match(/ar-raza bloqueada/g)).toHaveLength(5);
+    expect(html.match(/Sin desbloquear/g)).toHaveLength(5);
+    expect(html).toContain("Perro por descubrir");
+    expect(html).toContain("Gato por descubrir");
+    expect(html).toContain("<b>Buen chico</b>");
+    expect(html).toContain("<b>Siete vidas</b>");
+    expect(html).not.toContain("Doberman");
+    // La que ya tienes, a color y con su nombre de raza.
+    expect(html).toMatch(/ar-raza descubierta[\s\S]*?src="\/mascotas\/pug\.webp"[\s\S]*?<b>Pug<\/b>[\s\S]*?Descubierta/);
+  });
+
   it("la manada: hasta 3 acompañan, solo la líder tiene poder; la cuarta no cabe", () => {
     const mascotas = [{ id: "a1", raza: "pug", nombre: "A" }, { id: "a2", raza: "golden", nombre: "B" }, { id: "a3", raza: "siames", nombre: "C" }, { id: "a4", raza: "negro", nombre: "D" }];
     _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas, mascota: "a2", manada: ["a1", "a2", "a3"], rachaPoderes: 4 }, true, "mascotas");
