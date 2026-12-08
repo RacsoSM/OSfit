@@ -4405,6 +4405,28 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-tabla div { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 14px; background: rgba(255, 255, 255, 0.06); font-size: 15px; }
 .ar-mn-tabla b { flex: none; color: #ffd45c; }
 .ar-mn-nota { margin: 0; font-size: 13px; line-height: 1.4; color: rgba(255, 255, 255, 0.6); }
+/* Pedir monedas (entrenador, 2026-12-08): lo que te piden, la vista Pedir y el puntito del contador. */
+.ar-mn-aviso { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(126, 243, 255, 0.12); color: #c8faff; font-size: 14px; font-weight: 700; line-height: 1.35; }
+.ar-mn-pedido { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; border: 1px solid rgba(255, 212, 92, 0.45); background: rgba(255, 212, 92, 0.08); }
+.ar-mn-pedido p { margin: 0; color: #fff; font-size: 15px; }
+.ar-mn-pedido p b { color: #ffd45c; }
+.ar-mn-pedido.dio { flex-direction: row; align-items: center; justify-content: space-between; border-color: rgba(125, 255, 176, 0.45); background: rgba(125, 255, 176, 0.08); }
+.ar-mn-pedido.dio p b { color: #7dffb0; }
+.ar-mn-pedido.dio .ar-mn-boton { min-height: 40px; padding: 0 16px; }
+.ar-mn-pedido-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ar-mn-pedido-botones .ar-mn-boton { min-height: 44px; }
+.ar-mn-cuantas { display: flex; align-items: center; justify-content: center; gap: 18px; }
+.ar-mn-cuantas button { width: 40px; height: 40px; border: 1px solid rgba(255, 255, 255, 0.3); border-radius: 50%; background: rgba(255, 255, 255, 0.06); color: #fff; font: 900 20px system-ui, sans-serif; cursor: pointer; }
+.ar-mn-cuantas button:disabled { opacity: 0.35; cursor: default; }
+.ar-mn-cuantas b { min-width: 48px; text-align: center; color: #ffd45c; font: 900 24px ui-monospace, "SF Mono", Menlo, monospace; }
+.ar-mn-cuantas.grande b { font-size: 32px; }
+.ar-mn-jugadores { display: flex; flex-wrap: wrap; gap: 8px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
+.ar-mn-jugador { padding: 9px 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; background: rgba(255, 255, 255, 0.05); color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+.ar-mn-jugador.elegido { border-color: #ffd45c; background: rgba(255, 212, 92, 0.18); color: #ffd45c; }
+.ar-mn-falta { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 138, 155, 0.12); color: #ffb3bf; font-weight: 800; text-align: center; }
+.ar-mn-enviar { width: 100%; }
+.ar-mn-enviar:disabled { opacity: 0.45; }
+.ar-monedas.con-pedido::after { content: ""; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b6b; box-shadow: 0 0 0 2px #14101e, 0 0 10px rgba(255, 59, 107, 0.8); }
 
 /* Campeón de la semana en la tarjeta del Arcade: debajo del de siempre, más chico y con corona azul. */
 .ar-hi.ar-semana { margin-top: 0; }

@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, jugadoresArcade, misPedidos, pedirMonedas, responderPedido, graciasPedido, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -1156,6 +1156,11 @@ async function arrancar(): Promise<void> {
         },
         alPonerMascota: ponerManada,
         historialMonedas: async () => (await historialMonedas({})).data.movimientos,
+        jugadoresArcade: async () => (await jugadoresArcade({})).data.jugadores,
+        misPedidos: async () => (await misPedidos({})).data,
+        pedirMonedas: async (para: string, cuantas: number) => { await pedirMonedas({ para, cuantas }); },
+        responderPedido: async (de: string, dar: number) => (await responderPedido({ de, dar })).data,
+        graciasPedido: async (para: string) => { await graciasPedido({ para }); },
         repintar: pintar,
       };
       const robos = {

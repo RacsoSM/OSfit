@@ -290,8 +290,7 @@ export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobo
 export interface MovimientoMonedas { monedas: number; texto: string; creado: string }
 export const historialMonedas = llamable<Record<string, never>, { movimientos: MovimientoMonedas[] }>("historialMonedas", true);
 
-/** Pedir monedas (`functions/src/pedidosMonedas.ts`). GEMELO: `TOPE_PEDIDO`. */
-export const TOPE_PEDIDO = 50;
+/** Pedir monedas (`functions/src/pedidosMonedas.ts`). El tope vive en `ui/tiendaArcade.ts`. */
 export type EstadoPedido = "pendiente" | "dado" | "rechazado" | "vencido";
 export interface JugadorArcade { id: string; nombre: string }
 export interface MisPedidos {

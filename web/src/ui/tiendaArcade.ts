@@ -1,4 +1,4 @@
-import type { CarteraArcade, PremioCofre, MascotaAdoptada, MovimientoMonedas } from "../acciones";
+import type { CarteraArcade, JugadorArcade, MascotaAdoptada, MisPedidos, MovimientoMonedas, PremioCofre } from "../acciones";
 import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderActivo, siguienteGratis } from "../poderesMascota";
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
@@ -44,6 +44,12 @@ export interface ApiTienda {
   alPonerBanner: (banner: string | null) => void;
   /** El historial de monedas (`historialMonedas`). */
   historialMonedas?: () => Promise<MovimientoMonedas[]>;
+  /** Pedir monedas (`functions/src/pedidosMonedas.ts`). */
+  jugadoresArcade?: () => Promise<JugadorArcade[]>;
+  misPedidos?: () => Promise<MisPedidos>;
+  pedirMonedas?: (para: string, cuantas: number) => Promise<void>;
+  responderPedido?: (de: string, dar: number) => Promise<{ dadas: number }>;
+  graciasPedido?: (para: string) => Promise<void>;
   repintar: () => void;
 }
 
@@ -65,10 +71,22 @@ let faseCofre: "cerrado" | "abriendo" | "abierto" = "cerrado";
 let pasoBienvenida = 1;
 export const ID_BIENVENIDA = "bienvenida";
 /** La hoja que se abre al tocar las monedas: `null` cerrada. */
-let hojaMonedas: null | "inicio" | "conseguir" = null;
+type HojaMonedas = null | "inicio" | "conseguir" | "pedir";
+let hojaMonedas: HojaMonedas = null;
 let chisteMonedas = false;
 /** El historial de monedas: se pide cada vez que se abre la hoja; `null` mientras llega. */
 let historial: MovimientoMonedas[] | null = null;
+/** Pedir monedas (entrenador, 2026-12-08). GEMELO: `TOPE_PEDIDO` en `functions/src/pedidosMonedas.ts`. */
+const TOPE_PEDIDO = 50;
+/** Los pedidos: los que me hicieron y los míos (`misPedidos`); null mientras no llegan. */
+let pedidos: MisPedidos | null = null;
+/** La vista Pedir: a quién (de la lista), cuántas y, si vino de una compra, cuánto le falta. */
+let pedir: { jugadores: JugadorArcade[] | null; para: string | null; cuantas: number; falta?: number } = { jugadores: null, para: null, cuantas: 5 };
+/** Cuántas va a dar a cada quien que le pidió (por id de quien pidió). */
+const darCuantas = new Map<string, number>();
+/** El aviso dentro de la hoja ("Listo, le pediste 5 a Said"). */
+let avisoHoja: string | null = null;
+let ocupadoHoja = false;
 let cofreAbierto: PremioCofre[] = [];
 let errorCofre = false;
 let fallo = false;
@@ -145,8 +163,18 @@ export function htmlCompra(nombre: string): string {
 }
 
 /** Para las pruebas. */
-export function _ponerHojaMonedas(h: null | "inicio" | "conseguir", chiste = false, paso = 1): void {
-  hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso;
+export function _ponerHojaMonedas(h: HojaMonedas, chiste = false, paso = 1): void {
+  hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso; avisoHoja = null; darCuantas.clear();
+}
+
+/** Para las pruebas. */
+export function _ponerPedidos(p: MisPedidos | null): void {
+  pedidos = p; darCuantas.clear();
+}
+
+/** Para las pruebas: abre la vista Pedir con eso. */
+export function _ponerPedir(p: typeof pedir): void {
+  pedir = p; hojaMonedas = "pedir"; avisoHoja = null;
 }
 
 /** Para las pruebas. */
@@ -511,7 +539,7 @@ export function yaSeVe(selector: string): boolean {
 export function htmlTiendaArcade(nombre: string, otros = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
+    <button type="button" class="ar-monedas${pedidos?.paraMi.length ? " con-pedido" : ""}" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
     <nav class="ar-barra" aria-label="Tienda y Robos">
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
@@ -598,29 +626,85 @@ const CONSEGUIR: readonly [string, string][] = [
   ["4º y 5º de la semana", "1 vida"],
 ];
 
-/** La hoja de las monedas: saldo, Conseguir más, Pedir monedas (próximamente), $$$ e historial (próximamente). */
+/** Cuántas va a dar a quien le pidió: lo que eligió, o de entrada lo pedido topado en su saldo. */
+function aDar(de: string, cuantas: number): number {
+  const tope = Math.min(cuantas, cartera?.monedas ?? 0);
+  return Math.max(0, Math.min(darCuantas.get(de) ?? tope, tope));
+}
+
+/**
+ * Arriba de "Tus monedas": lo que te piden (con cuántas dar, "Dar" y "Ahora no") y quienes ya te
+ * dieron, con su "¡Gracias!" (una vez).
+ */
+function htmlTarjetasPedidos(): string {
+  const ocupado = ocupadoHoja ? " disabled" : "";
+  const piden = (pedidos?.paraMi ?? []).map((p) => {
+    const tope = Math.min(p.cuantas, cartera?.monedas ?? 0), n = aDar(p.de, p.cuantas);
+    const de = escapar(p.de);
+    return `<div class="ar-mn-pedido">
+      <p><b>${escapar(p.nombre)}</b> te pide ${p.cuantas} ${p.cuantas === 1 ? "moneda" : "monedas"}</p>
+      ${tope > 0 ? `<div class="ar-mn-cuantas">
+        <button type="button" data-tienda-ar="dar-menos" data-de="${de}"${n <= 1 ? " disabled" : ""} aria-label="Menos">−</button>
+        <b>${n}</b>
+        <button type="button" data-tienda-ar="dar-mas" data-de="${de}"${n >= tope ? " disabled" : ""} aria-label="Más">+</button>
+      </div>` : `<p class="ar-mn-nota">No tienes monedas para darle.</p>`}
+      <div class="ar-mn-pedido-botones">
+        <button type="button" class="ar-mn-boton" data-tienda-ar="no-dar" data-de="${de}"${ocupado}>Ahora no</button>
+        ${tope > 0 ? `<button type="button" class="ar-mn-boton si" data-tienda-ar="dar" data-de="${de}"${ocupado}>Dar ${n}</button>` : ""}
+      </div></div>`;
+  }).join("");
+  const dieron = (pedidos?.mios ?? []).filter((p) => p.estado === "dado" && !p.gracias).map((p) => `
+    <div class="ar-mn-pedido dio"><p><b>${escapar(p.nombre)}</b> te dio ${p.dadas}</p>
+      <button type="button" class="ar-mn-boton si" data-tienda-ar="gracias" data-para="${escapar(p.para)}"${ocupado}>¡Gracias!</button></div>`).join("");
+  return piden + dieron;
+}
+
+/** La vista Pedir: a quién, cuántas (de 1 a 50) y Pedir. */
+function htmlPedir(): string {
+  const falta = pedir.falta ? `<p class="ar-mn-falta">Te faltan ${pedir.falta} ${pedir.falta === 1 ? "moneda" : "monedas"}</p>` : "";
+  const lista = pedir.jugadores === null ? `<p class="ar-mn-pronto">Cargando…</p>`
+    : pedir.jugadores.length === 0 ? `<p class="ar-mn-pronto">Todavía no hay nadie más en el Arcade</p>`
+      : `<div class="ar-mn-jugadores">${pedir.jugadores.map((j) => `<button type="button" class="ar-mn-jugador${pedir.para === j.id ? " elegido" : ""}" data-tienda-ar="pedir-para" data-para="${escapar(j.id)}">${escapar(j.nombre)}</button>`).join("")}</div>`;
+  const esperando = !!pedir.para && (pedidos?.mios ?? []).some((p) => p.para === pedir.para && p.estado === "pendiente");
+  const puede = !!pedir.para && !esperando && !ocupadoHoja;
+  return `${falta}
+    <p class="ar-mn-titulo">¿A QUIÉN?</p>${lista}
+    <p class="ar-mn-titulo">¿CUÁNTAS?</p>
+    <div class="ar-mn-cuantas grande">
+      <button type="button" data-tienda-ar="pedir-menos"${pedir.cuantas <= 1 ? " disabled" : ""} aria-label="Menos">−</button>
+      <b>${pedir.cuantas}</b>
+      <button type="button" data-tienda-ar="pedir-mas"${pedir.cuantas >= TOPE_PEDIDO ? " disabled" : ""} aria-label="Más">+</button>
+    </div>
+    ${esperando ? `<p class="ar-mn-nota">Ya le pediste, espera su respuesta.</p>` : `<p class="ar-mn-nota">Puedes pedir hasta ${TOPE_PEDIDO}. Si no te responde en 48 horas, se cancela.</p>`}
+    <button type="button" class="ar-mn-boton si ar-mn-enviar" data-tienda-ar="pedir-enviar"${puede ? "" : " disabled"}>Pedir</button>`;
+}
+
+/** La hoja de las monedas: lo que te piden, saldo, Conseguir más, Pedir monedas, $$$ e historial. */
 export function htmlHojaMonedas(): string {
   if (!hojaMonedas) return "";
   const monedas = cartera ? cartera.monedas : "…";
   const inicio = hojaMonedas === "inicio";
+  const aviso = avisoHoja ? `<p class="ar-mn-aviso" role="status">${escapar(avisoHoja)}</p>` : "";
   const cuerpo = inicio
-    ? `<div class="ar-mn-saldo"><i class="ar-mn-moneda" aria-hidden="true"></i><div>
+    ? `${aviso}${htmlTarjetasPedidos()}<div class="ar-mn-saldo"><i class="ar-mn-moneda" aria-hidden="true"></i><div>
          <p class="ar-mn-cifra">${monedas} <small>monedas</small></p>
          <p class="ar-mn-que">Se ganan entrenando y jugando. Se gastan en la Tienda y en Robos.</p></div></div>
        <div class="ar-mn-botones">
          <button type="button" class="ar-mn-boton si" data-tienda-ar="mn-conseguir">Conseguir más</button>
-         <button type="button" class="ar-mn-boton" disabled>Pedir monedas<small>Próximamente</small></button>
+         <button type="button" class="ar-mn-boton" data-tienda-ar="mn-pedir">Pedir monedas</button>
          <button type="button" class="ar-mn-boton dinero" data-tienda-ar="mn-chiste">$$$</button>
        </div>
        ${chisteMonedas ? `<p class="ar-mn-chiste" role="status">En esta aplicación no somos vendidos. Si deseas más monedas, consíguelas por tus propios medios...</p>` : ""}
        <p class="ar-mn-titulo">HISTORIAL</p>
        ${htmlHistorial()}`
+    : hojaMonedas === "pedir" ? `${aviso}${htmlPedir()}`
     : `<div class="ar-mn-tabla">${CONSEGUIR.map(([q, c]) => `<div><span>${q}</span><b>${c}</b></div>`).join("")}</div>
        <p class="ar-mn-nota">Las faltas que revives con un comodín o con la ruleta no rompen tus bonos. Los premios llegan a tu cofre.</p>`;
+  const titulo = inicio ? "Tus monedas" : hojaMonedas === "pedir" ? "Pedir monedas" : "Conseguir más";
   return `
     <div class="ar-mn-fondo" data-tienda-ar="mn-cerrar">
       <section class="ar-mn-hoja" role="dialog" aria-modal="true" aria-label="Mis monedas">
-        <header><h3>${inicio ? "Tus monedas" : "Conseguir más"}</h3>
+        <header><h3>${titulo}</h3>
           <button type="button" class="ar-mn-cerrar" data-tienda-ar="${inicio ? "mn-cerrar" : "mn-inicio"}" aria-label="${inicio ? "Cerrar" : "Regresar"}">${inicio ? "✕" : "‹"}</button></header>
         ${cuerpo}
       </section>
@@ -700,7 +784,7 @@ function cargar(api: ApiTienda): void {
   fallo = false;
   cargadaEn = Date.now();
   api.cargar().then(
-    (c) => { cartera = c; guardarAspectosLocal(c.aspectoPuesto); },
+    (c) => { cartera = c; guardarAspectosLocal(c.aspectoPuesto); cargarPedidos(api); },
     () => { fallo = true; },
   ).finally(() => { cargando = false; api.repintar(); });
 }
@@ -754,6 +838,94 @@ function cargarHistorial(): void {
   );
 }
 
+const MENSAJES_PEDIR: Record<string, string> = {
+  ya_pendiente: "Ya le pediste, espera su respuesta.",
+  cantidad_invalida: `Puedes pedir de 1 a ${TOPE_PEDIDO} monedas.`,
+  no_pendiente: "Ese pedido ya se respondió o venció.",
+  sin_arcade: "Esa persona todavía no entra al Arcade.",
+};
+const mensajePedir = (e: unknown): string => MENSAJES_PEDIR[(e as { message?: string })?.message ?? ""] ?? "No se pudo. Revisa tu conexión e inténtalo otra vez.";
+
+/** Los que ya se abrieron solos (ids de quien pidió), para no abrir la hoja cada vez. */
+const LLAVE_PEDIDOS_VISTOS = "osfit:pedidos-vistos";
+
+/**
+ * Pide los pedidos y, si alguien te pidió y todavía no se te mostró, abre la hoja de monedas una
+ * vez para que lo veas (entrenador, 2026-12-08).
+ */
+function cargarPedidos(api: ApiTienda): void {
+  if (!api.misPedidos) return;
+  api.misPedidos().then((p) => {
+    pedidos = p;
+    try {
+      const vistos = new Set<string>(JSON.parse(localStorage.getItem(LLAVE_PEDIDOS_VISTOS) ?? "[]") as string[]);
+      const nuevo = p.paraMi.find((x) => !vistos.has(`${x.de}_${x.vence}`));
+      if (nuevo && !hojaMonedas) {
+        for (const x of p.paraMi) vistos.add(`${x.de}_${x.vence}`);
+        localStorage.setItem(LLAVE_PEDIDOS_VISTOS, JSON.stringify([...vistos].slice(-50)));
+        hojaMonedas = "inicio"; chisteMonedas = false; avisoHoja = null;
+        cargarHistorial();
+      }
+    } catch { /* sin localStorage: solo el puntito */ }
+    api.repintar();
+  }, () => { /* sin conexión: sin pedidos */ });
+}
+
+function abrirPedir(api: ApiTienda, falta?: number): void {
+  hojaMonedas = "pedir"; avisoHoja = null;
+  pedir = { jugadores: pedir.jugadores, para: pedir.para, cuantas: falta ? Math.min(falta, TOPE_PEDIDO) : pedir.cuantas, ...(falta ? { falta } : {}) };
+  api.repintar();
+  if (pedir.jugadores === null && api.jugadoresArcade) {
+    api.jugadoresArcade().then((j) => { pedir = { ...pedir, jugadores: j }; api.repintar(); }, () => { pedir = { ...pedir, jugadores: [] }; api.repintar(); });
+  }
+}
+
+async function enviarPedido(api: ApiTienda): Promise<void> {
+  if (!pedir.para || !api.pedirMonedas || ocupadoHoja) return;
+  const nombre = pedir.jugadores?.find((j) => j.id === pedir.para)?.nombre ?? "";
+  ocupadoHoja = true; api.repintar();
+  try {
+    await api.pedirMonedas(pedir.para, pedir.cuantas);
+    avisoHoja = `Listo, le pediste ${pedir.cuantas} a ${nombre}. Te avisamos cuando responda.`;
+    hojaMonedas = "inicio"; pedir = { ...pedir, falta: undefined };
+    cargarPedidos(api); cargarHistorial();
+  } catch (e) {
+    avisoHoja = mensajePedir(e);
+  } finally {
+    ocupadoHoja = false; api.repintar();
+  }
+}
+
+async function responder(api: ApiTienda, de: string, dar: boolean): Promise<void> {
+  const p = pedidos?.paraMi.find((x) => x.de === de);
+  if (!p || !api.responderPedido || ocupadoHoja) return;
+  ocupadoHoja = true; api.repintar();
+  try {
+    const r = await api.responderPedido(de, dar ? aDar(de, p.cuantas) : 0);
+    avisoHoja = r.dadas > 0 ? `Le diste ${r.dadas} a ${p.nombre}.` : `Le avisamos a ${p.nombre} que esta vez no.`;
+    darCuantas.delete(de);
+    recargarTiendaArcade(); cargarPedidos(api); cargarHistorial();
+  } catch (e) {
+    avisoHoja = mensajePedir(e);
+    cargarPedidos(api);
+  } finally {
+    ocupadoHoja = false; api.repintar();
+  }
+}
+
+async function darGracias(api: ApiTienda, para: string): Promise<void> {
+  if (!api.graciasPedido || ocupadoHoja) return;
+  ocupadoHoja = true; api.repintar();
+  try {
+    await api.graciasPedido(para);
+    avisoHoja = "Le mandamos tu ¡Gracias!";
+  } catch (e) {
+    avisoHoja = mensajePedir(e);
+  } finally {
+    ocupadoHoja = false; cargarPedidos(api); api.repintar();
+  }
+}
+
 /** Para Robos: tras un robo cambian las monedas y lo que tiene; se vuelve a pedir la cartera. */
 export function recargarTiendaArcade(): void { if (apiActual) { cargando = false; cargar(apiActual); } }
 
@@ -780,6 +952,20 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "mn-inicio") { hojaMonedas = "inicio"; api.repintar(); return; }
     if (que === "mn-conseguir") { hojaMonedas = "conseguir"; chisteMonedas = false; api.repintar(); return; }
     if (que === "mn-chiste") { chisteMonedas = !chisteMonedas; api.repintar(); return; }
+    if (que === "mn-pedir") { abrirPedir(api); return; }
+    if (que === "pedir-para" && el.dataset.para) { pedir = { ...pedir, para: el.dataset.para }; avisoHoja = null; api.repintar(); return; }
+    if (que === "pedir-menos" || que === "pedir-mas") {
+      pedir = { ...pedir, cuantas: Math.max(1, Math.min(TOPE_PEDIDO, pedir.cuantas + (que === "pedir-mas" ? 1 : -1))) };
+      api.repintar(); return;
+    }
+    if (que === "pedir-enviar") { void enviarPedido(api); return; }
+    if ((que === "dar-menos" || que === "dar-mas") && el.dataset.de) {
+      const p = pedidos?.paraMi.find((x) => x.de === el.dataset.de);
+      if (p) darCuantas.set(p.de, aDar(p.de, p.cuantas) + (que === "dar-mas" ? 1 : -1));
+      api.repintar(); return;
+    }
+    if ((que === "dar" || que === "no-dar") && el.dataset.de) { void responder(api, el.dataset.de, que === "dar"); return; }
+    if (que === "gracias" && el.dataset.para) { void darGracias(api, el.dataset.para); return; }
     if (que === "cofre-listo") { faseCofre = "cerrado"; cofreAbierto = []; api.repintar(); return; }
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
     if (que === "adoptar" && el.dataset.mascota) { void adoptar(api, el.dataset.mascota); return; }
