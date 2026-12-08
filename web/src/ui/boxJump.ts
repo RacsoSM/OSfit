@@ -1,3 +1,4 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
   ANCHO, ETAPAS, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nuevoSalto, piso, type Cajon, type Salto, revivir,
 } from "../boxJump";
@@ -142,6 +143,8 @@ function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelec
 function actualizar(): void {
   if (!caja) return;
   const m = metros(salto);
+  // Misiones (2026-12-08): el aviso sale en el momento en que llegas a los puntos.
+  if (estado === "jugando") alPuntos("boxJump", m, tabla ? tabla.tuMejor : undefined);
   const puntos = q("#bj-puntos");
   const texto = `${m} m`;
   if (puntos && puntos.textContent !== texto) {
@@ -271,6 +274,8 @@ function jugar(): void {
   objetivo = null; dedoX = null;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
+  // Misiones: las de jugar partidas avisan unos segundos después de empezar.
+  alEmpezarPartida("boxJump");
   monedaMetaPuntos = premioTipo ? metaPremio("jumper") : null;
   monedaCajon = cajonDelPremio(false);
   monedaRecogida = false;

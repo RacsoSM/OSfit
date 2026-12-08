@@ -292,8 +292,10 @@ export interface MisionVista {
   id: string; texto: string; avance: number; meta: number; premio: PremioMision; cumplida: boolean; reclamada: boolean;
   /** Solo "1er lugar 8 horas" sin cumplir: cuándo se cumple si sigues de líder, o null si no vas primero. */
   completaEn?: string | null;
+  /** Para avisar a mitad de la partida: el juego del día, su X, los juegos o días que ya cuentan. */
+  detalle?: { juego?: string; umbral?: number; juegos?: string[] };
 }
-export interface MisMisiones { hoy: MisionVista[]; semana: MisionVista[]; renuevaDia: string; renuevaSemana: string; porReclamar: number }
+export interface MisMisiones { hoy: MisionVista[]; semana: MisionVista[]; renuevaDia: string; renuevaSemana: string; porReclamar: number; /** El día de Mazatlán (AAAA-MM-DD). */ fecha?: string }
 /** Lo que avanzó una misión con una partida o un robo, para el aviso de 3 s. */
 export interface AvanceMision { id: string; texto: string; avance: number; meta: number; cumplida: boolean }
 export const misMisiones = llamable<Record<string, never>, MisMisiones>("misMisiones", true);

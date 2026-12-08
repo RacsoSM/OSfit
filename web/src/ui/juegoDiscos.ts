@@ -1,3 +1,4 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
   ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida, revivir,
 } from "../juegoDiscos";
@@ -271,6 +272,8 @@ function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelec
 
 function actualizar(): void {
   if (!caja) return;
+  // Misiones (2026-12-08): el aviso sale en el momento en que llegas a los puntos.
+  if (estado === "jugando") alPuntos("torreDiscos", partida.apilados, tabla ? tabla.tuMejor : undefined);
   const puntos = q("#jd-puntos");
   if (puntos && puntos.textContent !== String(partida.puntos)) {
     puntos.textContent = String(partida.puntos);
@@ -378,6 +381,8 @@ function jugar(): void {
   sacudida = 0;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
+  // Misiones: las de jugar partidas avisan unos segundos después de empezar.
+  alEmpezarPartida("torreDiscos");
   monedaAltura = premioTipo ? metaPremio("discos") : null;
   monedaRecogida = false;
   monedaAnim = 0;

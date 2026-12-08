@@ -1,3 +1,4 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
   PUNTOS_BATIDO, RAMPA, ZONAS, accion, avanzar, choca, enAire, largoDe, metros, nivel, nuevaCarrera, puntos,
   type Accion, type Carrera, revivir,
@@ -156,6 +157,8 @@ function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelec
  * iPhone era justo el tirón que se veía (entrenador, 2026-12-01).
  */
 function actualizarPuntos(): void {
+  // Misiones (2026-12-08): el aviso sale en el momento en que llegas a los puntos.
+  if (estado === "jugando") alPuntos("pesaRun", puntos(carrera), tabla ? tabla.tuMejor : undefined);
   const el = q("#pr-puntos");
   const texto = String(estado === "inicio" ? 0 : puntos(carrera));
   if (el && el.textContent !== texto) el.textContent = texto;
@@ -277,6 +280,8 @@ function jugar(): void {
   gesto = null;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
+  // Misiones: las de jugar partidas avisan unos segundos después de empezar.
+  alEmpezarPartida("pesaRun");
   monedaMetaPuntos = premioTipo ? metaPremio("correle") : null;
   monedaPos = null;
   monedaRecogida = false;

@@ -1,3 +1,4 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
   ALTO_PASILLO,
   ANCHO_VISTA,
@@ -148,6 +149,8 @@ function q<T extends HTMLElement>(s: string): T | null {
 
 function actualizarPuntosYNivel(): void {
   const total = estado === "inicio" ? 0 : puntos(juego);
+  // Misiones (2026-12-08): el aviso sale en el momento en que llegas a los puntos.
+  if (estado === "jugando") alPuntos("turboShake", total, tabla ? tabla.tuMejor : undefined);
   const el = q("#ts-puntos");
   const texto = String(total);
   if (el && el.textContent !== texto) el.textContent = texto;
@@ -273,6 +276,8 @@ function jugar(): void {
   hoja = false;
   nivelVisto = 1;
   premioTipo = sortearPremioPartida();
+  // Misiones: las de jugar partidas avisan unos segundos después de empezar.
+  alEmpezarPartida("turboShake");
   monedaMetaPuntos = premioTipo ? metaPremio("turbo") : null;
   monedaPos = null;
   monedaRecogida = false;

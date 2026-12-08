@@ -11,9 +11,9 @@ import { anotarMovimiento } from "./movimientosMonedas";
 import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 import { lunesDe } from "./semanaArcade";
 import {
-  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, completaLider, contadoresVacios, juegoDelDia, lleva8h,
+  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, completaLider, detalleDe, contadoresVacios, juegoDelDia, lleva8h,
   misionesDeLaSemana, misionesDelDia, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, textoDe,
-  type Avance, type Contadores, type IdMision, type Lider, type Premio,
+  type Avance, type Contadores, type Detalle, type IdMision, type Lider, type Premio,
 } from "./misionesArcade";
 
 const lista = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : []);
@@ -107,6 +107,8 @@ export interface MisionVista {
   id: IdMision; texto: string; avance: number; meta: number; premio: Premio; cumplida: boolean; reclamada: boolean;
   /** Solo "1er lugar 8 horas" sin cumplir: cuándo se cumple si sigues de líder (ISO), o null si no vas primero. */
   completaEn?: string | null;
+  /** Para avisar a mitad de la partida: el juego del día, su X, los juegos o días que ya cuentan. */
+  detalle: Detalle;
 }
 
 /** El avance de las misiones vigentes de alguien, para la pantalla y para reclamar. */
@@ -118,7 +120,7 @@ async function vistaDe(clienteId: string, c: Contadores, hoy: string, lunes: str
     const a = avanceDe(id, c, extra);
     const cumplida = a.avance >= a.meta;
     return {
-      id, texto: textoDe(id, extra), ...a, premio: PREMIOS[id], cumplida, reclamada: c.reclamadas.includes(claveMision(id, c)),
+      id, texto: textoDe(id, extra), ...a, premio: PREMIOS[id], cumplida, reclamada: c.reclamadas.includes(claveMision(id, c)), detalle: detalleDe(id, c, extra),
       ...(id === "lider8h" && !cumplida ? { completaEn: completaLider(lideres, clienteId, ahora) } : {}),
     };
   };
@@ -133,7 +135,7 @@ export const misMisiones = onCall({ region: REGION }, async (request) => {
   const v = await vistaDe(clienteId, c, hoy, lunes);
   const r = renovaciones(hoy, lunes);
   const porReclamar = [...v.hoy, ...v.semana].filter((m) => m.cumplida && !m.reclamada).length;
-  return { ...v, renuevaDia: r.dia, renuevaSemana: r.semana, porReclamar };
+  return { ...v, fecha: hoy, renuevaDia: r.dia, renuevaSemana: r.semana, porReclamar };
 });
 
 const ES_MISION = new Set<string>([...DIARIAS, ...SEMANALES]);

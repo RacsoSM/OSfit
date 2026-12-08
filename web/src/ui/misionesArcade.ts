@@ -105,6 +105,9 @@ export function botonMisiones(porReclamar: number): string {
   return `<button type="button" class="ar-barra-boton ar-misiones-boton${porReclamar > 0 ? " con-premio" : ""}" data-misiones-abrir aria-label="Misiones">${ICONO_MISIONES}<small>MISIONES</small></button>`;
 }
 
+/** Las últimas misiones que llegaron (para avisar a mitad de la partida, `misionesEnJuego.ts`). */
+export const datosMisiones = (): MisMisiones | null => datos;
+
 /** Lo que hay por reclamar (para el puntito), según lo último que llegó. */
 export const porReclamar = (): number => datos?.porReclamar ?? 0;
 

@@ -211,6 +211,20 @@ export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: n
   }
 }
 
+/** Lo que la app necesita para avisar a mitad de la partida (entrenador, 2026-12-08). */
+export interface Detalle { juego?: string; umbral?: number; juegos?: string[] }
+
+export function detalleDe(id: IdMision, c: Contadores, extra: Extra): Detalle {
+  switch (id) {
+    case "alcanzaX": return { juego: extra.juego, umbral: extra.umbral };
+    case "tresDelJuego": return { juego: extra.juego };
+    case "cincoJuegos": return { juegos: [...c.juegosDia] };
+    case "recordTres": return { juegos: [...c.juegosRecordSemana] };
+    case "cuatroDias": return { juegos: [...c.diasSemana] };
+    default: return {};
+  }
+}
+
 export function textoDe(id: IdMision, extra: { juegoNombre: string; umbral: number }): string {
   switch (id) {
     case "cincoJuegos": return "Juega los 5 juegos al menos una vez";

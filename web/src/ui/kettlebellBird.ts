@@ -1,3 +1,4 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
   ALTO, ANCHO_DISCO, ANCHO_TUBO, PISO, RADIO, aletear, avanzar, nivel, nuevoVuelo, type Vuelo, revivir,
 } from "../kettlebellBird";
@@ -133,6 +134,8 @@ function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelec
 
 function actualizar(): void {
   if (!caja) return;
+  // Misiones (2026-12-08): el aviso sale en el momento en que llegas a los puntos.
+  if (estado === "jugando") alPuntos("kettlebellBird", vuelo.puntos, tabla ? tabla.tuMejor : undefined);
   const puntos = q("#kb-puntos");
   if (puntos && puntos.textContent !== String(vuelo.puntos)) {
     puntos.textContent = String(vuelo.puntos);
@@ -246,6 +249,8 @@ function jugar(): void {
   nivelVisto = 1; zonaAnterior = null; mezcla = 1;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
+  // Misiones: las de jugar partidas avisan unos segundos después de empezar.
+  alEmpezarPartida("kettlebellBird");
   monedaObstaculo = premioTipo ? metaPremio("bird") : null;
   monedaRecogida = false;
   monedaAnim = 0;

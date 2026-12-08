@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
-  completaLider, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
+  completaLider, detalleDe, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
 const extra = { juego: "kettlebellBird", umbral: 320, liderAhora8h: false };
@@ -168,6 +168,18 @@ describe("completaLider: cuándo se cumplen tus 8 h de 1er lugar", () => {
     ];
     expect(completaLider(lideres, "ana", ahora)).toBe("2026-12-08T18:00:00.000Z");
     expect(completaLider(lideres, "carlos", ahora)).toBeNull();
+  });
+});
+
+describe("detalleDe: lo que la app necesita para avisar a mitad de la partida", () => {
+  const c = { ...contadoresVacios("2026-12-08", "2026-12-07"), juegosDia: ["boxJump"], juegosRecordSemana: ["pesaRun"], diasSemana: ["2026-12-07"] };
+  it("el juego del día y su X; los juegos o días que ya cuentan", () => {
+    expect(detalleDe("alcanzaX", c, extra)).toEqual({ juego: "kettlebellBird", umbral: 320 });
+    expect(detalleDe("tresDelJuego", c, extra)).toEqual({ juego: "kettlebellBird" });
+    expect(detalleDe("cincoJuegos", c, extra)).toEqual({ juegos: ["boxJump"] });
+    expect(detalleDe("recordTres", c, extra)).toEqual({ juegos: ["pesaRun"] });
+    expect(detalleDe("cuatroDias", c, extra)).toEqual({ juegos: ["2026-12-07"] });
+    expect(detalleDe("ochoPartidas", c, extra)).toEqual({});
   });
 });
 
