@@ -930,6 +930,16 @@ async function darGracias(api: ApiTienda, para: string): Promise<void> {
   }
 }
 
+/**
+ * Al dar monedas en el pop-up (`pedidoPopup.ts`): el contador de arriba baja de inmediato, sin
+ * esperar a que llegue la cartera del servidor (entrenador, 2026-12-08). Nunca de 0.
+ */
+export function restarMonedasTienda(n: number): void {
+  if (!cartera || !(n > 0)) return;
+  cartera = { ...cartera, monedas: Math.max(0, cartera.monedas - n) };
+  apiActual?.repintar();
+}
+
 /** Para Robos: tras un robo cambian las monedas y lo que tiene; se vuelve a pedir la cartera. */
 export function recargarTiendaArcade(): void { if (apiActual) { cargando = false; cargar(apiActual); } }
 

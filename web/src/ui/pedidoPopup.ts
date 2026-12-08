@@ -17,8 +17,8 @@ export interface ApiPopupPedido {
   /** Los pedidos que me hicieron y mi saldo (`misPedidos`). */
   cargar: () => Promise<{ paraMi: PedidoParaMi[]; mios?: MiPedido[]; monedas?: number }>;
   responder: (de: string, dar: number, mensaje: string) => Promise<{ dadas: number }>;
-  /** Tras responder: para que el Arcade recargue la cartera si está abierto. */
-  alResponder?: () => void;
+  /** Tras responder, con las que dio: para bajar el contador del Arcade y recargar su cartera. */
+  alResponder?: (dadas: number) => void;
 }
 
 /** GEMELO: `TOPE_MENSAJE` en `functions/src/pedidosMonedas.ts`. */
@@ -132,7 +132,7 @@ async function responder(api: ApiPopupPedido, dar: boolean): Promise<void> {
     // Que se note que salieron de tu cartera (entrenador, 2026-12-08).
     if (r.dadas > 0) mostrarAnimacionMonedas({ tipo: "diste", monedas: r.dadas, nombre: e.pedido.nombre });
     pendientes = pendientes.filter((p) => p.de !== e.pedido.de);
-    api.alResponder?.();
+    api.alResponder?.(r.dadas);
     siguiente(api);
   } catch {
     e.enviando = false;

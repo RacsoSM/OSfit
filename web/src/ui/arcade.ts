@@ -2,7 +2,7 @@ import { escapar } from "./tarjetaDia";
 import { botonAtras } from "./botonAtras";
 import type { TablaDiscos } from "./juegoDiscos";
 import { conectarTiendaArcade, htmlTiendaArcade, type ApiTienda } from "./tiendaArcade";
-export { recargarTiendaArcade } from "./tiendaArcade";
+export { recargarTiendaArcade, restarMonedasTienda } from "./tiendaArcade";
 import { ICONO_ROBOS, abrirRobos, precargarRobos, type ApiRobos } from "./robosArcade";
 
 /**

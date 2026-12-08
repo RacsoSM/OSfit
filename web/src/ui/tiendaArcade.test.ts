@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -322,6 +322,14 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerHojaMonedas("inicio");
     expect(htmlTiendaArcade("Oscar")).toContain("«ahí te va &lt;3»");
     _ponerHojaMonedas(null);
+  });
+
+  it("al dar monedas en el pop-up, el contador de arriba baja de inmediato (nunca de 0)", () => {
+    _ponerTienda({ ...base, monedas: 30 });
+    restarMonedasTienda(3);
+    expect(htmlTiendaArcade("Oscar")).toMatch(/class="ar-monedas"[^>]*>[\s\S]*?<b>27<\/b>/);
+    restarMonedasTienda(50);
+    expect(htmlTiendaArcade("Oscar")).toMatch(/class="ar-monedas"[^>]*>[\s\S]*?<b>0<\/b>/);
   });
 
   it("la hoja de monedas solo se anima al abrirse, no en cada repintado", () => {

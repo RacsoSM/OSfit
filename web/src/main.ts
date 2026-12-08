@@ -1477,6 +1477,12 @@ async function arrancar(): Promise<void> {
   const apiPopup: ApiPopupPedido = {
     cargar: async () => (await misPedidos({})).data,
     responder: async (de, dar, mensaje) => (await responderPedido({ de, dar, ...(mensaje ? { mensaje } : {}) })).data,
+    // Al dar: el contador del Arcade baja al instante y luego se confirma con el servidor.
+    alResponder: (dadas) => {
+      const arcade = parteArcade.listo();
+      arcade?.restarMonedasTienda(dadas);
+      arcade?.recargarTiendaArcade();
+    },
   };
   revisarPedidos(apiPopup, true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarPedidos(apiPopup); });
