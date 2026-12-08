@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, sinPedidoDe, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { describe, expect, it, vi } from "vitest";
+import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, sinPedidoDe, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -250,13 +250,13 @@ describe("bienvenida y hoja de monedas", () => {
     const inicio = htmlTiendaArcade("Oscar");
     expect(inicio).toContain('data-tienda-ar="mn-pedir"');
     expect(inicio).not.toContain("Próximamente");
-    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said" }, { id: "b", nombre: "Bety" }], para: null, cuantas: 1 });
+    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said", monedas: 0 }, { id: "b", nombre: "Bety", monedas: 0 }], para: null, cuantas: 1 });
     let h = htmlTiendaArcade("Oscar");
     expect(h).toContain('data-tienda-ar="pedir-para" data-para="s"');
     expect(h).toContain("Bety");
     expect(h).toMatch(/data-tienda-ar="pedir-menos"[^>]*disabled/);
     expect(h).toMatch(/data-tienda-ar="pedir-enviar"[^>]*disabled/);
-    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said" }], para: "s", cuantas: 50 });
+    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said", monedas: 0 }], para: "s", cuantas: 50 });
     h = htmlTiendaArcade("Oscar");
     expect(h).toMatch(/data-tienda-ar="pedir-mas"[^>]*disabled/);
     expect(h).not.toMatch(/data-tienda-ar="pedir-enviar"[^>]*disabled/);
@@ -266,7 +266,7 @@ describe("bienvenida y hoja de monedas", () => {
   it("Pedir: si ya le pediste a esa persona, esperas su respuesta", () => {
     _ponerTienda({ ...base, monedas: 4 });
     _ponerPedidos({ paraMi: [], mios: [{ para: "s", nombre: "Said", cuantas: 10, estado: "pendiente", dadas: 0, gracias: false }] });
-    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said" }], para: "s", cuantas: 5 });
+    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said", monedas: 0 }], para: "s", cuantas: 5 });
     const h = htmlTiendaArcade("Oscar");
     expect(h).toContain("Ya le pediste, espera su respuesta");
     expect(h).toMatch(/data-tienda-ar="pedir-enviar"[^>]*disabled/);
@@ -315,6 +315,45 @@ describe("bienvenida y hoja de monedas", () => {
     expect(h).toContain("Te faltan 70 monedas");
     expect(h).toMatch(/data-tienda-ar="pedir-menos"[^>]*>−<\/button>\s*<b>50<\/b>/);
     _ponerHojaMonedas(null);
+  });
+
+  it("Pedir: una lista vertical con las monedas de cada quien", () => {
+    _ponerTienda({ ...base, monedas: 4 });
+    _ponerPedidos({ paraMi: [], mios: [] });
+    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said", monedas: 40 }, { id: "b", nombre: "Bety", monedas: 0 }], para: "s", cuantas: 5 });
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).toContain('class="ar-mn-jugadores"');
+    expect(h).toMatch(/data-para="s"[^>]*>[\s\S]*?Said[\s\S]*?<b>40<\/b>[\s\S]*?<\/button>/);
+    expect(h).toMatch(/data-para="b"[^>]*>[\s\S]*?Bety[\s\S]*?<b>0<\/b>[\s\S]*?<\/button>/);
+    _ponerHojaMonedas(null);
+  });
+
+  it("el historial no se queda cargando: muestra la última copia guardada mientras llega la nueva", async () => {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => { guardado.set(k, v); } });
+    try {
+      const nunca = () => new Promise<never>(() => {});
+      const api = (historial: () => Promise<{ monedas: number; texto: string; creado: string }[]>, cuenta: string) =>
+        ({ cuenta, historialMonedas: historial, repintar: () => {} }) as never;
+      _ponerTienda({ ...base, monedas: 34 });
+      _ponerHojaMonedas("inicio");
+      // Primera vez en esta cuenta, sin copia: "Cargando…".
+      _cargarHistorial(api(nunca, "u1"));
+      expect(htmlTiendaArcade("Oscar")).toContain("Cargando…");
+      // Llega y se guarda; la siguiente vez sale de inmediato aunque el servidor no responda.
+      _cargarHistorial(api(async () => [{ monedas: -10, texto: "Banner Dorado", creado: "2026-12-08T18:00:00Z" }], "u1"));
+      await new Promise((r) => setTimeout(r, 0));
+      _cargarHistorial(api(nunca, "u1"));
+      const h = htmlTiendaArcade("Oscar");
+      expect(h).not.toContain("Cargando…");
+      expect(h).toContain("Banner Dorado");
+      // Otra cuenta en el mismo teléfono no ve esa copia.
+      _cargarHistorial(api(nunca, "u2"));
+      expect(htmlTiendaArcade("Oscar")).not.toContain("Banner Dorado");
+    } finally {
+      vi.unstubAllGlobals();
+      _ponerHojaMonedas(null);
+    }
   });
 
   it("lo ya respondido se quita en cuanto sale bien, sin esperar a recargar", () => {

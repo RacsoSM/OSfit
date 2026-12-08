@@ -1,5 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { TOPE_PEDIDO, aplicarRespuesta, cuantoDar, estadoActual, idPedido, validarPedido, type Pedido } from "./pedidosMonedas";
+import { TOPE_PEDIDO, aplicarRespuesta, cuantoDar, estadoActual, idPedido, listaJugadores, validarPedido, type Pedido } from "./pedidosMonedas";
+
+describe("listaJugadores: a quién pedir, con sus monedas", () => {
+  it("sin uno mismo ni quien no tiene nombre, de más a menos monedas y luego por nombre", () => {
+    const nombres = new Map([["yo", "Oscar"], ["a", "Bety"], ["b", "Ana"], ["c", "Said"]]);
+    const carteras = [
+      { id: "yo", monedas: 99 }, { id: "a", monedas: 5 }, { id: "b", monedas: 5 }, { id: "c", monedas: 40 }, { id: "x", monedas: 70 },
+    ];
+    expect(listaJugadores(carteras, nombres, "yo")).toEqual([
+      { id: "c", nombre: "Said", monedas: 40 },
+      { id: "b", nombre: "Ana", monedas: 5 },
+      { id: "a", nombre: "Bety", monedas: 5 },
+    ]);
+  });
+});
 
 const AHORA = Date.parse("2026-12-08T18:00:00Z");
 const pedido = (campos: Partial<Pedido> = {}): Pedido => ({

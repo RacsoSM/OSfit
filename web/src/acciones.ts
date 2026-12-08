@@ -292,7 +292,7 @@ export const historialMonedas = llamable<Record<string, never>, { movimientos: M
 
 /** Pedir monedas (`functions/src/pedidosMonedas.ts`). El tope vive en `ui/tiendaArcade.ts`. */
 export type EstadoPedido = "pendiente" | "dado" | "rechazado" | "vencido";
-export interface JugadorArcade { id: string; nombre: string }
+export interface JugadorArcade { id: string; nombre: string; monedas: number }
 export interface MisPedidos {
   /** Los que me hicieron, todavía pendientes. */
   paraMi: { de: string; nombre: string; cuantas: number; vence: string }[];

@@ -4420,8 +4420,11 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-cuantas button:disabled { opacity: 0.35; cursor: default; }
 .ar-mn-cuantas b { min-width: 48px; text-align: center; color: #ffd45c; font: 900 24px ui-monospace, "SF Mono", Menlo, monospace; }
 .ar-mn-cuantas.grande b { font-size: 32px; }
-.ar-mn-jugadores { display: flex; flex-wrap: wrap; gap: 8px; max-height: 190px; overflow-y: auto; overscroll-behavior: contain; }
-.ar-mn-jugador { padding: 9px 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 999px; background: rgba(255, 255, 255, 0.05); color: #fff; font: 700 14px system-ui, sans-serif; cursor: pointer; }
+.ar-mn-jugadores { display: flex; flex-direction: column; gap: 6px; max-height: 240px; overflow-y: auto; overscroll-behavior: contain; }
+.ar-mn-jugador { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 11px 14px; border: 1px solid rgba(255, 255, 255, 0.22); border-radius: 12px; background: rgba(255, 255, 255, 0.05); color: #fff; font: 700 14px system-ui, sans-serif; text-align: left; cursor: pointer; }
+.ar-mn-jugador > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ar-mn-jugador-monedas { flex: none; display: inline-flex; align-items: center; gap: 5px; }
+.ar-mn-jugador-monedas b { color: #ffd45c; font-variant-numeric: tabular-nums; }
 .ar-mn-jugador.elegido { border-color: #ffd45c; background: rgba(255, 212, 92, 0.18); color: #ffd45c; }
 .ar-mn-falta { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 138, 155, 0.12); color: #ffb3bf; font-weight: 800; text-align: center; }
 .ar-mn-enviar { width: 100%; }

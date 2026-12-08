@@ -1156,6 +1156,7 @@ async function arrancar(): Promise<void> {
         },
         alPonerMascota: ponerManada,
         historialMonedas: async () => (await historialMonedas({})).data.movimientos,
+        cuenta: clienteId,
         jugadoresArcade: async () => (await jugadoresArcade({})).data.jugadores,
         misPedidos: async () => (await misPedidos({})).data,
         pedirMonedas: async (para: string, cuantas: number) => { await pedirMonedas({ para, cuantas }); },

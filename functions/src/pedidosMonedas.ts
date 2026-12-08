@@ -72,14 +72,22 @@ export function pedidoDesdeDoc(d: DocumentData | undefined): Pedido | null {
 const refPedido = (de: string, para: string) => db().collection("pedidosMonedas").doc(idPedido(de, para));
 const plural = (n: number) => `${n} ${n === 1 ? "moneda" : "monedas"}`;
 
-/** A quién se le puede pedir: quienes tienen cartera del Arcade, menos uno mismo, por nombre. */
+/**
+ * A quién se le puede pedir, con sus monedas (entrenador, 2026-12-08: "una lista vertical con las
+ * monedas de cada quien"): quienes tienen cartera del Arcade y nombre, menos uno mismo, de más a
+ * menos monedas (y por nombre si empatan), para ver quién puede echar la mano.
+ */
+export function listaJugadores(carteras: readonly { id: string; monedas: number }[], nombres: ReadonlyMap<string, string>, yo: string): { id: string; nombre: string; monedas: number }[] {
+  return carteras
+    .filter((c) => c.id !== yo && nombres.has(c.id))
+    .map((c) => ({ id: c.id, nombre: nombres.get(c.id)!, monedas: c.monedas }))
+    .sort((a, b) => b.monedas - a.monedas || a.nombre.localeCompare(b.nombre, "es"));
+}
+
 export const jugadoresArcade = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
-  const [carteras, nombres] = await Promise.all([db().collection("tiendaArcade").select().get(), nombresClientes()]);
-  const jugadores = carteras.docs
-    .filter((d) => d.id !== clienteId && nombres.has(d.id))
-    .map((d) => ({ id: d.id, nombre: nombres.get(d.id)! }))
-    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"));
+  const [carteras, nombres] = await Promise.all([db().collection("tiendaArcade").select("monedas").get(), nombresClientes()]);
+  const jugadores = listaJugadores(carteras.docs.map((d) => ({ id: d.id, monedas: carteraDesdeDoc(d.data()).monedas })), nombres, clienteId);
   return { jugadores };
 });
 

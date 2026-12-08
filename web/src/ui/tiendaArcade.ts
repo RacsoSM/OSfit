@@ -44,6 +44,8 @@ export interface ApiTienda {
   alPonerBanner: (banner: string | null) => void;
   /** El historial de monedas (`historialMonedas`). */
   historialMonedas?: () => Promise<MovimientoMonedas[]>;
+  /** El id de quien está conectado: la copia guardada del historial es de cada quien. */
+  cuenta?: string;
   /** Pedir monedas (`functions/src/pedidosMonedas.ts`). */
   jugadoresArcade?: () => Promise<JugadorArcade[]>;
   misPedidos?: () => Promise<MisPedidos>;
@@ -668,7 +670,8 @@ function htmlPedir(): string {
   const falta = pedir.falta ? `<p class="ar-mn-falta">Te faltan ${pedir.falta} ${pedir.falta === 1 ? "moneda" : "monedas"}</p>` : "";
   const lista = pedir.jugadores === null ? `<p class="ar-mn-pronto">Cargando…</p>`
     : pedir.jugadores.length === 0 ? `<p class="ar-mn-pronto">Todavía no hay nadie más en el Arcade</p>`
-      : `<div class="ar-mn-jugadores">${pedir.jugadores.map((j) => `<button type="button" class="ar-mn-jugador${pedir.para === j.id ? " elegido" : ""}" data-tienda-ar="pedir-para" data-para="${escapar(j.id)}">${escapar(j.nombre)}</button>`).join("")}</div>`;
+      : `<div class="ar-mn-jugadores">${pedir.jugadores.map((j) => `<button type="button" class="ar-mn-jugador${pedir.para === j.id ? " elegido" : ""}" data-tienda-ar="pedir-para" data-para="${escapar(j.id)}">
+          <span>${escapar(j.nombre)}</span><span class="ar-mn-jugador-monedas">${MONEDA} <b>${j.monedas}</b></span></button>`).join("")}</div>`;
   const esperando = !!pedir.para && (pedidos?.mios ?? []).some((p) => p.para === pedir.para && p.estado === "pendiente");
   const puede = !!pedir.para && !esperando && !ocupadoHoja;
   return `${falta}
@@ -831,16 +834,45 @@ async function hacer(api: ApiTienda, banner: string, accion: () => Promise<Carte
 
 let apiActual: ApiTienda | null = null;
 
-/** Pide el historial de monedas y repinta la hoja si sigue abierta. Sin conexión, se queda vacío. */
-function cargarHistorial(): void {
-  const api = apiActual;
-  historial = null;
-  if (!api?.historialMonedas) { historial = []; return; }
+/**
+ * La última copia del historial, guardada en el teléfono por cuenta (entrenador, 2026-12-08: "que
+ * no se quede cargando, que guarde en caché la última copia y la muestre hasta que se recargue").
+ */
+const llaveHistorial = (cuenta: string) => `osfit:historial-monedas:${cuenta}`;
+
+function historialGuardado(cuenta: string | undefined): MovimientoMonedas[] | null {
+  if (!cuenta) return null;
+  try {
+    const m = JSON.parse(globalThis.localStorage?.getItem(llaveHistorial(cuenta)) ?? "null") as unknown;
+    return Array.isArray(m) ? (m as MovimientoMonedas[]) : null;
+  } catch { return null; }
+}
+
+function guardarHistorial(cuenta: string | undefined, m: MovimientoMonedas[]): void {
+  if (!cuenta) return;
+  try { globalThis.localStorage?.setItem(llaveHistorial(cuenta), JSON.stringify(m)); } catch { /* sin espacio o modo privado */ }
+}
+
+/**
+ * Muestra de inmediato la última copia guardada (o "Cargando…" si nunca hubo) y la cambia por la
+ * del servidor cuando llega. Si falla, se queda la copia.
+ */
+function cargarHistorialCon(api: ApiTienda): void {
+  historial = historialGuardado(api.cuenta);
+  if (!api.historialMonedas) { historial ??= []; return; }
   api.historialMonedas().then(
-    (m) => { historial = m; if (hojaMonedas) api.repintar(); },
-    () => { historial = []; if (hojaMonedas) api.repintar(); },
+    (m) => { historial = m; guardarHistorial(api.cuenta, m); if (hojaMonedas) api.repintar(); },
+    () => { historial ??= []; if (hojaMonedas) api.repintar(); },
   );
 }
+
+function cargarHistorial(): void {
+  if (apiActual) cargarHistorialCon(apiActual);
+  else historial ??= [];
+}
+
+/** Para las pruebas. */
+export const _cargarHistorial = cargarHistorialCon;
 
 const MENSAJES_PEDIR: Record<string, string> = {
   ya_pendiente: "Ya le pediste, espera su respuesta.",
