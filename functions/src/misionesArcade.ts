@@ -1,0 +1,133 @@
+/**
+ * Misiones del Arcade (entrenador, 2026-12-08; diseño en
+ * `docs/superpowers/specs/2026-12-08-misiones-arcade-design.md`): para que se use más el Arcade y
+ * Robos. 2 diarias (medianoche de Mazatlán) y 3 semanales (el lunes, con las tablas semanales),
+ * iguales para todos: se sortean con la fecha como semilla. Premios chicos: "no quiero regalar
+ * monedas a lo tonto".
+ *
+ * Aquí las reglas puras: catálogo, sorteo, contadores y avance. Lo decide el servidor.
+ */
+
+export type IdMision =
+  | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX"
+  | "lider8h" | "veintePartidas" | "dosRobos" | "recordTres" | "cuatroDias";
+
+export const DIARIAS: readonly IdMision[] = ["cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX"];
+export const SEMANALES: readonly IdMision[] = ["lider8h", "veintePartidas", "dosRobos", "recordTres", "cuatroDias"];
+
+export interface Premio { monedas: number; vidas: number }
+const VIDA: Premio = { monedas: 0, vidas: 1 }, UNA: Premio = { monedas: 1, vidas: 0 }, DOS: Premio = { monedas: 2, vidas: 0 };
+
+export const PREMIOS: Readonly<Record<IdMision, Premio>> = {
+  cincoJuegos: VIDA, ochoPartidas: UNA, recordDia: UNA, unRobo: UNA, tresDelJuego: UNA, alcanzaX: UNA,
+  lider8h: DOS, veintePartidas: VIDA, dosRobos: DOS, recordTres: DOS, cuatroDias: VIDA,
+};
+
+/** Los 5 juegos (sus `clave` de `juegoDiscos.ts`). */
+export const JUEGOS_MISION: readonly { clave: string; nombre: string; coleccion: string }[] = [
+  { clave: "torreDiscos", nombre: "Torre de discos", coleccion: "juegoDiscos" },
+  { clave: "kettlebellBird", nombre: "Fit Bird", coleccion: "juegoKettlebell" },
+  { clave: "boxJump", nombre: "Jumper", coleccion: "juegoBoxJump" },
+  { clave: "pesaRun", nombre: "Correle pa", coleccion: "juegoPesaRun" },
+  { clave: "turboShake", nombre: "Turbo Shake", coleccion: "juegoTurboShake" },
+];
+
+/** Un número de 32 bits a partir del texto (FNV-1a), para sembrar el azar. */
+function hash(texto: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < texto.length; i++) { h ^= texto.charCodeAt(i); h = Math.imul(h, 0x01000193); }
+  return h >>> 0;
+}
+
+/** Azar repetible (mulberry32). */
+function azarCon(semilla: string): () => number {
+  let a = hash(semilla);
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** `n` elementos al azar de la lista, sin repetir; los mismos con la misma semilla. */
+export function sortear<T>(lista: readonly T[], n: number, semilla: string): T[] {
+  const azar = azarCon(semilla), copia = [...lista];
+  for (let i = copia.length - 1; i > 0; i--) {
+    const j = Math.floor(azar() * (i + 1));
+    [copia[i], copia[j]] = [copia[j]!, copia[i]!];
+  }
+  return copia.slice(0, n);
+}
+
+export const misionesDelDia = (hoy: string): IdMision[] => sortear(DIARIAS, 2, `dia:${hoy}`);
+export const misionesDeLaSemana = (lunes: string): IdMision[] => sortear(SEMANALES, 3, `semana:${lunes}`);
+export const juegoDelDia = (hoy: string): { clave: string; nombre: string; coleccion: string } => sortear(JUEGOS_MISION, 1, `juego:${hoy}`)[0]!;
+
+/** El promedio de los récords hecho número limpio: a 5 (<100), a 10 (<1000), a 50; mínimo 1. */
+export function redondearUmbral(promedio: number): number {
+  if (!Number.isFinite(promedio) || promedio <= 0) return 1;
+  const paso = promedio < 100 ? 5 : promedio < 1000 ? 10 : 50;
+  return Math.max(1, Math.round(promedio / paso) * paso);
+}
+
+/** Lo que lleva cada quien, en `misionesArcade/{clienteId}`. Lo del día y lo de la semana se reinician solos. */
+export interface Contadores {
+  dia: string; partidasDia: number; juegosDia: string[]; partidasPorJuegoDia: Record<string, number>;
+  mejorDiaPorJuego: Record<string, number>; recordDia: number; robosDia: number;
+  semana: string; partidasSemana: number; juegosRecordSemana: string[]; diasSemana: string[];
+  robosExitososSemana: number; lider8h: boolean;
+  /** `"{fecha o lunes}:{id}"` de las ya reclamadas. */
+  reclamadas: string[];
+}
+
+const delDia = (hoy: string) => ({ dia: hoy, partidasDia: 0, juegosDia: [], partidasPorJuegoDia: {}, mejorDiaPorJuego: {}, recordDia: 0, robosDia: 0 });
+const deLaSemana = (lunes: string) => ({ semana: lunes, partidasSemana: 0, juegosRecordSemana: [], diasSemana: [], robosExitososSemana: 0, lider8h: false });
+
+export function contadoresVacios(hoy: string, lunes: string): Contadores {
+  return { ...delDia(hoy), ...deLaSemana(lunes), reclamadas: [] };
+}
+
+/** Pone en cero lo del día o de la semana si ya cambiaron; las reclamadas viejas se van. */
+export function alDia(c: Contadores, hoy: string, lunes: string): Contadores {
+  const r: Contadores = { ...c, ...(c.dia !== hoy ? delDia(hoy) : {}), ...(c.semana !== lunes ? deLaSemana(lunes) : {}) };
+  r.reclamadas = c.reclamadas.filter((x) => x.startsWith(`${hoy}:`) || x.startsWith(`${lunes}:`));
+  return r;
+}
+
+export interface Extra { juego: string; umbral: number; liderAhora8h: boolean }
+
+/** Cuánto lleva de la misión y cuánto pide (el avance no pasa de la meta). */
+export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: number; meta: number } {
+  const v = (avance: number, meta: number) => ({ avance: Math.min(meta, Math.max(0, avance)), meta });
+  switch (id) {
+    case "cincoJuegos": return v(c.juegosDia.length, 5);
+    case "ochoPartidas": return v(c.partidasDia, 8);
+    case "recordDia": return v(c.recordDia, 1);
+    case "unRobo": return v(c.robosDia, 1);
+    case "tresDelJuego": return v(c.partidasPorJuegoDia[extra.juego] ?? 0, 3);
+    case "alcanzaX": return v((c.mejorDiaPorJuego[extra.juego] ?? 0) >= extra.umbral ? 1 : 0, 1);
+    case "lider8h": return v(c.lider8h || extra.liderAhora8h ? 1 : 0, 1);
+    case "veintePartidas": return v(c.partidasSemana, 20);
+    case "dosRobos": return v(c.robosExitososSemana, 2);
+    case "recordTres": return v(c.juegosRecordSemana.length, 3);
+    case "cuatroDias": return v(c.diasSemana.length, 4);
+  }
+}
+
+export function textoDe(id: IdMision, extra: { juegoNombre: string; umbral: number }): string {
+  switch (id) {
+    case "cincoJuegos": return "Juega los 5 juegos al menos una vez";
+    case "ochoPartidas": return "Juega 8 partidas en cualquier juego";
+    case "recordDia": return "Supera tu récord en algún juego";
+    case "unRobo": return "Intenta un robo";
+    case "tresDelJuego": return `Juega 3 partidas de ${extra.juegoNombre}`;
+    case "alcanzaX": return `Alcanza ${extra.umbral} puntos en ${extra.juegoNombre}`;
+    case "lider8h": return "Mantén el 1er lugar semanal en cualquier juego al menos 8 horas seguidas";
+    case "veintePartidas": return "Juega 20 partidas en cualquier juego";
+    case "dosRobos": return "Logra 2 robos exitosos";
+    case "recordTres": return "Supera tu récord en 3 juegos distintos";
+    case "cuatroDias": return "Juega el Arcade 4 días distintos de la semana";
+  }
+}
