@@ -1787,13 +1787,14 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Patada de glúteo en máquina | 3 | 12 ×lado |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
-| Plancha | 3 | 30-45 s |
+| Crunch en máquina | 3 | 15 |
+| Elevación de piernas colgado | 3 | 10-12 |
 
 **Día 2 · Empuje**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de banca | 4 | 6-8 |
+| Press de pecho en máquina | 4 | 8-10 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Press militar en máquina | 3 | 8-10 |
 | Pec deck | 3 | 12-15 |
@@ -1811,6 +1812,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Patada de glúteo en polea | 3 | 15 ×lado |
 | Aductores en máquina | 3 | 15 |
 | Plancha | 3 | 45 s |
+| Abdominales completos | 3 | 15 |
 
 **Día 4 · Jalón**
 
@@ -1834,7 +1836,8 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Extensión de cuádriceps | 3 | 15 |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15-20 |
-| Crunch en polea | 3 | 12 |
+| Crunch en máquina | 3 | 15 |
+| Elevación de piernas colgado | 3 | 10-12 |
 
 ### B17 · Arnold Split cuida rodilla (6 días)
 Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro con brazos y pierna, dos veces por semana. Días A pesados, días B de volumen. Pierna sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
