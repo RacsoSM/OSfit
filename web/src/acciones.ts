@@ -286,6 +286,15 @@ export const nombrarMascotaArcade = llamable<{ mascota: string; nombre: string }
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");
 export const listaRobos = llamable<Record<string, never>, ListaRobos>("listaRobos");
 
+/** Misiones del Arcade (`functions/src/misionesFunciones.ts`). */
+export interface PremioMision { monedas: number; vidas: number }
+export interface MisionVista { id: string; texto: string; avance: number; meta: number; premio: PremioMision; cumplida: boolean; reclamada: boolean }
+export interface MisMisiones { hoy: MisionVista[]; semana: MisionVista[]; renuevaDia: string; renuevaSemana: string; porReclamar: number }
+/** Lo que avanzó una misión con una partida o un robo, para el aviso de 3 s. */
+export interface AvanceMision { id: string; texto: string; avance: number; meta: number; cumplida: boolean }
+export const misMisiones = llamable<Record<string, never>, MisMisiones>("misMisiones", true);
+export const reclamarMision = llamable<{ id: string }, { premio: PremioMision; monedas: number; vidas: number }>("reclamarMision");
+
 /** Un renglón del historial de monedas (`functions/src/movimientosMonedas.ts`); `creado` en ISO. */
 export interface MovimientoMonedas { monedas: number; texto: string; creado: string }
 export const historialMonedas = llamable<Record<string, never>, { movimientos: MovimientoMonedas[] }>("historialMonedas", true);

@@ -4,6 +4,7 @@ import type { TablaDiscos } from "./juegoDiscos";
 import { conectarTiendaArcade, htmlTiendaArcade, type ApiTienda } from "./tiendaArcade";
 export { recargarTiendaArcade, restarMonedasTienda } from "./tiendaArcade";
 import { ICONO_ROBOS, abrirRobos, precargarRobos, type ApiRobos } from "./robosArcade";
+import { abrirMisiones, botonMisiones, porReclamar, precargarMisiones, type ApiMisiones } from "./misionesArcade";
 
 /**
  * El Arcade (entrenador, 2026-11-24, diseño "B · Arcade neón"): la ventana del menú que reúne los
@@ -110,7 +111,7 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
   return `
     <div class="arcade${tienda !== null ? " con-tienda" : ""}">
       ${botonAtras(`data-arcade-inicio`)}
-      ${tienda !== null ? htmlTiendaArcade(tienda, `<button type="button" class="ar-barra-boton ar-robos-boton" data-robos-abrir aria-label="Robos">${ICONO_ROBOS}<small>ROBOS</small></button>`) : ""}
+      ${tienda !== null ? htmlTiendaArcade(tienda, `<button type="button" class="ar-barra-boton ar-robos-boton" data-robos-abrir aria-label="Robos">${ICONO_ROBOS}<small>ROBOS</small></button>`, botonMisiones(porReclamar())) : ""}
       <div class="ar-marquesina"><b>ARCADE</b><span>OSFIT · INSERT COIN</span></div>
       ${tarjetas}
     </div>`;
@@ -120,12 +121,17 @@ export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null
  * `alInicio`: la flecha de arriba a la izquierda regresa a Inicio (entrenador, 2026-12-01; sin
  * la barra de abajo en el Arcade no había un camino a la vista).
  */
-export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}, tienda: Omit<ApiTienda, "alPonerBanner"> | null = null, robos: ApiRobos | null = null): void {
+export function conectarArcade(abrir: (ventana: JuegoArcade["ventana"]) => void, alInicio: () => void = () => {}, tienda: Omit<ApiTienda, "alPonerBanner"> | null = null, robos: ApiRobos | null = null, misiones: ApiMisiones | null = null): void {
   if (tienda) conectarTiendaArcade({ ...tienda, alPonerBanner: bannerEnLasTablas });
   // Robos (entrenador, 2026-12-06): el cuadrito debajo del de la tienda, solo con la tienda.
   if (robos) {
     precargarRobos(robos);
     document.querySelector<HTMLElement>("#contenido [data-robos-abrir]")?.addEventListener("click", () => abrirRobos(robos));
+  }
+  // Misiones (entrenador, 2026-12-08): el cuadrito arriba de la tienda, con su puntito.
+  if (misiones) {
+    precargarMisiones(misiones);
+    document.querySelector<HTMLElement>("#contenido [data-misiones-abrir]")?.addEventListener("click", () => abrirMisiones(misiones));
   }
   document.querySelectorAll<HTMLElement>("#contenido [data-arcade]").forEach((b) =>
     b.addEventListener("click", () => abrir(b.dataset.arcade as JuegoArcade["ventana"])));

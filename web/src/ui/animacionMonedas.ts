@@ -7,7 +7,11 @@
 import { escapar } from "./tarjetaDia";
 import { MONEDA } from "../semanaArcade";
 
-export interface DatosAnimacion { tipo: "diste" | "recibiste"; monedas: number; nombre: string; mensaje?: string }
+export interface DatosAnimacion {
+  tipo: "diste" | "recibiste"; monedas: number; nombre: string; mensaje?: string;
+  /** Para usarla con otro motivo (una misión): el título y la línea de abajo, ya escritos. */
+  titulo?: string; sub?: string;
+}
 
 /** Lo que dura en pantalla si no se toca. */
 const MS_ANIMACION = 2800;
@@ -38,10 +42,10 @@ export function htmlAnimacionMonedas(d: DatosAnimacion): string {
   const monedas = Array.from({ length: cuantas }, (_, i) =>
     `<span class="am-moneda" style="--i:${i};--x:${Math.round((i - (cuantas - 1) / 2) * 34)}px">${MONEDA}</span>`).join("");
   const diste = d.tipo === "diste";
-  const titulo = diste
+  const titulo = d.titulo ? escapar(d.titulo) : diste
     ? `Le diste ${plural(d.monedas)} a <b>${escapar(d.nombre)}</b>`
     : `<b>${escapar(d.nombre)}</b> aceptó tu pedido`;
-  const sub = diste ? "Salieron de tu cartera del Arcade." : `Ganaste ${plural(d.monedas)}`;
+  const sub = d.sub !== undefined ? escapar(d.sub) : (diste ? "Salieron de tu cartera del Arcade." : `Ganaste ${plural(d.monedas)}`);
   return `
     <div class="am-fondo am-${d.tipo}" role="status" aria-live="polite" data-am-cerrar>
       <div class="am-escena">

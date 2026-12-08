@@ -42,7 +42,7 @@ import {
   guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
-  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, jugadoresArcade, misPedidos, pedirMonedas, responderPedido, graciasPedido, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
+  elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, jugadoresArcade, misPedidos, misMisiones, reclamarMision, pedirMonedas, responderPedido, graciasPedido, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
   type CarteraArcade,
 } from "./acciones";
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
@@ -1173,7 +1173,13 @@ async function arrancar(): Promise<void> {
         robar: async (o: { victima: string; tipo: string; id: string }) => (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data,
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),
       };
-      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos);
+      const misiones = {
+        cargar: async () => (await misMisiones({})).data,
+        reclamar: async (id: string) => (await reclamarMision({ id })).data,
+        alReclamar: () => parteArcade.listo()?.recargarTiendaArcade(),
+        repintarArcade: () => { if (activa.id === "arcade") pintar(); },
+      };
+      parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos, misiones);
       return;
     }
     if (activa.id === "ranking") {

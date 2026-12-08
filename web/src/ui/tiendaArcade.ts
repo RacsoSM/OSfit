@@ -553,11 +553,12 @@ export function yaSeVe(selector: string): boolean {
  * Las monedas, la barra de la izquierda con la tienda (y [otros] botones, como el de Robos) y,
  * si está abierta, la tienda a pantalla completa.
  */
-export function htmlTiendaArcade(nombre: string, otros = ""): string {
+export function htmlTiendaArcade(nombre: string, otros = "", antes = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
     <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
-    <nav class="ar-barra" aria-label="Tienda y Robos">
+    <nav class="ar-barra" aria-label="Misiones, Tienda y Robos">
+      ${antes}
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
     </nav>
