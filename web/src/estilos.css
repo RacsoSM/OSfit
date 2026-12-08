@@ -4372,7 +4372,9 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-fondo { position: fixed; inset: 0; z-index: 55; display: flex; align-items: flex-end; justify-content: center; background: rgba(5, 2, 12, 0.6); }
 .ar-mn-hoja { width: min(480px, 100%); max-height: 86%; overflow-y: auto; box-sizing: border-box; display: flex; flex-direction: column; gap: 14px;
   padding: 18px 18px calc(20px + env(safe-area-inset-bottom)); border-radius: 26px 26px 0 0; color: #fff; background: #1b0f30;
-  box-shadow: 0 -2px 0 #ffd45c, 0 -20px 50px rgba(0, 0, 0, 0.6); animation: ar-mn-sube 0.25s ease-out both; }
+  box-shadow: 0 -2px 0 #ffd45c, 0 -20px 50px rgba(0, 0, 0, 0.6); }
+/* Solo al abrirse: cada repintado reconstruye la hoja y la animación se repetía (2026-12-08). */
+.ar-mn-hoja.entra { animation: ar-mn-sube 0.25s ease-out both; }
 @keyframes ar-mn-sube { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 .ar-mn-hoja header { display: flex; align-items: center; justify-content: space-between; }
 .ar-mn-hoja h3 { margin: 0; font: 900 22px system-ui, sans-serif; }

@@ -89,6 +89,19 @@ const darCuantas = new Map<string, number>();
 /** El aviso dentro de la hoja ("Listo, le pediste 5 a Said"). */
 let avisoHoja: string | null = null;
 let ocupadoHoja = false;
+/**
+ * La hoja sube animada solo al abrirse: cada repintado la reconstruye, y sin esto la animación
+ * se repetía al cambiar cuántas o al llegar el historial (entrenador, 2026-12-08).
+ */
+let animarHoja = false;
+/** Dónde iba el scroll de la hoja y de la lista de a quién pedir, para no regresar arriba al repintar. */
+let hojaScroll = 0, jugadoresScroll = 0;
+
+/** Abre la hoja de monedas en esa vista, animada y desde arriba. */
+function abrirHoja(h: Exclude<HojaMonedas, null>): void {
+  if (!hojaMonedas) { animarHoja = true; hojaScroll = 0; jugadoresScroll = 0; }
+  hojaMonedas = h;
+}
 let cofreAbierto: PremioCofre[] = [];
 let errorCofre = false;
 let fallo = false;
@@ -167,6 +180,7 @@ export function htmlCompra(nombre: string): string {
 /** Para las pruebas. */
 export function _ponerHojaMonedas(h: HojaMonedas, chiste = false, paso = 1): void {
   hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso; avisoHoja = null; darCuantas.clear();
+  animarHoja = h !== null;
 }
 
 /** Para las pruebas. */
@@ -689,6 +703,9 @@ function htmlPedir(): string {
 /** La hoja de las monedas: lo que te piden, saldo, Conseguir más, Pedir monedas, $$$ e historial. */
 export function htmlHojaMonedas(): string {
   if (!hojaMonedas) return "";
+  // Solo el primer pintado tras abrirla lleva la animación de subir.
+  const entra = animarHoja;
+  animarHoja = false;
   const monedas = cartera ? cartera.monedas : "…";
   const inicio = hojaMonedas === "inicio";
   const aviso = avisoHoja ? `<p class="ar-mn-aviso" role="status">${escapar(avisoHoja)}</p>` : "";
@@ -710,7 +727,7 @@ export function htmlHojaMonedas(): string {
   const titulo = inicio ? "Tus monedas" : hojaMonedas === "pedir" ? "Pedir monedas" : "Conseguir más";
   return `
     <div class="ar-mn-fondo" data-tienda-ar="mn-cerrar">
-      <section class="ar-mn-hoja" role="dialog" aria-modal="true" aria-label="Mis monedas">
+      <section class="ar-mn-hoja${entra ? " entra" : ""}" role="dialog" aria-modal="true" aria-label="Mis monedas">
         <header><h3>${titulo}</h3>
           <button type="button" class="ar-mn-cerrar" data-tienda-ar="${inicio ? "mn-cerrar" : "mn-inicio"}" aria-label="${inicio ? "Cerrar" : "Regresar"}">${inicio ? "✕" : "‹"}</button></header>
         ${cuerpo}
@@ -910,7 +927,7 @@ function cargarPedidos(api: ApiTienda): void {
       if (nuevo && !hojaMonedas) {
         for (const x of p.paraMi) vistos.add(`${x.de}_${x.vence}`);
         localStorage.setItem(LLAVE_PEDIDOS_VISTOS, JSON.stringify([...vistos].slice(-50)));
-        hojaMonedas = "inicio"; chisteMonedas = false; avisoHoja = null;
+        abrirHoja("inicio"); chisteMonedas = false; avisoHoja = null;
         cargarHistorial();
       }
     } catch { /* sin localStorage: solo el puntito */ }
@@ -919,7 +936,7 @@ function cargarPedidos(api: ApiTienda): void {
 }
 
 function abrirPedir(api: ApiTienda, falta?: number): void {
-  hojaMonedas = "pedir"; avisoHoja = null;
+  abrirHoja("pedir"); avisoHoja = null;
   pedir = { jugadores: pedir.jugadores, para: pedir.para, cuantas: falta ? Math.min(falta, TOPE_PEDIDO) : pedir.cuantas, ...(falta ? { falta } : {}) };
   api.repintar();
   if (pedir.jugadores === null && api.jugadoresArcade) {
@@ -986,13 +1003,24 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     lista.scrollTop = listaScroll;
     lista.addEventListener("scroll", () => { listaScroll = lista.scrollTop; }, { passive: true });
   }
+  // La hoja de monedas y su lista de a quién pedir se quedan donde iban al repintar.
+  const hoja = document.querySelector<HTMLElement>(".ar-mn-hoja");
+  if (hoja) {
+    hoja.scrollTop = hojaScroll;
+    hoja.addEventListener("scroll", () => { hojaScroll = hoja.scrollTop; }, { passive: true });
+  }
+  const jugadores = document.querySelector<HTMLElement>(".ar-mn-jugadores");
+  if (jugadores) {
+    jugadores.scrollTop = jugadoresScroll;
+    jugadores.addEventListener("scroll", () => { jugadoresScroll = jugadores.scrollTop; }, { passive: true });
+  }
   document.querySelectorAll<HTMLElement>("#contenido [data-tienda-ar]").forEach((el) => el.addEventListener("click", (ev) => {
     const que = el.dataset.tiendaAr;
     ev.stopPropagation();
     if (que === "abrir-cofre") { void abrirElCofre(api); return; }
     if (que === "bv-siguiente") { pasoBienvenida += 1; api.repintar(); return; }
     if (que === "bv-atras") { pasoBienvenida = Math.max(1, pasoBienvenida - 1); api.repintar(); return; }
-    if (que === "monedas") { hojaMonedas = "inicio"; chisteMonedas = false; cargarHistorial(); api.repintar(); return; }
+    if (que === "monedas") { abrirHoja("inicio"); chisteMonedas = false; cargarHistorial(); api.repintar(); return; }
     if (que === "mn-cerrar") {
       // El fondo cierra; un toque dentro de la hoja no.
       if (el.classList.contains("ar-mn-fondo") && (ev.target as HTMLElement).closest(".ar-mn-hoja")) return;

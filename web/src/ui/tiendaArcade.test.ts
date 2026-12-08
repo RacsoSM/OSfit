@@ -317,6 +317,17 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerHojaMonedas(null);
   });
 
+  it("la hoja de monedas solo se anima al abrirse, no en cada repintado", () => {
+    _ponerTienda({ ...base, monedas: 34 });
+    _ponerHojaMonedas("inicio");
+    expect(htmlTiendaArcade("Oscar")).toContain('class="ar-mn-hoja entra"');
+    // Repintar (cambiar cuántas, llegar el historial) no la vuelve a animar.
+    expect(htmlTiendaArcade("Oscar")).toContain('class="ar-mn-hoja"');
+    _ponerPedir({ jugadores: [], para: null, cuantas: 5 });
+    expect(htmlTiendaArcade("Oscar")).toContain('class="ar-mn-hoja"');
+    _ponerHojaMonedas(null);
+  });
+
   it("Pedir: una lista vertical con las monedas de cada quien", () => {
     _ponerTienda({ ...base, monedas: 4 });
     _ponerPedidos({ paraMi: [], mios: [] });
