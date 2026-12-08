@@ -4059,6 +4059,9 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
    pestañas de secciones (por ahora solo Banners) y la lista. Cada banner, sin nombre: el renglón
    de muestra y su botón a un lado. */
 .ar-tienda {
+  /* El fondo es oscuro en todos los estilos: el texto, blanco. Sin esto heredaba el del estilo y
+     en el minimalista (casi negro) no se leían los nombres en Robos (2026-12-08). */
+  color: #fff;
   position: fixed; inset: 0; z-index: 30; overflow: hidden;
   background: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px), #07060c;
   animation: ar-tienda-entra 0.25s ease-out;
