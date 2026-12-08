@@ -12,7 +12,7 @@ import {
   type JuegoTurboShake,
   zonaDe,
 } from "../turboShake";
-import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import {
@@ -273,7 +273,7 @@ function jugar(): void {
   hoja = false;
   nivelVisto = 1;
   premioTipo = sortearPremioPartida();
-  monedaMetaPuntos = premioTipo ? 1000 + Math.floor(Math.random() * 200) : null;
+  monedaMetaPuntos = premioTipo ? metaPremio("turbo") : null;
   monedaPos = null;
   monedaRecogida = false;
   monedaAnim = 0;
@@ -356,7 +356,9 @@ function ciclo(ahora: number): void {
     avanzar(juego, dt, juego.muriendo ? false : propulsando);
     monedaTiempo += dt;
     if (!juego.muriendo && !monedaRecogida && monedaMetaPuntos !== null) {
-      if (!monedaPos && puntos(juego) >= monedaMetaPuntos && juego.laseres.length === 0) {
+      // Sale fuera de la vista, a la derecha, un poco antes de la meta para alcanzarlo ahí (en los
+      // primeros 300): entra a la pantalla con su aviso en la orilla.
+      if (!monedaPos && puntos(juego) >= monedaMetaPuntos - (ANCHO_VISTA + 10) && juego.laseres.length === 0) {
         const mx = juego.x + ANCHO_VISTA + 10;
         const my = 1.5 + Math.random() * (ALTO_PASILLO - 3.0);
         const cercaRayo = juego.rayos.some((r) => Math.abs((r.x1 + r.x2) / 2 - mx) < 3.0 && Math.abs((r.y1 + r.y2) / 2 - my) < 2.2);

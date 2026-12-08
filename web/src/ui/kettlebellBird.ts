@@ -6,7 +6,7 @@ import { ZONAS, pintarPolvo, pintarZona } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { marcasDe, pintarEtiqueta } from "./marcasRecords";
-import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { aspectoActual } from "./aspectosJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
@@ -246,7 +246,7 @@ function jugar(): void {
   nivelVisto = 1; zonaAnterior = null; mezcla = 1;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
-  monedaObstaculo = premioTipo ? 25 + Math.floor(Math.random() * 11) : null;
+  monedaObstaculo = premioTipo ? metaPremio("bird") : null;
   monedaRecogida = false;
   monedaAnim = 0;
   monedaAnimPos = null;
@@ -439,7 +439,8 @@ function dibujar(): void {
     pintarEtiqueta(c, m, "", cx, arriba + 3 * e + 10, "centro", superada);
   }
 
-  // Premio raro (moneda o vida extra) en el centro del hueco del obstáculo 25-35
+  // Premio raro (moneda o vida extra) en el centro del hueco de su obstáculo (entre los primeros 20):
+  // entra por la orilla derecha junto con él.
   if (!monedaRecogida && premioTipo && monedaObstaculo !== null) {
     const b = vuelo.barras.find((x) => x.n === monedaObstaculo);
     if (b) pintarPremioBrillante(c, (b.x + ANCHO_DISCO / 2) * e, b.centro * e, Math.max(12, 3.6 * e), monedaTiempo, premioTipo);

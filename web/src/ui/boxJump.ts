@@ -7,7 +7,7 @@ import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
-import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { aspectoActual } from "./aspectosJuego";
 
@@ -186,7 +186,19 @@ async function cargarTabla(): Promise<void> {
 
 let premioTipo: TipoPremioPartida | null = null;
 let monedaMetaPuntos: number | null = null;
-let monedaCajon: { x: number; h: number; ancho: number } | null = null;
+let monedaCajon: Cajon | null = null;
+
+/**
+ * El cajón donde va el premio: el primero firme a la altura de la meta (en los primeros 150
+ * puntos) o más arriba. Al empezar puede estar ya en pantalla, y se ve desde el inicio; después
+ * solo uno que todavía no se ve, para que entre por arriba y no aparezca de la nada.
+ */
+function cajonDelPremio(soloFueraDeVista: boolean): Cajon | null {
+  if (monedaMetaPuntos === null) return null;
+  const metaH = monedaMetaPuntos * UNIDADES_POR_METRO;
+  const techo = salto.camara + salto.vistaAlto;
+  return salto.cajones.find((cj) => !cj.roto && cj.ancho > 0 && cj.tipo !== "espuma" && cj.h >= metaH && (!soloFueraDeVista || cj.h > techo)) ?? null;
+}
 let monedaRecogida = false;
 let monedaAnim = 0;
 let monedaAnimPos: { x: number; h: number } | null = null;
@@ -259,8 +271,8 @@ function jugar(): void {
   objetivo = null; dedoX = null;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
-  monedaMetaPuntos = premioTipo ? 250 + Math.floor(Math.random() * 151) : null;
-  monedaCajon = null;
+  monedaMetaPuntos = premioTipo ? metaPremio("jumper") : null;
+  monedaCajon = cajonDelPremio(false);
   monedaRecogida = false;
   monedaAnim = 0;
   monedaAnimPos = null;
@@ -310,10 +322,7 @@ function ciclo(ahora: number): void {
     const p = piso(metros(salto));
     monedaTiempo += dt;
     if (!monedaRecogida && monedaMetaPuntos !== null) {
-      if (!monedaCajon && metros(salto) >= monedaMetaPuntos - 25) {
-        const cand = salto.cajones.find((cj) => !cj.roto && cj.ancho > 0 && cj.h > salto.h + 8);
-        if (cand) monedaCajon = cand;
-      }
+      if (!monedaCajon) monedaCajon = cajonDelPremio(true);
       if (monedaCajon) {
         const mx = monedaCajon.x + monedaCajon.ancho / 2;
         const mh = monedaCajon.h + 4.5;

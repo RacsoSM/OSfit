@@ -7,7 +7,7 @@ import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
-import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { CAM_ALTO, CAM_ATRAS, CARRIL, ORILLA, caja3d, crearVista, niebla, proyectar, quadFrente, quadPiso } from "./pesaRun3d";
 import { cosasDeEscena, lineasVelocidad, pintarBanca, pintarBarra, pintarBatido, pintarColchonetas, pintarCarro, pintarCunaDe, pintarFosa, DETALLE, pintarMaquina, pintarPasillo, textoEnFrente, type Cosa } from "./pesaRunEscena";
@@ -277,7 +277,7 @@ function jugar(): void {
   gesto = null;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
-  monedaMetaPuntos = premioTipo ? 2000 + Math.floor(Math.random() * 250) : null;
+  monedaMetaPuntos = premioTipo ? metaPremio("correle") : null;
   monedaPos = null;
   monedaRecogida = false;
   monedaAnim = 0;
@@ -332,10 +332,14 @@ function ciclo(ahora: number): void {
     const ev = avanzar(carrera, dt);
     monedaTiempo += dt;
     if (!monedaRecogida && monedaMetaPuntos !== null) {
-      if (!monedaPos && puntos(carrera) >= monedaMetaPuntos) {
-        // Colocar el premio exactamente sobre un batido seguro ya generado (nunca en fosa ni obstáculo).
+      // Se coloca por delante, un poco antes de la meta, para alcanzarlo ahí (en los primeros 1000).
+      if (!monedaPos && puntos(carrera) >= monedaMetaPuntos - VISTA_DIBUJO) {
+        // Colocar el premio exactamente sobre un batido seguro ya generado (nunca en fosa ni
+        // obstáculo) y más allá de lo que se dibuja: entra desde el fondo con la niebla, como todo,
+        // en vez de aparecer de la nada a media pista.
+        const masAllaDeLaVista = carrera.z - CAM_ATRAS + VISTA_DIBUJO + 1;
         const b = carrera.batidos.find((x) => {
-          if (x.tomado || x.z < carrera.z + 34) return false;
+          if (x.tomado || x.z < masAllaDeLaVista) return false;
           const bloqueado = carrera.obstaculos.some(
             (o) => o.carril === x.carril && o.tipo !== "colchoneta" && o.tipo !== "fosa" && x.z >= o.z - 2.5 && x.z <= o.z + largoDe(o) + 2.5,
           );

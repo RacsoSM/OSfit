@@ -8,7 +8,7 @@ import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
-import { sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { aspectoActual } from "./aspectosJuego";
 
@@ -375,7 +375,7 @@ function jugar(): void {
   sacudida = 0;
   guardado = "nada"; record = false; hoja = false;
   premioTipo = sortearPremioPartida();
-  monedaAltura = premioTipo ? 23 + Math.floor(Math.random() * 10) : null;
+  monedaAltura = premioTipo ? metaPremio("discos") : null;
   monedaRecogida = false;
   monedaAnim = 0;
   monedaAnimPos = null;
@@ -852,7 +852,8 @@ function dibujar(dt: number): void {
   if (estado === "jugando") monedaTiempo += dt;
   if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
 
-  // Premio raro (moneda o vida extra) flotando en la altura sorteada (23-32)
+  // Premio raro (moneda o vida extra) flotando en la altura sorteada (entre los primeros 20 discos):
+  // se dibuja en cuanto esa altura entra en la pantalla.
   if (!monedaRecogida && premioTipo && monedaAltura !== null && estado !== "fin") {
     const t = partida.torre[n - 1]!;
     const my = sy(alturaDe(monedaAltura));

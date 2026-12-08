@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
+  LIMITE_PREMIO,
+  metaPremio,
+  type JuegoPremio,
   PROB_MONEDA_PARTIDA,
   PROB_VIDA_PARTIDA,
   TOPE_MONEDAS_PARTIDA_DIA,
@@ -48,5 +51,35 @@ describe("monedaPartida y vida extra", () => {
     expect(monedasPartidaHoy(manana)).toBe(0);
     expect(vidasPartidaHoy(manana)).toBe(0);
     expect(sortearPremioPartida(() => 0.01, manana)).toBe("moneda");
+  });
+});
+
+describe("metaPremio: dónde sale el premio en cada juego", () => {
+  const juegos: JuegoPremio[] = ["discos", "bird", "jumper", "correle", "turbo"];
+
+  it("los límites son los del entrenador", () => {
+    expect(LIMITE_PREMIO).toEqual({ discos: 20, bird: 20, jumper: 150, correle: 1000, turbo: 300 });
+  });
+
+  it("siempre cae dentro del límite y nunca en la primera cuarta parte", () => {
+    for (const j of juegos) {
+      for (const a of [0, 0.25, 0.5, 0.999999]) {
+        const m = metaPremio(j, () => a);
+        expect(m).toBeGreaterThanOrEqual(Math.ceil(LIMITE_PREMIO[j] / 4));
+        expect(m).toBeLessThanOrEqual(LIMITE_PREMIO[j]);
+        expect(Number.isInteger(m)).toBe(true);
+      }
+    }
+  });
+
+  it("en discos y Fit Bird puede tocar hasta el disco u obstáculo 20", () => {
+    expect(metaPremio("discos", () => 0.999999)).toBe(20);
+    expect(metaPremio("bird", () => 0)).toBe(5);
+  });
+
+  it("en los que se coloca por delante deja margen para alcanzarlo antes del límite", () => {
+    expect(metaPremio("correle", () => 0.999999)).toBe(900);
+    expect(metaPremio("turbo", () => 0.999999)).toBe(260);
+    expect(metaPremio("jumper", () => 0.999999)).toBe(140);
   });
 });

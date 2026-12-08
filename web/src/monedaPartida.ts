@@ -62,6 +62,35 @@ export function sortearPremioPartida(azar: () => number = Math.random, ahora: Da
   return null;
 }
 
+/** Los juegos del Arcade donde puede salir el premio. */
+export type JuegoPremio = "discos" | "bird" | "jumper" | "correle" | "turbo";
+
+/**
+ * Hasta dónde puede salir el premio en cada juego (entrenador, 2026-12-08): Torre de discos entre
+ * los primeros 20 discos, Fit Bird entre los primeros 20 obstáculos, Jumper en los primeros 150
+ * puntos, Correle pa en los primeros 1000 y Turbo Shake en los primeros 300.
+ */
+export const LIMITE_PREMIO: Readonly<Record<JuegoPremio, number>> = { discos: 20, bird: 20, jumper: 150, correle: 1000, turbo: 300 };
+
+/**
+ * Lo que se reserva antes del límite en los juegos que colocan el premio por delante, fuera de la
+ * vista: en lo que llega a la pantalla y la alcanzas se siguen sumando puntos, y aun así tiene que
+ * quedar dentro del límite.
+ */
+const MARGEN_PREMIO: Readonly<Record<JuegoPremio, number>> = { discos: 0, bird: 0, jumper: 10, correle: 100, turbo: 40 };
+
+/**
+ * En qué disco, obstáculo o puntaje toca el premio de esta partida: al azar entre la cuarta parte
+ * del límite (para que no salga en cuanto empiezas, con el aviso todavía en pantalla) y el límite
+ * menos su margen.
+ */
+export function metaPremio(juego: JuegoPremio, azar: () => number = Math.random): number {
+  const limite = LIMITE_PREMIO[juego];
+  const desde = Math.max(1, Math.ceil(limite / 4));
+  const hasta = limite - MARGEN_PREMIO[juego];
+  return desde + Math.floor(azar() * (hasta - desde + 1));
+}
+
 export function registrarPremioPartidaHoy(tipo: TipoPremioPartida, ahora: Date = new Date()): void {
   registrarHoy(tipo === "moneda" ? LLAVE_MONEDA : LLAVE_VIDA, ahora);
 }
