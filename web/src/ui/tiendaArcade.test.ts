@@ -94,7 +94,8 @@ describe("tienda del Arcade", () => {
     expect(html).toContain("¡Completo!");
     expect(html).toContain('data-especie="gato"');
     _ponerTienda({ monedas: 0, banners: [], banner: null }, true, "mascotas");
-    expect(htmlTiendaArcade("Oscar")).toMatch(/data-especie="perro" disabled/);
+    // Sin monedas no se apaga: lleva a pedir las 50 que cuesta (2026-12-08).
+    expect(htmlTiendaArcade("Oscar")).toMatch(/data-especie="perro"\s+data-falta="50"/);
     _ponerTienda(null);
   });
 
@@ -120,9 +121,9 @@ describe("tienda del Arcade", () => {
     _ponerTienda(null);
   });
 
-  it("sin monedas no deja comprar", () => {
+  it("sin monedas, comprar lleva a pedir lo que falta (2026-12-08: antes se apagaba)", () => {
     _ponerTienda({ monedas: 0, banners: [], banner: null }, true);
-    expect(htmlTiendaArcade("Oscar")).toMatch(/data-banner="llamarada" disabled/);
+    expect(htmlTiendaArcade("Oscar")).toMatch(/data-banner="llamarada"\s+data-falta="10"/);
   });
 });
 
@@ -288,6 +289,31 @@ describe("bienvenida y hoja de monedas", () => {
     expect(h).toContain('data-tienda-ar="gracias" data-para="a"');
     _ponerPedidos({ paraMi: [], mios: [{ para: "a", nombre: "Andrea", cuantas: 10, estado: "dado", dadas: 8, gracias: true }] });
     expect(htmlTiendaArcade("Oscar")).not.toContain('data-tienda-ar="gracias"');
+    _ponerHojaMonedas(null);
+  });
+
+  it("sin monedas suficientes, comprar no se apaga: lleva a pedir lo que falta", () => {
+    _ponerTienda({ ...base, monedas: 5 }, true, "banners");
+    const h = htmlTiendaArcade("Oscar");
+    const boton = h.match(/<button[^>]*data-tienda-ar="comprar" data-banner="[^"]+"[^>]*>/)![0];
+    expect(boton).toContain('data-falta="5"');
+    expect(boton).not.toContain("disabled");
+  });
+
+  it("con el Golden regalando la siguiente, compra gratis y no manda a pedir", () => {
+    _ponerTienda({ ...base, monedas: 0, mascotas: [{ id: "g1", raza: "golden", nombre: "Max" }], mascota: "g1", rachaPoderes: 3, comprasGolden: 5 }, true, "banners");
+    const boton = htmlTiendaArcade("Oscar").match(/<button[^>]*data-tienda-ar="comprar" data-banner="[^"]+"[^>]*>/)![0];
+    expect(boton).not.toContain("data-falta");
+    expect(boton).not.toContain("disabled");
+  });
+
+  it("al venir de una compra dice cuánto falta, y lo prellenado se topa en 50", () => {
+    _ponerTienda({ ...base, monedas: 0 });
+    _ponerPedidos({ paraMi: [], mios: [] });
+    _ponerPedir({ jugadores: [], para: null, cuantas: 50, falta: 70 });
+    const h = htmlTiendaArcade("Oscar");
+    expect(h).toContain("Te faltan 70 monedas");
+    expect(h).toMatch(/data-tienda-ar="pedir-menos"[^>]*>−<\/button>\s*<b>50<\/b>/);
     _ponerHojaMonedas(null);
   });
 

@@ -240,7 +240,7 @@ function seccionBanners(c: CarteraArcade, nombre: string): string {
     const puesto = c.banner === id;
     const boton = tiene
       ? botonPoner(id, puesto)
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_BANNER) ? "disabled" : ""}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, PRECIO_BANNER)}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
     return item(id, quien, boton, puesto ? " puesto" : "");
   }).join("");
   return `
@@ -259,9 +259,13 @@ function etiquetaPrecio(precio: number): string {
   return siguienteGratis(cartera) ? "Gratis" : `${MONEDA} ${precio}`;
 }
 
-/** Con el Golden regalando la siguiente, se puede comprar aunque no alcancen las monedas. */
-function noAlcanza(monedas: number, precio: number): boolean {
-  return !siguienteGratis(cartera) && monedas < precio;
+/**
+ * Si no te alcanza (entrenador, 2026-12-08): el botón de comprar no se apaga; lleva `data-falta` y
+ * al tocarlo abre "Pedir monedas" con lo que falta. Con el Golden regalando la siguiente, se
+ * compra aunque no alcancen las monedas.
+ */
+function faltaPara(monedas: number, precio: number): string {
+  return !siguienteGratis(cartera) && monedas < precio ? ` data-falta="${precio - monedas}"` : "";
 }
 
 /**
@@ -278,7 +282,7 @@ function seccionMascotas(c: CarteraArcade): string {
     const mias = MASCOTAS_ARCADE.filter((m) => m.especie === e.id && !("temporada" in m) && razas.has(m.id)).length;
     const boton = mias >= total
       ? `<button type="button" class="ar-tienda-accion puesto" disabled>¡Completo!</button>`
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_MASCOTA) ? "disabled" : ""}>${enviando === e.id ? "…" : etiquetaPrecio(PRECIO_MASCOTA)}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="${e.id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, PRECIO_MASCOTA)}>${enviando === e.id ? "…" : etiquetaPrecio(PRECIO_MASCOTA)}</button>`;
     return `<div class="ar-mascota ar-caja"><span class="ar-caja-dibujo">${CAJA}<i>${e.emoji}</i></span>
       <b>${e.nombre}</b><small>Tienes ${mias} de ${total}</small>${boton}</div>`;
   }).join("");
@@ -339,7 +343,7 @@ export const CARTA = `<svg class="ar-carta" viewBox="0 0 32 40"><rect x="2" y="2
 
 /** Un artículo de "Otros": su dibujo, qué es, cuántos tiene y su botón de compra. */
 function articulo(icono: string, titulo: string, tienes: string, nota: string, que: string, clave: string, precio: number, monedas: number): string {
-  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null || noAlcanza(monedas, precio) ? "disabled" : ""}>${enviando === clave ? "…" : etiquetaPrecio(precio)}</button>`;
+  const boton = `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="${que}" ${enviando !== null ? "disabled" : ""}${faltaPara(monedas, precio)}>${enviando === clave ? "…" : etiquetaPrecio(precio)}</button>`;
   return `
     <div class="ar-vidas">
       <span class="ar-vidas-corazon${clave === "comodin" ? " quieto" : ""}" aria-hidden="true">${icono}</span>
@@ -447,7 +451,7 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
     ? `<button type="button" class="ar-tienda-accion puesto" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.ranura}` ? "…" : "En uso · Quitar"}</button>`
     : tiene
       ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.id}` ? "…" : "Usar"}</button>`
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null || noAlcanza(c.monedas, a.precio) ? "disabled" : ""}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, a.precio)}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
   return `<div class="ar-asp-card">
     <span class="ar-asp-preview">${svgAspecto(a.id)}</span>
     <span class="ar-asp-info"><b>${escapar(a.nombre)}</b><small>${escapar(a.desc)}</small></span>
@@ -479,7 +483,7 @@ function seccionNavidad(c: CarteraArcade, nombre: string): string {
     const puesto = c.banner === id;
     const boton = tiene
       ? botonPoner(id, puesto)
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null || noAlcanza(c.monedas, PRECIO_BANNER) ? "disabled" : ""}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
+      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar" data-banner="${id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, PRECIO_BANNER)}>${enviando === id ? "…" : etiquetaPrecio(PRECIO_BANNER)}</button>`;
     return item(id, quien, boton, puesto ? " puesto" : "");
   }).join("");
   const aspectos = ASPECTOS.filter((a) => a.temporada === "navidad").map((a) => tarjetaAspecto(c, a)).join("");
@@ -953,6 +957,8 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "mn-conseguir") { hojaMonedas = "conseguir"; chisteMonedas = false; api.repintar(); return; }
     if (que === "mn-chiste") { chisteMonedas = !chisteMonedas; api.repintar(); return; }
     if (que === "mn-pedir") { abrirPedir(api); return; }
+    // Un botón de comprar sin saldo: en vez de comprar, a pedir lo que falta.
+    if (el.dataset.falta && Number(el.dataset.falta) > 0) { abrirPedir(api, Number(el.dataset.falta)); return; }
     if (que === "pedir-para" && el.dataset.para) { pedir = { ...pedir, para: el.dataset.para }; avisoHoja = null; api.repintar(); return; }
     if (que === "pedir-menos" || que === "pedir-mas") {
       pedir = { ...pedir, cuantas: Math.max(1, Math.min(TOPE_PEDIDO, pedir.cuantas + (que === "pedir-mas" ? 1 : -1))) };
