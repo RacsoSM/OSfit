@@ -295,7 +295,7 @@ export type EstadoPedido = "pendiente" | "dado" | "rechazado" | "vencido";
 export interface JugadorArcade { id: string; nombre: string; monedas: number }
 export interface MisPedidos {
   /** Los que me hicieron, todavía pendientes. */
-  paraMi: { de: string; nombre: string; cuantas: number; vence: string }[];
+  paraMi: { de: string; nombre: string; cuantas: number; vence: string; mensaje?: string }[];
   /** Los que hice en los últimos días. */
   mios: { para: string; nombre: string; cuantas: number; estado: EstadoPedido; dadas: number; gracias: boolean; mensaje?: string }[];
   /** Mi saldo, para el pop-up de "te piden monedas" (`ui/pedidoPopup.ts`). */
@@ -303,7 +303,7 @@ export interface MisPedidos {
 }
 export const jugadoresArcade = llamable<Record<string, never>, { jugadores: JugadorArcade[] }>("jugadoresArcade", true);
 export const misPedidos = llamable<Record<string, never>, MisPedidos>("misPedidos", true);
-export const pedirMonedas = llamable<{ para: string; cuantas: number }, { ok: boolean }>("pedirMonedas");
+export const pedirMonedas = llamable<{ para: string; cuantas: number; mensaje?: string }, { ok: boolean }>("pedirMonedas");
 export const responderPedido = llamable<{ de: string; dar: number; mensaje?: string }, { dadas: number; monedas: number }>("responderPedido");
 export const graciasPedido = llamable<{ para: string }, { ok: boolean }>("graciasPedido");
 export const historialRobos = llamable<Record<string, never>, HistorialRobos>("historialRobos");

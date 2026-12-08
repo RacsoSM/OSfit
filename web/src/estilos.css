@@ -4440,7 +4440,6 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .ar-mn-falta { margin: 0; padding: 10px 14px; border-radius: 14px; background: rgba(255, 138, 155, 0.12); color: #ffb3bf; font-weight: 800; text-align: center; }
 .ar-mn-enviar { width: 100%; }
 .ar-mn-enviar:disabled { opacity: 0.45; }
-.ar-monedas.con-pedido::after { content: ""; position: absolute; top: -3px; right: -3px; width: 12px; height: 12px; border-radius: 50%; background: #ff3b6b; box-shadow: 0 0 0 2px #14101e, 0 0 10px rgba(255, 59, 107, 0.8); }
 
 /* Campeón de la semana en la tarjeta del Arcade: debajo del de siempre, más chico y con corona azul. */
 .ar-hi.ar-semana { margin-top: 0; }

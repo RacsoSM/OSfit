@@ -1160,8 +1160,7 @@ async function arrancar(): Promise<void> {
         cuenta: clienteId,
         jugadoresArcade: async () => (await jugadoresArcade({})).data.jugadores,
         misPedidos: async () => (await misPedidos({})).data,
-        pedirMonedas: async (para: string, cuantas: number) => { await pedirMonedas({ para, cuantas }); },
-        responderPedido: async (de: string, dar: number) => (await responderPedido({ de, dar })).data,
+        pedirMonedas: async (para: string, cuantas: number, mensaje: string) => { await pedirMonedas({ para, cuantas, ...(mensaje ? { mensaje } : {}) }); },
         graciasPedido: async (para: string) => { await graciasPedido({ para }); },
         repintar: pintar,
       };
@@ -1479,7 +1478,7 @@ async function arrancar(): Promise<void> {
     cargar: async () => (await misPedidos({})).data,
     responder: async (de, dar, mensaje) => (await responderPedido({ de, dar, ...(mensaje ? { mensaje } : {}) })).data,
   };
-  revisarPedidos(apiPopup);
+  revisarPedidos(apiPopup, true);
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") revisarPedidos(apiPopup); });
   observarAsistencias(clienteId, (a) => { asistencias = a; pintar(); });
   observarAvisoFalta(clienteId, hoy, (a) => { yaAviso = a; pintar(); });

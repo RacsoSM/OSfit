@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TOPE_MENSAJE, TOPE_PEDIDO, aplicarRespuesta, avisoRespuestaPedido, cuantoDar, estadoActual, idPedido, limpiarMensaje, listaJugadores, validarPedido, type Pedido } from "./pedidosMonedas";
+import { TOPE_MENSAJE, TOPE_PEDIDO, aplicarRespuesta, avisoPedido, avisoRespuestaPedido, cuantoDar, estadoActual, idPedido, limpiarMensaje, listaJugadores, validarPedido, type Pedido } from "./pedidosMonedas";
 
 describe("el mensaje de quien da", () => {
   it("se limpia: sin espacios de sobra, hasta 80 letras; lo raro es vacío", () => {
@@ -8,6 +8,11 @@ describe("el mensaje de quien da", () => {
     expect(limpiarMensaje("x".repeat(120))).toHaveLength(80);
     expect(limpiarMensaje(undefined)).toBe("");
     expect(limpiarMensaje(42)).toBe("");
+  });
+
+  it("quien pide también puede mandar mensaje, y va en el aviso del pedido", () => {
+    expect(avisoPedido("Oscar", 3, "para la revivida")).toEqual({ titulo: "Oscar te está pidiendo monedas", texto: "Te pide 3 monedas. Te dice: «para la revivida»" });
+    expect(avisoPedido("Oscar", 1, "")).toEqual({ titulo: "Oscar te está pidiendo monedas", texto: "Te pide 1 moneda. ¿Le echas la mano?" });
   });
 
   it("va en el aviso a quien pidió, si hay", () => {

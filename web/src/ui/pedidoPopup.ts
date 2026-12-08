@@ -1,15 +1,16 @@
 /**
  * El pop-up de "te están pidiendo monedas" (entrenador, 2026-12-08: "cuando la persona a la que se
  * le pidió la moneda ingrese, que le salga un pop-up que diga eso, y el menú de rechazar o dar
- * menos y enviar un mensaje"). Sale en cualquier pantalla al abrir la app, una vez por pedido; si
- * se cierra, el pedido sigue en la hoja de monedas del Arcade. El mensaje es solo de quien da.
+ * menos y enviar un mensaje"). Sale en cualquier pantalla. Es el único lugar para responder (la
+ * hoja de monedas ya no muestra lo que te piden): al abrir la app sale mientras siga pendiente, y
+ * al volver a ella solo si es nuevo. Quien pide y quien da pueden mandar un mensaje.
  *
  * Vive en su propio contenedor dentro de `body`, fuera de `#contenido`: los repintados de la app
  * no lo borran. Usa los estilos de la hoja de monedas (`ar-mn-*`).
  */
 import { escapar } from "./tarjetaDia";
 
-export interface PedidoParaMi { de: string; nombre: string; cuantas: number; vence: string }
+export interface PedidoParaMi { de: string; nombre: string; cuantas: number; vence: string; mensaje?: string }
 
 export interface ApiPopupPedido {
   /** Los pedidos que me hicieron y mi saldo (`misPedidos`). */
@@ -26,11 +27,15 @@ const LLAVE_VISTOS = "osfit:pedidos-vistos";
 
 const claveDe = (p: PedidoParaMi) => `${p.de}_${p.vence}`;
 
-/** El primer pedido que todavía no se ha mostrado, y lo marca como visto; null si no hay. */
-export function pedidoPorMostrar(paraMi: readonly PedidoParaMi[]): PedidoParaMi | null {
+/**
+ * El pedido por mostrar, y lo marca como visto; null si no hay. `aunqueVisto` (al abrir la app):
+ * el primero pendiente; si no, el primero que todavía no se ha mostrado.
+ */
+export function pedidoPorMostrar(paraMi: readonly PedidoParaMi[], aunqueVisto = false): PedidoParaMi | null {
   try {
     const vistos = JSON.parse(globalThis.localStorage?.getItem(LLAVE_VISTOS) ?? "[]") as string[];
-    const nuevo = paraMi.find((p) => !vistos.includes(claveDe(p)));
+    const nuevo = aunqueVisto ? paraMi[0] : paraMi.find((p) => !vistos.includes(claveDe(p)));
+    if (nuevo && vistos.includes(claveDe(nuevo))) return nuevo;
     if (!nuevo) return null;
     globalThis.localStorage?.setItem(LLAVE_VISTOS, JSON.stringify([...vistos, claveDe(nuevo)].slice(-50)));
     return nuevo;
@@ -65,7 +70,7 @@ export function htmlPopupPedido(): string {
         <header><h3>Te piden monedas</h3>
           <button type="button" class="ar-mn-cerrar" data-pp="cerrar" aria-label="Cerrar">✕</button></header>
         <div class="ar-mn-pedido">
-          <p><b>${escapar(e.pedido.nombre)}</b> te está pidiendo ${monedas(e.pedido.cuantas)}</p>
+          <p><b>${escapar(e.pedido.nombre)}</b> te está pidiendo ${monedas(e.pedido.cuantas)}${e.pedido.mensaje ? `<small class="ar-mn-mensaje">«${escapar(e.pedido.mensaje)}»</small>` : ""}</p>
           ${max > 0 ? `<div class="ar-mn-cuantas grande">
             <button type="button" data-pp="menos"${n <= 1 ? " disabled" : ""} aria-label="Menos">−</button>
             <b>${n}</b>
@@ -78,7 +83,7 @@ export function htmlPopupPedido(): string {
             ${max > 0 ? `<button type="button" class="ar-mn-boton si" data-pp="dar"${ocupado}>Enviar ${n}</button>` : ""}
           </div>
         </div>
-        <p class="ar-mn-nota">Si lo cierras, sigue en tus monedas del Arcade.</p>
+        <p class="ar-mn-nota">Si lo cierras, te lo volvemos a mostrar la próxima vez que entres a la app.</p>
       </section>
     </div>`;
 }
@@ -134,15 +139,15 @@ async function responder(api: ApiPopupPedido, dar: boolean): Promise<void> {
 }
 
 /**
- * Al abrir la app (y al volver a ella): pide los pedidos y muestra el primero que no se ha visto.
- * Si ya hay uno en pantalla, no hace nada.
+ * Al abrir la app (`alAbrir`: el primero pendiente) y al volver a ella (solo uno nuevo): pide
+ * los pedidos y lo muestra. Si ya hay uno en pantalla, no hace nada.
  */
-export function revisarPedidos(api: ApiPopupPedido): void {
+export function revisarPedidos(api: ApiPopupPedido, alAbrir = false): void {
   if (estado) return;
   api.cargar().then((r) => {
     if (estado) return;
     pendientes = r.paraMi;
-    const nuevo = pedidoPorMostrar(r.paraMi);
+    const nuevo = pedidoPorMostrar(r.paraMi, alAbrir);
     if (!nuevo) return;
     _ponerPopup({ pedido: nuevo, saldo: r.monedas ?? 0 });
     pintar(api);

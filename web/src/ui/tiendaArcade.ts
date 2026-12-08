@@ -3,7 +3,6 @@ import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderAc
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
-import { pedidoPorMostrar } from "./pedidoPopup";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
@@ -50,8 +49,7 @@ export interface ApiTienda {
   /** Pedir monedas (`functions/src/pedidosMonedas.ts`). */
   jugadoresArcade?: () => Promise<JugadorArcade[]>;
   misPedidos?: () => Promise<MisPedidos>;
-  pedirMonedas?: (para: string, cuantas: number) => Promise<void>;
-  responderPedido?: (de: string, dar: number) => Promise<{ dadas: number }>;
+  pedirMonedas?: (para: string, cuantas: number, mensaje: string) => Promise<void>;
   graciasPedido?: (para: string) => Promise<void>;
   repintar: () => void;
 }
@@ -84,9 +82,7 @@ const TOPE_PEDIDO = 50;
 /** Los pedidos: los que me hicieron y los míos (`misPedidos`); null mientras no llegan. */
 let pedidos: MisPedidos | null = null;
 /** La vista Pedir: a quién (de la lista), cuántas y, si vino de una compra, cuánto le falta. */
-let pedir: { jugadores: JugadorArcade[] | null; para: string | null; cuantas: number; falta?: number } = { jugadores: null, para: null, cuantas: 5 };
-/** Cuántas va a dar a cada quien que le pidió (por id de quien pidió). */
-const darCuantas = new Map<string, number>();
+let pedir: { jugadores: JugadorArcade[] | null; para: string | null; cuantas: number; falta?: number; mensaje?: string } = { jugadores: null, para: null, cuantas: 5 };
 /** El aviso dentro de la hoja ("Listo, le pediste 5 a Said"). */
 let avisoHoja: string | null = null;
 let ocupadoHoja = false;
@@ -180,13 +176,13 @@ export function htmlCompra(nombre: string): string {
 
 /** Para las pruebas. */
 export function _ponerHojaMonedas(h: HojaMonedas, chiste = false, paso = 1): void {
-  hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso; avisoHoja = null; darCuantas.clear();
+  hojaMonedas = h; chisteMonedas = chiste; pasoBienvenida = paso; avisoHoja = null;
   animarHoja = h !== null;
 }
 
 /** Para las pruebas. */
 export function _ponerPedidos(p: MisPedidos | null): void {
-  pedidos = p; darCuantas.clear();
+  pedidos = p;
 }
 
 /** Para las pruebas: abre la vista Pedir con eso. */
@@ -560,7 +556,7 @@ export function yaSeVe(selector: string): boolean {
 export function htmlTiendaArcade(nombre: string, otros = ""): string {
   const monedas = cartera ? cartera.monedas : "…";
   return `
-    <button type="button" class="ar-monedas${pedidos?.paraMi.length ? " con-pedido" : ""}" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
+    <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
     <nav class="ar-barra" aria-label="Tienda y Robos">
       <button type="button" class="ar-barra-boton ar-tienda-boton" data-tienda-ar="abrir" aria-label="Tienda">${ICONO_TIENDA}<small>TIENDA</small></button>
       ${otros}
@@ -647,37 +643,15 @@ const CONSEGUIR: readonly [string, string][] = [
   ["4º y 5º de la semana", "1 vida"],
 ];
 
-/** Cuántas va a dar a quien le pidió: lo que eligió, o de entrada lo pedido topado en su saldo. */
-function aDar(de: string, cuantas: number): number {
-  const tope = Math.min(cuantas, cartera?.monedas ?? 0);
-  return Math.max(0, Math.min(darCuantas.get(de) ?? tope, tope));
-}
-
 /**
- * Arriba de "Tus monedas": lo que te piden (con cuántas dar, "Dar" y "Ahora no") y quienes ya te
- * dieron, con su "¡Gracias!" (una vez).
+ * Arriba de "Tus monedas": quienes ya te dieron, con su mensaje y su "¡Gracias!" (una vez). Lo que
+ * te piden ya no sale aquí: se responde en el pop-up (`pedidoPopup.ts`, entrenador, 2026-12-08).
  */
 function htmlTarjetasPedidos(): string {
   const ocupado = ocupadoHoja ? " disabled" : "";
-  const piden = (pedidos?.paraMi ?? []).map((p) => {
-    const tope = Math.min(p.cuantas, cartera?.monedas ?? 0), n = aDar(p.de, p.cuantas);
-    const de = escapar(p.de);
-    return `<div class="ar-mn-pedido">
-      <p><b>${escapar(p.nombre)}</b> te pide ${p.cuantas} ${p.cuantas === 1 ? "moneda" : "monedas"}</p>
-      ${tope > 0 ? `<div class="ar-mn-cuantas">
-        <button type="button" data-tienda-ar="dar-menos" data-de="${de}"${n <= 1 ? " disabled" : ""} aria-label="Menos">−</button>
-        <b>${n}</b>
-        <button type="button" data-tienda-ar="dar-mas" data-de="${de}"${n >= tope ? " disabled" : ""} aria-label="Más">+</button>
-      </div>` : `<p class="ar-mn-nota">No tienes monedas para darle.</p>`}
-      <div class="ar-mn-pedido-botones">
-        <button type="button" class="ar-mn-boton" data-tienda-ar="no-dar" data-de="${de}"${ocupado}>Ahora no</button>
-        ${tope > 0 ? `<button type="button" class="ar-mn-boton si" data-tienda-ar="dar" data-de="${de}"${ocupado}>Dar ${n}</button>` : ""}
-      </div></div>`;
-  }).join("");
-  const dieron = (pedidos?.mios ?? []).filter((p) => p.estado === "dado" && !p.gracias).map((p) => `
+  return (pedidos?.mios ?? []).filter((p) => p.estado === "dado" && !p.gracias).map((p) => `
     <div class="ar-mn-pedido dio"><p><b>${escapar(p.nombre)}</b> te dio ${p.dadas}${p.mensaje ? `<small class="ar-mn-mensaje">«${escapar(p.mensaje)}»</small>` : ""}</p>
       <button type="button" class="ar-mn-boton si" data-tienda-ar="gracias" data-para="${escapar(p.para)}"${ocupado}>¡Gracias!</button></div>`).join("");
-  return piden + dieron;
 }
 
 /** La vista Pedir: a quién, cuántas (de 1 a 50) y Pedir. */
@@ -697,6 +671,7 @@ function htmlPedir(): string {
       <b>${pedir.cuantas}</b>
       <button type="button" data-tienda-ar="pedir-mas"${pedir.cuantas >= TOPE_PEDIDO ? " disabled" : ""} aria-label="Más">+</button>
     </div>
+    <input class="pp-mensaje" type="text" data-pedir-mensaje maxlength="80" placeholder="Mensaje (opcional)" value="${escapar(pedir.mensaje ?? "")}" aria-label="Mensaje para quien le pides">
     ${esperando ? `<p class="ar-mn-nota">Ya le pediste, espera su respuesta.</p>` : `<p class="ar-mn-nota">Puedes pedir hasta ${TOPE_PEDIDO}. Si no te responde en 48 horas, se cancela.</p>`}
     <button type="button" class="ar-mn-boton si ar-mn-enviar" data-tienda-ar="pedir-enviar"${puede ? "" : " disabled"}>Pedir</button>`;
 }
@@ -901,30 +876,17 @@ const MENSAJES_PEDIR: Record<string, string> = {
 };
 const mensajePedir = (e: unknown): string => MENSAJES_PEDIR[(e as { message?: string })?.message ?? ""] ?? "No se pudo. Revisa tu conexión e inténtalo otra vez.";
 
-/** Quita el pedido ya respondido de la lista, en cuanto sale bien (no espera a recargar). */
-export function sinPedidoDe(p: MisPedidos, de: string): MisPedidos {
-  return { ...p, paraMi: p.paraMi.filter((x) => x.de !== de) };
-}
-
 /** Marca el "¡Gracias!" como mandado, en cuanto sale bien. */
 export function conGraciasA(p: MisPedidos, para: string): MisPedidos {
   return { ...p, mios: p.mios.map((x) => (x.para === para ? { ...x, gracias: true } : x)) };
 }
 
 
-/**
- * Pide los pedidos y, si alguien te pidió y todavía no se te mostró, abre la hoja de monedas una
- * vez para que lo veas (entrenador, 2026-12-08).
- */
+/** Pide los pedidos: los míos (para "te dio" y saber a quién ya le pedí). */
 function cargarPedidos(api: ApiTienda): void {
   if (!api.misPedidos) return;
   api.misPedidos().then((p) => {
     pedidos = p;
-    // El mismo registro de vistos que el pop-up (`pedidoPopup.ts`): lo que ya salió no abre la hoja.
-    if (!hojaMonedas && pedidoPorMostrar(p.paraMi)) {
-      abrirHoja("inicio"); chisteMonedas = false; avisoHoja = null;
-      cargarHistorial();
-    }
     api.repintar();
   }, () => { /* sin conexión: sin pedidos */ });
 }
@@ -943,30 +905,12 @@ async function enviarPedido(api: ApiTienda): Promise<void> {
   const nombre = pedir.jugadores?.find((j) => j.id === pedir.para)?.nombre ?? "";
   ocupadoHoja = true; api.repintar();
   try {
-    await api.pedirMonedas(pedir.para, pedir.cuantas);
+    await api.pedirMonedas(pedir.para, pedir.cuantas, (pedir.mensaje ?? "").trim());
     avisoHoja = `Listo, le pediste ${pedir.cuantas} a ${nombre}. Te avisamos cuando responda.`;
-    hojaMonedas = "inicio"; pedir = { ...pedir, falta: undefined };
+    hojaMonedas = "inicio"; pedir = { ...pedir, falta: undefined, mensaje: "" };
     cargarPedidos(api); cargarHistorial();
   } catch (e) {
     avisoHoja = mensajePedir(e);
-  } finally {
-    ocupadoHoja = false; api.repintar();
-  }
-}
-
-async function responder(api: ApiTienda, de: string, dar: boolean): Promise<void> {
-  const p = pedidos?.paraMi.find((x) => x.de === de);
-  if (!p || !api.responderPedido || ocupadoHoja) return;
-  ocupadoHoja = true; api.repintar();
-  try {
-    const r = await api.responderPedido(de, dar ? aDar(de, p.cuantas) : 0);
-    avisoHoja = r.dadas > 0 ? `Le diste ${r.dadas} a ${p.nombre}.` : `Le avisamos a ${p.nombre} que esta vez no.`;
-    darCuantas.delete(de);
-    if (pedidos) pedidos = sinPedidoDe(pedidos, de);
-    recargarTiendaArcade(); cargarPedidos(api); cargarHistorial();
-  } catch (e) {
-    avisoHoja = mensajePedir(e);
-    cargarPedidos(api);
   } finally {
     ocupadoHoja = false; api.repintar();
   }
@@ -997,6 +941,10 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     lista.scrollTop = listaScroll;
     lista.addEventListener("scroll", () => { listaScroll = lista.scrollTop; }, { passive: true });
   }
+  // El mensaje de Pedir se guarda al escribir: los repintados (cambiar cuántas) no lo borran.
+  document.querySelector<HTMLInputElement>("[data-pedir-mensaje]")?.addEventListener("input", (ev) => {
+    pedir = { ...pedir, mensaje: (ev.target as HTMLInputElement).value };
+  });
   // La hoja de monedas y su lista de a quién pedir se quedan donde iban al repintar.
   const hoja = document.querySelector<HTMLElement>(".ar-mn-hoja");
   if (hoja) {
@@ -1032,12 +980,6 @@ export function conectarTiendaArcade(api: ApiTienda): void {
       api.repintar(); return;
     }
     if (que === "pedir-enviar") { void enviarPedido(api); return; }
-    if ((que === "dar-menos" || que === "dar-mas") && el.dataset.de) {
-      const p = pedidos?.paraMi.find((x) => x.de === el.dataset.de);
-      if (p) darCuantas.set(p.de, aDar(p.de, p.cuantas) + (que === "dar-mas" ? 1 : -1));
-      api.repintar(); return;
-    }
-    if ((que === "dar" || que === "no-dar") && el.dataset.de) { void responder(api, el.dataset.de, que === "dar"); return; }
     if (que === "gracias" && el.dataset.para) { void darGracias(api, el.dataset.para); return; }
     if (que === "cofre-listo") { faseCofre = "cerrado"; cofreAbierto = []; api.repintar(); return; }
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }

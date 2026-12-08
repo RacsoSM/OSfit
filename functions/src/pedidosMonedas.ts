@@ -32,11 +32,19 @@ export interface Pedido {
   dadas: number; gracias: boolean;
   /** Lo que le escribió quien dio (o no dio) al responder; puede no haber. */
   mensaje?: string;
+  /** Lo que escribió quien pidió al pedir (entrenador, 2026-12-08); puede no haber. */
+  mensajePide?: string;
 }
 
 /** El mensaje como se guarda: una línea, sin espacios de sobra, hasta 80 letras; lo raro es vacío. */
 export function limpiarMensaje(x: unknown): string {
   return typeof x === "string" ? [...x.replace(/\s+/g, " ").trim()].slice(0, TOPE_MENSAJE).join("").trim() : "";
+}
+
+/** El aviso a quien le piden, con el mensaje de quien pide si hay. */
+export function avisoPedido(nombre: string, cuantas: number, mensaje: string): { titulo: string; texto: string } {
+  const pide = `Te pide ${cuantas} ${cuantas === 1 ? "moneda" : "monedas"}.`;
+  return { titulo: `${nombre} te está pidiendo monedas`, texto: mensaje ? `${pide} Te dice: «${mensaje}»` : `${pide} ¿Le echas la mano?` };
 }
 
 /** El aviso a quien pidió, con el mensaje si hay. */
@@ -84,6 +92,7 @@ export function pedidoDesdeDoc(d: DocumentData | undefined): Pedido | null {
     estado: ESTADOS.includes(d.estado) ? d.estado : "vencido",
     creado: iso(d.creado), vence: iso(d.vence), dadas: Math.floor(Number(d.dadas) || 0), gracias: d.gracias === true,
     ...(typeof d.mensaje === "string" && d.mensaje ? { mensaje: d.mensaje } : {}),
+    ...(typeof d.mensajePide === "string" && d.mensajePide ? { mensajePide: d.mensajePide } : {}),
   };
 }
 
@@ -111,10 +120,11 @@ export const jugadoresArcade = onCall({ region: REGION }, async (request) => {
 
 export const pedirMonedas = onCall({ region: REGION }, async (request) => {
   const de = await clienteDeLaSesion(request);
-  const d = (request.data ?? {}) as { para?: unknown; cuantas?: unknown };
+  const d = (request.data ?? {}) as { para?: unknown; cuantas?: unknown; mensaje?: unknown };
   if (typeof d.para !== "string" || !d.para) throw new HttpsError("invalid-argument", "para_invalido");
   const para = d.para;
   const ahora = Date.now();
+  const mensaje = limpiarMensaje(d.mensaje);
   const creado = new Date(ahora).toISOString();
   await db().runTransaction(async (tx) => {
     const [previo, cartera] = await Promise.all([tx.get(refPedido(de, para)), tx.get(refCartera(para))]);
@@ -124,11 +134,13 @@ export const pedirMonedas = onCall({ region: REGION }, async (request) => {
     const p: Pedido = {
       de, para, cuantas: d.cuantas as number, estado: "pendiente",
       creado, vence: new Date(ahora + HORAS_PEDIDO * 3_600_000).toISOString(), dadas: 0, gracias: false,
+      ...(mensaje ? { mensajePide: mensaje } : {}),
     };
     tx.set(refPedido(de, para), p);
   });
   const nombre = (await nombresClientes()).get(de) ?? "Alguien";
-  await avisarA(para, `auto_pedido_${idPedido(de, para)}_${ahora}`, `${nombre} te está pidiendo monedas`, `Te pide ${plural(d.cuantas as number)}. ¿Le echas la mano?`, "pedido");
+  const aviso = avisoPedido(nombre, d.cuantas as number, mensaje);
+  await avisarA(para, `auto_pedido_${idPedido(de, para)}_${ahora}`, aviso.titulo, aviso.texto, "pedido");
   return { ok: true };
 });
 
@@ -190,7 +202,7 @@ export const misPedidos = onCall({ region: REGION }, async (request) => {
   ]);
   const nombre = (id: string) => nombres.get(id) ?? "Alguien";
   const paraMi = aMi.docs.map((x) => pedidoDesdeDoc(x.data())).filter((p): p is Pedido => !!p && estadoActual(p, ahora) === "pendiente")
-    .map((p) => ({ de: p.de, nombre: nombre(p.de), cuantas: p.cuantas, vence: p.vence }));
+    .map((p) => ({ de: p.de, nombre: nombre(p.de), cuantas: p.cuantas, vence: p.vence, ...(p.mensajePide ? { mensaje: p.mensajePide } : {}) }));
   const desde = ahora - DIAS_MIOS * 86_400_000;
   const misPedidosHechos = mios.docs.map((x) => pedidoDesdeDoc(x.data())).filter((p): p is Pedido => !!p && Date.parse(p.creado) >= desde)
     .map((p) => ({ para: p.para, nombre: nombre(p.para), cuantas: p.cuantas, estado: estadoActual(p, ahora), dadas: p.dadas, gracias: p.gracias, ...(p.mensaje ? { mensaje: p.mensaje } : {}) }));

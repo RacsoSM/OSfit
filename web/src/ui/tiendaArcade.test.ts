@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, sinPedidoDe, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
@@ -273,7 +273,7 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerHojaMonedas(null);
   });
 
-  it("lo que te piden: Dar (hasta lo pedido y tu saldo) o Ahora no; y Gracias a quien te dio", () => {
+  it("lo que te piden ya no sale en la hoja (va en el pop-up); quien te dio sí, con su Gracias", () => {
     _ponerTienda({ ...base, monedas: 30 });
     _ponerPedidos({
       paraMi: [{ de: "s", nombre: "Said", cuantas: 12, vence: "2026-12-10T10:00:00Z" }],
@@ -281,10 +281,9 @@ describe("bienvenida y hoja de monedas", () => {
     });
     _ponerHojaMonedas("inicio");
     const h = htmlTiendaArcade("Oscar");
-    expect(h).toContain("<b>Said</b> te pide 12 monedas");
-    expect(h).toContain('data-tienda-ar="dar" data-de="s"');
-    expect(h).toContain('data-tienda-ar="no-dar" data-de="s"');
-    expect(h).toMatch(/data-tienda-ar="dar-mas" data-de="s"[^>]*disabled/);
+    expect(h).not.toContain("te pide 12 monedas");
+    expect(h).not.toContain('data-tienda-ar="dar"');
+    expect(h).not.toContain('data-tienda-ar="no-dar"');
     expect(h).toContain("<b>Andrea</b> te dio 8");
     expect(h).toContain('data-tienda-ar="gracias" data-para="a"');
     _ponerPedidos({ paraMi: [], mios: [{ para: "a", nombre: "Andrea", cuantas: 10, estado: "dado", dadas: 8, gracias: true }] });
@@ -375,24 +374,29 @@ describe("bienvenida y hoja de monedas", () => {
     }
   });
 
-  it("lo ya respondido se quita en cuanto sale bien, sin esperar a recargar", () => {
+  it("el ¡Gracias! se marca en cuanto sale bien, sin esperar a recargar", () => {
     const p = {
       paraMi: [{ de: "s", nombre: "Said", cuantas: 12, vence: "2026-12-10T10:00:00Z" }, { de: "b", nombre: "Bety", cuantas: 3, vence: "2026-12-10T10:00:00Z" }],
       mios: [{ para: "a", nombre: "Andrea", cuantas: 10, estado: "dado" as const, dadas: 8, gracias: false }],
     };
-    expect(sinPedidoDe(p, "s").paraMi.map((x) => x.de)).toEqual(["b"]);
     expect(conGraciasA(p, "a").mios[0]!.gracias).toBe(true);
     // Sin tocar el original.
-    expect(p.paraMi).toHaveLength(2);
     expect(p.mios[0]!.gracias).toBe(false);
   });
 
-  it("con alguien pidiéndote, el contador de monedas lleva su puntito", () => {
+  it("lo que te piden no pone puntito en el contador: lo avisa el pop-up", () => {
     _ponerTienda({ ...base, monedas: 30 });
     _ponerPedidos({ paraMi: [{ de: "s", nombre: "Said", cuantas: 12, vence: "2026-12-10T10:00:00Z" }], mios: [] });
-    expect(htmlTiendaArcade("Oscar")).toContain('class="ar-monedas con-pedido"');
-    _ponerPedidos({ paraMi: [], mios: [] });
     expect(htmlTiendaArcade("Oscar")).toContain('class="ar-monedas"');
+    expect(htmlTiendaArcade("Oscar")).not.toContain("con-pedido");
+  });
+
+  it("Pedir: un mensaje opcional de hasta 80 para quien le pides", () => {
+    _ponerTienda({ ...base, monedas: 4 });
+    _ponerPedidos({ paraMi: [], mios: [] });
+    _ponerPedir({ jugadores: [{ id: "s", nombre: "Said", monedas: 40 }], para: "s", cuantas: 5 });
+    expect(htmlTiendaArcade("Oscar")).toMatch(/<input[^>]*data-pedir-mensaje[^>]*maxlength="80"/);
+    _ponerHojaMonedas(null);
   });
 
   it("el historial: lo que entra en verde, lo que sale en rojo, con su motivo", () => {
