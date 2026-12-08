@@ -3,6 +3,7 @@ import { MAX_MANADA, PODERES, RACHA_MINIMA_PODER, estadoPoder, manadaDe, poderAc
 import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
+import { monedasParaMostrar } from "../monedasGuardadas";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
@@ -554,7 +555,7 @@ export function yaSeVe(selector: string): boolean {
  * si está abierta, la tienda a pantalla completa.
  */
 export function htmlTiendaArcade(nombre: string, otros = "", antes = ""): string {
-  const monedas = cartera ? cartera.monedas : "…";
+  const monedas = monedasParaMostrar(cartera?.monedas);
   return `
     <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
     <nav class="ar-barra" aria-label="Misiones, Tienda y Robos">
@@ -683,7 +684,7 @@ export function htmlHojaMonedas(): string {
   // Solo el primer pintado tras abrirla lleva la animación de subir.
   const entra = animarHoja;
   animarHoja = false;
-  const monedas = cartera ? cartera.monedas : "…";
+  const monedas = monedasParaMostrar(cartera?.monedas);
   const inicio = hojaMonedas === "inicio";
   const aviso = avisoHoja ? `<p class="ar-mn-aviso" role="status">${escapar(avisoHoja)}</p>` : "";
   const cuerpo = inicio

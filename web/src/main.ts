@@ -48,6 +48,7 @@ import {
 import { modalRuleta, conectarRuleta } from "./ui/ruleta";
 import { revisarPedidos, type ApiPopupPedido } from "./ui/pedidoPopup";
 import { avisarMisiones } from "./ui/avisoMisiones";
+import { ponerCuentaMonedas } from "./monedasGuardadas";
 import type { AvanceMision } from "./acciones";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
 import { companeroTriste, manadaGuardada, ponerManada } from "./ui/companero";
@@ -268,6 +269,8 @@ async function arrancar(): Promise<void> {
     return;
   }
   const clienteId = sesion.clienteId;
+  // Las últimas monedas guardadas en el teléfono son de cada cuenta (`monedasGuardadas.ts`).
+  ponerCuentaMonedas(clienteId);
   // Después de la sesión, no antes: limpia `history.state`, y la pantalla del candado lo lee
   // para su diagnóstico.
   iniciarNavegacion(historialDelNavegador(), () => pintar());

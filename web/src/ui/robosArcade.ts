@@ -1,4 +1,5 @@
 import { escapar } from "./tarjetaDia";
+import { monedasParaMostrar } from "../monedasGuardadas";
 import { MINIMO_GIRO_LIBRE_MS, anguloActual, frenar, girarLibre } from "./ruletaGiro";
 import { ruedaAtraco } from "./ruedaAtraco";
 import { CARTA, renglon, yaSeVe } from "./tiendaArcade";
@@ -369,7 +370,7 @@ function htmlPestanas(): string {
 
 export function htmlRobos(): string {
   if (!estado.abierto) return "";
-  const monedas = estado.lista ? estado.lista.monedas : "…";
+  const monedas = monedasParaMostrar(estado.lista?.monedas);
   return `
     <section class="ar-tienda${yaSeVe("#robos .ar-tienda") ? " quieta" : ""}" role="dialog" aria-modal="true" aria-label="Robos">
       <div class="ar-tienda-marco">

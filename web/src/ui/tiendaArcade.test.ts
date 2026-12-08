@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { htmlLista } from "./juegoDiscos";
+import { ponerCuentaMonedas } from "../monedasGuardadas";
 import { ventanaArcade } from "./arcade";
 import { claseBanner } from "./bannersArcade";
 
@@ -322,6 +323,23 @@ describe("bienvenida y hoja de monedas", () => {
     _ponerHojaMonedas("inicio");
     expect(htmlTiendaArcade("Oscar")).toContain("«ahí te va &lt;3»");
     _ponerHojaMonedas(null);
+  });
+
+  it("mientras llega la cartera, el contador muestra las últimas monedas guardadas y no se queda en …", () => {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => { guardado.set(k, v); } });
+    try {
+      ponerCuentaMonedas("u1");
+      _ponerTienda({ ...base, monedas: 34 });
+      htmlTiendaArcade("Oscar");
+      _ponerTienda(null);
+      expect(htmlTiendaArcade("Oscar")).toMatch(/class="ar-monedas"[^>]*>[\s\S]*?<b>34<\/b>/);
+      ponerCuentaMonedas("u2");
+      expect(htmlTiendaArcade("Oscar")).toMatch(/class="ar-monedas"[^>]*>[\s\S]*?<b>…<\/b>/);
+    } finally {
+      ponerCuentaMonedas(null);
+      vi.unstubAllGlobals();
+    }
   });
 
   it("al dar monedas en el pop-up, el contador de arriba baja de inmediato (nunca de 0)", () => {
