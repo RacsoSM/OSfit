@@ -1031,6 +1031,11 @@ app lo explica: "ve el entrenamiento guiado" / "no ve el entrenamiento guiado".
 
 ## 29. Monedas del Arcade y "Mi espacio" (un lugar propio que se mejora y otros visitan)
 
+> **Estado de Mi espacio (2026-12-08): inactivo.** Fue una idea que probablemente no se publique.
+> El código se queda como está, apagado para las clientas: solo lo ve quien tiene `pruebasEspacio`
+> en su perfil, y el servidor rechaza a las demás. No se le hacen arreglos (por ejemplo, el emoji de
+> moneda que en iPhones viejos sale como cuadrito sigue ahí). Si se retoma, revisar eso primero.
+
 > "crear un entorno, un apartado nuevo, donde tengas tu espacio, como tu gimnasio o tu casa. Que por llegar al primer lugar en cualquier juego del arcade te dé una moneda, y por mantener el primer lugar por 24 horas otra moneda, y por diferentes cosas. Con las monedas puedas comprar cosas para mejorar tu lugar, y que los demás miembros de la comunidad puedan visitar tu lugar. Lo primero, la acumulación de monedas." (2026-11-25)
 
 Se hace por fases. Cada una se prueba y se publica sola.

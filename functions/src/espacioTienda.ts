@@ -13,6 +13,10 @@ import { EDIFICIOS, ES_EDIFICIO, motivoPosicion, type Edificio } from "./mapaEsp
  *
  * Mientras se prueba, solo la usa quien tiene `pruebasEspacio` en su perfil. Los precios son de
  * prueba (al azar); `monedas/{id}.infinitas` deja comprar sin gastar (la cuenta de Said).
+ *
+ * INACTIVO (entrenador, 2026-12-08): Mi espacio es una idea en pausa que probablemente no se
+ * publique. Estas funciones se quedan desplegadas pero cerradas a quien no tenga `pruebasEspacio`;
+ * ver `docs/backlog-2.md`, punto 29.
  */
 
 export type TipoObjeto = "objeto" | "suelo" | "ambiente" | "mascota";

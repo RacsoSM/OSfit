@@ -5,6 +5,9 @@
  *
  * Por ahora solo lo ve quien tiene `pruebasEspacio` en su perfil (ver `puedeVer` en
  * `ventanas.ts`). Todo se dibuja a mano en un canvas, como los juegos.
+ *
+ * INACTIVO (entrenador, 2026-12-08): idea en pausa que probablemente no se publique. Se queda
+ * apagado para las clientas y sin mantenimiento; ver el estado en `docs/backlog-2.md`, punto 29.
  */
 import { escapar } from "./tarjetaDia";
 import { caja, p, poligono, type Vista } from "./iso";
