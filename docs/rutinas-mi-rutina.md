@@ -375,7 +375,7 @@ días B de más volumen. Descanso 90–120 s en compuestos y 60–90 s en acceso
 | Jalón al pecho | 3 | 10 |
 | Elevaciones laterales | 3 | 12-15 |
 | Curl con mancuernas | 3 | 10-12 |
-| Extensión de tríceps agarre V | 3 | 10-12 |
+| Extensión de tríceps con cuerda | 3 | 10-12 |
 
 **Día 2 · Inferior A**
 
@@ -761,7 +761,7 @@ pierna, hombro, brazos). Descanso 2 min en compuestos y 60–90 s en accesorios.
 | Press inclinado con mancuernas | 4 | 8-10 |
 | Fondos para pecho | 3 | 8-10 |
 | Cruce de poleas | 3 | 12-15 |
-| Extensión de tríceps agarre V | 3 | 10-12 |
+| Extensión de tríceps con cuerda | 3 | 10-12 |
 | Press francés | 3 | 10 |
 
 **Día 2 · Espalda y bíceps**
@@ -1118,7 +1118,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Empuje, jalón y 
 | Pec deck | 3 | 12 |
 | Elevaciones laterales | 3 | 15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps agarre V | 3 | 10-12 |
+| Press francés | 3 | 10-12 |
 
 **Día 2 · Jalón**
 
@@ -1158,7 +1158,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Días A m�
 | Press inclinado con mancuernas | 3 | 10 |
 | Elevaciones laterales | 3 | 12-15 |
 | Curl con barra Z | 3 | 10 |
-| Extensión de tríceps agarre V | 3 | 10 |
+| Extensión de tríceps con cuerda | 3 | 10 |
 
 **Día 2 · Inferior A**
 
@@ -1437,7 +1437,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Tres días
 | Elevaciones laterales | 4 | 12-15 |
 | Pec deck | 3 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps agarre V | 3 | 10-12 |
+| Press francés | 3 | 10-12 |
 
 **Día 3 · Glúteo y femoral**
 
@@ -1799,7 +1799,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Pec deck | 3 | 12-15 |
 | Elevaciones laterales | 4 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Extensión de tríceps agarre V | 3 | 10-12 |
+| Press francés | 3 | 10-12 |
 
 **Día 3 · Femoral**
 
@@ -1895,7 +1895,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 | Curl inclinado con mancuernas | 3 | 12 |
 | Extensión de tríceps trasnuca en polea | 3 | 12 |
 | Curl en polea | 3 | 15 |
-| Extensión de tríceps agarre V | 3 | 12-15 |
+| Extensión de tríceps con cuerda | 3 | 12-15 |
 
 **Día 6 · Pierna B**
 
