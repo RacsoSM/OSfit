@@ -2,9 +2,12 @@ import { createHash, randomInt } from "node:crypto";
 import { FieldValue } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
-import { REGION, clienteDeLaSesion, db } from "./comun";
+import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { aspectoDe, esAspecto } from "./aspectosArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
+import { contarRobo } from "./misionesArcade";
+import { registrarEnMisiones } from "./misionesFunciones";
+import { lunesDe } from "./semanaArcade";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
   NOMBRES_BANNER, PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, botinDe, carteraDesdeDoc, esBanner, esMascota,
@@ -299,7 +302,10 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
   // El aviso a la víctima: si falla, el robo ya quedó hecho.
   const a = avisoRobo(victima, tipo, r.que, r.exito, registro.id, r.paraLaVictima);
   await avisarA(victima, a.id, a.titulo, a.texto);
+  // Misiones (2026-12-08): el intento cuenta hoy; si salió, también en la semana.
+  const hoy = hoyEnMazatlan();
+  const avances = await registrarEnMisiones(clienteId, (c) => contarRobo(c, { exito: r.exito, hoy, lunes: lunesDe(hoy) }));
   const { paraLaVictima: _oculto, que, ...paraElLadron } = r;
-  return { ...paraElLadron, objeto: que };
+  return { ...paraElLadron, objeto: que, ...(avances.length ? { avances } : {}) };
 });
 

@@ -98,6 +98,50 @@ export function alDia(c: Contadores, hoy: string, lunes: string): Contadores {
 
 export interface Extra { juego: string; umbral: number; liderAhora8h: boolean }
 
+const sinRepetir = (lista: readonly string[], x: string): string[] => (lista.includes(x) ? [...lista] : [...lista, x]);
+
+/** Una partida guardada (de cualquiera de los 5 juegos), en el día y la semana en que se guarda. */
+export function contarPartida(c: Contadores, p: { juego: string; puntos: number; record: boolean; hoy: string; lunes: string }): Contadores {
+  const d = alDia(c, p.hoy, p.lunes);
+  return {
+    ...d,
+    partidasDia: d.partidasDia + 1,
+    juegosDia: sinRepetir(d.juegosDia, p.juego),
+    partidasPorJuegoDia: { ...d.partidasPorJuegoDia, [p.juego]: (d.partidasPorJuegoDia[p.juego] ?? 0) + 1 },
+    mejorDiaPorJuego: { ...d.mejorDiaPorJuego, [p.juego]: Math.max(d.mejorDiaPorJuego[p.juego] ?? 0, p.puntos) },
+    recordDia: d.recordDia + (p.record ? 1 : 0),
+    partidasSemana: d.partidasSemana + 1,
+    juegosRecordSemana: p.record ? sinRepetir(d.juegosRecordSemana, p.juego) : d.juegosRecordSemana,
+    diasSemana: sinRepetir(d.diasSemana, p.hoy),
+  };
+}
+
+/** Un intento de robo: todos cuentan hoy; los exitosos, en la semana. */
+export function contarRobo(c: Contadores, r: { exito: boolean; hoy: string; lunes: string }): Contadores {
+  const d = alDia(c, r.hoy, r.lunes);
+  return { ...d, robosDia: d.robosDia + 1, robosExitososSemana: d.robosExitososSemana + (r.exito ? 1 : 0) };
+}
+
+/** La clave de una misión en `reclamadas`: su día o su lunes. */
+export const claveMision = (id: IdMision, c: Pick<Contadores, "dia" | "semana">): string => `${DIARIAS.includes(id) ? c.dia : c.semana}:${id}`;
+
+export interface Avance { id: IdMision; texto: string; avance: number; meta: number; cumplida: boolean }
+
+/**
+ * Lo que se avisa tras una partida o un robo: las misiones vigentes que subieron y que no estaban
+ * cumplidas ni reclamadas. `antes` ya va puesto al día.
+ */
+export function avancesEntre(antes: Contadores, despues: Contadores, ids: readonly IdMision[], extra: Extra & { juegoNombre: string }): Avance[] {
+  const r: Avance[] = [];
+  for (const id of ids) {
+    if (despues.reclamadas.includes(claveMision(id, despues))) continue;
+    const a = avanceDe(id, antes, extra), b = avanceDe(id, despues, extra);
+    if (b.avance <= a.avance || a.avance >= a.meta) continue;
+    r.push({ id, texto: textoDe(id, extra), avance: b.avance, meta: b.meta, cumplida: b.avance >= b.meta });
+  }
+  return r;
+}
+
 /** Cuánto lleva de la misión y cuánto pide (el avance no pasa de la meta). */
 export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: number; meta: number } {
   const v = (avance: number, meta: number) => ({ avance: Math.min(meta, Math.max(0, avance)), meta });

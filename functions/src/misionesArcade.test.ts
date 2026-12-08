@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
+  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
   redondearUmbral, sortear, textoDe,
 } from "./misionesArcade";
 
@@ -60,6 +60,70 @@ describe("avance", () => {
   it("el texto lleva el juego y el número", () => {
     expect(textoDe("alcanzaX", { juegoNombre: "Fit Bird", umbral: 320 })).toBe("Alcanza 320 puntos en Fit Bird");
     expect(textoDe("tresDelJuego", { juegoNombre: "Fit Bird", umbral: 320 })).toBe("Juega 3 partidas de Fit Bird");
+  });
+});
+
+describe("contarPartida", () => {
+  const base = contadoresVacios("2026-12-08", "2026-12-07");
+  const p = { juego: "turboShake", puntos: 120, record: false, hoy: "2026-12-08", lunes: "2026-12-07" };
+
+  it("suma día y semana, el juego una vez, el mejor de hoy por juego y el día de la semana una vez", () => {
+    let c = contarPartida(base, p);
+    c = contarPartida(c, { ...p, puntos: 90 });
+    expect(c.partidasDia).toBe(2);
+    expect(c.partidasSemana).toBe(2);
+    expect(c.juegosDia).toEqual(["turboShake"]);
+    expect(c.partidasPorJuegoDia.turboShake).toBe(2);
+    expect(c.mejorDiaPorJuego.turboShake).toBe(120);
+    expect(c.diasSemana).toEqual(["2026-12-08"]);
+  });
+
+  it("un récord suma al día y a los juegos distintos de la semana, sin repetir", () => {
+    let c = contarPartida(base, { ...p, record: true });
+    c = contarPartida(c, { ...p, record: true });
+    expect(c.recordDia).toBe(2);
+    expect(c.juegosRecordSemana).toEqual(["turboShake"]);
+  });
+
+  it("una partida guardada pasada la medianoche cuenta para el día nuevo", () => {
+    const ayer = contarPartida(base, p);
+    const hoy = contarPartida(ayer, { ...p, hoy: "2026-12-09" });
+    expect(hoy.partidasDia).toBe(1);
+    expect(hoy.partidasSemana).toBe(2);
+    expect(hoy.diasSemana).toEqual(["2026-12-08", "2026-12-09"]);
+  });
+});
+
+describe("contarRobo", () => {
+  it("todo intento cuenta hoy; los exitosos, en la semana", () => {
+    let c = contarRobo(contadoresVacios("2026-12-08", "2026-12-07"), { exito: false, hoy: "2026-12-08", lunes: "2026-12-07" });
+    c = contarRobo(c, { exito: true, hoy: "2026-12-08", lunes: "2026-12-07" });
+    expect(c.robosDia).toBe(2);
+    expect(c.robosExitososSemana).toBe(1);
+  });
+});
+
+describe("avancesEntre: lo que se avisa", () => {
+  const antes = contadoresVacios("2026-12-08", "2026-12-07");
+  const despues = { ...antes, partidasDia: 4, partidasSemana: 4 };
+  const ex = { ...extra, juegoNombre: "Fit Bird" };
+
+  it("solo las que subieron, con su texto y si ya se cumplió", () => {
+    expect(avancesEntre(antes, despues, ["ochoPartidas", "unRobo"], ex)).toEqual([
+      { id: "ochoPartidas", texto: "Juega 8 partidas en cualquier juego", avance: 4, meta: 8, cumplida: false },
+    ]);
+    const llena = { ...antes, partidasDia: 8 };
+    expect(avancesEntre(antes, llena, ["ochoPartidas"], ex)[0]!.cumplida).toBe(true);
+  });
+
+  it("una ya reclamada no vuelve a avisar", () => {
+    const reclamada = { ...despues, reclamadas: ["2026-12-08:ochoPartidas"] };
+    expect(avancesEntre(antes, reclamada, ["ochoPartidas"], ex)).toEqual([]);
+  });
+
+  it("una ya cumplida que sigue sumando no vuelve a avisar", () => {
+    const ya = { ...antes, partidasDia: 8 }, mas = { ...antes, partidasDia: 9 };
+    expect(avancesEntre(ya, mas, ["ochoPartidas"], ex)).toEqual([]);
   });
 });
 
