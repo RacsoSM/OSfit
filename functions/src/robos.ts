@@ -4,9 +4,10 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { aspectoDe, esAspecto } from "./aspectosArcade";
+import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { costoConSiames, devolucionGatoNegro, poderActivo, rachaPoderesDe } from "./poderesMascota";
 import {
-  PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, botinDe, carteraDesdeDoc, esBanner, esMascota,
+  NOMBRES_BANNER, PRECIO_BANNER, PRECIO_COMODIN, PRECIO_MASCOTA, PRECIO_VIDA, acompanarEn, botinDe, carteraDesdeDoc, esBanner, esMascota,
   refCartera, type Banner, type Botin, type Cartera, type Mascota,
 } from "./tiendaArcade";
 
@@ -32,11 +33,6 @@ export const costoRobo = (precio: number): number => Math.floor(precio / 2) + 1;
 
 export const NOMBRES_MASCOTA: Record<Mascota, string> = {
   pug: "Pug", golden: "Golden", doberman: "Doberman", naranja: "Gato naranja", siames: "Siamés", negro: "Gato negro",
-};
-const NOMBRES_BANNER: Record<Banner, string> = {
-  dorado: "Dorado", llamarada: "Llamarada", galaxia: "Galaxia", tormenta: "Tormenta", holograma: "Holograma",
-  atardecer: "Atardecer", glaciar: "Glaciar", hierro: "Hierro", codigo: "Código", carbono: "Carbono", pixel: "Pixel",
-  sakura: "Sakura", ranita: "Ranita", santa: "Santa Claus", nieve: "Mono de nieve", grinch: "Grinch",
 };
 
 /**
@@ -292,7 +288,9 @@ export const intentarRobo = onCall({ region: REGION }, async (request) => {
       tx.set(refCartera(victima), { mascotas: m.victima.mascotas, mascota: m.victima.mascota, manada: m.victima.manada ?? [], banners: m.victima.banners, banner: m.victima.banner, aspectos: m.victima.aspectos ?? [], aspectoPuesto: m.victima.aspectoPuesto ?? {}, vidas: m.victima.vidas, comodines: m.victima.comodines, botin: botin.victima }, { merge: true });
     } else if (pago.paraLaVictima > 0) {
       tx.set(refCartera(victima), { monedas: v.monedas + pago.paraLaVictima }, { merge: true });
+      anotarMovimiento(tx, victima, pago.paraLaVictima, TEXTOS_MOVIMIENTO.roboVictima());
     }
+    anotarMovimiento(tx, clienteId, nuevoLadron.monedas - ladron.monedas, TEXTOS_MOVIMIENTO.roboLadron(que));
     tx.set(refCartera(clienteId), { monedas: nuevoLadron.monedas, mascotas: nuevoLadron.mascotas, banners: nuevoLadron.banners, aspectos: nuevoLadron.aspectos ?? [], vidas: nuevoLadron.vidas, comodines: nuevoLadron.comodines, botin: botinDe(nuevoLadron) }, { merge: true });
     tx.set(registro, { ladron: clienteId, victima, tipo, id, nombre: que, costo, exito, botin: deBotin, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, fecha: FieldValue.serverTimestamp() });
     return { exito, monedas: nuevoLadron.monedas, costo, devuelto: pago.devuelto, paraLaVictima: pago.paraLaVictima, que };

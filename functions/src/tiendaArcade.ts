@@ -5,6 +5,7 @@ import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { limpiarNombre } from "./espacioTienda";
 import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
 import { RANURAS_ASPECTO, aspectoDe, esAspecto, esRanuraAspecto, type RanuraAspecto } from "./aspectosArcade";
+import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 
 /**
  * La tienda del Arcade (entrenador, 2026-12-03): banners para el renglón de cada quien en el
@@ -24,6 +25,12 @@ export const BANNERS = [
   "santa", "nieve", "grinch",
 ] as const;
 export type Banner = (typeof BANNERS)[number];
+/** Cómo se llama cada banner (en Robos y en el historial de monedas). */
+export const NOMBRES_BANNER: Record<Banner, string> = {
+  dorado: "Dorado", llamarada: "Llamarada", galaxia: "Galaxia", tormenta: "Tormenta", holograma: "Holograma",
+  atardecer: "Atardecer", glaciar: "Glaciar", hierro: "Hierro", codigo: "Código", carbono: "Carbono", pixel: "Pixel",
+  sakura: "Sakura", ranita: "Ranita", santa: "Santa Claus", nieve: "Mono de nieve", grinch: "Grinch",
+};
 export const BANNERS_NAVIDAD: ReadonlySet<string> = new Set(["santa", "nieve", "grinch"]);
 /** Fin de año 2026 en Mazatlán (UTC-7): 2026-12-31 23:59:59. */
 export const FIN_NAVIDAD_MS = Date.parse("2027-01-01T07:00:00Z");
@@ -350,6 +357,7 @@ export const comprarBanner = onCall({ region: REGION }, async (request) => {
     const r = comprar(c, banner, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, banners: r.banners, comprasGolden: g.comprasGolden }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.monedas - c.monedas, `Banner ${NOMBRES_BANNER[banner]}`);
     return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(admin), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
@@ -368,6 +376,7 @@ export const comprarAspecto = onCall({ region: REGION }, async (request) => {
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     const puesto = { ...(r.aspectoPuesto ?? {}), [ficha.ranura]: ficha.id };
     tx.set(ref(clienteId), { monedas: r.monedas, aspectos: r.aspectos, aspectoPuesto: puesto, comprasGolden: g.comprasGolden }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.monedas - c.monedas, ficha.nombre);
     return { ...r, aspectoPuesto: puesto, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
@@ -432,6 +441,7 @@ export const comprarMascota = onCall({ region: REGION }, async (request) => {
     const r = comprarMascotaEn(c, especie, () => randomInt(1_000_000) / 1_000_000, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas, comprasGolden: g.comprasGolden }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.cartera.monedas - c.monedas, especie === "perro" ? "Perro sorpresa" : "Gato sorpresa");
     return { ...r.cartera, comprasGolden: g.comprasGolden, nueva: r.nueva.id, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
@@ -489,6 +499,7 @@ export const comprarVida = onCall({ region: REGION }, async (request) => {
     const r = comprarVidaEn(c, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas, comprasGolden: g.comprasGolden }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.monedas - c.monedas, "Vida extra");
     return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });
@@ -505,6 +516,7 @@ export const usarVida = onCall({ region: REGION }, async (request) => {
     const r = usarVidaEn(c, comprar, siesta ? hoy : null);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, vidas: r.vidas, siestaUsada: r.siestaUsada ?? null }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.monedas - c.monedas, TEXTOS_MOVIMIENTO.revivir());
     return { ...r, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy, siesta };
   });
 });
@@ -518,6 +530,7 @@ export const comprarComodin = onCall({ region: REGION }, async (request) => {
     const r = comprarComodinEn(c, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
     tx.set(ref(clienteId), { monedas: r.monedas, comodines: r.comodines, comprasGolden: g.comprasGolden }, { merge: true });
+    anotarMovimiento(tx, clienteId, r.monedas - c.monedas, "Comodín");
     return { ...r, comprasGolden: g.comprasGolden, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: g.precio === 0 };
   });
 });

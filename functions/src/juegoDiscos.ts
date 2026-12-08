@@ -5,6 +5,7 @@ import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { poderActivo, rachaPoderesDe } from "./poderesMascota";
 import { cierreDe, lugares, lunesDe, semanasViejas } from "./semanaArcade";
 import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
+import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -251,7 +252,7 @@ function guardarPartida(juego: Juego) {
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
     const hoy = hoyEnMazatlan();
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
-      record ? monedaDelGloton(clienteId) : Promise.resolve(false),
+      record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),
       partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
       partida.vidaEnPartida ? vidaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
     ]);
@@ -269,7 +270,7 @@ function guardarPartida(juego: Juego) {
  * Gato naranja (poderes de las mascotas, entrenador 2026-12-06): con el poder activo, cada
  * récord personal da 1 moneda. Si falla, la partida ya quedó guardada.
  */
-async function monedaDelGloton(clienteId: string): Promise<boolean> {
+async function monedaDelGloton(clienteId: string, nombreJuego: string): Promise<boolean> {
   try {
     const ref = refCartera(clienteId);
     if (razaPuesta(carteraDesdeDoc((await ref.get()).data())) !== "naranja") return false;
@@ -278,6 +279,7 @@ async function monedaDelGloton(clienteId: string): Promise<boolean> {
       const c = carteraDesdeDoc((await tx.get(ref)).data());
       if (!poderActivo(c, racha, "naranja")) return false;
       tx.set(ref, { monedas: c.monedas + 1 }, { merge: true });
+      anotarMovimiento(tx, clienteId, 1, TEXTOS_MOVIMIENTO.gloton(nombreJuego));
       return true;
     });
   } catch (error) {
@@ -301,6 +303,7 @@ async function monedaDeLaPartida(clienteId: string, hoy: string): Promise<boolea
       if (prev >= TOPE_MONEDAS_PARTIDA_DIA) return false;
       const c = carteraDesdeDoc(data);
       tx.set(ref, { monedas: c.monedas + 1, monedasPartida: { fecha: hoy, cuantas: prev + 1 } }, { merge: true });
+      anotarMovimiento(tx, clienteId, 1, TEXTOS_MOVIMIENTO.premioPartida());
       return true;
     });
   } catch (error) {

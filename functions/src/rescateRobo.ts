@@ -2,6 +2,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db } from "./comun";
 import { DUENO_BOTIN, avisarA, esTipoRobo, moverObjeto, tieneObjeto, type TipoRobo } from "./robos";
 import { botinDe, carteraDesdeDoc, refCartera, type Banner, type Cartera } from "./tiendaArcade";
+import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 
 /**
  * Lo que pasa después de un robo (entrenador, 2026-12-06): el historial de cada quien, los
@@ -298,6 +299,8 @@ export const responderRescate = onCall({ region: REGION }, async (request) => {
     }, { merge: true });
     escribir(reg.victima, hecho.victima);
     escribir(reg.ladron, hecho.ladron);
+    anotarMovimiento(tx, reg.victima, -monedas, TEXTOS_MOVIMIENTO.rescatePagado(actual.nombre));
+    anotarMovimiento(tx, reg.ladron, monedas, TEXTOS_MOVIMIENTO.rescateCobrado(actual.nombre));
     tx.update(ref, { "rescate.estado": "aceptado", regresado: true });
     return { resultado: "aceptado" as const, monedas, tusMonedas: hecho.ladron.monedas };
   });

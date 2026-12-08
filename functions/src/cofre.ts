@@ -9,6 +9,7 @@ import { clasificar, type AsistenciaParaPoderes } from "./rachaPoderes";
 import { mesAnterior } from "./reglasRuleta";
 import { PRIMERA_SEMANA, premiosDeLaSemana, semanaAnterior } from "./semanaArcade";
 import { carteraDesdeDoc, exclusivosDe, refCartera, type Cartera, type PremioCofre } from "./tiendaArcade";
+import { anotarMovimiento, movimientosDelCofre } from "./movimientosMonedas";
 
 /**
  * El cofre de premios (entrenador, 2026-12-06: "me gusta la idea del cofre y que se entregue la
@@ -230,6 +231,7 @@ export const abrirCofre = onCall({ region: REGION }, async (request) => {
     const r = abrirCofreEn(carteraDesdeDoc((await tx.get(refCartera(clienteId))).data()));
     if (!r.abiertos.length) throw new HttpsError("failed-precondition", "cofre_vacio");
     tx.set(refCartera(clienteId), { monedas: r.cartera.monedas, vidas: r.cartera.vidas, cofre: [], cobrados: r.cartera.cobrados }, { merge: true });
+    for (const m of movimientosDelCofre(r.abiertos)) anotarMovimiento(tx, clienteId, m.monedas, m.texto);
     return { ...r.cartera, abiertos: r.abiertos, exclusivos: exclusivosDe(admin), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });
 });
