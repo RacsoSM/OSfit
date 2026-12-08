@@ -93,7 +93,7 @@ Todo en máquina y polea, para aprender la técnica con seguridad.
 | Hip thrust en máquina de discos | 3 | 10-12 |
 | Curl femoral sentado | 3 | 10-12 |
 | Elevaciones laterales | 2 | 12-15 |
-| Bicho muerto | 3 | 10 ×lado |
+| Plancha | 3 | 30-45 s |
 
 **Día 2 · Cuerpo completo B**
 
@@ -132,7 +132,7 @@ circuito (uno tras otro, 30–45 s de descanso; 3 rondas), entre dos bloques de 
 | Abductores en máquina | 3 | 15-20 |
 | Pec deck | 3 | 15 |
 | Aductores en máquina | 3 | 15 |
-| Bicho muerto | 3 | 12 ×lado |
+| Plancha | 3 | 30-45 s |
 | Elíptica | 1 | 10 min |
 
 ### A3 · Full Body (3 días)
@@ -203,7 +203,7 @@ cuádriceps) y uno de tren superior para no descuidarlo. Descanso 60–90 s.
 | Prensa de piernas | 3 | 12 |
 | Curl femoral acostado | 3 | 12 |
 | Extensión de cuádriceps | 3 | 12-15 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 3 | 15 |
 
 ### A5 · Circuito con cardio (3 días)
@@ -229,7 +229,7 @@ ejercicios, 3 rondas) entre cardio al inicio y al final.
 | Remo en máquina | 3 | 15 |
 | Abductores en máquina | 3 | 20 |
 | Press de pecho en máquina | 3 | 15 |
-| Bicho muerto | 3 | 12 ×lado |
+| Plancha | 3 | 30-45 s |
 | Bicicleta | 1 | 12 min |
 
 **Día 3**
@@ -318,7 +318,7 @@ de empuje y jalón, 45 s entre pares) y cardio por intervalos al final: 1 min fu
 | Pec deck | 3 | 15 |
 | Abductores en máquina | 3 | 20 |
 | Elevaciones laterales en polea | 3 | 15 ×lado |
-| Bicho muerto | 3 | 12 ×lado |
+| Plancha | 3 | 30-45 s |
 | Elíptica | 1 | 10 min |
 
 ### B2 · Full Body Fuerza (3 días)
@@ -457,7 +457,7 @@ Tonificar, músculo · Pierna · 75 min · Evita: rodilla, hombro, espalda. Tres
 | Hip thrust en máquina de barras | 4 | 12 |
 | Curl femoral acostado | 4 | 10-12 |
 | Prensa con pies abiertos | 3 | 12 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Patada de glúteo en máquina | 3 | 15 ×lado |
 | Crunch en polea | 3 | 12 |
 
@@ -533,7 +533,7 @@ ejercicios, 3 rondas) con bloques cortos de alta intensidad y cardio al final.
 | Zancadas caminando | 3 | 12 ×lado |
 | Press militar en máquina | 3 | 12 |
 | Curl femoral acostado | 3 | 15 |
-| Cuerdas de batalla | 4 | 30 s |
+| Escaladores | 4 | 30 s |
 | Plancha | 3 | 40 s |
 
 **Día 3**
@@ -544,8 +544,8 @@ ejercicios, 3 rondas) con bloques cortos de alta intensidad y cardio al final.
 | Remo con mancuerna | 3 | 12 ×lado |
 | Lagartijas | 3 | 10-15 |
 | Abductores en máquina | 3 | 20 |
-| Saltar la cuerda | 4 | 45 s |
-| Bicho muerto | 3 | 12 ×lado |
+| Escaladores | 4 | 45 s |
+| Plancha | 3 | 30-45 s |
 
 **Día 4**
 
@@ -555,7 +555,7 @@ ejercicios, 3 rondas) con bloques cortos de alta intensidad y cardio al final.
 | Hip thrust libre | 3 | 15 |
 | Jalón con triángulo | 3 | 15 |
 | Pec deck | 3 | 15 |
-| Caminata del granjero | 3 | 40 s |
+| Plancha lateral | 3 | 30 s ×lado |
 | Elíptica | 1 | 12 min |
 
 ### B7 · Legs + Push/Pull (5 días)
@@ -612,7 +612,7 @@ alternados con dos de tren superior (empuje y jalón). Descanso 90 s en compuest
 | Curl femoral acostado | 4 | 10-12 |
 | Peso muerto unilateral con mancuerna | 3 | 10 ×lado |
 | Prensa con pies abiertos | 3 | 12 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Crunch en polea | 3 | 12 |
 
 ---
@@ -640,7 +640,7 @@ peso muerto) con pocas repeticiones y 2–3 min de descanso; accesorios con 90 s
 | Peso muerto | 5 | 3-5 |
 | Press militar | 4 | 5-6 |
 | Dominadas | 4 | 6-8 |
-| Sentadilla frontal | 3 | 6 |
+| Sentadilla en Smith | 3 | 6 |
 | Elevación de piernas colgado | 3 | 10 |
 
 **Día 3 · Banca**
@@ -745,7 +745,7 @@ glúteo como prioridad y uno de tren superior. Descanso 2 min en compuestos y 60
 | Peso muerto rumano | 4 | 8 |
 | Hip thrust en máquina de barras | 3 | 10-12 |
 | Curl femoral acostado | 3 | 10-12 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Swing con kettlebell | 3 | 15 |
 | Plancha lateral | 3 | 40 s ×lado |
 
@@ -822,7 +822,7 @@ ejercicios, 3–4 rondas), intervalos de alta intensidad y un día de cardio lar
 | Dominadas | 4 | 6-10 |
 | Press con mancuernas | 3 | 12 |
 | Swing con kettlebell | 4 | 15 |
-| Burpees | 3 | 10 |
+| Escaladores | 3 | 30 s |
 | Plancha | 3 | 45 s |
 
 **Día 2**
@@ -831,8 +831,8 @@ ejercicios, 3–4 rondas), intervalos de alta intensidad y un día de cardio lar
 |---|---|---|
 | Hip thrust libre | 3 | 12 |
 | Remo con mancuerna | 3 | 12 ×lado |
-| Cuerdas de batalla | 4 | 30 s |
-| Indoor | 1 | 20 min |
+| Escaladores | 4 | 30 s |
+| Bicicleta | 1 | 20 min |
 
 **Día 3**
 
@@ -842,8 +842,8 @@ ejercicios, 3–4 rondas), intervalos de alta intensidad y un día de cardio lar
 | Press militar con mancuernas | 3 | 12 |
 | Zancadas caminando | 3 | 12 ×lado |
 | Jalón al pecho | 3 | 12 |
-| Saltar la cuerda | 5 | 45 s |
-| Bicho muerto | 3 | 12 ×lado |
+| Escaladores | 5 | 45 s |
+| Plancha | 3 | 30-45 s |
 
 **Día 4**
 
@@ -859,7 +859,7 @@ ejercicios, 3–4 rondas), intervalos de alta intensidad y un día de cardio lar
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Caminata del granjero | 4 | 40 s |
+| Plancha lateral | 4 | 30 s ×lado |
 | Prensa de piernas | 3 | 15 |
 | Press inclinado con mancuernas | 3 | 12 |
 | Remo en T | 3 | 12 |
@@ -928,7 +928,7 @@ semana: días A pesados (4–8 reps, 2–3 min) y días B de volumen (8–15 rep
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Sentadilla frontal | 4 | 6-8 |
+| Sentadilla en Smith | 4 | 6-8 |
 | Hip thrust libre | 4 | 8-10 |
 | Sentadilla búlgara | 3 | 10 ×lado |
 | Curl femoral acostado | 3 | 12 |
@@ -988,7 +988,7 @@ Tonificar, músculo · Pierna · 75 min · Evita: rodilla, hombro, espalda. Cuat
 | Peso muerto sumo | 4 | 5-6 |
 | Hip thrust en máquina de barras | 3 | 10-12 |
 | Prensa con pies abiertos | 3 | 12 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Patada de glúteo en máquina | 3 | 15 ×lado |
 
 **Día 6 · Femoral y core**
@@ -1118,7 +1118,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Empuje, jalón y 
 | Pec deck | 3 | 12 |
 | Elevaciones laterales | 3 | 15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Fondos en máquina | 3 | 10-12 |
+| Extensión de tríceps en polea | 3 | 10-12 |
 
 **Día 2 · Jalón**
 
@@ -1437,7 +1437,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Tres días
 | Elevaciones laterales | 4 | 12-15 |
 | Pec deck | 3 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Fondos en máquina | 3 | 10-12 |
+| Extensión de tríceps en polea | 3 | 10-12 |
 
 **Día 3 · Glúteo y femoral**
 
@@ -1472,7 +1472,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Tres días
 | Zancadas caminando | 3 | 12 ×lado |
 | Prensa con pies abiertos | 3 | 12 |
 | Curl femoral sentado | 3 | 12 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 3 | 15 |
 
 ### C8 · Arnold Split (6 días)
@@ -1543,7 +1543,7 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. El original 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Peso muerto | 4 | 4-5 |
-| Sentadilla frontal | 3 | 6-8 |
+| Sentadilla en Smith | 3 | 6-8 |
 | Sentadilla búlgara | 3 | 8-10 ×lado |
 | Hip thrust libre | 3 | 8-10 |
 | Extensión de cuádriceps | 3 | 12-15 |
@@ -1606,7 +1606,7 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. Empuje, jal�
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Sentadilla frontal | 4 | 6-8 |
+| Sentadilla en Smith | 4 | 6-8 |
 | Hip thrust libre | 4 | 8-10 |
 | Sentadilla búlgara | 3 | 8-10 ×lado |
 | Curl femoral acostado | 3 | 12 |
@@ -1721,7 +1721,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin 
 | Extensión de cuádriceps | 3 | 12-15 |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
-| Bicho muerto | 3 | 10 ×lado |
+| Plancha | 3 | 30-45 s |
 
 ### B15 · Upper/Lower cuida rodilla (4 días)
 Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos veces por semana; días A más pesados (6–10 reps) y días B de volumen (10–15 reps). Inferior sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
@@ -1787,7 +1787,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Patada de glúteo en máquina | 3 | 12 ×lado |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
-| Bicho muerto | 3 | 10 ×lado |
+| Plancha | 3 | 30-45 s |
 
 **Día 2 · Empuje**
 
@@ -1799,7 +1799,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Pec deck | 3 | 12-15 |
 | Elevaciones laterales | 4 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Fondos en máquina | 3 | 10-12 |
+| Extensión de tríceps en polea | 3 | 10-12 |
 
 **Día 3 · Femoral**
 
@@ -1832,7 +1832,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Hip thrust | 4 | 10-12 |
 | Curl femoral sentado | 3 | 12-15 |
 | Extensión de cuádriceps | 3 | 15 |
-| Abductor en polea | 3 | 15 ×lado |
+| Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15-20 |
 | Crunch en polea | 3 | 12 |
 
@@ -1895,7 +1895,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 | Curl inclinado con mancuernas | 3 | 12 |
 | Extensión de tríceps trasnuca en polea | 3 | 12 |
 | Curl en polea | 3 | 15 |
-| Fondos en máquina | 3 | 12-15 |
+| Extensión de tríceps en polea | 3 | 12-15 |
 
 **Día 6 · Pierna B**
 
