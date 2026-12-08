@@ -179,24 +179,25 @@ describe("elegir", () => {
   });
 });
 
-describe("aviso de rodilla", () => {
+describe("aviso por molestia", () => {
   const prensa: EjercicioBanco = {
     id: "prensa", nombre: "Prensa de piernas", tipo: "peso", grupo: "pierna", musculos: { cuadriceps: 1 }, gifRuta: null,
   };
-  const conPrensa = (cuidaRodilla: boolean) => {
-    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), prensa, null, 2), activo: 0 });
-    return ventanaRegistro(datos({ banco: [prensa], indice: indiceBanco([prensa]), cuidaRodilla }));
+  const capturando = (e: EjercicioBanco, cuida: ("rodilla" | "hombro" | "espalda")[]) => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), e, null, 2), activo: 0 });
+    return ventanaRegistro(datos({ banco: [prensa, press], indice: indiceBanco([prensa, press]), cuida }));
   };
 
-  it("sale en los ejercicios que cargan la rodilla si su rutina la cuida", () => {
-    expect(conPrensa(true)).toContain('class="registro-aviso-rodilla"');
-    expect(conPrensa(true)).toContain("podría ser incómodo para tu rodilla");
+  it("sale en los ejercicios que cargan la molestia que cuida su rutina", () => {
+    expect(capturando(prensa, ["rodilla"])).toContain('class="registro-aviso-molestia"');
+    expect(capturando(prensa, ["rodilla"])).toContain("podría ser incómodo para tu rodilla");
+    expect(capturando(press, ["hombro"])).toContain("podría ser incómodo para tu hombro");
   });
 
-  it("no sale si su rutina no cuida la rodilla, ni en los que no la cargan", () => {
-    expect(conPrensa(false)).not.toContain("registro-aviso-rodilla");
-    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2), activo: 0 });
-    expect(ventanaRegistro(datos({ cuidaRodilla: true }))).not.toContain("registro-aviso-rodilla");
+  it("no sale si su rutina no cuida esa molestia, ni en los que no la cargan", () => {
+    expect(capturando(prensa, [])).not.toContain("registro-aviso-molestia");
+    expect(capturando(press, ["rodilla"])).not.toContain("registro-aviso-molestia");
+    expect(capturando(prensa, ["hombro"])).not.toContain("registro-aviso-molestia");
   });
 });
 

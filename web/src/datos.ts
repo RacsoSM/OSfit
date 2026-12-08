@@ -29,7 +29,8 @@ export interface Rutina {
   id: string; nombre: string; dias: DiaRutina[]; reinicioSemanal?: boolean;
   /**
    * Las etiquetas de la plantilla, que Mi rutina copia con lo demás. Aquí solo se lee `cuida`
-   * (B14 a B17, `["rodilla"]`) para el aviso de rodilla (`cuidaRodilla.ts`).
+   * (rodilla B14 a B17, hombro B18 a B21, espalda B22 a B25) para el aviso amarillo por molestia
+   * (`cuidaMolestia.ts`).
    */
   etiquetas?: { cuida?: string[] };
 }
