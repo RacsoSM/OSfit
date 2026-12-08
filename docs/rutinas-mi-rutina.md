@@ -1671,9 +1671,12 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. Compuestos p
 ## Cuidan la rodilla (principales)
 
 Para quien marca molestia de rodilla: siguen la estructura que toca según los días (3 → PPL,
-4 → Upper/Lower ×2, 5 → Legs + Push/Pull, 6 → Arnold), pero sin sentadillas, zancadas, prensa,
-extensión de cuádriceps, saltos ni subidas al cajón. La pierna se trabaja desde la cadera
-(hip thrust, curl femoral, abductores, patadas de glúteo) y la pantorrilla sentada. Tampoco
+4 → Upper/Lower ×2, 5 → Legs + Push/Pull, 6 → Arnold), pero sin los ejercicios más lesivos para
+la rodilla: sentadilla libre, hack, frontal, saltos ni zancadas caminando. El cuádriceps sí se
+trabaja, con lo que suele tolerarse bien: extensión de cuádriceps con peso moderado, prensa
+ligera con rango corto (sin bajar de 90°) y sentadilla búlgara ligera una vez por semana. El
+resto de la pierna va desde la cadera (hip thrust, curl femoral, abductores, patadas de glúteo).
+Si un ejercicio de cuádriceps molesta, se baja el peso o el rango, o se quita. Tampoco
 cargan la columna (sin peso muerto, buenos días ni remo con barra): el remo va con apoyo de
 pecho o en máquina. Solo llevan "evita: hombro" por el press por encima de la cabeza.
 
@@ -1681,7 +1684,7 @@ Llevan la etiqueta `cuida: rodilla`: a quien marcó rodilla le suman, y a quien 
 punto para que primero le salga la versión normal.
 
 ### B14 · Push/Pull/Legs cuida rodilla (3 días)
-Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin doblar la rodilla con carga: la pierna se trabaja desde la cadera.
+Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
 
 **Día 1 · Empuje**
 
@@ -1707,21 +1710,21 @@ Principal · Intermedio · 90 min · Evita: hombro. Empuje, jalón y pierna sin 
 | Curl con mancuernas | 3 | 10-12 |
 | Curl martillo | 3 | 12 |
 
-**Día 3 · Pierna desde la cadera**
+**Día 3 · Pierna**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Hip thrust | 4 | 8-10 |
+| Prensa de piernas | 3 | 12-15 |
 | Curl femoral acostado | 4 | 10-12 |
-| Patada de glúteo en máquina | 3 | 12 ×lado |
-| Curl femoral sentado | 3 | 12 |
+| Sentadilla búlgara | 2 | 10 ×lado |
+| Extensión de cuádriceps | 3 | 12-15 |
 | Abductores en máquina | 3 | 15 |
-| Aductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
 | Bicho muerto | 3 | 10 ×lado |
 
 ### B15 · Upper/Lower cuida rodilla (4 días)
-Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos veces por semana; días A más pesados (6–10 reps) y días B de volumen (10–15 reps). Inferior sin doblar la rodilla con carga.
+Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos veces por semana; días A más pesados (6–10 reps) y días B de volumen (10–15 reps). Inferior sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
 
 **Día 1 · Superior A**
 
@@ -1740,8 +1743,9 @@ Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos vece
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Hip thrust | 4 | 6-8 |
+| Sentadilla búlgara | 3 | 10 ×lado |
 | Curl femoral acostado | 4 | 8-10 |
-| Patada de glúteo en polea | 3 | 12 ×lado |
+| Extensión de cuádriceps | 3 | 12-15 |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 12 |
 | Plancha | 3 | 45 s |
@@ -1762,25 +1766,26 @@ Principal · Intermedio · 90 min · Evita: hombro. Superior e inferior dos vece
 
 | Ejercicio | Series | Reps |
 |---|---|---|
+| Prensa de piernas | 3 | 12-15 |
 | Hip thrust en máquina | 4 | 10-12 |
 | Curl femoral sentado | 4 | 12 |
+| Extensión de cuádriceps | 3 | 15 |
 | Patada de glúteo en máquina | 3 | 15 ×lado |
-| Abductor en polea | 3 | 15 ×lado |
-| Aductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 3 | 15-20 |
 | Crunch en polea | 3 | 12 |
 
 ### B16 · Legs + Push/Pull cuida rodilla (5 días)
-Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jalón y pierna: tres días de pierna desde la cadera, sin doblar la rodilla con carga, alternados con dos de tren superior.
+Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jalón y pierna: tres días de pierna sin los ejercicios más lesivos para la rodilla, alternados con dos de tren superior. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
 
-**Día 1 · Glúteo**
+**Día 1 · Glúteo y cuádriceps**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Hip thrust | 4 | 8-10 |
+| Sentadilla búlgara | 3 | 10 ×lado |
+| Extensión de cuádriceps | 3 | 12-15 |
 | Patada de glúteo en máquina | 3 | 12 ×lado |
-| Abductores en máquina | 4 | 15 |
-| Curl femoral sentado | 3 | 12 |
+| Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
 | Bicho muerto | 3 | 10 ×lado |
 
@@ -1823,15 +1828,16 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 
 | Ejercicio | Series | Reps |
 |---|---|---|
+| Prensa de piernas | 3 | 12-15 |
 | Hip thrust | 4 | 10-12 |
 | Curl femoral sentado | 3 | 12-15 |
+| Extensión de cuádriceps | 3 | 15 |
 | Abductor en polea | 3 | 15 ×lado |
-| Patada de glúteo en máquina | 3 | 15 ×lado |
 | Elevación de talones sentado | 4 | 15-20 |
 | Crunch en polea | 3 | 12 |
 
 ### B17 · Arnold Split cuida rodilla (6 días)
-Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro con brazos y pierna, dos veces por semana. Días A pesados, días B de volumen. Pierna desde la cadera, sin doblar la rodilla con carga.
+Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro con brazos y pierna, dos veces por semana. Días A pesados, días B de volumen. Pierna sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.
 
 **Día 1 · Pecho y espalda A**
 
@@ -1861,8 +1867,9 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Hip thrust | 4 | 6-8 |
+| Sentadilla búlgara | 3 | 10 ×lado |
 | Curl femoral acostado | 4 | 8-10 |
-| Patada de glúteo en máquina | 3 | 12 ×lado |
+| Extensión de cuádriceps | 3 | 12-15 |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 12 |
 | Plancha | 3 | 45 s |
@@ -1894,10 +1901,10 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 
 | Ejercicio | Series | Reps |
 |---|---|---|
+| Prensa de piernas | 3 | 12-15 |
 | Hip thrust en máquina | 4 | 12 |
 | Curl femoral sentado | 4 | 12-15 |
+| Extensión de cuádriceps | 3 | 15 |
 | Patada de glúteo en polea | 3 | 15 ×lado |
-| Abductor en polea | 3 | 15 ×lado |
-| Aductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 3 | 15-20 |
 | Crunch en polea | 3 | 12 |
