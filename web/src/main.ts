@@ -1175,7 +1175,7 @@ async function arrancar(): Promise<void> {
         robar: async (o: { victima: string; tipo: string; id: string }) => {
           const d = (await intentarRobo({ victima: o.victima, tipo: o.tipo, id: o.id })).data as Awaited<ReturnType<typeof intentarRobo>>["data"] & { avances?: AvanceMision[] };
           // El aviso de misiones espera a que la ruleta frene: "Logra 2 robos exitosos" no debe adelantar el resultado.
-          if (d.avances?.length) window.setTimeout(() => avisarMisiones(d.avances), 4000);
+          if (d.avances?.length) { parteArcade.listo()?.misionesDesactualizadas(); window.setTimeout(() => avisarMisiones(d.avances), 4000); }
           return d;
         },
         alRobar: () => parteArcade.listo()?.recargarTiendaArcade(),

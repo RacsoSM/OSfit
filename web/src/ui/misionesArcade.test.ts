@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { _ponerMisiones, botonMisiones, etiquetaPremio, htmlMisiones } from "./misionesArcade";
+import { _ponerMisiones, botonMisiones, etiquetaPremio, htmlMisiones, misionesDesactualizadas, precargarMisiones } from "./misionesArcade";
 
 const m = (campos: Record<string, unknown>) => ({
   id: "ochoPartidas", texto: "Juega 8 partidas en cualquier juego", avance: 4, meta: 8, premio: { monedas: 1, vidas: 0 }, cumplida: false, reclamada: false, ...campos,
@@ -46,6 +46,25 @@ describe("pantalla de Misiones", () => {
   it("cerrada no pinta nada", () => {
     _ponerMisiones(null);
     expect(htmlMisiones()).toBe("");
+  });
+});
+
+describe("el puntito se pone al día", () => {
+  it("tras avanzar una misión jugando, al volver al Arcade se recargan", async () => {
+    const vacias = { ...datos, porReclamar: 0 };
+    let veces = 0;
+    const api = { cargar: async () => { veces++; return vacias as never; }, reclamar: async () => ({ premio: { monedas: 1, vidas: 0 } }) };
+    _ponerMisiones(null);
+    precargarMisiones(api);
+    await Promise.resolve();
+    expect(veces).toBe(1);
+    // Sin novedades, volver al Arcade no vuelve a pedirlas.
+    precargarMisiones(api);
+    expect(veces).toBe(1);
+    // Una partida avanzó una misión: al volver, se piden otra vez.
+    misionesDesactualizadas();
+    precargarMisiones(api);
+    expect(veces).toBe(2);
   });
 });
 

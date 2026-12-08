@@ -22,10 +22,18 @@ let ahoraPrueba: Date | null = null;
 let reclamando: string | null = null;
 let aviso: string | null = null;
 let api: ApiMisiones | null = null;
+/** Cuándo llegaron y si una partida o un robo las movió desde entonces (para el puntito). */
+let cargadasEn = 0;
+let viejas = false;
+/** Pasado esto, al volver al Arcade se vuelven a pedir (renovación de medianoche, 8 h de líder…). */
+const RECARGAR_TRAS_MS = 60_000;
+
+/** Una partida o un robo movió alguna misión: al volver al Arcade se piden otra vez. */
+export function misionesDesactualizadas(): void { viejas = true; }
 
 /** Para las pruebas: abre la pantalla con esos datos (null la cierra). */
 export function _ponerMisiones(d: MisMisiones | null, ahora: Date | null = null): void {
-  datos = d; abierto = !!d; ahoraPrueba = ahora; reclamando = null; aviso = null;
+  datos = d; abierto = !!d; ahoraPrueba = ahora; reclamando = null; aviso = null; cargadasEn = 0; viejas = false;
 }
 
 export function etiquetaPremio(p: PremioMision): string {
@@ -110,6 +118,7 @@ function pintar(): void {
 }
 
 function cargar(): void {
+  viejas = false; cargadasEn = Date.now();
   api?.cargar().then((d) => { datos = d; if (abierto) pintar(); api?.repintarArcade?.(); }, () => { aviso = abierto ? "No se pudieron cargar las misiones." : null; if (abierto) pintar(); });
 }
 
@@ -143,7 +152,7 @@ async function reclamar(id: string): Promise<void> {
 /** Al entrar al Arcade: trae las misiones para el puntito, sin abrir la pantalla. */
 export function precargarMisiones(a: ApiMisiones): void {
   api = a;
-  if (!datos) cargar();
+  if (!cargadasEn || viejas || Date.now() - cargadasEn > RECARGAR_TRAS_MS) cargar();
 }
 
 export function abrirMisiones(a: ApiMisiones): void {

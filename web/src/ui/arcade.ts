@@ -5,6 +5,7 @@ import { conectarTiendaArcade, htmlTiendaArcade, type ApiTienda } from "./tienda
 export { recargarTiendaArcade, restarMonedasTienda } from "./tiendaArcade";
 import { ICONO_ROBOS, abrirRobos, precargarRobos, type ApiRobos } from "./robosArcade";
 import { abrirMisiones, botonMisiones, porReclamar, precargarMisiones, type ApiMisiones } from "./misionesArcade";
+export { misionesDesactualizadas } from "./misionesArcade";
 
 /**
  * El Arcade (entrenador, 2026-11-24, diseño "B · Arcade neón"): la ventana del menú que reúne los
