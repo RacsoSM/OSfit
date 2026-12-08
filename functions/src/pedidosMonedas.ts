@@ -205,7 +205,7 @@ export const misPedidos = onCall({ region: REGION }, async (request) => {
     .map((p) => ({ de: p.de, nombre: nombre(p.de), cuantas: p.cuantas, vence: p.vence, ...(p.mensajePide ? { mensaje: p.mensajePide } : {}) }));
   const desde = ahora - DIAS_MIOS * 86_400_000;
   const misPedidosHechos = mios.docs.map((x) => pedidoDesdeDoc(x.data())).filter((p): p is Pedido => !!p && Date.parse(p.creado) >= desde)
-    .map((p) => ({ para: p.para, nombre: nombre(p.para), cuantas: p.cuantas, estado: estadoActual(p, ahora), dadas: p.dadas, gracias: p.gracias, ...(p.mensaje ? { mensaje: p.mensaje } : {}) }));
+    .map((p) => ({ para: p.para, nombre: nombre(p.para), cuantas: p.cuantas, estado: estadoActual(p, ahora), dadas: p.dadas, gracias: p.gracias, creado: p.creado, ...(p.mensaje ? { mensaje: p.mensaje } : {}) }));
   // Su saldo, para el pop-up: hasta cuántas puede dar.
   return { paraMi, mios: misPedidosHechos, monedas: carteraDesdeDoc(cartera.data()).monedas };
 });

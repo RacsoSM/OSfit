@@ -9,12 +9,13 @@
  * no lo borran. Usa los estilos de la hoja de monedas (`ar-mn-*`).
  */
 import { escapar } from "./tarjetaDia";
+import { celebracionPendiente, mostrarAnimacionMonedas, type MiPedido } from "./animacionMonedas";
 
 export interface PedidoParaMi { de: string; nombre: string; cuantas: number; vence: string; mensaje?: string }
 
 export interface ApiPopupPedido {
   /** Los pedidos que me hicieron y mi saldo (`misPedidos`). */
-  cargar: () => Promise<{ paraMi: PedidoParaMi[]; monedas?: number }>;
+  cargar: () => Promise<{ paraMi: PedidoParaMi[]; mios?: MiPedido[]; monedas?: number }>;
   responder: (de: string, dar: number, mensaje: string) => Promise<{ dadas: number }>;
   /** Tras responder: para que el Arcade recargue la cartera si está abierto. */
   alResponder?: () => void;
@@ -128,6 +129,8 @@ async function responder(api: ApiPopupPedido, dar: boolean): Promise<void> {
   try {
     const r = await api.responder(e.pedido.de, dar ? Math.max(0, Math.min(e.dar, tope(e))) : 0, e.mensaje.trim());
     e.saldo -= r.dadas;
+    // Que se note que salieron de tu cartera (entrenador, 2026-12-08).
+    if (r.dadas > 0) mostrarAnimacionMonedas({ tipo: "diste", monedas: r.dadas, nombre: e.pedido.nombre });
     pendientes = pendientes.filter((p) => p.de !== e.pedido.de);
     api.alResponder?.();
     siguiente(api);
@@ -148,7 +151,12 @@ export function revisarPedidos(api: ApiPopupPedido, alAbrir = false): void {
     if (estado) return;
     pendientes = r.paraMi;
     const nuevo = pedidoPorMostrar(r.paraMi, alAbrir);
-    if (!nuevo) return;
+    if (!nuevo) {
+      // Sin nada que responder: si te aceptaron un pedido, se celebra (una vez por pedido).
+      const dado = celebracionPendiente(r.mios ?? []);
+      if (dado) mostrarAnimacionMonedas({ tipo: "recibiste", monedas: dado.dadas, nombre: dado.nombre, ...(dado.mensaje ? { mensaje: dado.mensaje } : {}) });
+      return;
+    }
     _ponerPopup({ pedido: nuevo, saldo: r.monedas ?? 0 });
     pintar(api);
   }, () => { /* sin conexión: ya saldrá la próxima vez */ });

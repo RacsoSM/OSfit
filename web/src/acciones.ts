@@ -297,7 +297,7 @@ export interface MisPedidos {
   /** Los que me hicieron, todavía pendientes. */
   paraMi: { de: string; nombre: string; cuantas: number; vence: string; mensaje?: string }[];
   /** Los que hice en los últimos días. */
-  mios: { para: string; nombre: string; cuantas: number; estado: EstadoPedido; dadas: number; gracias: boolean; mensaje?: string }[];
+  mios: { para: string; nombre: string; cuantas: number; estado: EstadoPedido; dadas: number; gracias: boolean; creado?: string; mensaje?: string }[];
   /** Mi saldo, para el pop-up de "te piden monedas" (`ui/pedidoPopup.ts`). */
   monedas?: number;
 }
