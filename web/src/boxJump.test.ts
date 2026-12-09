@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   ALTURA_SALTO, ANCHO, GRAVEDAD, METROS_POR_PISO, PISOS, PROB_DORADO, PROB_TRAMPOLIN, RADIO, SALTO, SALTO_DORADO, SUPER_SALTO,
-  UNIDADES_POR_METRO, anchoCajon, avanzar, metros, nuevoSalto, piso, separacion,
+  ETAPAS, UNIDADES_POR_METRO, anchoCajon, avanzar, metros, nivelMostrado, nuevoSalto, piso, separacion,
   type Cajon,
 } from "./boxJump";
 
@@ -105,6 +105,15 @@ describe("Box Jump", () => {
     const desde = s.x;
     for (let k = 0; k < 60; k++) avanzar(s, 1 / 60, null);
     expect(s.x - desde).toBeLessThan(5);
+  });
+
+  it("desde los 400 m el nivel mostrado es el 9, Nebulosa; la dificultad sigue en el piso 8", () => {
+    expect(nivelMostrado(399)).toBe(8);
+    expect(nivelMostrado(400)).toBe(9);
+    expect(nivelMostrado(5000)).toBe(9);
+    expect(nivelMostrado(87)).toBe(piso(87));
+    expect(ETAPAS[nivelMostrado(400) - 1]).toBe("Nebulosa");
+    expect(piso(400)).toBe(8);
   });
 
   it("el resorte dorado te eleva 50 puntos (50 m)", () => {

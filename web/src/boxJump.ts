@@ -31,7 +31,12 @@ export const SALTO_DORADO = Math.sqrt(2 * GRAVEDAD * METROS_DORADO * UNIDADES_PO
 export const METROS_POR_PISO = 40;
 export const PISOS = 8;
 /** Cada nivel es una altura del viaje (entrenador, 2026-11-25: "empieza en la tierra, luego va al cielo, al espacio, pasa por la luna, marte…"). */
-export const ETAPAS = ["Tierra", "Cielo", "Estratósfera", "Espacio", "Luna", "Marte", "Júpiter", "Galaxia"] as const;
+export const ETAPAS = ["Tierra", "Cielo", "Estratósfera", "Espacio", "Luna", "Marte", "Júpiter", "Galaxia", "Nebulosa"] as const;
+/**
+ * La Nebulosa (entrenador, 2026-12-09): el nivel 9, desde los 400 m. Solo cambia lo que se ve y el
+ * nombre; la dificultad sigue la del piso 8 (que después de los 320 m ya sube sola).
+ */
+export const METROS_NEBULOSA = 400;
 export const ALTO_CAJON = 7;
 /**
  * Lo de lado (entrenador, 2026-11-25: "siento que los controles no son tan precisos, un leve
@@ -77,6 +82,11 @@ export interface Salto {
 
 export function piso(metros: number): number {
   return Math.min(PISOS, 1 + Math.floor(metros / METROS_POR_PISO));
+}
+
+/** El nivel que se muestra (marcador y pantalla final): el piso, o el 9 desde la Nebulosa. */
+export function nivelMostrado(metros: number): number {
+  return metros >= METROS_NEBULOSA ? ETAPAS.length : piso(metros);
 }
 
 export function metros(s: Salto): number {
