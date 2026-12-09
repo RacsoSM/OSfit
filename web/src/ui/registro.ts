@@ -4,9 +4,9 @@ import { lanzarPremio } from "./premio";
 import { RANGOS, nombreRango, type FuerzaMusculo } from "../fuerza";
 import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type Resumen } from "../resumen";
 import { insigniaRango } from "./insigniaRango";
-import type { SemanaCiclo } from "../ciclo";
+import { lunesDe, type SemanaCiclo } from "../ciclo";
 import { COACHES, DURACIONES, INDOOR } from "../indoor";
-import { escalonesDe, mejorSerie, recomendacion, serieExagerada, type Escalones } from "../pesoSugerido";
+import { escalonesDe, marcaRecord, mejorSerie, metaRecord, recomendacion, serieExagerada, tocaRecord, type Escalones } from "../pesoSugerido";
 import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
@@ -786,7 +786,7 @@ function vistaElegir(d: DatosRegistro): string {
 // ── Peso sugerido (entrenador, 2026-12-01; la cuenta en `pesoSugerido.ts`) ─────
 
 /** Con qué se sugiere, puesto en cada pintado de Registro. */
-let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[] } | null = null;
+let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[]; hoy: string } | null = null;
 
 /** Las molestias que cuida su rutina, puestas en cada pintado de Registro (`cuidaMolestia.ts`). */
 let molestiasCuidadas: readonly Molestia[] = [];
@@ -815,6 +815,27 @@ export function pesoSugerido(e: EjercicioBorrador): { valor: string; repsMin: nu
   const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
   return valor > 0 ? { valor: String(valor), repsMin: r.repsMin, repsMax: r.repsMax } : null;
 }
+
+/**
+ * El intento de récord de la última serie (entrenador, 2026-12-09; la cuenta en `pesoSugerido.ts`):
+ * en la semana de fuerza, la primera vez que hace el ejercicio en la semana. No si su rutina cuida
+ * una molestia que el ejercicio carga: ese no se empuja al máximo.
+ */
+export function recordSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
+  if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
+  const hoy = paraSugerir.hoy;
+  if (!tocaRecord(paraSugerir.sesiones, e.ejercicioId, paraSugerir.semana, lunesDe(hoy), hoy)) return null;
+  if (avisoMolestia(molestiasCuidadas, paraSugerir.banco.find((b) => b.id === e.ejercicioId))) return null;
+  const marca = marcaRecord(paraSugerir.sesiones, e.ejercicioId);
+  if (!marca) return null;
+  const u = e.unidad ?? "kg";
+  const r = metaRecord(marca, escalonesPara(e.ejercicioId, u));
+  const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
+  return valor > 0 ? { valor: String(valor), reps: r.reps } : null;
+}
+
+/** La serie `j` es la del intento de récord: la última, y nunca la primera (sin series antes, no se calienta). */
+const esSerieRecord = (e: EjercicioBorrador, j: number): boolean => j >= 1 && j === e.series.length - 1;
 
 /**
  * Los pesos que hay para ese ejercicio, en kg: barras de su pila, libras de 5 en 5, mancuernas y
@@ -853,11 +874,13 @@ function notaSugerida(e: EjercicioBorrador, i: number): string {
   if (!sug) return `<p class="accion-nota registro-sugerido-nota">${semana}. ${EN_PALABRAS[s.fase]}</p>`;
   const u = e.unidad ?? "kg";
   const faltan = e.series.some((x) => x.peso.trim() === "");
+  const record = recordSugerido(e);
   // Solo el sugerido (entrenador, 2026-12-02: sin el desglose de la mejor serie en pantalla).
   return `
       <div class="registro-sugerido">
         <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.repsMin} a ${sug.repsMax} reps
           <span class="registro-sugerido-semana">${semana}</span></p>
+        ${record ? `<p class="registro-sugerido-record">${ESTRELLA}<span><span class="registro-sugerido-titulo">Última serie: intento de récord</span> <strong>${escapar(record.valor)} ${etiquetaUnidad(u, record.valor)}</strong> × ${record.reps} reps</span></p>` : ""}
         ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
       </div>`;
 }
@@ -865,16 +888,18 @@ function notaSugerida(e: EjercicioBorrador, i: number): string {
 /** Los campos de peso y reps de una serie o de una bajada (`k`). */
 function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrador, donde: string, k?: number): string {
   const caida = k === undefined ? "" : ` data-caida="${k}"`;
+  // En las series (no en las bajadas) el campo vacío muestra el peso sugerido, tenue; en la
+  // última, el del intento de récord (y sus reps).
+  const record = k === undefined && esSerieRecord(e, j) ? recordSugerido(e) : null;
   const reps = `
     <label class="registro-campo">
       <input inputmode="numeric" data-ej="${i}" data-serie="${j}"${caida} data-campo="reps"
-             value="${escapar(s.reps)}" placeholder="0" aria-label="${escapar(donde)}, ${e.tipo === "tiempo" ? "segundos" : "repeticiones"}">
+             value="${escapar(s.reps)}" placeholder="${record ? record.reps : 0}" aria-label="${escapar(donde)}, ${e.tipo === "tiempo" ? "segundos" : "repeticiones"}">
       <span>${e.tipo === "tiempo" ? "seg" : "reps"}</span>
     </label>`;
   const u = e.unidad ?? "kg";
   const nombre = u === "barras" ? "barras" : u === "lb" ? "libras" : "kilos";
-  // En las series (no en las bajadas) el campo vacío muestra el peso sugerido, tenue.
-  const sug = k === undefined ? pesoSugerido(e) : null;
+  const sug = record ? { valor: record.valor } : k === undefined ? pesoSugerido(e) : null;
   const marcador = sug ? sug.valor : e.tipo === "corporal" ? "+0" : "0";
   const peso = e.tipo === "tiempo" ? "" : `
     <label class="registro-campo">
@@ -1456,7 +1481,7 @@ export const MS_ESPERA_RESUMEN = 3500;
 
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
-  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco } : null;
+  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco, hoy: d.hoy } : null;
   molestiasCuidadas = d.cuida ?? [];
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
@@ -1909,8 +1934,9 @@ export function conectarRegistro(
       const e = b.ejercicios[i];
       if (!e) return;
       let nuevo = b;
+      const record = recordSugerido(e);
       e.series.forEach((x, j) => {
-        const sug = x.peso.trim() === "" ? pesoSugerido(e) : null;
+        const sug = x.peso.trim() !== "" ? null : record && esSerieRecord(e, j) ? record : pesoSugerido(e);
         if (sug) nuevo = cambiarSerie(nuevo, i, j, "peso", sug.valor);
       });
       guardarBorrador(nuevo);

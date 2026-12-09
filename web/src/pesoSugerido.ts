@@ -1,5 +1,6 @@
 import type { Sesion } from "./datos";
 import type { SemanaCiclo } from "./ciclo";
+import { unoRm } from "./fuerza";
 
 /**
  * El peso sugerido para sus series efectivas, con un rango de repeticiones (entrenador,
@@ -121,4 +122,66 @@ export function serieExagerada(sesiones: readonly Sesion[], ejercicioId: string,
 /** Kg redondeados a lo que se carga en el gym: de medio en medio kilo. */
 export function redondearKg(kg: number): number {
   return Math.round(kg * 2) / 2;
+}
+
+// ── Intento de récord en la semana de fuerza (entrenador, 2026-12-09) ─────────────
+
+/**
+ * "Que en algún momento de la semana de fuerza te recomiende hacer algún récord, para no quedarte
+ * estancado". El peso sugerido nunca pasa de su mejor marca (es un % de ella dejando reps en
+ * reserva), así que en la semana de fuerza, la primera vez que hace cada ejercicio, la **última
+ * serie** es un intento de récord: el peso de su mejor serie con una repetición más; si con ese
+ * peso ya no alcanza (su mejor era de 12 reps o más), un escalón arriba con las reps justas.
+ *
+ * Récord con la misma regla que la pastilla "Récord" del resumen y la misión semanal
+ * (`unoRm` de `fuerza.ts`, Epley con tope de 12 reps, y superarlo por más de 0.01).
+ */
+
+/** Veces que tiene que haber hecho el ejercicio antes: con menos, su mejor serie no dice mucho. */
+export const MIN_VECES_RECORD = 3;
+
+/** Su mejor marca en ese ejercicio, en la cuenta del récord (Epley con tope); null si nunca con peso. */
+export function marcaRecord(sesiones: readonly Sesion[], ejercicioId: string): { peso: number; reps: number; valor: number } | null {
+  let mejor: { peso: number; reps: number; valor: number } | null = null;
+  for (const s of sesiones) {
+    for (const e of s.ejercicios) {
+      if (e.ejercicioId !== ejercicioId) continue;
+      for (const serie of e.series) {
+        const peso = serie.peso ?? 0;
+        if (!(peso > 0) || !(serie.reps >= 1)) continue;
+        const valor = unoRm(peso, serie.reps);
+        if (!mejor || valor > mejor.valor) mejor = { peso, reps: serie.reps, valor };
+      }
+    }
+  }
+  return mejor;
+}
+
+/** El peso (en lo que hay) y las reps mínimas que superan su mejor marca; reps de 1 a `REPS_TOPE`. */
+export function metaRecord(marca: { peso: number; valor: number }, esc: Escalones): { kg: number; reps: number } {
+  const meta = marca.valor + 0.01;
+  let kg = esc.cerca(marca.peso);
+  for (let k = 0; k < 60; k++) {
+    if (kg > meta) return { kg, reps: 1 };
+    const reps = Math.max(2, Math.floor(30 * (meta / kg - 1)) + 1);
+    if (reps <= REPS_TOPE && unoRm(kg, reps) > meta) return { kg, reps };
+    kg = esc.arriba(kg);
+  }
+  return { kg, reps: 1 };
+}
+
+/**
+ * Si este entrenamiento le toca intentar récord en ese ejercicio: semana de fuerza, lo ha hecho
+ * con peso al menos `MIN_VECES_RECORD` veces y todavía no esta semana (`lunes` a `hoy`).
+ */
+export function tocaRecord(sesiones: readonly Sesion[], ejercicioId: string, semana: Pick<SemanaCiclo, "fase">, lunes: string, hoy: string): boolean {
+  if (semana.fase !== "fuerza") return false;
+  let veces = 0;
+  for (const s of sesiones) {
+    const e = s.ejercicios.find((x) => x.ejercicioId === ejercicioId);
+    if (!e || !e.series.some((x) => (x.peso ?? 0) > 0)) continue;
+    if (s.fecha >= lunes && s.fecha <= hoy) return false;
+    veces += 1;
+  }
+  return veces >= MIN_VECES_RECORD;
 }

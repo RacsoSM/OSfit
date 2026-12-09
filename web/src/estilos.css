@@ -986,6 +986,10 @@ body.menu-abierto { overflow: hidden; }
   color: var(--primario); font: inherit; font-size: 13px; font-weight: 600; padding: 6px 12px; cursor: pointer;
 }
 .registro-sugerido-nota { margin: 4px 2px 8px; }
+/* La última serie de la semana de fuerza: intento de récord (entrenador, 2026-12-09). Ocupa su
+   propio renglón, debajo del sugerido y de "Usar en mis series". */
+.registro-sugerido .registro-sugerido-record { order: 1; flex-basis: 100%; display: flex; align-items: center; gap: 6px; }
+.registro-sugerido-record svg { flex: none; color: #c79200; }
 /* El aviso por molestia (`notaMolestia`, entrenador, 2026-12-08): amarillo de advertencia, debajo
    del peso sugerido, en las rutinas que cuidan rodilla, hombro o espalda baja. Colores fijos: se lee igual en todos
    los estilos. */

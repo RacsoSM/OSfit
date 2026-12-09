@@ -549,3 +549,31 @@ describe("cierre automático de un entrenamiento olvidado", () => {
     expect(entrenamientoAbierto()).toBe("nuevo");
   });
 });
+
+describe("intento de récord en la última serie (semana de fuerza)", () => {
+  const fuerza = { numero: 3, total: 4, fase: "fuerza" as const, rpe: "8–9", objetivo: 8.5 };
+  const previa = (id: string, fecha: string): Sesion => ({ id, fecha, origen: "manual", ejercicios: [{ ejercicioId: "press-banca", nombre: "Press de banca", series: [{ reps: 10, peso: 40 }] }] });
+  const tres = [previa("s3", "2026-10-08"), previa("s2", "2026-10-05"), previa("s1", "2026-10-01")];
+
+  it("la última serie sugiere su mejor peso con una rep más; las demás, el sugerido normal", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 3), activo: 0 });
+    const html = ventanaRegistro(datos({ sesiones: tres, semana: fuerza }));
+    expect(html).toContain("Última serie: intento de récord");
+    expect(html).toMatch(/intento de récord<\/span> <strong>40 kg<\/strong> × 11 reps/);
+    const pesos = [...html.matchAll(/data-campo="peso"\s+value="" placeholder="([^"]+)"/g)].map((m) => m[1]);
+    expect(pesos).toEqual(["37.5", "37.5", "40"]);
+    expect(html).toMatch(/data-serie="2" data-campo="reps"\s+value="" placeholder="11"/);
+  });
+
+  it("no en otra semana, ni si ya lo hizo esta semana", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 3), activo: 0 });
+    expect(ventanaRegistro(datos({ sesiones: tres, semana: { ...fuerza, numero: 2, fase: "carga", rpe: "8", objetivo: 8 } }))).not.toContain("intento de récord");
+    // datos().hoy es lunes 2026-10-12: una sesión de hoy mismo ya cuenta como "esta semana".
+    expect(ventanaRegistro(datos({ sesiones: [previa("s4", "2026-10-12"), ...tres], semana: fuerza }))).not.toContain("intento de récord");
+  });
+
+  it("no si su rutina cuida una molestia que el ejercicio carga", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 3), activo: 0 });
+    expect(ventanaRegistro(datos({ sesiones: tres, semana: fuerza, cuida: ["hombro"] }))).not.toContain("intento de récord");
+  });
+});

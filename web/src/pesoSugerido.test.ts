@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sesion } from "./datos";
-import { serieExagerada, REPS_TOPE, escalonesDe, mejorSerie, pesoSegunRpe, recomendacion, redondearKg } from "./pesoSugerido";
+import { marcaRecord, metaRecord, tocaRecord, serieExagerada, REPS_TOPE, escalonesDe, mejorSerie, pesoSegunRpe, recomendacion, redondearKg } from "./pesoSugerido";
 import { aKg, deKg } from "./barras";
 
 function sesion(id: string, series: { reps: number; peso: number | null }[], ejercicioId = "sentadilla", fecha = "2026-11-30"): Sesion {
@@ -77,5 +77,46 @@ describe("serie exagerada (más de 20 % sobre su máximo)", () => {
   it("con 3 entrenamientos o menos, o sin historial del ejercicio, no avisa", () => {
     expect(serieExagerada(cuatro.slice(0, 3), "extension-triceps-cuerda", 200, 6)).toBe(false);
     expect(serieExagerada(cuatro, "sentadilla", 200, 6)).toBe(false);
+  });
+});
+
+describe("intento de récord en la semana de fuerza", () => {
+  const esc = escalonesDe(2.5);
+  const unoRmTope = (kg: number, r: number) => (r <= 1 ? kg : kg * (1 + Math.min(r, 12) / 30));
+
+  it("con el peso de su mejor serie, una repetición más; y sí es récord", () => {
+    const marca = marcaRecord([sesion("a", [{ reps: 10, peso: 40 }, { reps: 8, peso: 40 }])], "sentadilla")!;
+    expect(marca).toMatchObject({ peso: 40, reps: 10 });
+    const r = metaRecord(marca, esc);
+    expect(r).toEqual({ kg: 40, reps: 11 });
+    expect(unoRmTope(r.kg, r.reps)).toBeGreaterThan(marca.valor + 0.01);
+  });
+
+  it("si su mejor ya era de 12 reps o más, un escalón arriba con las reps justas", () => {
+    const marca = marcaRecord([sesion("a", [{ reps: 14, peso: 40 }])], "sentadilla")!;
+    const r = metaRecord(marca, esc);
+    expect(r.kg).toBe(42.5);
+    expect(r.reps).toBeLessThanOrEqual(REPS_TOPE);
+    expect(unoRmTope(r.kg, r.reps)).toBeGreaterThan(marca.valor + 0.01);
+    // Una menos ya no alcanza: son las justas.
+    expect(unoRmTope(r.kg, r.reps - 1)).toBeLessThanOrEqual(marca.valor + 0.01);
+  });
+
+  it("en barras: el siguiente escalón de la pila", () => {
+    const pila = { cerca: (kg: number) => Math.max(5, Math.round(kg / 5) * 5), arriba: (kg: number) => kg + 5, abajo: () => null };
+    const r = metaRecord({ peso: 50, valor: unoRmTope(50, 12) }, pila);
+    expect(r.kg).toBe(55);
+    expect(unoRmTope(r.kg, r.reps)).toBeGreaterThan(unoRmTope(50, 12));
+  });
+
+  it("solo en la semana de fuerza, con 3 veces antes y la primera vez de la semana", () => {
+    const tres = [sesion("1", [{ reps: 10, peso: 40 }], "sentadilla", "2026-11-20"), sesion("2", [{ reps: 10, peso: 40 }], "sentadilla", "2026-11-25"), sesion("3", [{ reps: 10, peso: 40 }], "sentadilla", "2026-12-03")];
+    const lunes = "2026-12-07", hoy = "2026-12-09";
+    expect(tocaRecord(tres, "sentadilla", { fase: "fuerza" }, lunes, hoy)).toBe(true);
+    expect(tocaRecord(tres, "sentadilla", { fase: "carga" }, lunes, hoy)).toBe(false);
+    expect(tocaRecord(tres.slice(1), "sentadilla", { fase: "fuerza" }, lunes, hoy)).toBe(false);
+    // Ya lo hizo el lunes: el miércoles ya no.
+    expect(tocaRecord([...tres, sesion("4", [{ reps: 10, peso: 40 }], "sentadilla", "2026-12-07")], "sentadilla", { fase: "fuerza" }, lunes, hoy)).toBe(false);
+    expect(tocaRecord(tres, "press", { fase: "fuerza" }, lunes, hoy)).toBe(false);
   });
 });
