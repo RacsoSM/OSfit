@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALTO_BANCA, ALTO_COLCHONETA, ALTURA_SALTO, RAMPA, COMBOS, INICIO_NIVEL, SEGUNDOS_RUTA, VEL_CARRO, combo, carro, circuito, enAire, rutaElevada, largoDe, sueloEn, CARRILES, PUNTOS_BATIDO, VEL_INICIAL, VEL_MAXIMA, accion, avanzar, choca, metros, nivel, nuevaCarrera, puntos,
   separacion, velocidad, type Carrera, type Obstaculo,
-  GRACIA, ALCANCE_IMAN, DURACION_IMAN, ALTO_JETPACK, ALTO_RESORTE, DURACION_JETPACK, DURACION_RESORTE, alturaResorte, DURACION_X2, PRIMER_PODER, SEPARACION_PODERES, elegirPoder, revivir, type Evento, type Poder, type TipoPoder,
+  GRACIA, ALCANCE_IMAN, DURACION_IMAN, ALTO_JETPACK, ALTO_RESORTE, DURACION_JETPACK, DURACION_RESORTE, alturaResorte, DURACION_X2, SUBIDA_JETPACK, DURACION_BAJADA, PRIMER_PODER, SEPARACION_PODERES, elegirPoder, revivir, type Evento, type Poder, type TipoPoder,
 } from "./pesaRun";
 
 function semilla(n: number): () => number {
@@ -554,7 +554,7 @@ describe("poderes", () => {
     expect(total).toBeGreaterThan(60);
   });
 
-  it("x2: 10 s de metros y batidos al doble; lo ganado se queda", () => {
+  it("x2: 30 s de metros y batidos al doble; lo ganado se queda", () => {
     const c = vacia();
     tomar(c, "x2");
     expect(c.x2).toBeGreaterThan(DURACION_X2 - 0.3);
@@ -562,14 +562,14 @@ describe("poderes", () => {
     c.batidos.push({ carril: 0, z: c.z + 3, alto: 0.5, tomado: false });
     correr(c, 5);
     expect(puntos(c) - p0).toBe(2 * (metros(c) - m0) + 2 * PUNTOS_BATIDO);
-    correr(c, 6);
+    correr(c, DURACION_X2 - 5 + 1);
     expect(c.x2).toBe(0);
     const p1 = puntos(c), m1 = metros(c);
     correr(c, 1);
     expect(puntos(c) - p1).toBe(metros(c) - m1);
   });
 
-  it("otro x2 activo reinicia a 10 s, no se vuelve x4", () => {
+  it("otro x2 activo reinicia a 30 s, no se vuelve x4", () => {
     const c = vacia();
     tomar(c, "x2"); correr(c, 4);
     tomar(c, "x2");
@@ -593,10 +593,61 @@ describe("poderes", () => {
 });
 
 describe("jetpack", () => {
-  it("sube a 6 m en 0.6 s, no choca con nada y sigue cambiando de carril", () => {
+  it("el x2 dura el triple que antes: 30 s (entrenador, 2026-12-09)", () => {
+    expect(DURACION_X2).toBe(30);
+  });
+
+  it("despega suave: sube rápido, se pasa un poco de los 6 m y se acomoda (entrenador: mejor animación)", () => {
     const c = vacia();
     tomar(c, "jetpack");
-    correr(c, 0.6);
+    let pico = 0, paso = 0, antes = c.y;
+    for (let i = 0; i < Math.round(SUBIDA_JETPACK * 60); i++) {
+      avanzar(c, 1 / 60);
+      pico = Math.max(pico, c.y);
+      paso = Math.max(paso, Math.abs(c.y - antes));
+      antes = c.y;
+    }
+    expect(SUBIDA_JETPACK).toBeGreaterThanOrEqual(0.9);
+    expect(pico).toBeGreaterThan(ALTO_JETPACK + 0.2);
+    expect(pico).toBeLessThan(ALTO_JETPACK + 1);
+    // Sin saltos bruscos de un cuadro a otro.
+    expect(paso).toBeLessThan(0.35);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+  });
+
+  it("al acabarse baja frenando con los propulsores: suave, sin choques y toca piso despacio", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    correr(c, DURACION_JETPACK - 0.1);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+    let t = 0, maxBaja = 0, ultimaBaja = 0, antes = c.y, subio = false;
+    c.obstaculos.push({ carril: c.carril, z: c.z + 200, tipo: "maquina" });
+    for (; t < 3 && (c.jetpack > 0 || c.y > 0); t += 1 / 60) {
+      expect(avanzar(c, 1 / 60)).not.toBe("choque");
+      if (c.jetpack === 0 && c.y > 0) {
+        expect(accion(c, "saltar")).toBe(false);
+        expect(accion(c, "barrer")).toBe(false);
+      }
+      const baja = antes - c.y;
+      if (baja < -1e-9) subio = true;
+      maxBaja = Math.max(maxBaja, baja);
+      if (c.y > 0) ultimaBaja = baja;
+      antes = c.y;
+    }
+    expect(subio).toBe(false);
+    expect(t).toBeGreaterThan(DURACION_BAJADA - 0.1);
+    expect(t).toBeLessThan(DURACION_BAJADA + 0.25);
+    // Caer libre desde 6 m bajaría ~0.3 m por cuadro al final; frenando, mucho menos.
+    expect(maxBaja).toBeLessThan(0.15);
+    expect(ultimaBaja).toBeLessThan(0.03);
+    expect(c.y).toBe(0);
+    expect(c.gracia).toBeGreaterThan(GRACIA - 0.1);
+  });
+
+  it("sube a 6 m, no choca con nada y sigue cambiando de carril", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    correr(c, SUBIDA_JETPACK + 0.1);
     expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
     c.obstaculos.push({ carril: 0, z: c.z + 3, tipo: "maquina" }, { carril: 0, z: c.z + 10, tipo: "colchoneta", largo: 12 });
     expect(correr(c, 1)).not.toContain("choque");

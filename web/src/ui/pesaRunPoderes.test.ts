@@ -1,12 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { nuevaCarrera } from "../pesaRun";
-import { htmlPoderes, monedaPerdidaVolando, poderesActivos, puedeColocarMoneda } from "./pesaRunPoderes";
+import { DURACION_JETPACK, DURACION_X2, SUBIDA_JETPACK, nuevaCarrera } from "../pesaRun";
+import { fuerzaPropulsores, htmlPoderes, monedaPerdidaVolando, poderesActivos, puedeColocarMoneda } from "./pesaRunPoderes";
 
 describe("Correle pa: el marcador de poderes", () => {
   it("lista los encendidos con lo que les queda (de 1 a 0)", () => {
     const c = nuevaCarrera(() => 0.5);
     expect(poderesActivos(c)).toEqual([]);
-    c.x2 = 5; c.iman = 2;
+    c.x2 = DURACION_X2 / 2; c.iman = 2;
     expect(poderesActivos(c)).toEqual([{ tipo: "x2", queda: 0.5 }, { tipo: "iman", queda: 0.2 }]);
     c.x2 = 0; c.iman = 0; c.jetpack = 4;
     expect(poderesActivos(c)).toEqual([{ tipo: "jetpack", queda: 0.5 }]);
@@ -40,5 +40,21 @@ describe("Correle pa: la moneda de la partida con los poderes", () => {
     // Corriendo normal, si la deja pasar se pierde como siempre.
     c.gracia = 0;
     expect(monedaPerdidaVolando(c, { z: 90 })).toBe(false);
+  });
+});
+
+describe("fuerzaPropulsores", () => {
+  it("a todo al despegar, normal volando, fuerte al bajar frenando y nada sin jetpack", () => {
+    const c = nuevaCarrera(() => 0.5);
+    expect(fuerzaPropulsores(c)).toBe(0);
+    c.jetpack = DURACION_JETPACK;
+    const despega = fuerzaPropulsores(c);
+    c.jetpack = DURACION_JETPACK - SUBIDA_JETPACK - 1;
+    const vuela = fuerzaPropulsores(c);
+    c.jetpack = 0; c.bajada = 0.5;
+    const baja = fuerzaPropulsores(c);
+    expect(despega).toBeGreaterThan(baja);
+    expect(baja).toBeGreaterThan(vuela);
+    expect(vuela).toBeGreaterThan(0);
   });
 });

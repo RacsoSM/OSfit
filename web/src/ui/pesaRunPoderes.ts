@@ -1,4 +1,4 @@
-import { DURACION_IMAN, DURACION_JETPACK, DURACION_X2, type Carrera, type Poder, type TipoPoder } from "../pesaRun";
+import { DURACION_IMAN, DURACION_JETPACK, DURACION_X2, SUBIDA_JETPACK, type Carrera, type Poder, type TipoPoder } from "../pesaRun";
 import { CARRIL, proyectar, type Vista } from "./pesaRun3d";
 
 /**
@@ -120,10 +120,10 @@ function iman(c: CanvasRenderingContext2D, x: number, y: number, r: number): voi
 }
 
 /** Dos termos de pre-entreno con su fuego. */
-function termos(c: CanvasRenderingContext2D, x: number, y: number, r: number, reloj: number): void {
+function termos(c: CanvasRenderingContext2D, x: number, y: number, r: number, reloj: number, fuerza = 1): void {
   for (const lado of [-1, 1]) {
     const tx = x + lado * r * 0.42, w = r * 0.62, h = r * 1.15;
-    const fuego = r * (0.45 + 0.2 * Math.sin(reloj * 30 + lado));
+    const fuego = r * fuerza * (0.45 + 0.2 * Math.sin(reloj * 30 + lado));
     c.fillStyle = "#ff9a2e"; c.beginPath(); c.moveTo(tx - w * 0.35, y + h * 0.5); c.lineTo(tx + w * 0.35, y + h * 0.5); c.lineTo(tx, y + h * 0.5 + fuego); c.closePath(); c.fill();
     c.fillStyle = "#fff3a8"; c.beginPath(); c.moveTo(tx - w * 0.18, y + h * 0.5); c.lineTo(tx + w * 0.18, y + h * 0.5); c.lineTo(tx, y + h * 0.5 + fuego * 0.55); c.closePath(); c.fill();
     c.fillStyle = CIAN; c.beginPath(); c.roundRect(tx - w / 2, y - h / 2, w, h, w * 0.3); c.fill();
@@ -144,6 +144,17 @@ function tenis(c: CanvasRenderingContext2D, x: number, y: number, r: number): vo
   c.fillStyle = "#16151c"; c.fillRect(x - r * 0.3, base - r * 0.55, r * 0.5, r * 0.08);
 }
 
+/**
+ * Qué tan grande sale el fuego de los termos: a todo al despegar, fuerte al bajar frenando y
+ * normal en el vuelo.
+ */
+export function fuerzaPropulsores(car: Carrera): number {
+  if (car.bajada > 0) return 1.9;
+  if (car.jetpack <= 0) return 0;
+  const t = (DURACION_JETPACK - car.jetpack) / SUBIDA_JETPACK;
+  return t < 1 ? 2.6 - 1.3 * t : 1.3;
+}
+
 // ── En la mancuerna ─────────────────────────────────────────────────────────
 
 /**
@@ -152,10 +163,10 @@ function tenis(c: CanvasRenderingContext2D, x: number, y: number, r: number): vo
  * con resorte en el arco y el imán sobre la cabeza.
  */
 export function pintarAccesorios(c: CanvasRenderingContext2D, v: Vista, car: Carrera, reloj: number): void {
-  if (car.jetpack <= 0 && car.resorte <= 0 && car.iman <= 0) return;
+  if (car.jetpack <= 0 && car.bajada <= 0 && car.resorte <= 0 && car.iman <= 0) return;
   const pies = proyectar(v, car.x * CARRIL, car.y, car.z);
   const s = pies.s * 0.9;
-  if (car.jetpack > 0) termos(c, pies.x, pies.y - s * 0.55, s * 0.4, reloj);
+  if (car.jetpack > 0 || car.bajada > 0) termos(c, pies.x, pies.y - s * 0.55, s * 0.4, reloj, fuerzaPropulsores(car));
   if (car.resorte > 0) for (const lado of [-1, 1]) tenis(c, pies.x + lado * s * 0.2, pies.y - s * 0.05, s * 0.16);
   if (car.iman > 0) iman(c, pies.x, pies.y - s * (1.75 + Math.sin(reloj * 5) * 0.04), s * 0.2);
 }

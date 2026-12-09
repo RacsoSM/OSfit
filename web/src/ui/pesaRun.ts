@@ -3,7 +3,7 @@ import {
   ALCANCE_IMAN, PUNTOS_BATIDO, RAMPA, ZONAS, accion, avanzar, choca, enAire, largoDe, metros, nivel, nuevaCarrera, puntos,
   type Accion, type Batido, type Carrera, revivir,
 } from "../pesaRun";
-import { htmlPoderes, monedaPerdidaVolando, pintarAccesorios, pintarPoder, poderesActivos, porcentaje, puedeColocarMoneda } from "./pesaRunPoderes";
+import { fuerzaPropulsores, htmlPoderes, monedaPerdidaVolando, pintarAccesorios, pintarPoder, poderesActivos, porcentaje, puedeColocarMoneda } from "./pesaRunPoderes";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
@@ -32,6 +32,8 @@ type Guardado = "nada" | "error";
 /** `sigue`: va con la mancuerna (los destellos del batido); si no, se queda en su lugar del piso (el polvo). */
 interface Particula { x: number; y: number; z: number; vx: number; vy: number; vida: number; color: string; sigue: boolean; r: number }
 interface Letrero { texto: string; vida: number }
+/** Una onda que se abre en el piso (al despegar y al aterrizar del jetpack). */
+interface Onda { x: number; z: number; vida: number; color: string }
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
@@ -43,6 +45,7 @@ let inicio = 0;
 let duracion = 0;
 let particulas: Particula[] = [];
 let letreros: Letrero[] = [];
+let ondas: Onda[] = [];
 let sacudida = 0;
 let aterrizaje = 0;
 let feliz = 0;
@@ -293,7 +296,7 @@ function jugar(): void {
   vidas.nuevaPartida();
   carrera = nuevaCarrera();
   metasFijas.clear();
-  particulas = []; letreros = []; sacudida = 0; aterrizaje = 0; feliz = 0; camSuelo = 0; firmaPoderes = "";
+  particulas = []; letreros = []; ondas = []; sacudida = 0; aterrizaje = 0; feliz = 0; camSuelo = 0; firmaPoderes = "";
   nivelVisto = 1;
   gesto = null;
   guardado = "nada"; record = false; hoja = false;
@@ -340,12 +343,43 @@ function polvo(x: number, z: number, n: number, fuerza: number, color = "rgba(22
   }
 }
 
+/** Al prender el jetpack: llamarada hacia el piso, nube de humo, onda en el piso y una sacudida. */
+function despegue(): void {
+  const x = carrera.x * CARRIL, z = carrera.z;
+  sacudida = Math.max(sacudida, 0.45);
+  navigator.vibrate?.([30, 20, 70]);
+  ondas.push({ x, z, vida: 1, color: "#ff9a2e" });
+  for (let k = 0; k < 26; k++) {
+    const ang = Math.random() * Math.PI * 2, f = 2 + Math.random() * 4;
+    particulas.push({ x: x + Math.cos(ang) * 0.2, y: carrera.y + 0.1, z: z + Math.sin(ang) * 0.2, vx: Math.cos(ang) * f, vy: 0.5 + Math.random() * 2.5, vida: 0.5 + Math.random() * 0.4, color: k % 3 === 0 ? "#fff3a8" : k % 3 === 1 ? "#ff9a2e" : "#ff5a2e", sigue: false, r: 0.08 + Math.random() * 0.08 });
+  }
+  polvo(x, z, 18, 5, "rgba(200, 200, 215, 0.6)");
+}
+
+/** El fuego que sueltan los termos al volar: más al despegar y al bajar frenando. */
+function estela(dt: number): void {
+  const fuerza = fuerzaPropulsores(carrera);
+  if (fuerza <= 0) return;
+  const n = Math.max(1, Math.round(fuerza * dt * 40));
+  for (let k = 0; k < n; k++) {
+    const lado = k % 2 ? 1 : -1;
+    const humo = Math.random() < 0.3;
+    particulas.push({
+      x: carrera.x * CARRIL + lado * 0.22 + (Math.random() - 0.5) * 0.08, y: carrera.y + 0.35, z: carrera.z - 0.15,
+      vx: (Math.random() - 0.5) * 0.8, vy: -2.5 * fuerza - Math.random() * 2,
+      vida: humo ? 0.5 : 0.18 + 0.1 * fuerza, color: humo ? "rgba(210, 210, 225, 0.45)" : Math.random() < 0.5 ? "#ffd24a" : "#ff9a2e",
+      sigue: false, r: humo ? 0.12 : 0.06 + 0.02 * fuerza,
+    });
+  }
+}
+
 function ciclo(ahora: number): void {
   registrarCuadro(ahora);
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
   reloj += dt;
   const aireAntes = enAire(carrera);
+  const bajadaAntes = carrera.bajada;
   const pasoAntes = Math.floor((carrera.z * 2.2) / Math.PI);
   if (estado === "jugando" && monedaPausa > 0) {
     monedaPausa = Math.max(0, monedaPausa - dt);
@@ -398,6 +432,7 @@ function ciclo(ahora: number): void {
         particulas.push({ x: carrera.x * CARRIL, y: 0.9 + carrera.y, z: carrera.z + 0.4, vx: Math.cos(ang) * 3, vy: 1.5 + Math.random() * 3, vida: 0.7, color: k % 2 ? "#ffd24a" : "#fff6c9", sigue: true, r: 0.06 });
       }
     }
+    if (ev === "jetpack") despegue();
     if (ev === "batido") {
       feliz = 0.6;
       letreros.push({ texto: `+${PUNTOS_BATIDO * (carrera.x2 > 0 ? 2 : 1)}`, vida: 1 });
@@ -434,8 +469,19 @@ function ciclo(ahora: number): void {
   const pasoAhora = Math.floor((carrera.z * 2.2) / Math.PI);
   if (pasoAhora !== pasoAntes && !enAire(carrera) && !carrera.terminada) polvo(carrera.x * CARRIL, carrera.z, carrera.barrida > 0 ? 3 : 1, 1.2);
   aterrizaje = Math.max(0, aterrizaje - dt * 5);
+  // Jetpack: estela de fuego y humo mientras vuela; al tocar piso tras la bajada, onda y polvo.
+  if (estado !== "fin") estela(dt);
+  if (bajadaAntes > 0 && carrera.bajada === 0 && !carrera.terminada) {
+    aterrizaje = 1;
+    sacudida = Math.max(sacudida, 0.35);
+    ondas.push({ x: carrera.x * CARRIL, z: carrera.z, vida: 1, color: "#7ef3ff" });
+    polvo(carrera.x * CARRIL, carrera.z, 22, 4.5);
+    navigator.vibrate?.(35);
+  }
+  for (const o of ondas) o.vida -= dt * 1.6;
+  ondas = ondas.filter((o) => o.vida > 0);
   // Volando (jetpack o resorte), la cámara sube con ella para que se vea lo de abajo.
-  const alturaCam = carrera.jetpack > 0 || carrera.resorte > 0 ? Math.max(carrera.suelo, carrera.y - 2) : carrera.suelo;
+  const alturaCam = carrera.jetpack > 0 || carrera.bajada > 0 || carrera.resorte > 0 ? Math.max(carrera.suelo, carrera.y - 2) : carrera.suelo;
   camSuelo += (alturaCam - camSuelo) * Math.min(1, dt * 5);
   feliz = Math.max(0, feliz - dt);
   for (const p of particulas) {
@@ -443,7 +489,7 @@ function ciclo(ahora: number): void {
     if (p.sigue && estado === "jugando") p.z += carrera.vel * dt * 0.9;
   }
   particulas = particulas.filter((p) => p.vida > 0);
-  if (particulas.length > 80) particulas = particulas.slice(-80);
+  if (particulas.length > 160) particulas = particulas.slice(-160);
   for (const l of letreros) l.vida -= dt * 1.4;
   letreros = letreros.filter((l) => l.vida > 0);
   sacudida = Math.max(0, sacudida - dt * 2.5);
@@ -587,6 +633,18 @@ function dibujar(): void {
         c.globalAlpha = 1;
       },
     });
+  }
+  for (const o of ondas) {
+    cosas.push({ z: o.z - 0.02, pintar: () => {
+      const r = 0.4 + (1 - o.vida) * 2.6;
+      const centro = proyectar(v, o.x, carrera.suelo + 0.02, o.z);
+      const lado = proyectar(v, o.x + r, carrera.suelo + 0.02, o.z);
+      const fondo = proyectar(v, o.x, carrera.suelo + 0.02, o.z + r);
+      const rx = Math.abs(lado.x - centro.x), ry = Math.max(1, Math.abs(centro.y - fondo.y));
+      c.save(); c.globalAlpha = Math.max(0, o.vida) * 0.85; c.strokeStyle = o.color;
+      c.lineWidth = Math.max(2, centro.s * 0.08 * o.vida);
+      c.beginPath(); c.ellipse(centro.x, centro.y, rx, ry, 0, 0, Math.PI * 2); c.stroke(); c.restore();
+    } });
   }
   const anim: AnimMancuerna = { reloj, gesto: gestoActual(), aterrizaje, suda: nivel(metros(carrera)) >= 3 };
   cosas.push({ z: carrera.z + 0.01, pintar: () => { pintarMancuerna(c, v, carrera, anim); pintarAccesorios(c, v, carrera, reloj); } });

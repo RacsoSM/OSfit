@@ -134,6 +134,14 @@ El entrenador eligió el 1.
   pista llevan una columna de luz. Después el entrenador pidió "el puro objeto": en la pista ya no hay
   moneda, aro, rayos ni círculos detrás; solo el objeto, más grande, que se mece, con un brillo de su
   color pegado a la silueta (el x2 son solo las letras doradas).
+- **x2 de 30 s** (el triple; antes 10). La validación del servidor (3 ms por punto) ya contaba con
+  el x2 todo el tiempo, así que no cambia.
+- **Despegue y bajada del jetpack** ("que la animación mejore mucho"): el despegue dura 1 s, sube
+  rápido, se pasa un poco de los 6 m y se acomoda; sale una llamarada con humo, una onda naranja en
+  el piso, una sacudida y vibración. Volando, los termos sueltan estela de fuego. Al acabarse ya no
+  cae libre: baja frenando 1.2 s (empieza y termina despacio) con el fuego fuerte, sin choques ni
+  saltos; al tocar piso, onda cian, polvo, se aplasta y vibra, y luego su segundo de gracia. El
+  tramo libre donde aterriza cuenta esa bajada.
 
 ### Choques, vidas y pausa
 
