@@ -31,7 +31,12 @@ export const SALTO_DORADO = Math.sqrt(2 * GRAVEDAD * METROS_DORADO * UNIDADES_PO
 export const METROS_POR_PISO = 40;
 export const PISOS = 8;
 /** Cada nivel es una altura del viaje (entrenador, 2026-11-25: "empieza en la tierra, luego va al cielo, al espacio, pasa por la luna, marte…"). */
-export const ETAPAS = ["Tierra", "Cielo", "Estratósfera", "Espacio", "Luna", "Marte", "Júpiter", "Galaxia"] as const;
+export const ETAPAS = ["Tierra", "Cielo", "Estratósfera", "Espacio", "Luna", "Marte", "Júpiter", "Galaxia", "Nebulosa"] as const;
+/**
+ * La Nebulosa (entrenador, 2026-12-09): el nivel 9, desde los 400 m. Solo cambia lo que se ve y el
+ * nombre; la dificultad sigue la del piso 8 (que después de los 320 m ya sube sola).
+ */
+export const METROS_NEBULOSA = 400;
 export const ALTO_CAJON = 7;
 /**
  * Lo de lado (entrenador, 2026-11-25: "siento que los controles no son tan precisos, un leve
@@ -79,6 +84,11 @@ export function piso(metros: number): number {
   return Math.min(PISOS, 1 + Math.floor(metros / METROS_POR_PISO));
 }
 
+/** El nivel que se muestra (marcador y pantalla final): el piso, o el 9 desde la Nebulosa. */
+export function nivelMostrado(metros: number): number {
+  return metros >= METROS_NEBULOSA ? ETAPAS.length : piso(metros);
+}
+
 export function metros(s: Salto): number {
   return Math.floor(Math.max(0, s.maxH) / UNIDADES_POR_METRO);
 }
@@ -95,10 +105,19 @@ export function anchoCajon(p: number): number {
 
 export function probMovil(p: number): number { return [0, 0.12, 0.22, 0.32, 0.42, 0.52, 0.6, 0.68][Math.min(PISOS, p) - 1]!; }
 export function probEspuma(p: number): number { return [0, 0, 0.15, 0.2, 0.25, 0.3, 0.33, 0.36][Math.min(PISOS, p) - 1]!; }
-/** Los resortes normales: 8% de los cajones firmes (entrenador, 2026-12-09: un 33% más que el 6% de antes). */
+/** Los resortes normales: 8% de los cajones, de cualquier tipo (entrenador, 2026-12-09: un 33% más que el 6% de antes). */
 export const PROB_TRAMPOLIN = 0.08;
 /** El dorado: 20% de la probabilidad de los normales (entrenador, 2026-12-08), así que también sube un 33%. */
 export const PROB_DORADO = PROB_TRAMPOLIN * 0.2;
+
+/**
+ * El resorte de un cajón, en cualquier tipo (entrenador, 2026-12-09: también en los que se mueven
+ * y en los que se rompen). Un solo sorteo: por debajo de PROB_DORADO, dorado; luego, el normal.
+ */
+function sortearResorte(s: Salto): { trampolin: boolean; dorado?: boolean } {
+  const r = s.azar();
+  return { trampolin: r < PROB_DORADO + PROB_TRAMPOLIN, ...(r < PROB_DORADO ? { dorado: true } : {}) };
+}
 
 function nuevoCajon(s: Salto): void {
   const m = Math.floor(s.ultimoFirme / UNIDADES_POR_METRO);
@@ -112,19 +131,11 @@ function nuevoCajon(s: Salto): void {
   const x = s.azar() * (ANCHO - ancho);
   const movil = s.azar() < Math.min(0.85, probMovil(p) + extra * 0.04);
   const vx = movil ? (s.azar() < 0.5 ? -1 : 1) * (12 + p * 5 + extra * 3) : 0;
-  // Un solo sorteo para el resorte: por debajo de PROB_DORADO, dorado; luego, el normal (8%).
-  const resorte = movil ? 1 : s.azar();
-  const dorado = resorte < PROB_DORADO;
-  s.cajones.push({
-    x, h, ancho, tipo: movil ? "movil" : "firme", vx,
-    trampolin: resorte < PROB_DORADO + PROB_TRAMPOLIN,
-    ...(dorado ? { dorado: true } : {}),
-    roto: false,
-  });
+  s.cajones.push({ x, h, ancho, tipo: movil ? "movil" : "firme", vx, ...sortearResorte(s), roto: false });
   // A veces, una espuma de más entre los dos: tienta, pero no hace falta.
   if (s.azar() < probEspuma(p)) {
     const he = s.ultimoFirme + (h - s.ultimoFirme) * (0.35 + s.azar() * 0.3);
-    s.cajones.push({ x: s.azar() * (ANCHO - ancho), h: he, ancho, tipo: "espuma", vx: 0, trampolin: false, roto: false });
+    s.cajones.push({ x: s.azar() * (ANCHO - ancho), h: he, ancho, tipo: "espuma", vx: 0, ...sortearResorte(s), roto: false });
   }
   s.ultimoFirme = h;
 }
@@ -201,7 +212,8 @@ export function avanzar(s: Salto, dt: number, objetivo: number | null): Evento {
         if (c.dorado) { s.vh = SALTO_DORADO; evento = "dorado"; }
         else if (c.trampolin) { s.vh = SUPER_SALTO; evento = "trampolin"; }
         else { s.vh = SALTO; evento = "rebote"; }
-        if (c.tipo === "espuma") { c.roto = true; evento = "espuma"; }
+        // La espuma se rompe igual; si tenía resorte, el salto (y su evento) es el del resorte.
+        if (c.tipo === "espuma") { c.roto = true; if (!c.trampolin) evento = "espuma"; }
         break;
       }
     }
