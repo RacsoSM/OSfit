@@ -21,6 +21,13 @@ export const SUPER_SALTO = 200;
 /** Lo más alto que llega un salto normal: v² / 2g. */
 export const ALTURA_SALTO = (SALTO * SALTO) / (2 * GRAVEDAD);
 export const UNIDADES_POR_METRO = 10;
+/**
+ * El resorte dorado (entrenador, 2026-12-08): te eleva 50 puntos (50 m). La velocidad que sube
+ * exactamente esa altura con esta gravedad: v² = 2·g·h. Unos 2 s de subida (~42 ms por metro), así
+ * que no choca con el mínimo de 40 ms por punto con que el servidor revisa las partidas.
+ */
+export const METROS_DORADO = 50;
+export const SALTO_DORADO = Math.sqrt(2 * GRAVEDAD * METROS_DORADO * UNIDADES_POR_METRO);
 export const METROS_POR_PISO = 40;
 export const PISOS = 8;
 /** Cada nivel es una altura del viaje (entrenador, 2026-11-25: "empieza en la tierra, luego va al cielo, al espacio, pasa por la luna, marte…"). */
@@ -46,6 +53,8 @@ export interface Cajon {
   tipo: Tipo;
   vx: number;
   trampolin: boolean;
+  /** Resorte dorado (siempre es también `trampolin`): el salto de 50 m. */
+  dorado?: boolean;
   /** La espuma que ya se usó se rompe y cae. */
   roto: boolean;
 }
@@ -86,7 +95,10 @@ export function anchoCajon(p: number): number {
 
 export function probMovil(p: number): number { return [0, 0.12, 0.22, 0.32, 0.42, 0.52, 0.6, 0.68][Math.min(PISOS, p) - 1]!; }
 export function probEspuma(p: number): number { return [0, 0, 0.15, 0.2, 0.25, 0.3, 0.33, 0.36][Math.min(PISOS, p) - 1]!; }
-export const PROB_TRAMPOLIN = 0.06;
+/** Los resortes normales: 8% de los cajones firmes (entrenador, 2026-12-09: un 33% más que el 6% de antes). */
+export const PROB_TRAMPOLIN = 0.08;
+/** El dorado: 20% de la probabilidad de los normales (entrenador, 2026-12-08), así que también sube un 33%. */
+export const PROB_DORADO = PROB_TRAMPOLIN * 0.2;
 
 function nuevoCajon(s: Salto): void {
   const m = Math.floor(s.ultimoFirme / UNIDADES_POR_METRO);
@@ -99,10 +111,14 @@ function nuevoCajon(s: Salto): void {
   const ancho = Math.max(9, anchoCajon(p) - extra * 0.6);
   const x = s.azar() * (ANCHO - ancho);
   const movil = s.azar() < Math.min(0.85, probMovil(p) + extra * 0.04);
+  const vx = movil ? (s.azar() < 0.5 ? -1 : 1) * (12 + p * 5 + extra * 3) : 0;
+  // Un solo sorteo para el resorte: por debajo de PROB_DORADO, dorado; luego, el normal (8%).
+  const resorte = movil ? 1 : s.azar();
+  const dorado = resorte < PROB_DORADO;
   s.cajones.push({
-    x, h, ancho, tipo: movil ? "movil" : "firme",
-    vx: movil ? (s.azar() < 0.5 ? -1 : 1) * (12 + p * 5 + extra * 3) : 0,
-    trampolin: !movil && s.azar() < PROB_TRAMPOLIN,
+    x, h, ancho, tipo: movil ? "movil" : "firme", vx,
+    trampolin: resorte < PROB_DORADO + PROB_TRAMPOLIN,
+    ...(dorado ? { dorado: true } : {}),
     roto: false,
   });
   // A veces, una espuma de más entre los dos: tienta, pero no hace falta.
@@ -141,7 +157,7 @@ export function revivir(s: Salto): void {
   s.terminada = false;
 }
 
-export type Evento = "rebote" | "trampolin" | "espuma" | "fin" | null;
+export type Evento = "rebote" | "trampolin" | "dorado" | "espuma" | "fin" | null;
 
 /**
  * Avanza `dt` segundos. `objetivo` es la x a la que apunta el dedo (null sin dedo): la clienta va
@@ -182,7 +198,8 @@ export function avanzar(s: Salto, dt: number, objetivo: number | null): Evento {
       const sobre = s.x >= c.x - RADIO * 0.6 && s.x <= c.x + c.ancho + RADIO * 0.6;
       if (sobre && antes >= c.h && s.h <= c.h) {
         s.h = c.h;
-        if (c.trampolin) { s.vh = SUPER_SALTO; evento = "trampolin"; }
+        if (c.dorado) { s.vh = SALTO_DORADO; evento = "dorado"; }
+        else if (c.trampolin) { s.vh = SUPER_SALTO; evento = "trampolin"; }
         else { s.vh = SALTO; evento = "rebote"; }
         if (c.tipo === "espuma") { c.roto = true; evento = "espuma"; }
         break;

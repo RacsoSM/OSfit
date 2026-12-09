@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
-  ALTURA_SALTO, ANCHO, METROS_POR_PISO, PISOS, RADIO, SALTO, SUPER_SALTO, anchoCajon, avanzar, metros, nuevoSalto, piso, separacion,
+  ALTURA_SALTO, ANCHO, GRAVEDAD, METROS_POR_PISO, PISOS, PROB_DORADO, PROB_TRAMPOLIN, RADIO, SALTO, SALTO_DORADO, SUPER_SALTO,
+  UNIDADES_POR_METRO, anchoCajon, avanzar, metros, nuevoSalto, piso, separacion,
   type Cajon,
 } from "./boxJump";
 
@@ -104,5 +105,30 @@ describe("Box Jump", () => {
     const desde = s.x;
     for (let k = 0; k < 60; k++) avanzar(s, 1 / 60, null);
     expect(s.x - desde).toBeLessThan(5);
+  });
+
+  it("el resorte dorado te eleva 50 puntos (50 m)", () => {
+    expect((SALTO_DORADO * SALTO_DORADO) / (2 * GRAVEDAD)).toBeCloseTo(50 * UNIDADES_POR_METRO, 5);
+    const s = nuevoSalto(180, semilla(2));
+    const c: Cajon = { x: 40, h: 30, ancho: 20, tipo: "firme", vx: 0, trampolin: true, dorado: true, roto: false };
+    s.cajones = [c]; s.x = 50; s.h = 30.5; s.vh = -40;
+    expect(avanzar(s, 1 / 60, null)).toBe("dorado");
+    expect(s.vh).toBe(SALTO_DORADO);
+  });
+
+  it("sale con 20% de la probabilidad de los resortes normales, y los normales salen en 8%", () => {
+    expect(PROB_DORADO).toBeCloseTo(PROB_TRAMPOLIN * 0.2, 10);
+    const s = nuevoSalto(2_000_000, semilla(7));
+    const firmes = s.cajones.filter((c) => c.tipo === "firme" && c.h > 0);
+    const dorados = firmes.filter((c) => c.dorado).length;
+    const normales = firmes.filter((c) => c.trampolin && !c.dorado).length;
+    expect(firmes.length).toBeGreaterThan(5000);
+    expect(normales / firmes.length).toBeGreaterThan(0.065);
+    expect(normales / firmes.length).toBeLessThan(0.095);
+    expect(dorados).toBeGreaterThan(0);
+    expect(dorados / normales).toBeGreaterThan(0.12);
+    expect(dorados / normales).toBeLessThan(0.3);
+    // Un dorado también es resorte (rebota como tal) y nunca va en un cajón que se mueve.
+    expect(s.cajones.filter((c) => c.dorado).every((c) => c.trampolin && c.tipo === "firme")).toBe(true);
   });
 });
