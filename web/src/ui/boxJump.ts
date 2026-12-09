@@ -1,6 +1,6 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
-  ANCHO, ETAPAS, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nuevoSalto, piso, type Cajon, type Salto, revivir,
+  ANCHO, ETAPAS, METROS_NEBULOSA, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nivelMostrado, nuevoSalto, type Cajon, type Salto, revivir,
 } from "../boxJump";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ruido } from "./gimnasioFondo";
@@ -154,7 +154,7 @@ function actualizar(): void {
   q("#bj-pantalla")?.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#bj-capa");
   if (capa) {
-    const html = htmlCapaBoxJump(estado, m, guardado, record, piso(m), vidas.html("bj"));
+    const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = estado === "jugando" || hoja;
   }
@@ -332,7 +332,7 @@ function ciclo(ahora: number): void {
         polvo(salto.x, salto.h, "rgba(255, 120, 140, 0.8)", 10, 30);
       }
     }
-    const p = piso(metros(salto));
+    const p = nivelMostrado(metros(salto));
     monedaTiempo += dt;
     if (!monedaRecogida && monedaMetaPuntos !== null) {
       if (!monedaCajon) monedaCajon = cajonDelPremio(true);
@@ -413,7 +413,11 @@ const CIELOS: readonly [string, string][] = [
   ["#140812", "#341319"], // Marte
   ["#0c0915", "#2a1d14"], // Júpiter
   ["#08041a", "#2a0b3c"], // Galaxia
+  ["#06202a", "#5a2a6e"], // Nebulosa (entrenador, 2026-12-09): azul petróleo arriba, morado rosado abajo
 ];
+
+const GALAXIA = 7;
+const NEBULOSA = 8;
 
 function mezclarColor(a: string, b: string, f: number): string {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -421,13 +425,18 @@ function mezclarColor(a: string, b: string, f: number): string {
   return `rgb(${m(16)}, ${m(8)}, ${m(0)})`;
 }
 
-/** En qué etapa va la cámara (0…7, con fracción): cambia en los últimos metros de cada nivel. */
-function etapaDe(cam: number): number {
+/** En qué etapa va la cámara (0…8, con fracción): cambia en los últimos metros de cada nivel. */
+export function etapaDe(cam: number): number {
   const porNivel = METROS_POR_PISO * UNIDADES_POR_METRO;
-  const n = Math.max(0, cam + 60) / porNivel;
+  const h = Math.max(0, cam + 60);
+  // La Galaxia dura hasta los 400 m; la Nebulosa entra en los últimos 14 m (el mismo 35 % de 40 m).
+  const nebulosa = METROS_NEBULOSA * UNIDADES_POR_METRO, mezcla = porNivel * 0.35;
+  if (h >= nebulosa) return NEBULOSA;
+  if (h >= nebulosa - mezcla) return GALAXIA + (h - (nebulosa - mezcla)) / mezcla;
+  const n = h / porNivel;
   const i = Math.floor(n), f = n - i;
   // El cambio de color ocurre en el último 35 % de cada nivel.
-  return Math.min(CIELOS.length - 1, i + Math.max(0, (f - 0.65) / 0.35));
+  return Math.min(GALAXIA, i + Math.max(0, (f - 0.65) / 0.35));
 }
 
 const estrellas: { x: number; y: number; r: number; fase: number }[] = [];
@@ -471,6 +480,21 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, arriba); g.addColorStop(1, abajo);
   c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40);
+
+  // La Nebulosa (entrenador, 2026-12-09): nubes de gas turquesa y rosa, grandes y difusas, que se
+  // mecen despacio y pasan con la cámara. Detrás de las estrellas.
+  const gas = Math.max(0, Math.min(1, etapa - GALAXIA));
+  if (gas > 0) {
+    const nubes = [[0.2, 0.1, 0.7, "80, 230, 220", 0.4], [0.8, 0.35, 0.6, "255, 110, 190", 0.36], [0.35, 0.62, 0.8, "255, 110, 190", 0.3], [0.75, 0.88, 0.55, "80, 230, 220", 0.36]] as const;
+    nubes.forEach(([nx, ny, nr, col, al], k) => {
+      const r = nr * W;
+      const x = nx * W + Math.sin(t * 0.25 + k * 1.7) * 0.08 * W;
+      const y = mod(ny * (H + 2 * r) + cam * 0.05 * e, H + 2 * r) - r;
+      const gn = c.createRadialGradient(x, y, 0, x, y, r);
+      gn.addColorStop(0, `rgba(${col}, ${al * gas})`); gn.addColorStop(1, `rgba(${col}, 0)`);
+      c.fillStyle = gn; c.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
 
   // Estrellas: tenues desde el atardecer, cada vez más al subir.
   const brilloEstrellas = Math.min(1, 0.35 + Math.max(0, etapa - 1) * 0.4);
@@ -599,8 +623,35 @@ const GROSOR = 4.5;
  * 2026-11-25: "que cuando subas ya se vean las plataformas del nivel que sigue"): las del nivel
  * de arriba ya traen su forma mientras todavía se va en el de abajo.
  */
-function nivelDePlataforma(h: number): number {
-  return Math.max(0, Math.floor(h / (METROS_POR_PISO * UNIDADES_POR_METRO)));
+export function nivelDePlataforma(h: number): number {
+  if (h >= METROS_NEBULOSA * UNIDADES_POR_METRO) return NEBULOSA;
+  return Math.min(GALAXIA, Math.max(0, Math.floor(h / (METROS_POR_PISO * UNIDADES_POR_METRO))));
+}
+
+/**
+ * Nivel 9 · Nebulosa (entrenador, 2026-12-09): un cristal de hielo turquesa con facetas y brillo
+ * blanco. La que se rompe, medio transparente.
+ */
+function plataformaCristal(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
+  const alto = GROSOR * e, punta = Math.min(w * 0.18, 3 * e);
+  if (cj.tipo === "espuma") c.globalAlpha = 0.5;
+  // Cuerpo: hexágono alargado.
+  c.fillStyle = "#9ff3f0";
+  c.beginPath();
+  c.moveTo(x, y + alto * 0.45); c.lineTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w, y + alto * 0.45);
+  c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
+  // Faceta de arriba, clara, y la de abajo, oscura.
+  c.fillStyle = "#e6fffd";
+  c.beginPath(); c.moveTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w - punta * 1.6, y + alto * 0.35); c.lineTo(x + punta * 1.6, y + alto * 0.35); c.closePath(); c.fill();
+  c.fillStyle = "#4fbfd0";
+  c.beginPath(); c.moveTo(x + punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
+  // Dos destellos finos.
+  c.strokeStyle = "rgba(255, 255, 255, 0.85)"; c.lineWidth = Math.max(0.8, 0.25 * e);
+  c.beginPath();
+  c.moveTo(x + w * 0.22, y + alto * 0.55); c.lineTo(x + w * 0.3, y + alto * 0.2);
+  c.moveTo(x + w * 0.62, y + alto * 0.6); c.lineTo(x + w * 0.66, y + alto * 0.4);
+  c.stroke();
+  c.globalAlpha = 1;
 }
 
 /**
@@ -685,7 +736,8 @@ function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: 
   const nivel = nivelDePlataforma(cj.h);
   if (nivel === 0) plataformaPasto(c, cj, x, y, w, e);
   else if (nivel <= 2) plataformaNube(c, cj, x, y, w, e, nivel);
-  else plataformaRoca(c, cj, x, y, w, e, nivel);
+  else if (nivel < NEBULOSA) plataformaRoca(c, cj, x, y, w, e, nivel);
+  else plataformaCristal(c, cj, x, y, w, e);
   if (cj.tipo === "movil") { c.fillStyle = "rgba(126, 243, 255, 0.9)"; c.fillRect(x + w * 0.2, y + GROSOR * e + 1, w * 0.6, 1.2); }
   if (cj.trampolin) pintarResorte(c, cj, x + w / 2, y, e);
 }
