@@ -3,7 +3,7 @@
  * en `misionesArcade/{clienteId}` y el {X} del día en `misionesDia/{fecha}`. Solo el servidor los
  * lee y escribe (Firestore niega lo que no tiene regla).
  */
-import type { DocumentData } from "firebase-admin/firestore";
+import { Timestamp, type DocumentData } from "firebase-admin/firestore";
 import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
@@ -11,9 +11,9 @@ import { anotarMovimiento } from "./movimientosMonedas";
 import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 import { lunesDe } from "./semanaArcade";
 import {
-  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, claveMision, completaLider, detalleDe, contadoresVacios, juegoDelDia, lleva8h,
+  DIARIAS, JUEGOS_MISION, PREMIOS, SEMANALES, SEMANALES_EJERCICIO, alDia, avanceDe, avancesEntre, claveMision, completaLider, detalleDe, contadoresVacios, ejercicioDeLaSemana, juegoDelDia, lleva8h,
   misionesDeLaSemana, misionesDelDia, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, textoDe,
-  type Avance, type Contadores, type Detalle, type IdMision, type Lider, type Premio,
+  type Avance, type Contadores, type Detalle, type EjercicioSemana, type IdMision, type Lider, type Premio, type SesionMision,
 } from "./misionesArcade";
 
 const lista = (x: unknown): string[] => (Array.isArray(x) ? x.filter((y): y is string => typeof y === "string") : []);
@@ -103,6 +103,33 @@ export async function registrarEnMisiones(clienteId: string, cambiar: (c: Contad
   }
 }
 
+const sesionDesdeDoc = (d: DocumentData): SesionMision => ({
+  fecha: typeof d.fecha === "string" ? d.fecha : "",
+  creada: d.creada instanceof Timestamp ? d.creada.toMillis() : 0,
+  ejercicios: Array.isArray(d.ejercicios) ? d.ejercicios.filter((e: unknown) => !!e && typeof e === "object" && Array.isArray((e as { series?: unknown }).series)) : [],
+});
+
+/**
+ * Kilos y récords de la semana, de sus entrenamientos guardados. Si esta semana no ha entrenado,
+ * no lee nada más; si sí, lee su historial (los récords se comparan con todo lo anterior) y el
+ * tipo de cada ejercicio del banco. Si falla, en cero: las misiones del Arcade siguen.
+ */
+async function ejercicioDe(clienteId: string, lunes: string, hoy: string): Promise<EjercicioSemana> {
+  try {
+    const sesiones = db().collection("clientes").doc(clienteId).collection("sesiones");
+    const semana = await sesiones.where("fecha", ">=", lunes).select("fecha").limit(1).get();
+    if (semana.empty) return { kg: 0, records: 0 };
+    const todas = (await sesiones.select("fecha", "creada", "ejercicios").get()).docs.map((d) => sesionDesdeDoc(d.data()));
+    const ids = [...new Set(todas.flatMap((s) => s.ejercicios.map((e) => e.ejercicioId)).filter((x) => typeof x === "string" && x.length > 0))];
+    const tipos = new Map<string, string>();
+    if (ids.length) for (const d of await db().getAll(...ids.map((i) => db().collection("ejercicios").doc(i)))) tipos.set(d.id, String(d.get("tipo")));
+    return ejercicioDeLaSemana(todas, tipos, lunes, hoy);
+  } catch (error) {
+    logger.error("No se pudo contar el entrenamiento de la semana", { clienteId, error });
+    return { kg: 0, records: 0 };
+  }
+}
+
 export interface MisionVista {
   id: IdMision; texto: string; avance: number; meta: number; premio: Premio; cumplida: boolean; reclamada: boolean;
   /** Solo "1er lugar 8 horas" sin cumplir: cuándo se cumple si sigues de líder (ISO), o null si no vas primero. */
@@ -113,9 +140,9 @@ export interface MisionVista {
 
 /** El avance de las misiones vigentes de alguien, para la pantalla y para reclamar. */
 async function vistaDe(clienteId: string, c: Contadores, hoy: string, lunes: string): Promise<{ hoy: MisionVista[]; semana: MisionVista[] }> {
-  const [base, lideres] = await Promise.all([umbralDelDia(hoy), lideresDeLaSemana(lunes)]);
+  const [base, lideres, ejercicio] = await Promise.all([umbralDelDia(hoy), lideresDeLaSemana(lunes), ejercicioDe(clienteId, lunes, hoy)]);
   const ahora = Date.now();
-  const extra = { ...base, liderAhora8h: lideres.some((l) => lleva8h(l, clienteId, ahora)) };
+  const extra = { ...base, liderAhora8h: lideres.some((l) => lleva8h(l, clienteId, ahora)), ejercicio };
   const ver = (id: IdMision): MisionVista => {
     const a = avanceDe(id, c, extra);
     const cumplida = a.avance >= a.meta;
@@ -138,7 +165,7 @@ export const misMisiones = onCall({ region: REGION }, async (request) => {
   return { ...v, fecha: hoy, renuevaDia: r.dia, renuevaSemana: r.semana, porReclamar };
 });
 
-const ES_MISION = new Set<string>([...DIARIAS, ...SEMANALES]);
+const ES_MISION = new Set<string>([...DIARIAS, ...SEMANALES, ...SEMANALES_EJERCICIO]);
 
 /** Reclamar una misión cumplida: el premio a la cartera del Arcade y al historial, una sola vez. */
 export const reclamarMision = onCall({ region: REGION }, async (request) => {

@@ -1,6 +1,7 @@
 /**
  * Misiones del Arcade (entrenador, 2026-12-08; reglas en `functions/src/misionesArcade.ts`): una
- * pantalla completa como Robos, con 2 misiones de hoy y 3 de la semana, su avance y "Reclamar".
+ * pantalla completa como Robos, con 2 misiones de hoy y 5 de la semana (3 del Arcade y 2 del
+ * entrenamiento), su avance y "Reclamar".
  * Lo que cuenta y lo que paga lo decide el servidor (`misMisiones`, `reclamarMision`).
  */
 import type { MisMisiones, MisionVista, PremioMision } from "../acciones";
@@ -64,6 +65,9 @@ function htmlCuenta(m: MisionVista): string {
     : `<p class="ms-cuenta">Todavía no vas en 1er lugar en ningún juego esta semana</p>`;
 }
 
+/** "5,000" en vez de "5000" (los kilos de la semana). */
+const miles = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+
 function htmlMision(m: MisionVista): string {
   const pct = Math.round((Math.min(m.avance, m.meta) / Math.max(1, m.meta)) * 100);
   const estado = m.reclamada ? " reclamada" : m.cumplida ? " cumplida" : "";
@@ -73,7 +77,7 @@ function htmlMision(m: MisionVista): string {
   return `<div class="ms-mision${estado}">
       <div class="ms-fila"><b>${escapar(m.texto)}</b>${htmlPremio(m.premio)}</div>
       ${htmlCuenta(m)}
-      <div class="ms-avance"><span class="ms-barra" style="--avance:${pct}%"></span><small>${m.avance}/${m.meta}</small>${accion}</div>
+      <div class="ms-avance"><span class="ms-barra" style="--avance:${pct}%"></span><small>${miles(m.avance)}/${miles(m.meta)}</small>${accion}</div>
     </div>`;
 }
 

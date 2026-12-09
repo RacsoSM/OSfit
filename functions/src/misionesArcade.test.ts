@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRegalo, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
-  completaLider, detalleDe, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
+  META_KG_SEMANA, completaLider, detalleDe, ejercicioDeLaSemana, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
 const extra = { juego: "kettlebellBird", umbral: 320, liderAhora8h: false };
@@ -18,8 +18,11 @@ describe("sorteo de misiones", () => {
     expect(d).toHaveLength(2);
     expect(d.every((x) => DIARIAS.includes(x))).toBe(true);
     const s = misionesDeLaSemana("2026-12-07");
-    expect(s).toHaveLength(3);
-    expect(s.every((x) => SEMANALES.includes(x))).toBe(true);
+    expect(s).toHaveLength(5);
+    expect(s.slice(0, 3).every((x) => SEMANALES.includes(x))).toBe(true);
+    // Las 2 de entrenamiento salen todas las semanas.
+    expect(s.slice(3)).toEqual(["recordEjercicio", "kgSemana"]);
+    expect(misionesDeLaSemana("2026-12-14").slice(3)).toEqual(["recordEjercicio", "kgSemana"]);
   });
 
   it("el juego del día es uno de los 5 y el mismo todo el día", () => {
@@ -231,5 +234,46 @@ describe("alDia: lo del día y la semana empieza de cero cuando cambian", () => 
     const d = alDia(c, "2026-12-14", "2026-12-14");
     expect(d.partidasSemana).toBe(0);
     expect(d.lider8h).toBe(false);
+  });
+});
+
+describe("misiones de entrenamiento", () => {
+  const tipos = new Map([["sentadilla", "peso"], ["dominadas", "corporal"], ["bici", "cardio"]]);
+  const ses = (fecha: string, ejercicios: { ejercicioId: string; series: { reps: number; peso: number | null; caidas?: { reps: number; peso: number | null }[] }[] }[], creada = 0) => ({ fecha, creada, ejercicios });
+  const lunes = "2026-12-07", hoy = "2026-12-09";
+
+  it("los kilos: peso × reps de la semana, con las bajadas; ni corporal ni cardio ni la semana pasada", () => {
+    const r = ejercicioDeLaSemana([
+      ses("2026-12-01", [{ ejercicioId: "sentadilla", series: [{ reps: 10, peso: 100 }] }]),
+      ses("2026-12-08", [
+        { ejercicioId: "sentadilla", series: [{ reps: 10, peso: 40, caidas: [{ reps: 5, peso: 20 }] }, { reps: 8, peso: 40 }] },
+        { ejercicioId: "dominadas", series: [{ reps: 10, peso: 10 }] },
+        { ejercicioId: "bici", series: [{ reps: 30, peso: null }] },
+      ]),
+    ], tipos, lunes, hoy);
+    expect(r.kg).toBe(400 + 100 + 320);
+  });
+
+  it("récord: supera su mejor 1RM de antes; la primera vez no cuenta", () => {
+    const antes = ses("2026-12-01", [{ ejercicioId: "sentadilla", series: [{ reps: 10, peso: 60 }] }]);
+    expect(ejercicioDeLaSemana([antes, ses("2026-12-08", [{ ejercicioId: "sentadilla", series: [{ reps: 10, peso: 60 }] }])], tipos, lunes, hoy).records).toBe(0);
+    expect(ejercicioDeLaSemana([antes, ses("2026-12-08", [{ ejercicioId: "sentadilla", series: [{ reps: 11, peso: 60 }] }])], tipos, lunes, hoy).records).toBe(1);
+    // Nuevo esta semana: el lunes es la primera vez, el miércoles lo supera.
+    const r = ejercicioDeLaSemana([
+      ses("2026-12-09", [{ ejercicioId: "dominadas", series: [{ reps: 9, peso: null }] }], 2),
+      ses("2026-12-07", [{ ejercicioId: "dominadas", series: [{ reps: 8, peso: null }] }], 1),
+    ], tipos, lunes, hoy);
+    expect(r.records).toBe(1);
+    expect(ejercicioDeLaSemana([ses("2026-12-08", [{ ejercicioId: "sentadilla", series: [{ reps: 5, peso: 200 }] }])], tipos, lunes, hoy).records).toBe(0);
+  });
+
+  it("su avance, texto y premio; tras una partida (sin datos del gym) no se mueven", () => {
+    expect(avanceDe("kgSemana", contadoresVacios("2026-12-09", lunes), { ...extra, ejercicio: { kg: 7200, records: 0 } })).toEqual({ avance: META_KG_SEMANA, meta: 5000 });
+    expect(avanceDe("recordEjercicio", contadoresVacios("2026-12-09", lunes), { ...extra, ejercicio: { kg: 0, records: 2 } })).toEqual({ avance: 1, meta: 1 });
+    expect(avanceDe("kgSemana", contadoresVacios("2026-12-09", lunes), extra)).toEqual({ avance: 0, meta: 5000 });
+    expect(textoDe("kgSemana", { juegoNombre: "", umbral: 0 })).toBe("Acumula 5,000 kg levantados a lo largo de tus ejercicios");
+    expect(textoDe("recordEjercicio", { juegoNombre: "", umbral: 0 })).toBe("Haz un nuevo récord en cualquier ejercicio en tu entrenamiento");
+    expect(PREMIOS.kgSemana).toEqual({ monedas: 2, vidas: 0 });
+    expect(PREMIOS.recordEjercicio).toEqual({ monedas: 2, vidas: 0 });
   });
 });

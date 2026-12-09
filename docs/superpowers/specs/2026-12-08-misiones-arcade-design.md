@@ -124,3 +124,16 @@ segundos arriba a la derecha que no interrumpa la experiencia de juego."
 - Textos exactos y diseño visual, en el estilo neón del Arcade.
 - El sorteo con semilla: que dos misiones del mismo día no se repitan y que "Juega 3 partidas de
   {juego}" y "Alcanza {X} en {juego}" usen el mismo juego del día si salen juntas.
+
+## Misiones semanales de entrenamiento (entrenador, 2026-12-09)
+
+Además de las 3 semanales del Arcade (sorteadas), salen **todas las semanas** dos de entrenamiento:
+
+- `recordEjercicio`: "Haz un nuevo récord en cualquier ejercicio en tu entrenamiento". Misma regla que la
+  pastilla "Récord" del resumen: en uno con peso, su mejor serie (1RM de Epley) supera la mejor de sus
+  entrenamientos anteriores; en uno corporal, más reps. La primera vez que hace un ejercicio no cuenta.
+- `kgSemana`: "Acumula 5,000 kg levantados a lo largo de tus ejercicios" (`META_KG_SEMANA`). Peso × reps de
+  los ejercicios con peso, con las bajadas del dropset, de lunes a hoy. Unas 2 o 3 sesiones normales.
+
+Premio: 2 monedas cada una. No llevan contador: se calculan al leer, de `clientes/{cid}/sesiones`
+(`ejercicioDe` en `misionesFunciones.ts`), así que corregir o borrar un entrenamiento las ajusta solo.
