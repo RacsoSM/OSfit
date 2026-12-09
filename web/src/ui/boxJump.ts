@@ -630,28 +630,44 @@ export function nivelDePlataforma(h: number): number {
 
 /**
  * Nivel 9 · Nebulosa (entrenador, 2026-12-09): un cristal de hielo turquesa con facetas y brillo
- * blanco. La que se rompe, medio transparente.
+ * blanco. La que se rompe (entrenador: "que se noten más") es rosa, como el gas de la nebulosa,
+ * un poco transparente y cuarteada.
  */
 function plataformaCristal(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
   const alto = GROSOR * e, punta = Math.min(w * 0.18, 3 * e);
-  if (cj.tipo === "espuma") c.globalAlpha = 0.5;
+  const rompe = cj.tipo === "espuma";
+  const [cuerpo, luz, sombra] = rompe ? ["#ff9fd2", "#ffe3f3", "#c9569a"] : ["#9ff3f0", "#e6fffd", "#4fbfd0"];
+  c.save();
+  // Multiplica: los pedazos que caen ya vienen medio transparentes.
+  if (rompe) c.globalAlpha *= 0.8;
   // Cuerpo: hexágono alargado.
-  c.fillStyle = "#9ff3f0";
+  c.fillStyle = cuerpo;
   c.beginPath();
   c.moveTo(x, y + alto * 0.45); c.lineTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w, y + alto * 0.45);
   c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
   // Faceta de arriba, clara, y la de abajo, oscura.
-  c.fillStyle = "#e6fffd";
+  c.fillStyle = luz;
   c.beginPath(); c.moveTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w - punta * 1.6, y + alto * 0.35); c.lineTo(x + punta * 1.6, y + alto * 0.35); c.closePath(); c.fill();
-  c.fillStyle = "#4fbfd0";
+  c.fillStyle = sombra;
   c.beginPath(); c.moveTo(x + punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
-  // Dos destellos finos.
-  c.strokeStyle = "rgba(255, 255, 255, 0.85)"; c.lineWidth = Math.max(0.8, 0.25 * e);
-  c.beginPath();
-  c.moveTo(x + w * 0.22, y + alto * 0.55); c.lineTo(x + w * 0.3, y + alto * 0.2);
-  c.moveTo(x + w * 0.62, y + alto * 0.6); c.lineTo(x + w * 0.66, y + alto * 0.4);
-  c.stroke();
-  c.globalAlpha = 1;
+  c.lineWidth = Math.max(0.8, 0.25 * e);
+  if (rompe) {
+    // Grietas oscuras en zigzag de arriba abajo.
+    c.strokeStyle = "rgba(90, 20, 60, 0.85)";
+    c.beginPath();
+    c.moveTo(x + w * 0.3, y); c.lineTo(x + w * 0.36, y + alto * 0.35); c.lineTo(x + w * 0.29, y + alto * 0.6); c.lineTo(x + w * 0.35, y + alto);
+    c.moveTo(x + w * 0.68, y); c.lineTo(x + w * 0.62, y + alto * 0.4); c.lineTo(x + w * 0.7, y + alto * 0.7);
+    c.moveTo(x + w * 0.36, y + alto * 0.35); c.lineTo(x + w * 0.46, y + alto * 0.45);
+    c.stroke();
+  } else {
+    // Dos destellos finos.
+    c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    c.beginPath();
+    c.moveTo(x + w * 0.22, y + alto * 0.55); c.lineTo(x + w * 0.3, y + alto * 0.2);
+    c.moveTo(x + w * 0.62, y + alto * 0.6); c.lineTo(x + w * 0.66, y + alto * 0.4);
+    c.stroke();
+  }
+  c.restore();
 }
 
 /**
