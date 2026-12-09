@@ -324,9 +324,11 @@ function ciclo(ahora: number): void {
         if (resorte) resortesUsados.set(resorte, reloj);
       }
       if (ev === "trampolin") navigator.vibrate?.(20);
-      if (ev === "espuma") {
-        const c = salto.cajones.find((x) => x.roto && Math.abs(x.h - salto.h) < 1);
-        if (c) { pedazos.push({ cajon: { ...c }, lado: -1, dx: 0, dh: 0, vh: 10, giro: 0 }, { cajon: { ...c }, lado: 1, dx: 0, dh: 0, vh: 10, giro: 0 }); c.ancho = 0; }
+      // La espuma que se acaba de romper, también si tenía resorte (ahí el evento es el del resorte).
+      const c = salto.cajones.find((x) => x.roto && x.ancho > 0 && Math.abs(x.h - salto.h) < 1);
+      if (c) {
+        pedazos.push({ cajon: { ...c }, lado: -1, dx: 0, dh: 0, vh: 10, giro: 0 }, { cajon: { ...c }, lado: 1, dx: 0, dh: 0, vh: 10, giro: 0 });
+        c.ancho = 0;
         polvo(salto.x, salto.h, "rgba(255, 120, 140, 0.8)", 10, 30);
       }
     }

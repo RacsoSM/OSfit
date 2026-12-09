@@ -128,7 +128,20 @@ describe("Box Jump", () => {
     expect(dorados).toBeGreaterThan(0);
     expect(dorados / normales).toBeGreaterThan(0.12);
     expect(dorados / normales).toBeLessThan(0.3);
-    // Un dorado también es resorte (rebota como tal) y nunca va en un cajón que se mueve.
-    expect(s.cajones.filter((c) => c.dorado).every((c) => c.trampolin && c.tipo === "firme")).toBe(true);
+    // Un dorado también es resorte (rebota como tal).
+    expect(s.cajones.filter((c) => c.dorado).every((c) => c.trampolin)).toBe(true);
+    // Salen en todos los tipos de cajón: firmes, los que se mueven y los que se rompen.
+    for (const tipo of ["firme", "movil", "espuma"] as const) {
+      expect(s.cajones.some((c) => c.tipo === tipo && c.trampolin)).toBe(true);
+    }
+  });
+
+  it("una espuma con resorte da el súper salto y se rompe igual", () => {
+    const s = nuevoSalto(180, semilla(2));
+    const c: Cajon = { x: 40, h: 30, ancho: 20, tipo: "espuma", vx: 0, trampolin: true, roto: false };
+    s.cajones = [c]; s.x = 50; s.h = 30.5; s.vh = -40;
+    expect(avanzar(s, 1 / 60, null)).toBe("trampolin");
+    expect(s.vh).toBe(SUPER_SALTO);
+    expect(c.roto).toBe(true);
   });
 });
