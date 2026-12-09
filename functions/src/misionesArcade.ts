@@ -4,7 +4,7 @@
  * Robos. 2 diarias (medianoche de Mazatlán) y 3 semanales (el lunes, con las tablas semanales),
  * iguales para todos: se sortean con la fecha como semilla. Premios chicos: "no quiero regalar
  * monedas a lo tonto". Más 2 semanales de entrenamiento, siempre las mismas (entrenador,
- * 2026-12-09): un récord en cualquier ejercicio y 5,000 kg levantados en la semana.
+ * 2026-12-09): un récord en cualquier ejercicio y 5 horas de entrenamiento en la semana.
  *
  * Aquí las reglas puras: catálogo, sorteo, contadores y avance. Lo decide el servidor.
  */
@@ -14,7 +14,7 @@ import { unoRm } from "./fuerza";
 export type IdMision =
   | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX" | "regaloDia"
   | "lider8h" | "veintePartidas" | "dosRobos" | "recordTres" | "cuatroDias"
-  | "recordEjercicio" | "kgSemana";
+  | "recordEjercicio" | "horasSemana";
 
 export const DIARIAS: readonly IdMision[] = ["cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX", "regaloDia"];
 /** Desde cuándo entra cada diaria nueva al sorteo: así no cambian las misiones de un día ya empezado. */
@@ -22,13 +22,17 @@ const DIARIA_DESDE: Partial<Record<IdMision, string>> = { regaloDia: "2026-12-09
 /** Las semanales del Arcade: de aquí se sortean 3. */
 export const SEMANALES: readonly IdMision[] = ["lider8h", "veintePartidas", "dosRobos", "recordTres", "cuatroDias"];
 /** Las de entrenamiento (entrenador, 2026-12-09): salen todas las semanas, además de las 3 del Arcade. */
-export const SEMANALES_EJERCICIO: readonly IdMision[] = ["recordEjercicio", "kgSemana"];
+export const SEMANALES_EJERCICIO: readonly IdMision[] = ["recordEjercicio", "horasSemana"];
 /**
- * Kilos de la semana (peso × reps de los ejercicios con peso, con las bajadas del dropset, como
- * el resumen del entrenamiento). Alcanzable para alguien promedio: unas 2 o 3 sesiones normales
- * (5 ejercicios de 3 series de 10 con 25-35 kg ya son unos 4,000-5,000 kg).
+ * Minutos de entrenamiento de la semana (entrenador, 2026-12-09; antes eran 5,000 kg, "no es
+ * suficiente"): 5 horas, unos 3 días de entrenamiento de hora y media o más.
  */
-export const META_KG_SEMANA = 5000;
+export const META_MINUTOS_SEMANA = 300;
+/**
+ * Lo más que cuenta un entrenamiento: si lo deja abierto y se le olvida terminarlo, no le regala
+ * la misión de un jalón.
+ */
+export const MAX_MINUTOS_SESION = 180;
 
 export interface Premio { monedas: number; vidas: number }
 const VIDA: Premio = { monedas: 0, vidas: 1 }, UNA: Premio = { monedas: 1, vidas: 0 }, DOS: Premio = { monedas: 2, vidas: 0 };
@@ -36,7 +40,7 @@ const VIDA: Premio = { monedas: 0, vidas: 1 }, UNA: Premio = { monedas: 1, vidas
 export const PREMIOS: Readonly<Record<IdMision, Premio>> = {
   cincoJuegos: VIDA, ochoPartidas: UNA, recordDia: UNA, unRobo: UNA, tresDelJuego: UNA, alcanzaX: UNA, regaloDia: UNA,
   lider8h: DOS, veintePartidas: VIDA, dosRobos: DOS, recordTres: DOS, cuatroDias: VIDA,
-  recordEjercicio: DOS, kgSemana: DOS,
+  recordEjercicio: DOS, horasSemana: DOS,
 };
 
 /** Los 5 juegos (sus `clave` de `juegoDiscos.ts`). */
@@ -119,20 +123,24 @@ export function alDia(c: Contadores, hoy: string, lunes: string): Contadores {
  * Lo del gym en la semana, sacado de sus entrenamientos guardados (`ejercicioDeLaSemana`): no se
  * cuenta aparte, así que si corrige o borra uno, cambia solo. Sin él (tras una partida), en cero.
  */
-export interface EjercicioSemana { kg: number; records: number }
+export interface EjercicioSemana { minutos: number; records: number }
 
 export interface Extra { juego: string; umbral: number; liderAhora8h: boolean; ejercicio?: EjercicioSemana }
 
 /** Un entrenamiento guardado (`clientes/{cid}/sesiones`), lo que hace falta de él. */
 export interface SesionMision {
   fecha: string;
-  /** Para ordenar dos del mismo día (ms); 0 si no se sabe. */
+  /** Cuándo lo terminó (ms); también ordena dos del mismo día. 0 si no se sabe. */
   creada: number;
+  /** Cuándo lo empezó (ms); 0 si no se sabe (entonces no suma minutos). */
+  iniciada: number;
   ejercicios: readonly { ejercicioId: string; series: readonly { reps: number; peso: number | null; caidas?: readonly { reps: number; peso: number | null }[] }[] }[];
 }
 
 /**
- * Kilos y récords de la semana. Récord, con la regla de la pastilla "Récord" del resumen
+ * Minutos entrenados en la semana: de "Iniciar" a "Terminar" de cada entrenamiento, como la
+ * duración que va a la asistencia (`minutosDelDia`), con tope de `MAX_MINUTOS_SESION` cada uno.
+ * Récords de la semana: récord, con la regla de la pastilla "Récord" del resumen
  * (`web/src/resumen.ts`): en uno con peso, su mejor serie (1RM de Epley) supera la mejor de sus
  * entrenamientos anteriores; en uno corporal, más reps. La primera vez que hace un ejercicio no
  * es récord (no hay con qué compararlo). Cardio y de tiempo no cuentan.
@@ -140,15 +148,15 @@ export interface SesionMision {
 export function ejercicioDeLaSemana(sesiones: readonly SesionMision[], tipos: ReadonlyMap<string, string>, lunes: string, hoy: string): EjercicioSemana {
   const orden = [...sesiones].sort((a, b) => a.fecha.localeCompare(b.fecha) || a.creada - b.creada);
   const mejor = new Map<string, number>();
-  let kg = 0, records = 0;
+  let minutos = 0, records = 0;
   for (const s of orden) {
     const semana = s.fecha >= lunes && s.fecha <= hoy;
+    if (semana && s.iniciada > 0 && s.creada >= s.iniciada) minutos += Math.min(MAX_MINUTOS_SESION, Math.round((s.creada - s.iniciada) / 60_000));
     const enEsta = new Map<string, number>();
     for (const e of s.ejercicios) {
       const tipo = tipos.get(e.ejercicioId);
       if (tipo !== "peso" && tipo !== "corporal") continue;
       for (const serie of e.series) {
-        if (semana && tipo === "peso") for (const x of [serie, ...(serie.caidas ?? [])]) kg += (x.peso ?? 0) * x.reps;
         const valor = tipo === "corporal" ? serie.reps : (serie.peso ?? 0) > 0 ? unoRm(serie.peso as number, serie.reps) : 0;
         if (valor > (enEsta.get(e.ejercicioId) ?? 0)) enEsta.set(e.ejercicioId, valor);
       }
@@ -159,7 +167,7 @@ export function ejercicioDeLaSemana(sesiones: readonly SesionMision[], tipos: Re
       if (antes === undefined || valor > antes) mejor.set(id, valor);
     }
   }
-  return { kg: Math.round(kg), records };
+  return { minutos, records };
 }
 
 const sinRepetir = (lista: readonly string[], x: string): string[] => (lista.includes(x) ? [...lista] : [...lista, x]);
@@ -279,7 +287,7 @@ export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: n
     case "recordTres": return v(c.juegosRecordSemana.length, 3);
     case "cuatroDias": return v(c.diasSemana.length, 4);
     case "recordEjercicio": return v(extra.ejercicio?.records ?? 0, 1);
-    case "kgSemana": return v(extra.ejercicio?.kg ?? 0, META_KG_SEMANA);
+    case "horasSemana": return v(extra.ejercicio?.minutos ?? 0, META_MINUTOS_SEMANA);
   }
 }
 
@@ -312,6 +320,6 @@ export function textoDe(id: IdMision, extra: { juegoNombre: string; umbral: numb
     case "recordTres": return "Supera tu récord en 3 juegos distintos";
     case "cuatroDias": return "Juega el Arcade 4 días distintos de la semana";
     case "recordEjercicio": return "Haz un nuevo récord en cualquier ejercicio en tu entrenamiento";
-    case "kgSemana": return "Acumula 5,000 kg levantados a lo largo de tus ejercicios";
+    case "horasSemana": return "Acumula 5 horas de entrenamiento esta semana";
   }
 }

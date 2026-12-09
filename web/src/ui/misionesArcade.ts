@@ -65,8 +65,15 @@ function htmlCuenta(m: MisionVista): string {
     : `<p class="ms-cuenta">Todavía no vas en 1er lugar en ningún juego esta semana</p>`;
 }
 
-/** "5,000" en vez de "5000" (los kilos de la semana). */
-const miles = (n: number): string => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+/** Minutos como "1 h 35 min", "5 h" o "40 min" (las horas de entrenamiento de la semana). */
+export const horasYMinutos = (min: number): string => {
+  const h = Math.floor(min / 60), m = min % 60;
+  return h === 0 ? `${m} min` : m === 0 ? `${h} h` : `${h} h ${m} min`;
+};
+
+/** El avance como se lee: en horas la de entrenar, en número las demás. */
+const cuenta = (m: MisionVista): string =>
+  m.id === "horasSemana" ? `${horasYMinutos(m.avance)} / ${horasYMinutos(m.meta)}` : `${m.avance}/${m.meta}`;
 
 function htmlMision(m: MisionVista): string {
   const pct = Math.round((Math.min(m.avance, m.meta) / Math.max(1, m.meta)) * 100);
@@ -77,7 +84,7 @@ function htmlMision(m: MisionVista): string {
   return `<div class="ms-mision${estado}">
       <div class="ms-fila"><b>${escapar(m.texto)}</b>${htmlPremio(m.premio)}</div>
       ${htmlCuenta(m)}
-      <div class="ms-avance"><span class="ms-barra" style="--avance:${pct}%"></span><small>${miles(m.avance)}/${miles(m.meta)}</small>${accion}</div>
+      <div class="ms-avance"><span class="ms-barra" style="--avance:${pct}%"></span><small>${cuenta(m)}</small>${accion}</div>
     </div>`;
 }
 

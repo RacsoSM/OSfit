@@ -132,8 +132,10 @@ Además de las 3 semanales del Arcade (sorteadas), salen **todas las semanas** d
 - `recordEjercicio`: "Haz un nuevo récord en cualquier ejercicio en tu entrenamiento". Misma regla que la
   pastilla "Récord" del resumen: en uno con peso, su mejor serie (1RM de Epley) supera la mejor de sus
   entrenamientos anteriores; en uno corporal, más reps. La primera vez que hace un ejercicio no cuenta.
-- `kgSemana`: "Acumula 5,000 kg levantados a lo largo de tus ejercicios" (`META_KG_SEMANA`). Peso × reps de
-  los ejercicios con peso, con las bajadas del dropset, de lunes a hoy. Unas 2 o 3 sesiones normales.
+- `horasSemana`: "Acumula 5 horas de entrenamiento esta semana" (`META_MINUTOS_SEMANA` = 300). Suma de lo
+  que duró cada entrenamiento de lunes a hoy (de "Iniciar" a "Terminar", como la duración de la asistencia),
+  con tope de 3 horas por entrenamiento (`MAX_MINUTOS_SESION`) por si deja uno abierto. Unos 3 días.
+  Reemplazó a `kgSemana` (5,000 kg levantados) el mismo 2026-12-09: el entrenador dijo que no era suficiente.
 
 Premio: 2 monedas cada una. No llevan contador: se calculan al leer, de `clientes/{cid}/sesiones`
 (`ejercicioDe` en `misionesFunciones.ts`), así que corregir o borrar un entrenamiento las ajusta solo.

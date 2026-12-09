@@ -106,11 +106,12 @@ export async function registrarEnMisiones(clienteId: string, cambiar: (c: Contad
 const sesionDesdeDoc = (d: DocumentData): SesionMision => ({
   fecha: typeof d.fecha === "string" ? d.fecha : "",
   creada: d.creada instanceof Timestamp ? d.creada.toMillis() : 0,
+  iniciada: d.iniciada instanceof Timestamp ? d.iniciada.toMillis() : 0,
   ejercicios: Array.isArray(d.ejercicios) ? d.ejercicios.filter((e: unknown) => !!e && typeof e === "object" && Array.isArray((e as { series?: unknown }).series)) : [],
 });
 
 /**
- * Kilos y récords de la semana, de sus entrenamientos guardados. Si esta semana no ha entrenado,
+ * Minutos y récords de la semana, de sus entrenamientos guardados. Si esta semana no ha entrenado,
  * no lee nada más; si sí, lee su historial (los récords se comparan con todo lo anterior) y el
  * tipo de cada ejercicio del banco. Si falla, en cero: las misiones del Arcade siguen.
  */
@@ -118,15 +119,15 @@ async function ejercicioDe(clienteId: string, lunes: string, hoy: string): Promi
   try {
     const sesiones = db().collection("clientes").doc(clienteId).collection("sesiones");
     const semana = await sesiones.where("fecha", ">=", lunes).select("fecha").limit(1).get();
-    if (semana.empty) return { kg: 0, records: 0 };
-    const todas = (await sesiones.select("fecha", "creada", "ejercicios").get()).docs.map((d) => sesionDesdeDoc(d.data()));
+    if (semana.empty) return { minutos: 0, records: 0 };
+    const todas = (await sesiones.select("fecha", "creada", "iniciada", "ejercicios").get()).docs.map((d) => sesionDesdeDoc(d.data()));
     const ids = [...new Set(todas.flatMap((s) => s.ejercicios.map((e) => e.ejercicioId)).filter((x) => typeof x === "string" && x.length > 0))];
     const tipos = new Map<string, string>();
     if (ids.length) for (const d of await db().getAll(...ids.map((i) => db().collection("ejercicios").doc(i)))) tipos.set(d.id, String(d.get("tipo")));
     return ejercicioDeLaSemana(todas, tipos, lunes, hoy);
   } catch (error) {
     logger.error("No se pudo contar el entrenamiento de la semana", { clienteId, error });
-    return { kg: 0, records: 0 };
+    return { minutos: 0, records: 0 };
   }
 }
 
