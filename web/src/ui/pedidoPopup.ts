@@ -74,7 +74,7 @@ export function htmlPopupPedido(): string {
           <p><b>${escapar(e.pedido.nombre)}</b> te está pidiendo ${monedas(e.pedido.cuantas)}${e.pedido.mensaje ? `<small class="ar-mn-mensaje">«${escapar(e.pedido.mensaje)}»</small>` : ""}</p>
           ${max > 0 ? `<div class="ar-mn-cuantas grande">
             <button type="button" data-pp="menos"${n <= 1 ? " disabled" : ""} aria-label="Menos">−</button>
-            <b>${n}</b>
+            <b data-pp-n>${n}</b>
             <button type="button" data-pp="mas"${n >= max ? " disabled" : ""} aria-label="Más">+</button>
           </div>` : `<p class="ar-mn-nota">No tienes monedas para darle.</p>`}
           <input class="pp-mensaje" type="text" data-pp-mensaje maxlength="${TOPE_MENSAJE}" placeholder="Mensaje (opcional)" value="${escapar(e.mensaje)}" aria-label="Mensaje para ${escapar(e.pedido.nombre)}">
@@ -99,19 +99,40 @@ function pintar(api: ApiPopupPedido): void {
   raiz.querySelector<HTMLInputElement>("[data-pp-mensaje]")?.addEventListener("input", (ev) => {
     if (estado) estado.mensaje = (ev.target as HTMLInputElement).value;
   });
+  // El fondo cierra solo si el toque empezó y terminó en él: uno que empieza en la hoja (p. ej.
+  // al seleccionar el mensaje) y se suelta afuera no lo cierra.
+  const fondo = raiz.querySelector<HTMLElement>(".ar-mn-fondo");
+  let empezoEnFondo = false;
+  fondo?.addEventListener("pointerdown", (ev) => { empezoEnFondo = ev.target === fondo; });
   raiz.querySelectorAll<HTMLElement>("[data-pp]").forEach((el) => el.addEventListener("click", (ev) => {
     const que = el.dataset.pp;
-    // El fondo cierra; un toque dentro de la hoja no.
-    if (el.classList.contains("ar-mn-fondo") && (ev.target as HTMLElement).closest(".ar-mn-hoja")) return;
+    if (el === fondo && (ev.target !== fondo || !empezoEnFondo)) return;
     ev.stopPropagation();
     if (!estado) return;
     if (que === "cerrar") { siguiente(api); return; }
     if (que === "menos" || que === "mas") {
       estado.dar = Math.max(1, Math.min(tope(estado), estado.dar + (que === "mas" ? 1 : -1)));
-      pintar(api); return;
+      // Sin repintar: rehacer la hoja quitaba el campo del mensaje con el teclado abierto, el
+      // teclado se cerraba, la hoja bajaba y el siguiente toque caía en el fondo y la cerraba
+      // (entrenador, 2026-12-09: "quiere dar menos y pone un mensaje, se cierra el pop-up").
+      actualizarCuantas(raiz!, estado);
+      return;
     }
     if (que === "dar" || que === "no") void responder(api, que === "dar");
   }));
+}
+
+/** Cambia solo la cifra y los botones de "cuántas"; el resto de la hoja (y el mensaje con su foco) se queda. */
+function actualizarCuantas(raiz: HTMLElement, e: Estado): void {
+  const max = tope(e), n = Math.max(0, Math.min(e.dar, max));
+  const cifra = raiz.querySelector<HTMLElement>("[data-pp-n]");
+  if (cifra) cifra.textContent = String(n);
+  const enviar = raiz.querySelector<HTMLElement>('[data-pp="dar"]');
+  if (enviar) enviar.textContent = `Enviar ${n}`;
+  const menos = raiz.querySelector<HTMLButtonElement>('[data-pp="menos"]');
+  const mas = raiz.querySelector<HTMLButtonElement>('[data-pp="mas"]');
+  if (menos) menos.disabled = n <= 1;
+  if (mas) mas.disabled = n >= max;
 }
 
 /** Cierra este y, si hay otro pedido sin mostrar, lo muestra. */
