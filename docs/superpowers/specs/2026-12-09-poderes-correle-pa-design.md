@@ -117,6 +117,18 @@ El entrenador eligió el 1.
 - La moneda de la partida no se coloca mientras vuela; si la pasa volando o en el segundo de gracia sin
   poder tomarla, se vuelve a colocar más adelante.
 
+### Cambios del entrenador tras probarlo (2026-12-09)
+
+- **Resorte más alto y más largo:** el arco dura **4.5 s** (antes 2.5) y sube **8 m** (antes 5), "para
+  recoger más batidos". Los batidos van del 20% al 80% del arco (antes del 30% al 70%).
+- **El jetpack ya no quita nada al aterrizar** ("que no se eliminen"): al agarrarlo se calcula dónde
+  va a caer y la pista deja ese tramo libre; mientras vuela solo salen filas sencillas (sin rutas
+  elevadas, circuitos, combos, carritos ni colchonetas). Si al acabarse hay algo abajo (por ejemplo, una
+  ruta elevada que ya existía), sigue volando, con batidos en el aire, hasta que haya piso libre en lo
+  que recorre al bajar y en el segundo de gracia. El resorte sigue despejando donde cae.
+- Los iconos de los poderes, en la pista y en el marcador, son mucho más grandes y notables: en la
+  pista llevan una columna de luz, rayos que giran y aro blanco.
+
 ### Choques, vidas y pausa
 
 - Si choca con un x2 o un imán activo, se acaban. Si revive (vida extra), empieza sin poderes.

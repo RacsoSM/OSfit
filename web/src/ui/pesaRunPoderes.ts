@@ -29,8 +29,8 @@ export function poderesActivos(c: Carrera): PoderEnMarcador[] {
 
 const ICONO: Readonly<Record<PoderEnMarcador["tipo"], string>> = {
   x2: "x2",
-  iman: `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M4 12V8a6 6 0 0 1 12 0v4" fill="none" stroke="${ROJO}" stroke-width="4"/><rect x="2" y="12" width="4" height="4" fill="${PLATA}"/><rect x="14" y="12" width="4" height="4" fill="${PLATA}"/></svg>`,
-  jetpack: `<svg viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><rect x="3" y="2" width="6" height="11" rx="2" fill="${CIAN}"/><rect x="11" y="2" width="6" height="11" rx="2" fill="${CIAN}"/><path d="M4 14h4l-2 5zM12 14h4l-2 5z" fill="#ff9a2e"/></svg>`,
+  iman: `<svg viewBox="0 0 20 20" width="30" height="30" aria-hidden="true"><path d="M4 12V8a6 6 0 0 1 12 0v4" fill="none" stroke="${ROJO}" stroke-width="4"/><rect x="2" y="12" width="4" height="4" fill="${PLATA}"/><rect x="14" y="12" width="4" height="4" fill="${PLATA}"/></svg>`,
+  jetpack: `<svg viewBox="0 0 20 20" width="30" height="30" aria-hidden="true"><rect x="3" y="2" width="6" height="11" rx="2" fill="${CIAN}"/><rect x="11" y="2" width="6" height="11" rx="2" fill="${CIAN}"/><path d="M4 14h4l-2 5zM12 14h4l-2 5z" fill="#ff9a2e"/></svg>`,
 };
 const NOMBRE: Readonly<Record<PoderEnMarcador["tipo"], string>> = { x2: "Puntos dobles", iman: "Imán", jetpack: "Jetpack" };
 
@@ -58,21 +58,50 @@ export function monedaPerdidaVolando(c: Carrera, moneda: { z: number }): boolean
 
 // ── En la pista ─────────────────────────────────────────────────────────────
 
-/** Un poder flotando en la pista: su brillo, una moneda oscura con borde de color y su figura. */
+/**
+ * Un poder flotando en la pista (entrenador, 2026-12-09: "mucho más grandes y notables"): una
+ * columna de luz de su color que se ve desde lejos, un brillo que late con rayos que giran, una
+ * moneda oscura con aro blanco y de color, y su figura. Se agarra igual (a la altura de los
+ * batidos); solo el dibujo es grande.
+ */
 export function pintarPoder(c: CanvasRenderingContext2D, v: Vista, p: Poder, reloj: number): void {
-  const flota = Math.sin(reloj * 4 + p.z) * 0.08;
-  const pt = proyectar(v, p.carril * CARRIL, p.alto + 0.2 + flota, p.z);
-  const r = pt.s * 0.36;
+  const flota = Math.sin(reloj * 4 + p.z) * 0.1;
+  const x = p.carril * CARRIL;
+  const pt = proyectar(v, x, p.alto + 0.55 + flota, p.z);
+  const r = pt.s * 0.62;
   const color = COLOR[p.tipo];
-  // Lejos basta un punto de su color.
-  if (pt.s < 18) { c.fillStyle = color; c.beginPath(); c.arc(pt.x, pt.y, Math.max(2, r * 0.8), 0, TAU); c.fill(); return; }
-  const late = 1 + Math.sin(reloj * 6) * 0.08;
-  c.globalAlpha *= 0.3; c.fillStyle = color;
-  c.beginPath(); c.arc(pt.x, pt.y, r * 1.45 * late, 0, TAU); c.fill();
-  c.globalAlpha /= 0.3;
-  c.fillStyle = "#1b1530"; c.beginPath(); c.arc(pt.x, pt.y, r, 0, TAU); c.fill();
-  c.strokeStyle = color; c.lineWidth = r * 0.14; c.stroke();
-  figura(c, p.tipo, pt.x, pt.y, r * 0.72, reloj);
+  const alfa = c.globalAlpha;
+  // La columna de luz, del piso hacia arriba: lo primero que se ve al fondo del pasillo.
+  const piso = proyectar(v, x, p.alto - 0.5, p.z), cielo = proyectar(v, x, p.alto + 4.5, p.z);
+  const ancho = Math.max(3, r * 0.55);
+  const haz = c.createLinearGradient(0, piso.y, 0, cielo.y);
+  haz.addColorStop(0, color); haz.addColorStop(1, "rgba(255, 255, 255, 0)");
+  c.globalAlpha = alfa * 0.35; c.fillStyle = haz;
+  c.fillRect(piso.x - ancho / 2, cielo.y, ancho, piso.y - cielo.y);
+  c.globalAlpha = alfa;
+  // Lejos basta un punto grande de su color con aro blanco.
+  if (pt.s < 10) {
+    c.fillStyle = color; c.beginPath(); c.arc(pt.x, pt.y, Math.max(4, r * 0.9), 0, TAU); c.fill();
+    c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, r * 0.15); c.stroke();
+    return;
+  }
+  const late = 1 + Math.sin(reloj * 6) * 0.1;
+  // Rayos que giran detrás.
+  c.globalAlpha = alfa * 0.45; c.fillStyle = color;
+  for (let k = 0; k < 8; k++) {
+    const a = reloj * 1.5 + (k * TAU) / 8;
+    c.beginPath(); c.moveTo(pt.x, pt.y);
+    c.arc(pt.x, pt.y, r * 1.9 * late, a - 0.12, a + 0.12); c.closePath(); c.fill();
+  }
+  // El brillo, en dos capas.
+  c.globalAlpha = alfa * 0.25; c.beginPath(); c.arc(pt.x, pt.y, r * 1.6 * late, 0, TAU); c.fill();
+  c.globalAlpha = alfa * 0.4; c.beginPath(); c.arc(pt.x, pt.y, r * 1.25 * late, 0, TAU); c.fill();
+  c.globalAlpha = alfa;
+  // La moneda: aro blanco por fuera, aro de color y el centro oscuro.
+  c.fillStyle = "#ffffff"; c.beginPath(); c.arc(pt.x, pt.y, r * 1.08, 0, TAU); c.fill();
+  c.fillStyle = color; c.beginPath(); c.arc(pt.x, pt.y, r, 0, TAU); c.fill();
+  c.fillStyle = "#1b1530"; c.beginPath(); c.arc(pt.x, pt.y, r * 0.84, 0, TAU); c.fill();
+  figura(c, p.tipo, pt.x, pt.y, r * 0.66, reloj);
 }
 
 /** La figura de cada poder, centrada en (x, y) y de radio `r`, en píxeles. */

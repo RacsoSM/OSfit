@@ -25,8 +25,9 @@
  *
  * Poderes (entrenador, 2026-12-09): desde los 150 m, cada 300 m o más, sale en la pista un x2
  * (metros y batidos al doble 10 s), un imán (jala los batidos de 8 m adelante 10 s), un jetpack
- * (8 s volando a 6 m, sin choques, con batidos en el aire) o un resorte (un arco de 2.5 s y 5 m
- * con batidos arriba y otro poder al final). Al aterrizar se despeja el tramo de adelante.
+ * (8 s volando a 6 m, sin choques, con batidos en el aire) o un resorte (un arco de 4.5 s y 8 m
+ * con batidos arriba y otro poder al final). El jetpack baja donde la pista quedó libre, sin
+ * quitar nada; el resorte despeja el tramo donde cae.
  *
  * Siempre hay por dónde pasar: en cada fila de obstáculos al menos un carril no tiene máquina, y
  * entre una fila y la siguiente siempre da tiempo de cambiarse de carril.
@@ -133,9 +134,12 @@ export const DURACION_JETPACK = 8;
 export const ALTO_JETPACK = 6;
 /** Cuánto tarda en subir a esa altura. */
 export const SUBIDA_JETPACK = 0.6;
-/** El arco del resorte: cuánto dura y qué tanto sube sobre donde despegó. */
-export const DURACION_RESORTE = 2.5;
-export const ALTO_RESORTE = 5;
+/**
+ * El arco del resorte: cuánto dura y qué tanto sube sobre donde despegó (entrenador, 2026-12-09:
+ * "que brinque aún más alto y dure dos segundos más", para recoger más batidos).
+ */
+export const DURACION_RESORTE = 4.5;
+export const ALTO_RESORTE = 8;
 /** La altura del arco del resorte a los `t` segundos, si despegó desde `desde`: una parábola fija. */
 export function alturaResorte(t: number, desde: number): number {
   const f = Math.min(1, Math.max(0, t / DURACION_RESORTE));
@@ -193,6 +197,14 @@ export interface Carrera {
   gracia: number;
   /** Dónde salió el último poder en la pista. */
   ultimoPoder: number;
+  /**
+   * Jetpack (entrenador, 2026-12-09: "que no se eliminen" los objetos al caer): el tramo donde va
+   * a aterrizar se deja libre al generar la pista, y si al acabarse hay algo abajo, sigue volando
+   * (`sobrevuelo`) hasta que haya piso libre.
+   */
+  huecoDesde: number;
+  huecoHasta: number;
+  sobrevuelo: boolean;
   /** Dónde va la siguiente fila de obstáculos. */
   proximaFila: number;
   /** Dónde terminó el último circuito de colchonetas y dónde salió el último carrito. */
@@ -625,19 +637,28 @@ function nuevaFila(c: Carrera): void {
   const z = c.proximaFila;
   const n = nivel(z);
   const az = c.azar;
-  if (z - c.ultimaRuta > SEPARACION_RUTAS && z - c.ultimoCircuito > 120 && az() < probRuta(n)) { rutaElevada(c, z); return; }
-  if (z - c.ultimoCombo > 50 && az() < probCombo(n)) {
+  // Jetpack: buscando dónde bajar, abajo no sale nada (y arriba siguen los batidos).
+  if (c.sobrevuelo) {
+    for (let bz = z; bz < z + 20; bz += 1.6) c.batidos.push({ carril: c.carril, z: bz, alto: ALTO_JETPACK + 0.3, tomado: false });
+    c.proximaFila = z + 20;
+    return;
+  }
+  // Volando: el tramo donde va a caer se deja libre, y antes solo salen filas sencillas.
+  const soloFilas = c.jetpack > 0;
+  if (soloFilas && z >= c.huecoDesde && z <= c.huecoHasta) { c.proximaFila = c.huecoHasta + 1; return; }
+  if (!soloFilas && z - c.ultimaRuta > SEPARACION_RUTAS && z - c.ultimoCircuito > 120 && az() < probRuta(n)) { rutaElevada(c, z); return; }
+  if (!soloFilas && z - c.ultimoCombo > 50 && az() < probCombo(n)) {
     const fin = combo(c, z);
     c.proximaFila = fin + Math.max(12, velocidad(z) * 0.9);
     return;
   }
-  if (z - c.ultimoCircuito > SEPARACION_CIRCUITOS && az() < probCircuito(n)) { circuito(c, z); return; }
-  if (z - c.ultimoCarro > 40 && az() < probCarro(n) && carro(c, z, az() < probDosCarros(n))) {
+  if (!soloFilas && z - c.ultimoCircuito > SEPARACION_CIRCUITOS && az() < probCircuito(n)) { circuito(c, z); return; }
+  if (!soloFilas && z - c.ultimoCarro > 40 && az() < probCarro(n) && carro(c, z, az() < probDosCarros(n))) {
     const [min, max] = separacion(n);
     c.proximaFila = z + Math.max(10, (min + az() * (max - min)) * velocidad(z));
     return;
   }
-  if (az() < probColchonetas(n)) { filaColchonetas(c, z, n); return; }
+  if (!soloFilas && az() < probColchonetas(n)) { filaColchonetas(c, z, n); return; }
   const r = az();
   const cuantos = r < probTres(n) ? 3 : r < probTres(n) + probDos(n) ? 2 : 1;
   const libres = [...CARRILES].sort(() => az() - 0.5);
@@ -685,6 +706,7 @@ export function nuevaCarrera(azar: () => number = Math.random): Carrera {
     z: 0, vel: VEL_INICIAL, x: 0, carril: 0, y: 0, vy: 0, barrida: 0, barrerAlCaer: false, suelo: 0, despegue: 0,
     obstaculos: [], batidos: [], batidosTomados: 0,
     poderes: [], bono: 0, x2: 0, iman: 0, jetpack: 0, resorte: 0, resorteDesde: 0, resorteZ0: 0, gracia: 0, ultimoPoder: 0,
+    huecoDesde: 0, huecoHasta: 0, sobrevuelo: false,
     proximaFila: 30, ultimoCircuito: 0, ultimoCarro: 0, ultimaRuta: 0, ultimoCombo: 0, terminada: false, choque: null, azar,
   };
   // Al arrancar, unos batidos derechito para calentar.
@@ -755,6 +777,17 @@ export function poderActivo(c: Carrera): boolean {
   return c.x2 > 0 || c.iman > 0 || c.jetpack > 0 || c.resorte > 0;
 }
 
+/** Lo que recorre al bajar desde su altura y en el segundo de gracia, más un margen. */
+function tramoAterrizaje(vel: number, y: number): number {
+  return vel * (Math.sqrt((2 * Math.max(0, y)) / GRAVEDAD) + GRACIA) + 3;
+}
+
+/** ¿Puede bajar aquí? Nada (en ningún carril) en lo que recorre al caer y en la gracia. */
+export function aterrizajeSeguro(c: Carrera): boolean {
+  const hasta = c.z + tramoAterrizaje(c.vel, c.y);
+  return !c.obstaculos.some((o) => o.z < hasta && o.z + largoDe(o) > c.z - 1);
+}
+
 /** ¿Va sin choques (volando, en el arco del resorte o en el segundo de gracia)? */
 export function volando(c: Carrera): boolean {
   return c.jetpack > 0 || c.resorte > 0 || c.gracia > 0;
@@ -766,7 +799,7 @@ export function volando(c: Carrera): boolean {
  */
 export function revivir(c: Carrera): void {
   despejar(c);
-  c.x2 = 0; c.iman = 0; c.jetpack = 0; c.resorte = 0; c.gracia = 0;
+  c.x2 = 0; c.iman = 0; c.jetpack = 0; c.resorte = 0; c.gracia = 0; c.sobrevuelo = false;
   c.y = 0; c.vy = 0; c.suelo = 0; c.despegue = 0;
   c.barrida = 0; c.barrerAlCaer = false;
   c.choque = null;
@@ -864,7 +897,11 @@ export function avanzar(c: Carrera, dt: number): Evento {
     c.y = Math.min(ALTO_JETPACK, c.y + (ALTO_JETPACK / SUBIDA_JETPACK) * dt);
     c.vy = 0;
     c.jetpack = Math.max(0, c.jetpack - dt);
-    if (c.jetpack === 0) aterrizar(c);
+    if (c.jetpack === 0) {
+      // Solo baja donde no haya nada que la tumbe; si no, sigue volando un poco más.
+      if (aterrizajeSeguro(c)) { c.sobrevuelo = false; aterrizar(c, false); }
+      else { c.jetpack = 1e-3; c.sobrevuelo = true; }
+    }
     c.suelo = sueloEn(c.obstaculos, c.x, c.z);
   } else if (c.resorte > 0) {
     // Resorte: sigue su arco; al acabarse, aterriza como del jetpack.
@@ -875,7 +912,7 @@ export function avanzar(c: Carrera, dt: number): Evento {
     if (antesDeLaCima && c.resorte <= DURACION_RESORTE / 2) despejarAterrizaje(c, c.vel * c.resorte + DESPEJE, false);
     c.y = alturaResorte(DURACION_RESORTE - c.resorte, c.resorteDesde);
     c.vy = 0;
-    if (c.resorte === 0) aterrizar(c);
+    if (c.resorte === 0) aterrizar(c, true);
     c.suelo = sueloEn(c.obstaculos, c.x, c.z);
   } else {
     // Salto y caída: sobre el piso, la cuña o la tapa de las colchonetas.
@@ -956,9 +993,12 @@ export function avanzar(c: Carrera, dt: number): Evento {
   return evento;
 }
 
-/** Se acabó el vuelo (jetpack o resorte): tramo despejado, un segundo sin choques y cae normal. */
-function aterrizar(c: Carrera): void {
-  despejarAterrizaje(c);
+/**
+ * Se acabó el vuelo: un segundo sin choques y cae normal. Del resorte se despeja el tramo; del
+ * jetpack no se quita nada (ya bajó donde estaba libre).
+ */
+function aterrizar(c: Carrera, despejar: boolean): void {
+  if (despejar) despejarAterrizaje(c);
   c.gracia = GRACIA;
   c.vy = 0;
   c.despegue = c.y;
@@ -972,6 +1012,11 @@ function activar(c: Carrera, tipo: TipoPoder): void {
     case "jetpack": {
       c.jetpack = DURACION_JETPACK;
       c.resorte = 0;
+      c.sobrevuelo = false;
+      // Dónde va a caer: entre lo que avanza a su velocidad de ahora y a la que lleve al final.
+      const velFin = velocidad(c.z + c.vel * DURACION_JETPACK);
+      c.huecoDesde = c.z + c.vel * DURACION_JETPACK - 10;
+      c.huecoHasta = c.z + velFin * DURACION_JETPACK + tramoAterrizaje(velFin, ALTO_JETPACK) + 10;
       c.barrida = 0; c.barrerAlCaer = false;
       // Batidos en el aire por donde va a volar, en un carril que cambia al de al lado de vez en cuando.
       let carril = c.carril;
@@ -996,8 +1041,8 @@ function activar(c: Carrera, tipo: TipoPoder): void {
       // (entrenador, 2026-12-09: "que en el aire haya poderes al final de tu salto").
       const largo = c.vel * DURACION_RESORTE;
       const enArco = (bz: number) => alturaResorte((bz - c.z) / c.vel, c.y) + 0.4;
-      let bz = c.z + largo * 0.3;
-      for (; bz <= c.z + largo * 0.7; bz += 1.6) c.batidos.push({ carril: c.carril, z: bz, alto: enArco(bz), tomado: false });
+      let bz = c.z + largo * 0.2;
+      for (; bz <= c.z + largo * 0.8; bz += 1.6) c.batidos.push({ carril: c.carril, z: bz, alto: enArco(bz), tomado: false });
       c.poderes.push({ carril: c.carril, z: bz, alto: enArco(bz), tipo: elegirPoder(c.azar(), true), tomado: false });
       break;
     }

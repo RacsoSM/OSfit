@@ -600,20 +600,45 @@ describe("jetpack", () => {
     expect(c.batidosTomados).toBeGreaterThan(antes);
   });
 
-  it("al acabarse sobre una ruta elevada cae al piso despejado y sigue corriendo", () => {
+  /** Avanza hasta que aterrice del jetpack, revisando que nada de adelante desaparezca. */
+  function volarSinQuitarNada(c: Carrera): void {
+    for (let i = 0; i < 60 * 40 && (c.jetpack > 0 || c.y > 0); i++) {
+      const adelante = c.obstaculos.filter((o) => o.z + largoDe(o) > c.z);
+      expect(avanzar(c, 1 / 60)).not.toBe("choque");
+      for (const o of adelante) if (o.z + largoDe(o) > c.z - 6) expect(c.obstaculos).toContain(o);
+    }
+    expect(c.jetpack).toBe(0);
+    expect(c.y).toBe(0);
+  }
+
+  it("si se acaba sobre una ruta elevada, sigue volando hasta piso libre y no quita nada", () => {
     for (let n = 1; n <= 10; n++) {
       const c = vacia();
       c.azar = semilla(n * 31);
       c.z = 1000;
       rutaElevada(c, 1003);
+      const fin = Math.max(...c.obstaculos.map((o) => o.z + largoDe(o)));
       tomar(c, "jetpack");
       // Que se acabe a media ruta.
       c.jetpack = 1;
-      const ev = correr(c, 4);
-      expect(ev).not.toContain("choque");
+      volarSinQuitarNada(c);
       expect(c.terminada).toBe(false);
-      expect(c.y).toBe(0);
-      expect(c.jetpack).toBe(0);
+      expect(c.z).toBeGreaterThan(fin - 5);
+    }
+  });
+
+  it("con la pista de verdad: nunca quita nada y cae donde no hay obstáculos", () => {
+    for (let n = 1; n <= 15; n++) {
+      const c = nuevaCarrera(semilla(n * 977));
+      c.gracia = 1e9;
+      while (c.z < 300 + n * 40) avanzar(c, 1 / 30);
+      c.gracia = 0.3;
+      c.poderes = [];
+      tomar(c, "jetpack");
+      volarSinQuitarNada(c);
+      // Aterrizó: nada por delante en lo que dura la gracia, en ningún carril.
+      expect(c.obstaculos.some((o) => o.z < c.z + c.vel * c.gracia && o.z + largoDe(o) > c.z - 1)).toBe(false);
+      expect(correr(c, c.gracia)).not.toContain("choque");
     }
   });
 
@@ -629,7 +654,9 @@ describe("jetpack", () => {
 });
 
 describe("resorte", () => {
-  it("arco de 2.5 s que llega a 5 m sobre donde despegó, sin chocar", () => {
+  it("arco de 4.5 s que llega a 8 m sobre donde despegó, sin chocar (entrenador: más alto y 2 s más)", () => {
+    expect(DURACION_RESORTE).toBe(4.5);
+    expect(ALTO_RESORTE).toBe(8);
     expect(alturaResorte(DURACION_RESORTE / 2, 0)).toBeCloseTo(ALTO_RESORTE);
     expect(alturaResorte(0, 2)).toBe(2);
     const c = vacia();
@@ -666,7 +693,7 @@ describe("resorte", () => {
     const p = c.poderes.find((x) => !x.tomado)!;
     p.tipo = "jetpack";
     let antes = c.y;
-    for (let i = 0; i < 200; i++) {
+    for (let i = 0; i < Math.round((DURACION_RESORTE + 1) * 60); i++) {
       avanzar(c, 1 / 60);
       // Nunca cae de golpe: a lo más lo que baja el arco en un cuadro, y con el jetpack no baja de 3 m.
       expect(antes - c.y).toBeLessThan(0.2);
@@ -755,14 +782,14 @@ describe("revisión final de los poderes", () => {
     }
   });
 
-  it("al aterrizar a tope de velocidad, el despeje cubre todo el segundo de gracia", () => {
+  it("al aterrizar del resorte a tope de velocidad, el despeje cubre todo el segundo de gracia", () => {
     const c = vacia();
     c.z = 5000;
-    tomar(c, "jetpack");
-    c.jetpack = 0.01;
+    tomar(c, "resorte");
+    c.resorte = 0.01;
     for (let d = 5; d < 45; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
     avanzar(c, 1 / 60);
-    expect(c.jetpack).toBe(0);
+    expect(c.resorte).toBe(0);
     const libre = c.vel * GRACIA + 2;
     expect(c.obstaculos.some((o) => o.z < c.z + libre)).toBe(false);
   });
