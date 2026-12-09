@@ -504,6 +504,23 @@ function tomar(c: Carrera, tipo: TipoPoder): void {
   expect(correr(c, 0.2)).toContain(tipo);
 }
 
+/**
+ * Avanza hasta que aterrice del jetpack o del resorte, revisando que nada de adelante desaparezca
+ * (entrenador, 2026-12-09: "que no se eliminen"), y que al tocar piso no haya nada en lo que dura
+ * la gracia.
+ */
+function volarSinQuitarNada(c: Carrera): void {
+  for (let i = 0; i < 60 * 40 && (c.jetpack > 0 || c.resorte > 0 || c.y > 0); i++) {
+    const adelante = c.obstaculos.filter((o) => o.z + largoDe(o) > c.z);
+    expect(avanzar(c, 1 / 60)).not.toBe("choque");
+    for (const o of adelante) if (o.z + largoDe(o) > c.z - 6) expect(c.obstaculos).toContain(o);
+  }
+  expect(c.jetpack).toBe(0);
+  expect(c.resorte).toBe(0);
+  expect(c.y).toBe(0);
+  expect(c.obstaculos.some((o) => o.z < c.z + c.vel * c.gracia && o.z + largoDe(o) > c.z - 1)).toBe(false);
+}
+
 describe("poderes", () => {
   it("elegirPoder reparte 30/30/20/20 y sin resorte no lo da", () => {
     expect(elegirPoder(0.1)).toBe("x2"); expect(elegirPoder(0.45)).toBe("iman");
@@ -600,17 +617,6 @@ describe("jetpack", () => {
     expect(c.batidosTomados).toBeGreaterThan(antes);
   });
 
-  /** Avanza hasta que aterrice del jetpack, revisando que nada de adelante desaparezca. */
-  function volarSinQuitarNada(c: Carrera): void {
-    for (let i = 0; i < 60 * 40 && (c.jetpack > 0 || c.y > 0); i++) {
-      const adelante = c.obstaculos.filter((o) => o.z + largoDe(o) > c.z);
-      expect(avanzar(c, 1 / 60)).not.toBe("choque");
-      for (const o of adelante) if (o.z + largoDe(o) > c.z - 6) expect(c.obstaculos).toContain(o);
-    }
-    expect(c.jetpack).toBe(0);
-    expect(c.y).toBe(0);
-  }
-
   it("si se acaba sobre una ruta elevada, sigue volando hasta piso libre y no quita nada", () => {
     for (let n = 1; n <= 10; n++) {
       const c = vacia();
@@ -705,18 +711,32 @@ describe("resorte", () => {
     expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
   });
 
-  it("al acabarse sobre una ruta elevada cae al piso despejado y sigue corriendo", () => {
+  it("sobre una ruta elevada no quita nada: flota en la cima hasta que haya piso libre y cae ahí", () => {
     for (let n = 1; n <= 10; n++) {
       const c = vacia();
       c.azar = semilla(n * 17);
       c.z = 1000;
       rutaElevada(c, 1010);
+      const fin = Math.max(...c.obstaculos.map((o) => o.z + largoDe(o)));
       tomar(c, "resorte");
       c.poderes = [];
-      const ev = correr(c, 5);
-      expect(ev).not.toContain("choque");
+      volarSinQuitarNada(c);
       expect(c.terminada).toBe(false);
-      expect(c.y).toBe(0);
+      expect(c.z).toBeGreaterThan(fin - 5);
+    }
+  });
+
+  it("con la pista de verdad: nunca quita nada y cae donde no hay obstáculos", () => {
+    for (let n = 1; n <= 15; n++) {
+      const c = nuevaCarrera(semilla(n * 613));
+      c.gracia = 1e9;
+      while (c.z < 300 + n * 40) avanzar(c, 1 / 30);
+      c.gracia = 0.3;
+      c.poderes = [];
+      tomar(c, "resorte");
+      c.poderes = [];
+      volarSinQuitarNada(c);
+      expect(correr(c, c.gracia)).not.toContain("choque");
     }
   });
 });
@@ -782,16 +802,14 @@ describe("revisión final de los poderes", () => {
     }
   });
 
-  it("al aterrizar del resorte a tope de velocidad, el despeje cubre todo el segundo de gracia", () => {
+  it("a tope de velocidad, el resorte espera arriba a que la gracia acabe en piso libre, sin quitar nada", () => {
     const c = vacia();
     c.z = 5000;
     tomar(c, "resorte");
-    c.resorte = 0.01;
-    for (let d = 5; d < 45; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
-    avanzar(c, 1 / 60);
-    expect(c.resorte).toBe(0);
-    const libre = c.vel * GRACIA + 2;
-    expect(c.obstaculos.some((o) => o.z < c.z + libre)).toBe(false);
+    c.poderes = [];
+    for (let d = 40; d < 160; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
+    volarSinQuitarNada(c);
+    expect(c.gracia).toBeGreaterThan(GRACIA - 0.1);
   });
 
   it("un carrito no sale de frente a un poder en su carril", () => {

@@ -125,9 +125,15 @@ El entrenador eligió el 1.
   va a caer y la pista deja ese tramo libre; mientras vuela solo salen filas sencillas (sin rutas
   elevadas, circuitos, combos, carritos ni colchonetas). Si al acabarse hay algo abajo (por ejemplo, una
   ruta elevada que ya existía), sigue volando, con batidos en el aire, hasta que haya piso libre en lo
-  que recorre al bajar y en el segundo de gracia. El resorte sigue despejando donde cae.
+  que recorre al bajar y en el segundo de gracia.
+- **El resorte tampoco quita nada al caer** (entrenador, 2026-12-09): igual que el jetpack, al agarrarlo
+  la pista deja libre donde va a caer y durante el arco solo salen filas sencillas. Pasada la cima, si
+  el final de la bajada (por debajo de ~2.5 m) o lo que dura la gracia no está libre, flota en la cima
+  hasta que lo esté. Ya no hay despeje al aterrizar (solo al revivir, como siempre).
 - Los iconos de los poderes, en la pista y en el marcador, son mucho más grandes y notables: en la
-  pista llevan una columna de luz, rayos que giran y aro blanco.
+  pista llevan una columna de luz. Después el entrenador pidió "el puro objeto": en la pista ya no hay
+  moneda, aro, rayos ni círculos detrás; solo el objeto, más grande, que se mece, con un brillo de su
+  color pegado a la silueta (el x2 son solo las letras doradas).
 
 ### Choques, vidas y pausa
 

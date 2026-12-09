@@ -9,7 +9,6 @@ import { CARRIL, proyectar, type Vista } from "./pesaRun3d";
  * Figuras planas, sin `shadowBlur` (cuesta cuadros en iPhone).
  */
 
-const TAU = Math.PI * 2;
 const ORO = "#ffd24a", ORO_OSCURO = "#c8921a", ROJO = "#e0283e", PLATA = "#e9edf2", CIAN = "#7ef3ff", ROSA = "#ff3d9a";
 /** El color del brillo de cada uno en la pista. */
 const COLOR: Readonly<Record<TipoPoder, string>> = { x2: ORO, iman: ROJO, jetpack: CIAN, resorte: ROSA };
@@ -79,38 +78,28 @@ export function pintarPoder(c: CanvasRenderingContext2D, v: Vista, p: Poder, rel
   c.globalAlpha = alfa * 0.35; c.fillStyle = haz;
   c.fillRect(piso.x - ancho / 2, cielo.y, ancho, piso.y - cielo.y);
   c.globalAlpha = alfa;
-  // Lejos basta un punto grande de su color con aro blanco.
-  if (pt.s < 10) {
-    c.fillStyle = color; c.beginPath(); c.arc(pt.x, pt.y, Math.max(4, r * 0.9), 0, TAU); c.fill();
-    c.strokeStyle = "#ffffff"; c.lineWidth = Math.max(1, r * 0.15); c.stroke();
-    return;
-  }
-  const late = 1 + Math.sin(reloj * 6) * 0.1;
-  // Rayos que giran detrás.
-  c.globalAlpha = alfa * 0.45; c.fillStyle = color;
-  for (let k = 0; k < 8; k++) {
-    const a = reloj * 1.5 + (k * TAU) / 8;
-    c.beginPath(); c.moveTo(pt.x, pt.y);
-    c.arc(pt.x, pt.y, r * 1.9 * late, a - 0.12, a + 0.12); c.closePath(); c.fill();
-  }
-  // El brillo, en dos capas.
-  c.globalAlpha = alfa * 0.25; c.beginPath(); c.arc(pt.x, pt.y, r * 1.6 * late, 0, TAU); c.fill();
-  c.globalAlpha = alfa * 0.4; c.beginPath(); c.arc(pt.x, pt.y, r * 1.25 * late, 0, TAU); c.fill();
+  // Solo el objeto, sin moneda ni aro detrás (entrenador, 2026-12-09: "el puro objeto"). Se
+  // mece un poco y lleva un brillo pegado a su silueta para que se lea sobre el fondo oscuro.
+  const late = 1 + Math.sin(reloj * 6) * 0.06;
+  const tam = Math.max(6, r * 1.3 * late);
+  c.save();
+  c.translate(pt.x, pt.y);
+  c.rotate(Math.sin(reloj * 3 + p.z) * 0.18);
+  c.shadowColor = color;
+  c.shadowBlur = Math.max(4, tam * 0.6);
+  figura(c, p.tipo, 0, 0, tam, reloj);
+  c.restore();
   c.globalAlpha = alfa;
-  // La moneda: aro blanco por fuera, aro de color y el centro oscuro.
-  c.fillStyle = "#ffffff"; c.beginPath(); c.arc(pt.x, pt.y, r * 1.08, 0, TAU); c.fill();
-  c.fillStyle = color; c.beginPath(); c.arc(pt.x, pt.y, r, 0, TAU); c.fill();
-  c.fillStyle = "#1b1530"; c.beginPath(); c.arc(pt.x, pt.y, r * 0.84, 0, TAU); c.fill();
-  figura(c, p.tipo, pt.x, pt.y, r * 0.66, reloj);
 }
 
 /** La figura de cada poder, centrada en (x, y) y de radio `r`, en píxeles. */
 function figura(c: CanvasRenderingContext2D, tipo: TipoPoder, x: number, y: number, r: number, reloj: number): void {
   if (tipo === "x2") {
-    c.fillStyle = ORO_OSCURO; c.beginPath(); c.arc(x, y + r * 0.06, r, 0, TAU); c.fill();
-    c.fillStyle = ORO; c.beginPath(); c.arc(x, y, r * 0.92, 0, TAU); c.fill();
-    c.fillStyle = "#5a3a00"; c.font = `900 ${Math.round(r * 1.05)}px system-ui, sans-serif`;
-    c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("x2", x, y + r * 0.05);
+    // Solo las letras, doradas y con borde oscuro.
+    c.font = `900 ${Math.round(r * 1.5)}px system-ui, sans-serif`;
+    c.textAlign = "center"; c.textBaseline = "middle"; c.lineJoin = "round";
+    c.strokeStyle = ORO_OSCURO; c.lineWidth = Math.max(2, r * 0.22); c.strokeText("x2", x, y + r * 0.05);
+    c.fillStyle = ORO; c.fillText("x2", x, y + r * 0.05);
   } else if (tipo === "iman") {
     iman(c, x, y, r);
   } else if (tipo === "jetpack") {
