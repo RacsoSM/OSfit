@@ -1,8 +1,9 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
-  PUNTOS_BATIDO, RAMPA, ZONAS, accion, avanzar, choca, enAire, largoDe, metros, nivel, nuevaCarrera, puntos,
-  type Accion, type Carrera, revivir,
+  ALCANCE_IMAN, PUNTOS_BATIDO, RAMPA, ZONAS, accion, avanzar, choca, enAire, largoDe, metros, nivel, nuevaCarrera, puntos,
+  type Accion, type Batido, type Carrera, revivir,
 } from "../pesaRun";
+import { htmlPoderes, monedaPerdidaVolando, pintarAccesorios, pintarPoder, poderesActivos, porcentaje, puedeColocarMoneda } from "./pesaRunPoderes";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
@@ -101,6 +102,7 @@ export function htmlPesaRun(): string {
       <div class="jd-vineta" aria-hidden="true"></div>
       <div class="jd-hud" aria-live="polite">
         <p class="jd-hud-puntos" id="pr-puntos">0</p>
+        <div class="pr-poderes" id="pr-poderes"></div>
         <p class="jd-hud-record">Récord <b id="pr-record">—</b></p>
       </div>
       <p class="jd-hud-nivel jd-nivel-abajo" id="pr-nivel"></p>
@@ -162,6 +164,22 @@ function actualizarPuntos(): void {
   const el = q("#pr-puntos");
   const texto = String(estado === "inicio" ? 0 : puntos(carrera));
   if (el && el.textContent !== texto) el.textContent = texto;
+  actualizarPoderes();
+}
+
+/**
+ * Las fichas de los poderes encendidos (entrenador, 2026-12-09). Se rehacen solo cuando cambia
+ * cuáles hay; en cada cuadro solo se mueve su barrita (rehacer el HTML 60 veces por segundo da
+ * tirones en iPhone).
+ */
+let firmaPoderes = "";
+function actualizarPoderes(): void {
+  const caja = q("#pr-poderes");
+  if (!caja) return;
+  const lista = estado === "jugando" ? poderesActivos(carrera) : [];
+  const firma = lista.map((p) => p.tipo).join(",");
+  if (firma !== firmaPoderes) { firmaPoderes = firma; caja.innerHTML = htmlPoderes(lista); return; }
+  for (const p of lista) (caja.querySelector(`[data-poder="${p.tipo}"]`) as HTMLElement | null)?.style.setProperty("--queda", porcentaje(p.queda));
 }
 
 function actualizar(): void {
@@ -275,7 +293,7 @@ function jugar(): void {
   vidas.nuevaPartida();
   carrera = nuevaCarrera();
   metasFijas.clear();
-  particulas = []; letreros = []; sacudida = 0; aterrizaje = 0; feliz = 0; camSuelo = 0;
+  particulas = []; letreros = []; sacudida = 0; aterrizaje = 0; feliz = 0; camSuelo = 0; firmaPoderes = "";
   nivelVisto = 1;
   gesto = null;
   guardado = "nada"; record = false; hoja = false;
@@ -338,7 +356,9 @@ function ciclo(ahora: number): void {
     monedaTiempo += dt;
     if (!monedaRecogida && monedaMetaPuntos !== null) {
       // Se coloca por delante, un poco antes de la meta, para alcanzarlo ahí (en los primeros 1000).
-      if (!monedaPos && puntos(carrera) >= monedaMetaPuntos - VISTA_DIBUJO) {
+      // Si la pasó volando sin poder tomarla, se vuelve a colocar más adelante.
+      if (monedaPos && monedaPerdidaVolando(carrera, monedaPos)) monedaPos = null;
+      if (!monedaPos && puedeColocarMoneda(carrera) && puntos(carrera) >= monedaMetaPuntos - VISTA_DIBUJO) {
         // Colocar el premio exactamente sobre un batido seguro ya generado (nunca en fosa ni
         // obstáculo) y más allá de lo que se dibuja: entra desde el fondo con la niebla, como todo,
         // en vez de aparecer de la nada a media pista.
@@ -369,9 +389,18 @@ function ciclo(ahora: number): void {
       }
     }
     if (monedaAnim > 0) monedaAnim = Math.max(0, monedaAnim - dt);
+    if (ev === "x2" || ev === "iman" || ev === "jetpack" || ev === "resorte") {
+      // Un poder: brinca de gusto, vibra y suelta chispas doradas (sin letreros).
+      feliz = 0.8;
+      navigator.vibrate?.([20, 30, 40]);
+      for (let k = 0; k < 18; k++) {
+        const ang = Math.random() * Math.PI * 2;
+        particulas.push({ x: carrera.x * CARRIL, y: 0.9 + carrera.y, z: carrera.z + 0.4, vx: Math.cos(ang) * 3, vy: 1.5 + Math.random() * 3, vida: 0.7, color: k % 2 ? "#ffd24a" : "#fff6c9", sigue: true, r: 0.06 });
+      }
+    }
     if (ev === "batido") {
       feliz = 0.6;
-      letreros.push({ texto: `+${PUNTOS_BATIDO}`, vida: 1 });
+      letreros.push({ texto: `+${PUNTOS_BATIDO * (carrera.x2 > 0 ? 2 : 1)}`, vida: 1 });
       for (let k = 0; k < 10; k++) {
         const ang = Math.random() * Math.PI * 2;
         particulas.push({ x: carrera.x * CARRIL, y: 0.9 + carrera.y, z: carrera.z + 0.4, vx: Math.cos(ang) * 2.2, vy: 1 + Math.random() * 2.5, vida: 0.55, color: k % 2 ? "#ff6fd8" : "#fff6c9", sigue: true, r: 0.05 });
@@ -405,7 +434,9 @@ function ciclo(ahora: number): void {
   const pasoAhora = Math.floor((carrera.z * 2.2) / Math.PI);
   if (pasoAhora !== pasoAntes && !enAire(carrera) && !carrera.terminada) polvo(carrera.x * CARRIL, carrera.z, carrera.barrida > 0 ? 3 : 1, 1.2);
   aterrizaje = Math.max(0, aterrizaje - dt * 5);
-  camSuelo += (carrera.suelo - camSuelo) * Math.min(1, dt * 5);
+  // Volando (jetpack o resorte), la cámara sube con ella para que se vea lo de abajo.
+  const alturaCam = carrera.jetpack > 0 || carrera.resorte > 0 ? Math.max(carrera.suelo, carrera.y - 2) : carrera.suelo;
+  camSuelo += (alturaCam - camSuelo) * Math.min(1, dt * 5);
   feliz = Math.max(0, feliz - dt);
   for (const p of particulas) {
     p.vida -= dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vy -= 9 * dt;
@@ -524,8 +555,25 @@ function dibujar(): void {
     } });
   }
   for (const b of carrera.batidos) {
+    // Los que jaló el imán vuelan hacia la mancuerna: de donde estaban a ella, conforme se acerca.
+    if (b.jalado && b.z > carrera.z) {
+      const f = Math.min(1, (b.z - carrera.z) / ALCANCE_IMAN);
+      // (Entre dos carriles mientras vuela: `pintarBatido` solo multiplica el carril por su ancho.)
+      const vuela = { ...b, carril: (carrera.x + (b.carril - carrera.x) * f) as Batido["carril"], alto: carrera.y + 0.6 + (b.alto - carrera.y - 0.6) * f, z: carrera.z + 0.3 + (b.z - carrera.z - 0.3) * f };
+      cosas.push({ z: vuela.z, pintar: () => {
+        const de = proyectar(v, vuela.carril * CARRIL, vuela.alto, vuela.z), a = proyectar(v, carrera.x * CARRIL, carrera.y + 0.6, carrera.z);
+        c.strokeStyle = "rgba(255, 210, 74, 0.5)"; c.lineWidth = Math.max(1, de.s * 0.02);
+        c.beginPath(); c.moveTo(de.x, de.y); c.lineTo(a.x, a.y); c.stroke();
+        pintarBatido(c, v, vuela, reloj);
+      } });
+      continue;
+    }
     if (b.tomado || b.z > v.lejos || b.z < v.camZ + 0.8) continue;
     cosas.push({ z: b.z, pintar: () => { c.globalAlpha = niebla(v, b.z); pintarBatido(c, v, b, reloj); c.globalAlpha = 1; } });
+  }
+  for (const p of carrera.poderes) {
+    if (p.tomado || p.z > v.lejos || p.z < v.camZ + 0.8) continue;
+    cosas.push({ z: p.z, pintar: () => { c.globalAlpha = niebla(v, p.z); pintarPoder(c, v, p, reloj); c.globalAlpha = 1; } });
   }
   if (!monedaRecogida && premioTipo && monedaPos && monedaPos.z <= v.lejos && monedaPos.z >= v.camZ + 0.8) {
     const mp = monedaPos;
@@ -541,7 +589,7 @@ function dibujar(): void {
     });
   }
   const anim: AnimMancuerna = { reloj, gesto: gestoActual(), aterrizaje, suda: nivel(metros(carrera)) >= 3 };
-  cosas.push({ z: carrera.z + 0.01, pintar: () => pintarMancuerna(c, v, carrera, anim) });
+  cosas.push({ z: carrera.z + 0.01, pintar: () => { pintarMancuerna(c, v, carrera, anim); pintarAccesorios(c, v, carrera, reloj); } });
   // Primero la utilería de las orillas (de lejos a cerca), luego lo de los carriles.
   cosas.sort((a, b) => (a.orilla === b.orilla ? b.z - a.z : a.orilla ? -1 : 1));
   for (const cosa of cosas) cosa.pintar();

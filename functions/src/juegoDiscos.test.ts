@@ -100,7 +100,7 @@ describe("Box Jump", () => {
 describe("Correle pa", () => {
   it("metros y batidos son puntos; más rápido que corriendo a tope con batidos es imposible", () => {
     expect(partidaValida({ puntos: 1500, apilados: 1500, duracionMs: 90_000 }, PESA_RUN)).not.toBeNull();
-    expect(partidaValida({ puntos: 1500, apilados: 1500, duracionMs: 5_000 }, PESA_RUN)).toBeNull();
+    expect(partidaValida({ puntos: 1500, apilados: 1500, duracionMs: 4_000 }, PESA_RUN)).toBeNull();
     expect(partidaValida({ puntos: 3000, apilados: 1500, duracionMs: 90_000 }, PESA_RUN)).toBeNull();
   });
   it("su aviso dice el juego y abre su ventana", () => {
@@ -116,7 +116,10 @@ describe("Correle pa: puntuaciones altas", () => {
     expect(partidaValida({ puntos: 2500, apilados: 2500, duracionMs: 120_000 }, PESA_RUN)).not.toBeNull();
     expect(partidaValida({ puntos: 15_000, apilados: 15_000, duracionMs: 600_000 }, PESA_RUN)).not.toBeNull();
     // Sigue rechazando lo imposible: demasiados puntos para el tiempo jugado.
-    expect(partidaValida({ puntos: 15_000, apilados: 15_000, duracionMs: 60_000 }, PESA_RUN)).toBeNull();
+    expect(partidaValida({ puntos: 25_000, apilados: 25_000, duracionMs: 60_000 }, PESA_RUN)).toBeNull();
+  });
+  it("acepta una partida a tope de velocidad con el x2 (poderes, 2026-12-09): ~233 puntos por segundo", () => {
+    expect(partidaValida({ puntos: 14_000, apilados: 14_000, duracionMs: 60_000 }, PESA_RUN)).not.toBeNull();
   });
   it("Torre de discos conserva su tope", () => {
     expect(partidaValida({ puntos: 2001, apilados: 2001, duracionMs: 3_000_000 })).toBeNull();
