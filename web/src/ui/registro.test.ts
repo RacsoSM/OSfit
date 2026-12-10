@@ -104,9 +104,27 @@ describe("historial", () => {
     const html = ventanaRegistro(datos({ sesiones }));
     expect(html).toContain("Tu historial");
     expect(html).toContain("lunes, 12 de octubre");
-    expect(html).toMatch(/10:32.*–.*11:20.*· 48 min · 2 ejercicios/);
-    expect(html).toContain("40 kg × 10 · 42.5 kg × 8");
-    expect(html).toContain("45 s");
+    expect(html).toMatch(/10:32.*–.*11:20.*· 48 min/);
+    expect(html).toMatch(/3 series · 2 ejercicios/);
+    // El más nuevo abre desplegado: cada serie en su pastilla.
+    expect(html).toContain("<span>40 kg × 10</span><span>42.5 kg × 8</span>");
+    expect(html).toContain("<span>45 s</span>");
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toContain("data-editar=\"s1\"");
+  });
+
+  it("va por semanas con su total, y solo el más nuevo abre desplegado", () => {
+    ponerEstadoRegistro({ vista: "historial", borrador: null });
+    const sesion = (id: string, fecha: string): Sesion => ({
+      id, fecha, origen: "manual",
+      ejercicios: [{ ejercicioId: "press-banca", nombre: "Press de banca", series: [{ reps: 10, peso: 40 }, { reps: 8, peso: 40 }] }],
+    });
+    const html = ventanaRegistro(datos({ hoy: "2026-10-14", sesiones: [sesion("a", "2026-10-13"), sesion("b", "2026-10-12"), sesion("c", "2026-10-08"), sesion("d", "2026-09-29")] }));
+    expect(html).toMatch(/Esta semana<\/p>\s*<span>2 entrenamientos · 4 series/);
+    expect(html).toMatch(/Semana pasada<\/p>\s*<span>1 entrenamiento · 2 series/);
+    expect(html).toContain("Semana del 28 de septiembre");
+    expect(html.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(html.match(/data-editar=/g)).toHaveLength(1);
   });
 
   it("una sesión vieja sin hora de inicio muestra solo cuándo terminó", () => {

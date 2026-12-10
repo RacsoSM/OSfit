@@ -62,6 +62,7 @@ import { conectarDeslizar } from "./deslizarRegistro";
 import { cronometro, mostrarDescanso, tiempoTranscurrido } from "./cronometro";
 import { descansoActivo, marcarDescanso } from "../descanso";
 import { botonAtras } from "./botonAtras";
+import { musculoDeSesion } from "./musculoSesion";
 import { avisoMolestia } from "../cuidaMolestia";
 import type { Molestia } from "../recomendarRutina";
 
@@ -151,6 +152,10 @@ interface Estado {
   aviso: string | null;
   /** El id del entrenamiento que se está borrando, para deshabilitar sus botones. */
   borrando: string | null;
+  /**
+   * El entrenamiento desplegado en "Tu historial": undefined es el más nuevo (así abre), "" ninguno.
+   */
+  sesionAbierta?: string;
   /** Hacia dónde se movió la última vez: la tarjeta entra desde abajo al avanzar, desde arriba al volver. */
   avanzando: boolean;
   /** El último cambio fue deslizando de lado: la tarjeta nueva entra de lado y no de abajo. */
@@ -463,41 +468,75 @@ function horario(s: Sesion): string {
   return `${inicio} – ${fin}${minutos > 0 ? ` · ${minutos} min` : ""}`;
 }
 
-/**
- * El RPE que calificó al terminar ("¿Qué tan pesado estuvo?"), como pastilla del color de su
- * escala (entrenador, 2026-12-02: "que en el historial aparezca el RPE de cada entrenamiento").
- */
-function pastillaRpeSesion(rpe: number | undefined): string {
+const ICONO_RELOJ = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`;
+const ICONO_SERIES = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5 9-5z"/><path d="M3 13l9 5 9-5"/></svg>`;
+const ICONO_FLECHA = `<svg class="registro-hist-flecha" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+
+/** El RPE con un puntito del color de su escala: el color dice el esfuerzo sin gritar. */
+function rpePunto(rpe: number | undefined): string {
   if (rpe === undefined || !(rpe >= 1 && rpe <= 10)) return "";
   const c = COLORES_ESFUERZO[Math.round(rpe) - 1]!;
-  return `<span class="registro-hist-rpe" style="--c:${c}" aria-label="Qué tan pesado estuvo: ${rpe} de 10">RPE ${rpe}</span>`;
+  return `<span class="registro-rpe" style="--c:${c}" aria-label="Qué tan pesado estuvo: ${rpe} de 10">RPE ${rpe}</span>`;
 }
 
-function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe?: number): string {
-  const filas = s.ejercicios.map((e, i) => {
-    const delBanco = banco.find((x) => x.id === e.ejercicioId)?.tipo;
-    const tipo = delBanco === "tiempo" || delBanco === "cardio" ? delBanco : "otro";
-    // En una biserie, el primero de los dos es la A.
-    const letra = !e.biserie ? null : s.ejercicios[i - 1]?.biserie === e.biserie ? "B" : "A";
-    const marca = letra ? `<span class="registro-letra" aria-label="Biserie, ejercicio ${letra}">${letra}</span>` : "";
-    return `
-      <li class="registro-hist-ej${letra === "B" ? " biserie-b" : ""}">
-        <span class="registro-hist-nombre">${marca}${escapar(e.nombre)}</span>
-        <span class="registro-hist-series">${e.series.map((x) => escapar(textoSerie(x, tipo, e.ejercicioId))).join(" · ")}</span>
-      </li>`;
-  }).join("");
+function seriesDe(s: Sesion): number {
+  return s.ejercicios.reduce((n, e) => n + e.series.length, 0);
+}
+
+/** Lo que duró, o null si no se sabe cuándo empezó. */
+function minutosDe(s: Sesion): number | null {
+  if (!s.iniciada || !s.creada) return null;
+  const m = Math.round((s.creada.toDate().getTime() - s.iniciada.toDate().getTime()) / 60_000);
+  return m > 0 ? m : null;
+}
+
+/**
+ * Una tarjeta de "Tu historial" (entrenador, 2026-12-10): fecha y músculo con el velo de su
+ * color, el RPE con puntito y, desplegada, cada ejercicio con sus series en pastillas y
+ * Editar/Eliminar. Plegada solo dice cuánto duró y cuántas series.
+ */
+function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined, abierta: boolean): string {
+  const m = musculoDeSesion(s, banco);
   const cuando = horario(s);
   const cuantos = s.ejercicios.length === 1 ? "1 ejercicio" : `${s.ejercicios.length} ejercicios`;
-  const off = estado.borrando === s.id ? "disabled" : "";
-  return `
-    <div class="tarjeta">
-      <p class="tarjeta-titulo registro-hist-titulo">${escapar(enPalabras(s.fecha))}${pastillaRpeSesion(rpe)}</p>
-      <p class="registro-hist-horario">${escapar(cuando ? `${cuando} · ${cuantos}` : cuantos)}</p>
+  const n = seriesDe(s);
+  const datos = `
+      <p class="registro-hist-datos">
+        ${cuando ? `<span>${ICONO_RELOJ}${escapar(cuando)}</span>` : ""}
+        <span>${ICONO_SERIES}${n === 1 ? "1 serie" : `${n} series`} · ${cuantos}</span>
+      </p>`;
+  const detalle = !abierta ? "" : (() => {
+    const filas = s.ejercicios.map((e, i) => {
+      const delBanco = banco.find((x) => x.id === e.ejercicioId)?.tipo;
+      const tipo = delBanco === "tiempo" || delBanco === "cardio" ? delBanco : "otro";
+      // En una biserie, el primero de los dos es la A.
+      const letra = !e.biserie ? null : s.ejercicios[i - 1]?.biserie === e.biserie ? "B" : "A";
+      const marca = letra ? `<span class="registro-letra" aria-label="Biserie, ejercicio ${letra}">${letra}</span>` : "";
+      return `
+        <li class="registro-hist-ej${letra === "B" ? " biserie-b" : ""}">
+          <span class="registro-hist-nombre">${marca}${escapar(e.nombre)}</span>
+          <span class="registro-hist-series">${e.series.map((x) => `<span>${escapar(textoSerie(x, tipo, e.ejercicioId))}</span>`).join("")}</span>
+        </li>`;
+    }).join("");
+    const off = estado.borrando === s.id ? "disabled" : "";
+    return `
       <ul class="registro-hist">${filas}</ul>
       <div class="registro-hist-acciones">
         <button class="registro-hist-accion" data-editar="${escapar(s.id)}" ${off}>Editar</button>
         <button class="registro-hist-accion peligro" data-borrar="${escapar(s.id)}" ${off}>${estado.borrando === s.id ? "Eliminando…" : "Eliminar"}</button>
-      </div>
+      </div>`;
+  })();
+  return `
+    <div class="tarjeta registro-hist-tarjeta${abierta ? " abierta" : ""}" style="--m:${m.color}">
+      <button type="button" class="registro-hist-cab" data-abrir-sesion="${escapar(s.id)}" aria-expanded="${abierta}">
+        <span class="registro-hist-textos">
+          <span class="registro-hist-fecha">${escapar(enPalabras(s.fecha))}</span>
+          <span class="registro-hist-musculo">${escapar(m.titulo)}</span>
+        </span>
+        <span class="registro-hist-lado">${rpePunto(rpe)}${ICONO_FLECHA}</span>
+      </button>
+      ${datos}
+      ${detalle}
     </div>`;
 }
 
@@ -510,23 +549,34 @@ function duracion(minutos: number): string {
 
 const DIA_CORTO = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 
-/** Una fila de "Recientes": toda la fila lleva al historial, que es donde se ven las series. */
-function filaReciente(s: Sesion): string {
+/**
+ * Una fila de "Recientes" (propuesta 3 del entrenador, 2026-12-10): la fecha, el músculo
+ * principal con un velo de su color, los ejercicios en un renglón, lo que duró y las series.
+ * Toda la fila lleva al historial, que es donde se ven las series.
+ */
+function filaReciente(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined): string {
   const fecha = new Date(`${s.fecha}T12:00:00Z`);
-  const series = s.ejercicios.reduce((n, e) => n + e.series.length, 0);
-  const cuando = horario(s);
-  const detalle = [cuando, series === 1 ? "1 serie" : `${series} series`].filter(Boolean).join(" · ");
+  const m = musculoDeSesion(s, banco);
+  const n = seriesDe(s);
+  const minutos = minutosDe(s);
+  const tiempo = minutos !== null ? duracion(minutos) : horario(s);
   return `
-    <button class="tarjeta registro-reciente" data-accion="historial">
+    <button class="tarjeta registro-reciente" data-accion="historial" style="--m:${m.color}">
       <span class="registro-reciente-fecha" aria-hidden="true">
         <span>${DIA_CORTO[fecha.getUTCDay()]}</span>
         <strong>${fecha.getUTCDate()}</strong>
       </span>
       <span class="registro-reciente-texto">
-        <span class="registro-reciente-titulo">${escapar(nombresDeSesion(s))}</span>
-        <span class="registro-reciente-detalle"><span class="sr-solo">${escapar(enPalabras(s.fecha))} · </span>${escapar(detalle)}</span>
+        <span class="sr-solo">${escapar(enPalabras(s.fecha))} · </span>
+        <span class="registro-reciente-cab">
+          <span class="registro-reciente-titulo">${escapar(m.titulo)}</span>${rpePunto(rpe)}
+        </span>
+        <span class="registro-reciente-ejercicios">${escapar(nombresDeSesion(s))}</span>
+        <span class="registro-reciente-detalle">
+          ${tiempo ? `<span>${ICONO_RELOJ}${escapar(tiempo)}</span>` : ""}
+          <span>${ICONO_SERIES}${n === 1 ? "1 serie" : `${n} series`}</span>
+        </span>
       </span>
-      <span class="registro-reciente-flecha" aria-hidden="true">›</span>
     </button>`;
 }
 
@@ -588,7 +638,7 @@ function vistaInicio(d: DatosRegistro): string {
           <p class="registro-recientes-titulo">Recientes</p>
           <button class="boton-texto" data-accion="historial">Ver todo · ${sesiones.length === 1 ? "1 entrenamiento" : `${sesiones.length} entrenamientos`}</button>
         </div>
-        ${sesiones.slice(0, 3).map(filaReciente).join("")}`;
+        ${sesiones.slice(0, 3).map((s) => filaReciente(s, d.banco, d.esfuerzos?.[s.id])).join("")}`;
 
   return `
     ${aviso}
@@ -601,12 +651,43 @@ function vistaInicio(d: DatosRegistro): string {
     ${recientes}`;
 }
 
+const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+
+function nombreSemana(lunes: string, hoy: string): string {
+  const esta = lunesDe(hoy);
+  const d = new Date(`${esta}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() - 7);
+  if (lunes === esta) return "Esta semana";
+  if (lunes === d.toISOString().slice(0, 10)) return "Semana pasada";
+  const l = new Date(`${lunes}T12:00:00Z`);
+  return `Semana del ${l.getUTCDate()} de ${MESES[l.getUTCMonth()]}`;
+}
+
+/**
+ * "Tu historial" por semanas, cada una con su total (entrenador, 2026-12-10). El más nuevo abre
+ * desplegado; los demás se despliegan al tocarlos.
+ */
 function vistaHistorial(d: DatosRegistro): string {
-  const lista = d.sesiones === null
-    ? `<p class="accion-nota" style="text-align:center">Cargando tu historial…</p>`
-    : d.sesiones.length === 0
-      ? `<p class="accion-nota" style="text-align:center">Todavía no tienes entrenamientos guardados.</p>`
-      : d.sesiones.map((s) => tarjetaSesion(s, d.banco, d.esfuerzos?.[s.id])).join("");
+  let lista: string;
+  if (d.sesiones === null) lista = `<p class="accion-nota" style="text-align:center">Cargando tu historial…</p>`;
+  else if (d.sesiones.length === 0) lista = `<p class="accion-nota" style="text-align:center">Todavía no tienes entrenamientos guardados.</p>`;
+  else {
+    const abierta = estado.sesionAbierta ?? d.sesiones[0]?.id;
+    const semanas = new Map<string, Sesion[]>();
+    for (const s of d.sesiones) {
+      const l = lunesDe(s.fecha);
+      semanas.set(l, [...(semanas.get(l) ?? []), s]);
+    }
+    lista = [...semanas.entries()].map(([lunes, ss]) => {
+      const series = ss.reduce((n, s) => n + seriesDe(s), 0);
+      return `
+        <div class="registro-hist-semana">
+          <p class="registro-recientes-titulo">${nombreSemana(lunes, d.hoy)}</p>
+          <span>${ss.length === 1 ? "1 entrenamiento" : `${ss.length} entrenamientos`} · ${series === 1 ? "1 serie" : `${series} series`}</span>
+        </div>
+        ${ss.map((s) => tarjetaSesion(s, d.banco, d.esfuerzos?.[s.id], s.id === abierta)).join("")}`;
+    }).join("");
+  }
   const aviso = estado.aviso ? `<p class="aviso-ok">${escapar(estado.aviso)}</p>` : "";
   const error = estado.error ? `<p class="aviso-error" style="margin:0 0 12px">${escapar(estado.error)}</p>` : "";
   return `
@@ -1788,7 +1869,7 @@ export function conectarRegistro(
       ir("inicio");
       return;
     }
-    if (accion === "historial") { estado.guardado = false; estado.aviso = null; ir("historial", "adelante"); return; }
+    if (accion === "historial") { estado.guardado = false; estado.aviso = null; estado.sesionAbierta = undefined; ir("historial", "adelante"); return; }
     // Volver siempre lleva al entrenamiento si hay uno abierto, y si no, al inicio de Registro.
     if (accion === "volver") { ir(b ? "capturar" : "inicio"); return; }
     if (accion === "descartar") {
@@ -1893,7 +1974,14 @@ export function conectarRegistro(
       return;
     }
 
-    // Historial: corregir o borrar un entrenamiento ya guardado.
+    // Historial: desplegar uno, corregirlo o borrarlo.
+    if (el.dataset.abrirSesion !== undefined) {
+      const id = el.dataset.abrirSesion;
+      const abierta = estado.sesionAbierta ?? d.sesiones?.[0]?.id;
+      estado.sesionAbierta = abierta === id ? "" : id;
+      repintar();
+      return;
+    }
     if (el.dataset.editar !== undefined) {
       const s = d.sesiones?.find((x) => x.id === el.dataset.editar);
       if (!s) return;
