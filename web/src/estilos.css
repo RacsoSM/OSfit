@@ -3038,6 +3038,8 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-capa-marca { margin: 0 0 6px; font-size: 12px; font-weight: 900; letter-spacing: 5px; text-transform: uppercase; color: #ffd45c; }
 .jd-capa-titulo { margin: 0 0 10px; font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -0.5px; color: #fff;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
+/* El renglón de rendimiento de la pausa (2026-12-10): chico y tenue, para diagnosticar. */
+.jd-rendimiento { margin: 14px 0 0; font-size: 11px; line-height: 1.4; color: rgba(255, 255, 255, 0.45); font-variant-numeric: tabular-nums; }
 .jd-capa-texto { margin: 0 0 22px; font-size: 15px; line-height: 1.45; color: rgba(255, 255, 255, 0.82); }
 .jd-capa-puntos { margin: 0; font-size: 92px; font-weight: 900; line-height: 1; color: #fff; font-variant-numeric: tabular-nums;
   text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6); }

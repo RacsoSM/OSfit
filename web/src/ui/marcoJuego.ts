@@ -146,13 +146,39 @@ export function reiniciarMedicion(): void {
   anterior = 0;
 }
 
+/** El ritmo de una ventana de cuadros: su intervalo típico (la mediana) y qué parte fueron tirones. */
+export function medirVentana(muestras: readonly number[]): { mediana: number; tirones: number } {
+  if (muestras.length === 0) return { mediana: 0, tirones: 0 };
+  const orden = [...muestras].sort((a, b) => a - b);
+  const mediana = orden[Math.floor(orden.length / 2)];
+  return { mediana, tirones: muestras.filter((x) => x > mediana * 1.5).length / muestras.length };
+}
+
 /** Si una ventana de cuadros salió con muchos tirones, baja un nivel la densidad. */
 export function evaluarCuadros(muestras: readonly number[]): boolean {
   if (muestras.length === 0) return false;
-  const orden = [...muestras].sort((a, b) => a - b);
-  const mediana = orden[Math.floor(orden.length / 2)];
-  const tirones = muestras.filter((x) => x > mediana * 1.5).length;
-  return tirones / muestras.length > PROPORCION_TIRONES;
+  return medirVentana(muestras).tirones > PROPORCION_TIRONES;
+}
+
+/**
+ * Lo que se midió en la última ventana y cuánto tarda el juego en armar cada cuadro, para el
+ * renglón de la pausa (entrenador, 2026-12-10: en iPhone no se ve fluido y en Samsung sí). Con
+ * eso se distingue un teléfono que va a 30 cuadros parejos (modo de bajo consumo) de uno que se
+ * salta cuadros por lo que dibuja.
+ */
+let ultimaVentana: { mediana: number; tirones: number } | null = null;
+let trabajoMs = 0;
+
+/** Cada juego, al terminar su cuadro: cuánto tardó en calcularlo y pintarlo (ms). */
+export function registrarTrabajo(ms: number): void {
+  if (!(ms >= 0)) return;
+  trabajoMs = trabajoMs > 0 ? trabajoMs * 0.95 + ms * 0.05 : ms;
+}
+
+export function textoRendimiento(): string {
+  if (!ultimaVentana || ultimaVentana.mediana <= 0) return "";
+  const fps = Math.round(1000 / ultimaVentana.mediana);
+  return `${fps} cuadros/s · ${Math.round(ultimaVentana.tirones * 100)} % con tirón · ${trabajoMs.toFixed(1)} ms por cuadro · resolución ${densidadJuego()}×`;
 }
 
 /** Cada juego la llama en cada cuadro con el tiempo de `requestAnimationFrame`. */
@@ -164,7 +190,8 @@ export function registrarCuadro(ahora: number): void {
   if (ignorar > 0) { ignorar -= 1; return; }
   intervalos.push(intervalo);
   if (intervalos.length < CUADROS_VENTANA) return;
-  const lento = evaluarCuadros(intervalos);
+  ultimaVentana = medirVentana(intervalos);
+  const lento = ultimaVentana.tirones > PROPORCION_TIRONES;
   intervalos = [];
   if (!lento) {
     // Un tirón pasajero no la deja abajo para siempre: si va fluido un rato, sube un nivel.

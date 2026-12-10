@@ -6,7 +6,7 @@ import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDisc
 import { ruido } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, registrarTrabajo, reiniciarMedicion, textoRendimiento, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -104,12 +104,14 @@ export function htmlBoxJump(): string {
     </div>`;
 }
 
-export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, pisoAlcanzado = 1, seguir = ""): string {
+export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRecord: boolean, pisoAlcanzado = 1, seguir = "", rendimiento = ""): string {
   if (e === "jugando") return "";
   if (e === "pausa") {
+    // El renglón de rendimiento (entrenador, 2026-12-10): para saber qué pasa en un teléfono donde no se ve fluido.
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-bj="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-bj="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-bj="salir">Salir al Arcade</button>
+      ${rendimiento ? `<p class="jd-rendimiento">${escapar(rendimiento)}</p>` : ""}</div>`;
   }
   if (e === "inicio") {
     return `
@@ -166,7 +168,7 @@ function actualizar(): void {
   const capa = q("#bj-capa");
   if (capa) {
     if (estado !== "jugando") {
-      const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"));
+      const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"), estado === "pausa" ? textoRendimiento() : "");
       if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     }
     const oculta = estado === "jugando" || hoja;
@@ -307,6 +309,7 @@ function polvo(x: number, h: number, color: string, n: number, fuerza: number): 
 }
 
 function ciclo(ahora: number): void {
+  const empezo = performance.now();
   registrarCuadro(ahora);
   const dt = Math.min(0.04, (ahora - ultimo) / 1000);
   ultimo = ahora;
@@ -391,6 +394,7 @@ function ciclo(ahora: number): void {
   destello = Math.max(0, destello - dt * 4);
   cuadro = requestAnimationFrame(ciclo);
   pintarSeguro(() => dibujar(dt));
+  if (estado === "jugando") registrarTrabajo(performance.now() - empezo);
 }
 
 function arrancar(): void {
@@ -460,26 +464,34 @@ export function etapaDe(cam: number): number {
  * mucho, lo que más tardaba cada cuadro. La clave lleva el tamaño y la densidad: si cambian, se
  * vuelve a pintar.
  */
-const dibujosFondo = new Map<string, HTMLCanvasElement>();
+const dibujosFondo = new Map<string, { lienzo: HTMLCanvasElement; imagen: ImageBitmap | null }>();
 
-function dibujoFondo(clave: string, w: number, h: number, dpr: number, pintar: (k: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+/**
+ * El dibujo, listo para copiarse. En cuanto se puede pasa a `ImageBitmap`: Safari lo deja en la
+ * tarjeta de video y copiarlo en cada cuadro es lo más barato (un lienzo suelto puede quedarse en
+ * memoria normal y subirse cada vez). Mientras tanto, el lienzo.
+ */
+function dibujoFondo(clave: string, w: number, h: number, dpr: number, pintar: (k: CanvasRenderingContext2D) => void): HTMLCanvasElement | ImageBitmap {
   const llave = `${clave}|${w.toFixed(1)}|${h.toFixed(1)}|${dpr}`;
-  let lienzo = dibujosFondo.get(llave);
-  if (!lienzo) {
+  let hecho = dibujosFondo.get(llave);
+  if (!hecho) {
     // Al cambiar de tamaño o de densidad quedan los viejos: no se dejan crecer.
-    if (dibujosFondo.size > 40) dibujosFondo.clear();
-    lienzo = document.createElement("canvas");
+    if (dibujosFondo.size > 40) { for (const d of dibujosFondo.values()) d.imagen?.close(); dibujosFondo.clear(); }
+    const lienzo = document.createElement("canvas");
     lienzo.width = Math.max(1, Math.ceil(w * dpr));
     lienzo.height = Math.max(1, Math.ceil(h * dpr));
     const k = lienzo.getContext("2d");
     if (k) { k.scale(dpr, dpr); pintar(k); }
-    dibujosFondo.set(llave, lienzo);
+    const nuevo = { lienzo, imagen: null as ImageBitmap | null };
+    hecho = nuevo;
+    dibujosFondo.set(llave, nuevo);
+    if (typeof createImageBitmap === "function") createImageBitmap(lienzo).then((b) => { nuevo.imagen = b; }, () => { /* se queda el lienzo */ });
   }
-  return lienzo;
+  return hecho.imagen ?? hecho.lienzo;
 }
 
 /** Una nube de gas de la Nebulosa: un degradado radial chico que se estira (no se nota: es difuso). */
-function nubeDeGas(col: string): HTMLCanvasElement {
+function nubeDeGas(col: string): HTMLCanvasElement | ImageBitmap {
   return dibujoFondo(`gas${col}`, 128, 128, 1, (k) => {
     const g = k.createRadialGradient(64, 64, 0, 64, 64, 64);
     g.addColorStop(0, `rgba(${col}, 1)`); g.addColorStop(1, `rgba(${col}, 0)`);
@@ -659,8 +671,9 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   // La Tierra: pasto y la ciudad en silueta, abajo del todo al empezar.
   const suelo = H - (0 - cam) * e;
   if (suelo < H + 60 * e) {
-    // Pintado una vez (con 40 de margen arriba para los edificios y las briznas, y 45 abajo) y
-    // copiado a un píxel exacto, para que las briznas no se vean borrosas.
+    // Pintado una vez (con 40 de margen arriba para los edificios y las briznas, y 45 abajo). Se
+    // copia en su posición exacta, sin redondear al píxel: redondeado daba brinquitos contra la
+    // kettlebell, que sí se mueve suave.
     const arriba = 40 * e, abajo = 45 * e;
     const tierra = dibujoFondo("tierra", W + 20, arriba + abajo, dpr, (c) => {
       c.translate(10, 0);
@@ -687,7 +700,7 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
         c.beginPath(); c.moveTo(px, base + 0.6 * e); c.quadraticCurveTo(px + incl * 0.3, base - largo * 0.5, px + incl, base - largo); c.stroke();
       }
     });
-    const y = Math.round((suelo - arriba) * dpr) / dpr;
+    const y = suelo - arriba;
     c.drawImage(tierra, -10, y, W + 20, arriba + abajo);
     if (y + arriba + abajo < H + 20) { c.fillStyle = "#2f7d34"; c.fillRect(-10, y + arriba + abajo - 1, W + 20, H); }
   }
@@ -833,33 +846,6 @@ function cuerpoPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: 
   else if (nivel <= 2) plataformaNube(c, cj, x, y, w, e, nivel);
   else if (nivel < NEBULOSA) plataformaRoca(c, cj, x, y, w, e, nivel);
   else plataformaCristal(c, cj, x, y, w, e);
-}
-
-/**
- * El cuerpo de cada plataforma, pintado una vez mientras está en pantalla (entrenador,
- * 2026-12-10): no cambia, y rehacer sus tréboles, flores y facetas en cada cuadro era lo que más
- * tardaba después del fondo. Con margen alrededor para lo que sobresale (pasto, nubes).
- */
-const cuerposPlataforma = new WeakMap<Cajon, { llave: string; lienzo: HTMLCanvasElement }>();
-const MARGEN_ARRIBA = 8, MARGEN_ABAJO = GROSOR + 4, MARGEN_LADO = 4;
-
-function pintarPlataformaGuardada(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number, dpr: number): void {
-  const llave = `${w.toFixed(2)}|${e.toFixed(3)}|${dpr}|${cj.tipo}|${nivelDePlataforma(cj.h)}`;
-  const mx = MARGEN_LADO * e, ma = MARGEN_ARRIBA * e, alto = (MARGEN_ARRIBA + MARGEN_ABAJO) * e;
-  let hecho = cuerposPlataforma.get(cj);
-  if (!hecho || hecho.llave !== llave) {
-    const lienzo = document.createElement("canvas");
-    lienzo.width = Math.max(1, Math.ceil((w + 2 * mx) * dpr));
-    lienzo.height = Math.max(1, Math.ceil(alto * dpr));
-    const k = lienzo.getContext("2d");
-    if (k) { k.scale(dpr, dpr); cuerpoPlataforma(k, cj, mx, ma, w, e); }
-    hecho = { llave, lienzo };
-    cuerposPlataforma.set(cj, hecho);
-  }
-  // A un píxel exacto del lienzo: así se ve tan nítida como pintada en su lugar.
-  const px = Math.round((x - mx) * dpr) / dpr, py = Math.round((y - ma) * dpr) / dpr;
-  c.drawImage(hecho.lienzo, px, py, w + 2 * mx, alto);
-  extrasPlataforma(c, cj, x, y, w, e);
 }
 
 function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
@@ -1033,7 +1019,7 @@ function dibujar(_dt: number): void {
     if (cj.ancho <= 0) continue;
     const y = sy(cj.h);
     if (y < -40 || y > H + 40) continue;
-    pintarPlataformaGuardada(c, cj, cj.x * e, y, cj.ancho * e, e, dpr);
+    pintarPlataforma(c, cj, cj.x * e, y, cj.ancho * e, e);
   }
   if (!monedaRecogida && premioTipo && monedaCajon && monedaCajon.ancho > 0) {
     const my = sy(monedaCajon.h + 4.5);
