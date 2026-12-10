@@ -1481,8 +1481,6 @@ async function arrancar(): Promise<void> {
   async function antesDeEntrenar(d: DatosRegistro, sexo: "H" | "M" | null | undefined): Promise<boolean> {
     const r = await preguntarEstado(sexo);
     if (r === null) return false;
-    // Saltar no borra una carita que ya tocó hoy en otro entrenamiento: esa sigue valiendo.
-    if (r === "saltar") return true;
     void anotarEstado(hoy, r, (x) => guardarEstadoDia(x));
     // `d.semana` es la de la semana, sin ajuste: todavía no había carita.
     const texto = d.semana ? textoAvisoEstado(d.semana, r) : textoAvisoEstado({ objetivo: 0, fase: "base" }, "normal");

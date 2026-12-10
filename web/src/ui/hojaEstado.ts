@@ -2,8 +2,8 @@ import { ESTADOS, etiquetaEstado, type EstadoDia } from "../estadoDia";
 import { escapar } from "./tarjetaDia";
 
 /**
- * La ventana de "¿Cómo llegas hoy?" (entrenador, 2026-12-10): tres caritas de color y "Saltar",
- * centrada en la pantalla (entrenador: "que las caritas estén centradas"), al empezar a entrenar. Un toque y listo: no hay botón de confirmar ni más
+ * La ventana de "¿Cómo llegas hoy?" (entrenador, 2026-12-10): tres caritas de color, sin "Saltar"
+ * (entrenador: se quitó), centrada en la pantalla (entrenador: "que las caritas estén centradas"), al empezar a entrenar. Un toque y listo: no hay botón de confirmar ni más
  * preguntas ("se puede hacer tedioso"). Se cuelga de `body`, como `confirmar.ts`, para sobrevivir
  * a los repintados, y responde con una promesa.
  *
@@ -33,18 +33,17 @@ export function htmlHojaEstado(sexo: "H" | "M" | null | undefined): string {
         <p class="estado-titulo" id="estado-titulo">¿Cómo llegas hoy?</p>
         <div class="estado-opciones">${botones}
         </div>
-        <button type="button" class="estado-saltar" data-estado="saltar">Saltar</button>
       </div>
     </div>`;
 }
 
-/** La carita que tocó, "saltar", o null si cerró la hoja (tocar fuera o Escape): no se empieza. */
-export function preguntarEstado(sexo: "H" | "M" | null | undefined): Promise<EstadoDia | "saltar" | null> {
+/** La carita que tocó, o null si cerró la hoja (tocar fuera o Escape): no se empieza. */
+export function preguntarEstado(sexo: "H" | "M" | null | undefined): Promise<EstadoDia | null> {
   document.querySelector(".estado-velo")?.remove();
   document.body.insertAdjacentHTML("beforeend", htmlHojaEstado(sexo));
   const velo = document.querySelector<HTMLElement>(".estado-velo")!;
   return new Promise((resolver) => {
-    const cerrar = (r: EstadoDia | "saltar" | null) => {
+    const cerrar = (r: EstadoDia | null) => {
       velo.remove();
       document.removeEventListener("keydown", teclas);
       resolver(r);
@@ -57,7 +56,7 @@ export function preguntarEstado(sexo: "H" | "M" | null | undefined): Promise<Est
       // Dentro de la hoja, fuera de los botones, no hace nada.
       if (!boton || (boton === velo && t !== velo)) return;
       const v = boton.dataset.estado;
-      cerrar(v === "cerrar" ? null : (v as EstadoDia | "saltar"));
+      cerrar(v === "cerrar" ? null : (v as EstadoDia));
     });
   });
 }

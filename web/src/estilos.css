@@ -4826,7 +4826,7 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .estado-velo.entrando { animation: logro-velo-entrar 0.25s ease-out both; }
 .estado-hoja {
   width: 100%; max-width: 400px; background: var(--superficie); color: var(--texto);
-  border-radius: 20px; padding: 20px 16px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+  border-radius: 20px; padding: 20px 16px 16px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   animation: estado-hoja-subir 0.25s ease-out both;
 }
 @keyframes estado-hoja-subir { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
@@ -4841,10 +4841,6 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .estado-opcion:active { transform: scale(0.96); }
 .estado-opcion:focus-visible { outline: 2px solid var(--primario); }
 .estado-opcion .carita { width: 58px; height: 58px; }
-.estado-saltar {
-  display: block; margin: 12px auto 0; padding: 10px 16px; border: 0; background: none;
-  color: var(--texto-tenue); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
-}
 .aviso-estado { display: flex; align-items: center; gap: 8px; }
 .aviso-estado .carita { width: 26px; height: 26px; flex: none; }
 .aviso-estado-cansado { border-color: var(--rojo); box-shadow: 0 0 12px rgba(196, 69, 61, 0.45); }

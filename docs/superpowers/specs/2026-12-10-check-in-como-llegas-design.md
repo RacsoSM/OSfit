@@ -24,9 +24,8 @@ no hay un entrenamiento abierto (si lo hay, se continúa sin preguntar). Pregunt
 entrenamiento nuevo**, no una vez al día: si borra el entrenamiento e inicia otro, vuelve a
 preguntar (entrenador). La carita nueva pisa la de ese día.
 
-Tocar una carita guarda la respuesta y arranca el entrenamiento. "Saltar" arranca sin tocar
-nada: si ya había una carita ese día, esa sigue valiendo. Tocar fuera de la ventana la cierra
-sin empezar.
+Tocar una carita guarda la respuesta y arranca el entrenamiento. No hay botón de saltar
+(entrenador, 2026-12-10, lo quitó): tocar fuera de la ventana o Escape la cierra sin empezar.
 
 ## Cuánto ajusta (opción M1)
 
