@@ -25,7 +25,11 @@ const SERIES_DEFECTO = 4;
 export const LAPIZ = `<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>`;
 const REPS_DEFECTO = "10";
 
-export interface EjercicioBorrador { ejercicioId: string; nombre: string; series: number; repeticiones: string }
+export interface EjercicioBorrador {
+  ejercicioId: string; nombre: string; series: number; repeticiones: string;
+  /** Los dos de una biserie llevan la misma marca ("b1") y van seguidos. */
+  biserie?: string;
+}
 export interface DiaBorrador { nombreDia: string; ejercicios: EjercicioBorrador[] }
 export interface Borrador {
   nombre: string; reinicio: boolean; dias: DiaBorrador[]; editando: boolean;
@@ -46,14 +50,14 @@ export interface EnvioRutinaPropia {
   rutina: {
     nombre: string;
     reinicioSemanal: boolean;
-    dias: { nombreDia: string; ejercicios: { ejercicioId: string; nombre: string; series: number; repeticiones: string }[] }[];
+    dias: { nombreDia: string; ejercicios: { ejercicioId: string; nombre: string; series: number; repeticiones: string; biserie?: string }[] }[];
   };
   editar: boolean;
 }
 
 let borrador: Borrador | null = null;
 /** La hoja del banco abierta para un día, con lo marcado en el orden en que lo marcó. */
-let hojaBanco: { dia: number; grupo: string | null; busqueda: string; marcados: string[]; cambiar?: number } | null = null;
+let hojaBanco: { dia: number; grupo: string | null; busqueda: string; marcados: string[]; cambiar?: number; biserie?: boolean } | null = null;
 /** El día abierto en "Editar día". */
 let editandoDia: number | null = null;
 let confirmarSalir = false;
@@ -91,9 +95,9 @@ export function borradorDe(rutina: Rutina, indice: IndiceBanco): Borrador {
       const b = indice.get(claveBanco(e.nombre ?? ""));
       if (!b) { omitidos++; return []; }
       const nombre = (e.nombre ?? "").trim().replace(/\s+/g, " ") || b.nombre;
-      return [{ ejercicioId: b.id, nombre, series: Math.min(10, Math.max(1, Math.round(e.series) || SERIES_DEFECTO)), repeticiones: e.repeticiones || REPS_DEFECTO }];
+      return [{ ejercicioId: b.id, nombre, series: Math.min(10, Math.max(1, Math.round(e.series) || SERIES_DEFECTO)), repeticiones: e.repeticiones || REPS_DEFECTO, ...(e.biserie ? { biserie: e.biserie } : {}) }];
     }),
-  }));
+  })).map((d) => ({ ...d, ejercicios: normalizarBiseries(d.ejercicios) }));
   return { nombre: rutina.nombre ?? "", reinicio: rutina.reinicioSemanal === true, editando: true, dias, omitidos, delCoach: false };
 }
 
@@ -103,16 +107,55 @@ export function moverDia(b: Borrador, i: number, j: number): void {
   [b.dias[i], b.dias[j]] = [b.dias[j]!, b.dias[i]!];
 }
 
-/** Cambia de lugar dos ejercicios de un día (subir o bajar uno). */
+/**
+ * Una biserie solo vale con sus dos ejercicios seguidos y con la misma marca; si falta uno o ya
+ * no están juntos, el que queda va suelto.
+ */
+export function normalizarBiseries(lista: EjercicioBorrador[]): EjercicioBorrador[] {
+  return lista.map((e, i) => {
+    if (!e.biserie) return e;
+    const junto = (lista[i - 1]?.biserie === e.biserie ? 1 : 0) + (lista[i + 1]?.biserie === e.biserie ? 1 : 0);
+    const cuantos = lista.filter((x) => x.biserie === e.biserie).length;
+    if (cuantos === 2 && junto === 1) return e;
+    const { biserie: _quitada, ...suelto } = e;
+    return suelto;
+  });
+}
+
+/** Los ejercicios de un día como unidades: cada suelto, o cada biserie con sus dos. */
+export function unidadesDelDia(lista: readonly EjercicioBorrador[]): number[][] {
+  const salida: number[][] = [];
+  for (let i = 0; i < lista.length; i++) {
+    if (lista[i]!.biserie && lista[i + 1]?.biserie === lista[i]!.biserie) { salida.push([i, i + 1]); i++; } else salida.push([i]);
+  }
+  return salida;
+}
+
+/** Si el ejercicio j puede subir (-1) o bajar (+1): una biserie se mueve entera. */
+export function puedeMover(lista: readonly EjercicioBorrador[], j: number, sentido: -1 | 1): boolean {
+  const u = unidadesDelDia(lista);
+  const k = u.findIndex((x) => x.includes(j));
+  return k >= 0 && k + sentido >= 0 && k + sentido < u.length;
+}
+
+/** Sube (k = j - 1) o baja (k = j + 1) un ejercicio; si es de una biserie, se mueven los dos. */
 export function moverEjercicio(b: Borrador, dia: number, j: number, k: number): void {
   const lista = b.dias[dia]?.ejercicios;
   if (!lista || j === k || j < 0 || k < 0 || j >= lista.length || k >= lista.length) return;
-  [lista[j], lista[k]] = [lista[k]!, lista[j]!];
+  const u = unidadesDelDia(lista);
+  const n = u.findIndex((x) => x.includes(j));
+  const m = n + (k > j ? 1 : -1);
+  if (n < 0 || m < 0 || m >= u.length) return;
+  [u[n], u[m]] = [u[m]!, u[n]!];
+  b.dias[dia]!.ejercicios = u.flat().map((i) => lista[i]!);
 }
 
+/** Quita un ejercicio; si era de una biserie, el otro queda suelto. */
 export function quitarEjercicio(b: Borrador, dia: number, j: number): void {
-  const lista = b.dias[dia]?.ejercicios;
-  if (lista && j >= 0 && j < lista.length) lista.splice(j, 1);
+  const d = b.dias[dia];
+  if (!d || j < 0 || j >= d.ejercicios.length) return;
+  d.ejercicios.splice(j, 1);
+  d.ejercicios = normalizarBiseries(d.ejercicios);
 }
 
 /** Cambia un ejercicio por otro del banco, en el mismo lugar y con las mismas series y reps. */
@@ -121,7 +164,25 @@ export function cambiarEjercicio(b: Borrador, dia: number, j: number, nuevoId: s
   const actual = lista?.[j];
   const nuevo = banco.find((e) => e.id === nuevoId);
   if (!lista || !actual || !nuevo || lista.some((x) => x.ejercicioId === nuevoId)) return false;
-  lista[j] = { ejercicioId: nuevo.id, nombre: nuevo.nombre, series: actual.series, repeticiones: actual.repeticiones };
+  lista[j] = { ejercicioId: nuevo.id, nombre: nuevo.nombre, series: actual.series, repeticiones: actual.repeticiones, ...(actual.biserie ? { biserie: actual.biserie } : {}) };
+  return true;
+}
+
+/** Agrega dos ejercicios como biserie, seguidos y con la misma marca; falla si alguno ya está o no caben. */
+export function agregarBiserieAlDia(b: Borrador, dia: number, idA: string, idB: string, banco: readonly EjercicioBanco[]): boolean {
+  const d = b.dias[dia];
+  const a = banco.find((e) => e.id === idA);
+  const c = banco.find((e) => e.id === idB);
+  if (!d || !a || !c || idA === idB || d.ejercicios.length > MAX_EJERCICIOS_DIA - 2) return false;
+  if (d.ejercicios.some((x) => x.ejercicioId === idA || x.ejercicioId === idB)) return false;
+  const usadas = new Set(d.ejercicios.map((x) => x.biserie));
+  let n = 1;
+  while (usadas.has(`b${n}`)) n++;
+  const marca = `b${n}`;
+  d.ejercicios.push(
+    { ejercicioId: a.id, nombre: a.nombre, series: SERIES_DEFECTO, repeticiones: REPS_DEFECTO, biserie: marca },
+    { ejercicioId: c.id, nombre: c.nombre, series: SERIES_DEFECTO, repeticiones: REPS_DEFECTO, biserie: marca },
+  );
   return true;
 }
 
@@ -141,7 +202,7 @@ export function envioDe(b: Borrador): EnvioRutinaPropia {
       reinicioSemanal: b.reinicio,
       dias: b.dias.map((d) => ({
         nombreDia: d.nombreDia.trim(),
-        ejercicios: d.ejercicios.map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre, series: e.series, repeticiones: e.repeticiones.trim() || REPS_DEFECTO })),
+        ejercicios: normalizarBiseries(d.ejercicios).map((e) => ({ ejercicioId: e.ejercicioId, nombre: e.nombre, series: e.series, repeticiones: e.repeticiones.trim() || REPS_DEFECTO, ...(e.biserie ? { biserie: e.biserie } : {}) })),
       })),
     },
   };
@@ -171,11 +232,11 @@ function gifDe(id: string, banco: readonly EjercicioBanco[]): string | null | un
 }
 
 /** Subir, bajar, cambiar por otro y quitar, junto a cada ejercicio. */
-function botonesEjercicio(dia: number, j: number, n: number, nombre: string): string {
+function botonesEjercicio(dia: number, j: number, lista: readonly EjercicioBorrador[], nombre: string): string {
   const n_ = escapar(nombre);
   return `<span class="arm-mover arm-mover-ej">
-    <button type="button" data-arm-ex="subir:${dia}:${j}" aria-label="Subir ${n_}" ${j === 0 ? "disabled" : ""}>↑</button>
-    <button type="button" data-arm-ex="bajar:${dia}:${j}" aria-label="Bajar ${n_}" ${j === n - 1 ? "disabled" : ""}>↓</button>
+    <button type="button" data-arm-ex="subir:${dia}:${j}" aria-label="Subir ${n_}" ${puedeMover(lista, j, -1) ? "" : "disabled"}>↑</button>
+    <button type="button" data-arm-ex="bajar:${dia}:${j}" aria-label="Bajar ${n_}" ${puedeMover(lista, j, 1) ? "" : "disabled"}>↓</button>
     <button type="button" data-arm-ex="cambiar:${dia}:${j}" aria-label="Cambiar ${n_} por otro" title="Cambiar por otro">⇄</button>
     <button type="button" data-arm-ex="quitar:${dia}:${j}" aria-label="Quitar ${n_}">✕</button>
   </span>`;
@@ -201,16 +262,19 @@ function tarjetaDia(d: DiaBorrador, i: number, total: number, banco: readonly Ej
       ${vacio
         ? `<p class="arm-aviso">Este día todavía no tiene ejercicios.</p>`
         : `<ul class="resumen-lista">${d.ejercicios.map((e, j) => `
-            <li class="resumen-ej">
+            <li class="resumen-ej${e.biserie ? " arm-biserie" : ""}">
               ${gif(gifDe(e.ejercicioId, banco), "resumen-ej-gif", 46)}
               <span class="resumen-ej-texto">
                 <span class="resumen-ej-nombre">${escapar(e.nombre)}</span>
-                <span class="resumen-ej-series">${escapar(`${e.series} series × ${e.repeticiones || REPS_DEFECTO} reps`)}</span>
+                <span class="resumen-ej-series">${e.biserie ? `<b class="arm-biserie-tag">Biserie ${d.ejercicios[j - 1]?.biserie === e.biserie ? "B" : "A"}</b> ` : ""}${escapar(`${e.series} series × ${e.repeticiones || REPS_DEFECTO} reps`)}</span>
               </span>
-              ${botonesEjercicio(i, j, d.ejercicios.length, e.nombre)}
+              ${botonesEjercicio(i, j, d.ejercicios, e.nombre)}
             </li>`).join("")}</ul>`}
       ${d.ejercicios.length > MUCHOS_EJERCICIOS ? `<p class="arm-aviso suave">Son muchos ejercicios para un día.</p>` : ""}
-      ${lleno ? "" : `<button type="button" class="arm-agregar" data-arm-agregar="${i}">+ Agregar ejercicio</button>`}
+      ${lleno ? "" : `<div class="arm-agregar-fila">
+        <button type="button" class="arm-agregar" data-arm-agregar="${i}">+ Agregar ejercicio</button>
+        ${d.ejercicios.length <= MAX_EJERCICIOS_DIA - 2 ? `<button type="button" class="arm-agregar" data-arm-biserie="${i}">+ Agregar biserie</button>` : ""}
+      </div>`}
     </div>`;
 }
 
@@ -265,7 +329,7 @@ function vistaHojaBanco(d: DatosArmar): string {
     <div class="logro-velo mr-velo mr-velo-hoja" data-arm-velo>
       <div class="mr-hoja arm-hoja-banco" role="dialog" aria-modal="true" aria-labelledby="arm-banco-titulo">
         <div class="arm-hoja-cabeza">
-          <p class="cd-titulo" id="arm-banco-titulo">${h.cambiar !== undefined ? `Cambiar ${escapar(dia.ejercicios[h.cambiar]?.nombre ?? "ejercicio")}` : `Agregar a ${escapar(dia.nombreDia.trim() || `Día ${h.dia + 1}`)}`}</p>
+          <p class="cd-titulo" id="arm-banco-titulo">${h.cambiar !== undefined ? `Cambiar ${escapar(dia.ejercicios[h.cambiar]?.nombre ?? "ejercicio")}` : h.biserie ? `Biserie en ${escapar(dia.nombreDia.trim() || `Día ${h.dia + 1}`)}` : `Agregar a ${escapar(dia.nombreDia.trim() || `Día ${h.dia + 1}`)}`}</p>
           <button type="button" class="hoja-cerrar" id="arm-banco-cerrar" aria-label="Cerrar">✕</button>
         </div>
         <input type="search" id="arm-buscar" class="arm-buscar" placeholder="Buscar ejercicio" value="${escapar(h.busqueda)}" autocomplete="off">
@@ -290,12 +354,17 @@ function vistaHojaBanco(d: DatosArmar): string {
               }).join("")}</div>
             </section>`).join("")}
         </div>
-        <button type="button" class="boton" id="arm-banco-agregar" data-lugar="${h.cambiar !== undefined ? 1 : lugar}" ${h.marcados.length === 0 ? "disabled" : ""}>${textoAgregar(h.marcados.length, h.cambiar !== undefined)}</button>
+        <button type="button" class="boton" id="arm-banco-agregar" data-lugar="${h.cambiar !== undefined ? 1 : h.biserie ? 2 : lugar}" ${habilitado(h) ? "" : "disabled"}>${textoAgregar(h.marcados.length, h.cambiar !== undefined, h.biserie === true)}</button>
       </div>
     </div>`;
 }
 
-function textoAgregar(n: number, cambiar = false): string {
+function habilitado(h: { marcados: string[]; biserie?: boolean }): boolean {
+  return h.biserie ? h.marcados.length === 2 : h.marcados.length > 0;
+}
+
+function textoAgregar(n: number, cambiar = false, biserie = false): string {
+  if (biserie) return n === 0 ? "Elige 2 ejercicios (primero A, luego B)" : n === 1 ? "Elige uno más" : "Agregar biserie";
   if (cambiar) return n === 0 ? "Elige el nuevo ejercicio" : "Cambiar por este";
   return n === 0 ? "Marca los que quieras" : `Agregar ${n} ejercicio${n === 1 ? "" : "s"}`;
 }
@@ -325,10 +394,10 @@ function vistaEditarDia(d: DatosArmar): string {
                 </span>
               </div>
               <span class="arm-mover">
-                <button type="button" data-arm-subir="${j}" aria-label="Subir" ${j === 0 ? "disabled" : ""}>↑</button>
-                <button type="button" data-arm-bajar="${j}" aria-label="Bajar" ${j === n - 1 ? "disabled" : ""}>↓</button>
+                <button type="button" data-arm-ex="subir:${i}:${j}" aria-label="Subir" ${puedeMover(dia.ejercicios, j, -1) ? "" : "disabled"}>↑</button>
+                <button type="button" data-arm-ex="bajar:${i}:${j}" aria-label="Bajar" ${puedeMover(dia.ejercicios, j, 1) ? "" : "disabled"}>↓</button>
                 <button type="button" data-arm-ex="cambiar:${i}:${j}" aria-label="Cambiar ${escapar(e.nombre)} por otro" title="Cambiar por otro">⇄</button>
-                <button type="button" data-arm-quitar="${j}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
+                <button type="button" data-arm-ex="quitar:${i}:${j}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
               </span>
             </div>`).join("")}
         </div>
@@ -384,6 +453,10 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
     else if (accion === "bajar") moverEjercicio(b, dia, idx, idx + 1);
     else if (accion === "quitar") quitarEjercicio(b, dia, idx);
     else if (accion === "cambiar") hojaBanco = { dia, grupo: null, busqueda: "", marcados: [], cambiar: idx };
+    repintar();
+  }));
+  todos("[data-arm-biserie]").forEach((x) => x.addEventListener("click", () => {
+    hojaBanco = { dia: Number(x.dataset.armBiserie), grupo: null, busqueda: "", marcados: [], biserie: true };
     repintar();
   }));
   todos("[data-arm-editar]").forEach((x) => x.addEventListener("click", () => { editandoDia = Number(x.dataset.armEditar); repintar(); }));
@@ -458,15 +531,17 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
         return;
       }
       if (h.marcados.includes(id)) h.marcados = h.marcados.filter((m) => m !== id);
+      else if (h.biserie && h.marcados.length >= 2) h.marcados = [h.marcados[0]!, id];
       else if (h.marcados.length < lugar) h.marcados.push(id);
       else return;
       const marcado = h.marcados.includes(id);
       x.classList.toggle("marcada", marcado);
       x.setAttribute("aria-pressed", String(marcado));
-      if (boton) { boton.disabled = h.marcados.length === 0; boton.textContent = textoAgregar(h.marcados.length); }
+      if (boton) { boton.disabled = !habilitado(h); boton.textContent = textoAgregar(h.marcados.length, false, h.biserie === true); }
     }));
     boton?.addEventListener("click", () => {
-      if (h.cambiar !== undefined) cambiarEjercicio(b, h.dia, h.cambiar, h.marcados[0] ?? "", a.banco());
+      if (h.biserie) agregarBiserieAlDia(b, h.dia, h.marcados[0] ?? "", h.marcados[1] ?? "", a.banco());
+      else if (h.cambiar !== undefined) cambiarEjercicio(b, h.dia, h.cambiar, h.marcados[0] ?? "", a.banco());
       else agregarAlDia(b, h.dia, h.marcados, a.banco());
       hojaBanco = null;
       repintar();
@@ -490,15 +565,6 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
       const e = dia.ejercicios[Number(x.dataset.armReps)];
       if (e) e.repeticiones = (x as HTMLInputElement).value;
     }));
-    const mover = (j: number, k: number) => {
-      const lista = dia.ejercicios;
-      if (k < 0 || k >= lista.length) return;
-      [lista[j], lista[k]] = [lista[k]!, lista[j]!];
-      repintar();
-    };
-    todos("[data-arm-subir]").forEach((x) => x.addEventListener("click", () => { const j = Number(x.dataset.armSubir); mover(j, j - 1); }));
-    todos("[data-arm-bajar]").forEach((x) => x.addEventListener("click", () => { const j = Number(x.dataset.armBajar); mover(j, j + 1); }));
-    todos("[data-arm-quitar]").forEach((x) => x.addEventListener("click", () => { dia.ejercicios.splice(Number(x.dataset.armQuitar), 1); repintar(); }));
     $("#arm-quitar-dia")?.addEventListener("click", () => {
       if (b.dias.length <= 1) return;
       b.dias.splice(i, 1);

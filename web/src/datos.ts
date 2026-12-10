@@ -7,7 +7,11 @@ import { factoresDesdeDoc } from "./sede";
 import type { ResumenMensual } from "./resumenMensual";
 import type { PlantillaVisible } from "./recomendarRutina";
 
-export interface Ejercicio { nombre: string; series: number; repeticiones: string; pesoONota: string; }
+export interface Ejercicio {
+  nombre: string; series: number; repeticiones: string; pesoONota: string;
+  /** Los dos ejercicios de una biserie llevan la misma marca ("b1") y van seguidos. */
+  biserie?: string;
+}
 /**
  * Envuelve la lista porque Firestore no admite arreglos anidados: un `Ejercicio[][]` no se
  * puede guardar, un arreglo de mapas sí. Espejo de `VariacionDia` en Kotlin.

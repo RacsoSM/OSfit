@@ -232,6 +232,7 @@ export function borradorGuiado(
 ): Borrador {
   let b: Borrador = { ...nuevoBorrador(id, fecha, iniciado), guiado: { nombreDia: dia.nombreDia.trim(), sinLigar: [] } };
   const sinLigar: string[] = [];
+  const marcas = new Map<string, number[]>();
   for (const x of dia.ejercicios) {
     const e = indice.get(claveBanco(x.nombre ?? ""));
     if (!e) {
@@ -243,7 +244,22 @@ export function borradorGuiado(
     if (b.ejercicios.length > antes) {
       const objetivo = objetivoDeRutina(x);
       if (objetivo) b.ejercicios[antes] = { ...b.ejercicios[antes], objetivo };
+      if (x.biserie) marcas.set(x.biserie, [...(marcas.get(x.biserie) ?? []), antes]);
     }
+  }
+  // Las biseries de la rutina: si los dos se ligaron y quedaron seguidos, entran como biserie
+  // (misma marca, mismas rondas); si falta alguno, el otro va suelto.
+  for (const [, pos] of marcas) {
+    if (pos.length !== 2 || pos[1] !== pos[0]! + 1) continue;
+    const rondas = Math.max(...pos.map((i) => b.ejercicios[i]!.series.length));
+    const marca = `b${1 + new Set(b.ejercicios.map((x) => x.biserie).filter(Boolean)).size}`;
+    b = {
+      ...b,
+      ejercicios: b.ejercicios.map((x, i) => !pos.includes(i) ? x : {
+        ...x, biserie: marca,
+        series: [...x.series, ...Array.from({ length: rondas - x.series.length }, () => ({ ...SERIE_VACIA }))],
+      }),
+    };
   }
   return { ...b, guiado: { nombreDia: dia.nombreDia.trim(), sinLigar } };
 }

@@ -78,6 +78,15 @@ describe("rutinaPropiaValida", () => {
     });
   });
 
+  it("conserva una biserie válida y suelta la que quedó incompleta o separada", () => {
+    const con = (...marcas: (string | undefined)[]) => rutinaPropiaValida({ ...base, dias: [{ ejercicios: marcas.map((m) => ({ ...ej("hip"), biserie: m })) }] }, banco);
+    const marcas = (r: unknown) => (r as { dias: { ejercicios: { biserie?: string }[] }[] }).dias[0]!.ejercicios.map((e) => e.biserie);
+    expect(marcas(con("b1", "b1"))).toEqual(["b1", "b1"]);
+    expect(marcas(con("b1", undefined))).toEqual([undefined, undefined]);
+    expect(marcas(con("b1", undefined, "b1"))).toEqual([undefined, undefined, undefined]);
+    expect(marcas(con("x", "x"))).toEqual([undefined, undefined]);
+  });
+
   it("sin nombres pone unos por defecto y acepta un día vacío si otro tiene ejercicios", () => {
     const r = rutinaPropiaValida({ reinicioSemanal: false, dias: [{ ejercicios: [ej("hip")] }, { nombreDia: " ", ejercicios: [] }] }, banco);
     expect(r).toMatchObject({ nombre: "Mi rutina de 2 días", dias: [{ nombreDia: "Día 1" }, { nombreDia: "Día 2", ejercicios: [] }] });

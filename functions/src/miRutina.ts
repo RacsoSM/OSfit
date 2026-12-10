@@ -246,7 +246,7 @@ function nombreGuardado(entrada: EntradaBanco, pedido: unknown): string {
 export function rutinaPropiaValida(
   data: unknown,
   banco: ReadonlyMap<string, EntradaBanco>,
-): { nombre: string; reinicioSemanal: boolean; dias: { nombreDia: string; ejercicios: { nombre: string; series: number; repeticiones: string; pesoONota: string }[] }[] } | string {
+): { nombre: string; reinicioSemanal: boolean; dias: { nombreDia: string; ejercicios: { nombre: string; series: number; repeticiones: string; pesoONota: string; biserie?: string }[] }[] } | string {
   const d = data as { nombre?: unknown; reinicioSemanal?: unknown; dias?: unknown } | null;
   if (!d || typeof d.reinicioSemanal !== "boolean") return "reinicio_invalido";
   if (!Array.isArray(d.dias) || d.dias.length < 1 || d.dias.length > MAX_DIAS) return "dias_invalidos";
@@ -269,13 +269,21 @@ export function rutinaPropiaValida(
     if (!Array.isArray(dia.ejercicios) || dia.ejercicios.length > MAX_EJERCICIOS_DIA) return "ejercicios_invalidos";
     const ejercicios = [];
     for (const e of dia.ejercicios as unknown[]) {
-      const x = e as { ejercicioId?: unknown; nombre?: unknown; series?: unknown; repeticiones?: unknown } | null;
+      const x = e as { ejercicioId?: unknown; nombre?: unknown; series?: unknown; repeticiones?: unknown; biserie?: unknown } | null;
       const entrada = typeof x?.ejercicioId === "string" ? banco.get(x.ejercicioId) : undefined;
       if (!entrada) return "ejercicio_fuera_del_banco";
       if (!Number.isInteger(x!.series) || (x!.series as number) < 1 || (x!.series as number) > MAX_SERIES) return "series_invalidas";
       const repeticiones = texto(x!.repeticiones, "");
       if (!repeticiones) return "repeticiones_invalidas";
-      ejercicios.push({ nombre: nombreGuardado(entrada, x!.nombre), series: x!.series as number, repeticiones, pesoONota: "" });
+      const marca = typeof x!.biserie === "string" && /^b\d{1,2}$/.test(x!.biserie) ? x!.biserie : undefined;
+      ejercicios.push({ nombre: nombreGuardado(entrada, x!.nombre), series: x!.series as number, repeticiones, pesoONota: "", ...(marca ? { biserie: marca } : {}) });
+    }
+    // Una biserie vale con sus dos ejercicios seguidos; si no, el que queda va suelto.
+    for (const [k, e] of ejercicios.entries()) {
+      if (!e.biserie) continue;
+      const cuantos = ejercicios.filter((y) => y.biserie === e.biserie).length;
+      const junto = (ejercicios[k - 1]?.biserie === e.biserie ? 1 : 0) + (ejercicios[k + 1]?.biserie === e.biserie ? 1 : 0);
+      if (cuantos !== 2 || junto !== 1) delete e.biserie;
     }
     dias.push({ nombreDia, ejercicios });
   }

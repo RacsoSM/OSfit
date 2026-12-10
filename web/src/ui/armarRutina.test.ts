@@ -3,7 +3,7 @@ import type { EjercicioBanco, Rutina } from "../datos";
 import { indiceBanco } from "../banco";
 import {
   MAX_EJERCICIOS_DIA, agregarAlDia, borradorActual, borradorDe, cerrarArmado, empezarArmado, envioDe,
-  cambiarEjercicio, esPropiaDeElla, mensajeDeErrorArmar, moverDia, moverEjercicio, quitarEjercicio, vistaArmar, type Borrador,
+  agregarBiserieAlDia, cambiarEjercicio, esPropiaDeElla, mensajeDeErrorArmar, moverDia, moverEjercicio, quitarEjercicio, vistaArmar, type Borrador,
 } from "./armarRutina";
 
 const banco: EjercicioBanco[] = [
@@ -149,5 +149,47 @@ describe("editar ejercicios de un día", () => {
     b.dias[0]!.ejercicios.push({ ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: "12" });
     const html = vistaArmar(datos);
     for (const a of ["subir", "bajar", "cambiar", "quitar"]) expect(html).toContain(`data-arm-ex="${a}:0:0"`);
+  });
+});
+
+describe("biseries", () => {
+  const vacio = (): Borrador => ({ nombre: "", reinicio: false, editando: false, omitidos: 0, delCoach: false, dias: [{ nombreDia: "A", ejercicios: [
+    { ejercicioId: "s", nombre: "Suelto", series: 3, repeticiones: "10" },
+  ] }] });
+
+  it("agrega dos juntos con la misma marca, sin repetir ni pasarse", () => {
+    const b = vacio();
+    expect(agregarBiserieAlDia(b, 0, "hip", "bul", banco)).toBe(true);
+    expect(b.dias[0]!.ejercicios.map((e) => [e.ejercicioId, e.biserie])).toEqual([["s", undefined], ["hip", "b1"], ["bul", "b1"]]);
+    expect(agregarBiserieAlDia(b, 0, "hip", "bul", banco)).toBe(false);
+    expect(agregarBiserieAlDia(b, 0, "hip", "hip", banco)).toBe(false);
+  });
+
+  it("se mueve entera, y al quitar uno el otro queda suelto", () => {
+    const b = vacio();
+    agregarBiserieAlDia(b, 0, "hip", "bul", banco);
+    moverEjercicio(b, 0, 1, 0);
+    expect(b.dias[0]!.ejercicios.map((e) => e.ejercicioId)).toEqual(["hip", "bul", "s"]);
+    quitarEjercicio(b, 0, 0);
+    expect(b.dias[0]!.ejercicios.map((e) => [e.ejercicioId, e.biserie])).toEqual([["bul", undefined], ["s", undefined]]);
+  });
+
+  it("se manda con su marca y la vista la muestra", () => {
+    empezarArmado(null, datos.indiceBanco);
+    const b = borradorActual()!;
+    agregarBiserieAlDia(b, 0, "hip", "bul", banco);
+    expect(envioDe(b).rutina.dias[0]!.ejercicios.map((e) => e.biserie)).toEqual(["b1", "b1"]);
+    const html = vistaArmar(datos);
+    expect(html).toContain("Biserie A");
+    expect(html).toContain("Biserie B");
+    expect(html).toContain('data-arm-biserie="0"');
+  });
+
+  it("al editar conserva las biseries de la rutina", () => {
+    const r: Rutina = { id: "propia-1", nombre: "", dias: [{ nombreDia: "A", ejercicios: [
+      { nombre: "Hip thrust", series: 3, repeticiones: "10", pesoONota: "", biserie: "b1" },
+      { nombre: "Sentadilla búlgara", series: 3, repeticiones: "10", pesoONota: "", biserie: "b1" },
+    ] }] };
+    expect(borradorDe(r, datos.indiceBanco).dias[0]!.ejercicios.map((e) => e.biserie)).toEqual(["b1", "b1"]);
   });
 });

@@ -434,6 +434,25 @@ describe("borradorGuiado", () => {
     expect(b.guiado).toEqual({ nombreDia: "Pecho y espalda", sinLigar: ["Pec deck raro"] });
   });
 
+  it("una biserie de la rutina entra como biserie, con las mismas rondas", () => {
+    const d = { nombreDia: "X", ejercicios: [
+      { nombre: "Press banca", series: 4, repeticiones: "10", pesoONota: "", biserie: "b1" },
+      { nombre: "Dominadas", series: 3, repeticiones: "8", pesoONota: "", biserie: "b1" },
+    ] };
+    const b = borradorGuiado("g", "2026-10-12", 1, d, indiceBanco(banco), []);
+    expect(b.ejercicios.map((e) => e.biserie)).toEqual(["b1", "b1"]);
+    expect(b.ejercicios.map((e) => e.series.length)).toEqual([4, 4]);
+  });
+
+  it("si falta uno de la biserie, el otro va suelto", () => {
+    const d = { nombreDia: "X", ejercicios: [
+      { nombre: "Press banca", series: 4, repeticiones: "10", pesoONota: "", biserie: "b1" },
+      { nombre: "No existe", series: 3, repeticiones: "8", pesoONota: "", biserie: "b1" },
+    ] };
+    const b = borradorGuiado("g", "2026-10-12", 1, d, indiceBanco(banco), []);
+    expect(b.ejercicios.map((e) => e.biserie)).toEqual([undefined]);
+  });
+
   it("lo que ya había hecho entra sin series", () => {
     const sesion = {
       id: "s1", fecha: "2026-10-10", origen: "manual",

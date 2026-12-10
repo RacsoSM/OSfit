@@ -4855,3 +4855,9 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .registro-hist-carita { display: inline-flex; }
 .registro-hist-carita .carita { width: 18px; height: 18px; }
 
+
+/* Biseries en Editar rutina (2026-12-10): los dos ejercicios con una barra a la izquierda. */
+.arm-agregar-fila { display: flex; gap: 8px; }
+.arm-agregar-fila .arm-agregar { flex: 1; }
+.arm-biserie { border-left: 3px solid var(--primario); padding-left: 8px; }
+.arm-biserie-tag { color: var(--primario); font-weight: 800; }
