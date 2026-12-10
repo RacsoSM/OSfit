@@ -4,7 +4,8 @@
  * adelanta con lo que ya sabe de las misiones (`misMisiones`):
  *
  * - las de jugar partidas, unos segundos después de empezar (esta partida ya cuenta);
- * - las de puntos (Alcanza X, superar tu récord), en el momento en que llegas.
+ * - las de puntos (Alcanza X, superar tu récord), en el momento en que llegas;
+ * - las de una sola partida (4 poderes, 4 vehículos, 3 dorados), con cada uno nuevo que agarras.
  *
  * Al terminar, lo que manda el servidor y ya se avisó con el mismo avance no se repite.
  */
@@ -74,6 +75,19 @@ export function alPuntos(juego: string, puntos: number, mejor: number | undefine
     r.push(avanzar(m));
   }
   if (r.length) avisar(r);
+}
+
+/**
+ * Las de una sola partida (2026-12-10): `cuantos` es lo que lleva en esta partida (poderes o
+ * vehículos distintos, resortes dorados). Avisa cuando pasa de lo mejor de hoy.
+ */
+export function alHazana(id: "todosPoderes" | "todosVehiculos" | "tresDorados", cuantos: number, avisar: Avisar = avisarMisiones): void {
+  const m = vigentes().find((x) => x.id === id);
+  if (!m || cuantos <= m.avance) return;
+  m.avance = Math.min(m.meta, cuantos);
+  m.cumplida = m.avance >= m.meta;
+  avisadas.add(`${m.id}:${m.avance}`);
+  avisar([{ id: m.id, texto: m.texto, avance: m.avance, meta: m.meta, cumplida: m.cumplida }]);
 }
 
 /** Lo que manda el servidor al terminar, sin lo que ya se avisó durante la partida. */

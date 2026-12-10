@@ -240,6 +240,11 @@ export interface Carrera {
   /** Con qué chocó (para pintarlo). */
   choque: Obstaculo | null;
   azar: () => number;
+  /**
+   * Los poderes distintos que agarró en la partida (revividas incluidas), para la misión "Agarra
+   * los 4 poderes en una partida" (entrenador, 2026-12-10).
+   */
+  poderesTomados: TipoPoder[];
 }
 
 /** Qué tan lejos se generan las filas por delante. */
@@ -730,7 +735,7 @@ export function nuevaCarrera(azar: () => number = Math.random): Carrera {
     obstaculos: [], batidos: [], batidosTomados: 0,
     poderes: [], bono: 0, x2: 0, iman: 0, jetpack: 0, resorte: 0, resorteDesde: 0, resorteZ0: 0, gracia: 0, ultimoPoder: 0,
     huecoDesde: 0, huecoHasta: 0, sobrevuelo: false, vueloDesde: 0, bajada: 0, bajadaDesde: 0,
-    proximaFila: 30, ultimoCircuito: 0, ultimoCarro: 0, ultimaRuta: 0, ultimoCombo: 0, terminada: false, choque: null, azar,
+    proximaFila: 30, ultimoCircuito: 0, ultimoCarro: 0, ultimaRuta: 0, ultimoCombo: 0, terminada: false, choque: null, azar, poderesTomados: [],
   };
   // Al arrancar, unos batidos derechito para calentar.
   for (let k = 0; k < 5; k++) c.batidos.push({ carril: 0, z: 12 + k * 1.6, alto: 0.5, tomado: false });
@@ -1023,6 +1028,7 @@ function aterrizar(c: Carrera): void {
 
 /** Enciende el poder que acaba de agarrar. */
 function activar(c: Carrera, tipo: TipoPoder): void {
+  if (!c.poderesTomados.includes(tipo)) c.poderesTomados.push(tipo);
   switch (tipo) {
     case "x2": c.x2 = DURACION_X2; break;
     case "iman": c.iman = DURACION_IMAN; break;

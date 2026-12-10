@@ -187,6 +187,11 @@ export interface JuegoTurboShake {
   /** Hasta dónde (x) no sale ningún cohete: el final del túnel de rayos mientras lo cruzas. */
   sinCohetesHasta: number;
   tiempo: number;
+  /**
+   * Los vehículos distintos que agarró en la partida (revividas incluidas), para la misión "Súbete
+   * a los 4 vehículos en una partida" (entrenador, 2026-12-10).
+   */
+  vehiculosTomados: TipoVehiculo[];
 }
 
 export function nuevoJuego(): JuegoTurboShake {
@@ -227,6 +232,7 @@ export function nuevoJuego(): JuegoTurboShake {
     ultimoCombo: 0,
     sinCohetesHasta: 0,
     tiempo: 0,
+    vehiculosTomados: [],
   };
 }
 
@@ -706,6 +712,7 @@ export function avanzar(
         j.escudo = true;
       } else {
         j.vehiculo = c.tipo;
+        if (!j.vehiculosTomados.includes(c.tipo)) j.vehiculosTomados.push(c.tipo);
         j.gravedadInvertida = false;
         j.animVehiculo = DURACION_ANIM_VEHICULO;
         j.camaraLenta = DURACION_CAMARA_LENTA;

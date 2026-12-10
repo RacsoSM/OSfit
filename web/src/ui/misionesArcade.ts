@@ -1,6 +1,6 @@
 /**
  * Misiones del Arcade (entrenador, 2026-12-08; reglas en `functions/src/misionesArcade.ts`): una
- * pantalla completa como Robos, con 2 misiones de hoy y 5 de la semana (3 del Arcade y 2 del
+ * pantalla completa como Robos, con 3 misiones de hoy y 5 de la semana (3 del Arcade y 2 del
  * entrenamiento), su avance y "Reclamar".
  * Lo que cuenta y lo que paga lo decide el servidor (`misMisiones`, `reclamarMision`).
  */

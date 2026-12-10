@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { _ponerMisiones } from "./misionesArcade";
-import { _reiniciarEnJuego, alEmpezarPartida, alPuntos, quitarYaAvisados } from "./misionesEnJuego";
+import { _reiniciarEnJuego, alEmpezarPartida, alHazana, alPuntos, quitarYaAvisados } from "./misionesEnJuego";
 
 const m = (c: Record<string, unknown>) => ({ texto: "", avance: 0, meta: 1, premio: { monedas: 1, vidas: 0 }, cumplida: false, reclamada: false, detalle: {}, ...c });
 const datos = () => ({
@@ -81,5 +81,29 @@ describe("al terminar: lo que ya se avisó no se repite", () => {
       { id: "unRobo", texto: "Intenta un robo", avance: 1, meta: 1, cumplida: true },
     ];
     expect(quitarYaAvisados(delServidor).map((x) => x.id)).toEqual(["unRobo"]);
+  });
+});
+
+describe("las de una sola partida (2026-12-10)", () => {
+  it("avisan con cada poder nuevo que pasa de lo mejor de hoy, y no se repiten al terminar", () => {
+    const d = datos();
+    d.hoy.push(m({ id: "tresDorados", texto: "Rebota en 3 resortes dorados en una sola partida de Jumper", avance: 1, meta: 3, detalle: { juego: "boxJump" } }));
+    _ponerMisiones(d as never);
+    alHazana("tresDorados", 1, avisar);
+    expect(vistos).toEqual([]);
+    alHazana("tresDorados", 2, avisar);
+    alHazana("tresDorados", 3, avisar);
+    expect(vistos).toEqual([
+      "Rebota en 3 resortes dorados en una sola partida de Jumper 2/3",
+      "Rebota en 3 resortes dorados en una sola partida de Jumper 3/3 cumplida",
+    ]);
+    alHazana("tresDorados", 4, avisar);
+    expect(vistos).toHaveLength(2);
+    expect(quitarYaAvisados([{ id: "tresDorados", texto: "", avance: 3, meta: 3, cumplida: true }])).toEqual([]);
+  });
+
+  it("si no es misión de hoy, no avisa", () => {
+    alHazana("todosPoderes", 4, avisar);
+    expect(vistos).toEqual([]);
   });
 });

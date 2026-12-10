@@ -123,6 +123,11 @@ describe("Box Jump", () => {
     s.cajones = [c]; s.x = 50; s.h = 30.5; s.vh = -40;
     expect(avanzar(s, 1 / 60, null)).toBe("dorado");
     expect(s.vh).toBe(SALTO_DORADO);
+    expect(s.dorados).toBe(1);
+    // Volver a caer en el mismo dorado no cuenta otra vez para la misión.
+    s.h = 30.5; s.vh = -40;
+    expect(avanzar(s, 1 / 60, null)).toBe("dorado");
+    expect(s.dorados).toBe(1);
   });
 
   it("sale con 20% de la probabilidad de los resortes normales, y los normales salen en 8%", () => {

@@ -1,7 +1,7 @@
 /**
  * Misiones del Arcade (entrenador, 2026-12-08; diseño en
  * `docs/superpowers/specs/2026-12-08-misiones-arcade-design.md`): para que se use más el Arcade y
- * Robos. 2 diarias (medianoche de Mazatlán) y 3 semanales (el lunes, con las tablas semanales),
+ * Robos. 3 diarias (medianoche de Mazatlán; eran 2 hasta 2026-12-10) y 3 semanales (el lunes, con las tablas semanales),
  * iguales para todos: se sortean con la fecha como semilla. Premios chicos: "no quiero regalar
  * monedas a lo tonto". Más 2 semanales de entrenamiento, siempre las mismas (entrenador,
  * 2026-12-09): un récord en cualquier ejercicio y 5 horas de entrenamiento en la semana.
@@ -13,12 +13,30 @@ import { unoRm } from "./fuerza";
 
 export type IdMision =
   | "cincoJuegos" | "ochoPartidas" | "recordDia" | "unRobo" | "tresDelJuego" | "alcanzaX" | "regaloDia"
+  | "todosPoderes" | "todosVehiculos" | "tresDorados"
   | "lider8h" | "veintePartidas" | "dosRobos" | "recordTres" | "cuatroDias"
   | "recordEjercicio" | "horasSemana";
 
-export const DIARIAS: readonly IdMision[] = ["cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX", "regaloDia"];
+export const DIARIAS: readonly IdMision[] = [
+  "cincoJuegos", "ochoPartidas", "recordDia", "unRobo", "tresDelJuego", "alcanzaX", "regaloDia",
+  "todosPoderes", "todosVehiculos", "tresDorados",
+];
+/** Cuántas diarias salen cada día (entrenador, 2026-12-10: una más; eran 2). */
+export const CUANTAS_DIARIAS = 3;
 /** Desde cuándo entra cada diaria nueva al sorteo: así no cambian las misiones de un día ya empezado. */
-const DIARIA_DESDE: Partial<Record<IdMision, string>> = { regaloDia: "2026-12-09" };
+const DIARIA_DESDE: Partial<Record<IdMision, string>> = {
+  regaloDia: "2026-12-09", todosPoderes: "2026-12-11", todosVehiculos: "2026-12-11", tresDorados: "2026-12-11",
+};
+/**
+ * Las de una sola partida (entrenador, 2026-12-10): todos los poderes en Correle pa, todos los
+ * vehículos en Turbo Shake y 3 resortes dorados en Jumper. El juego las cuenta en la partida y
+ * las manda al guardarla; cuenta la mejor partida del día.
+ */
+export const HAZANAS: Readonly<Partial<Record<IdMision, { juego: string; meta: number }>>> = {
+  todosPoderes: { juego: "pesaRun", meta: 4 },
+  todosVehiculos: { juego: "turboShake", meta: 4 },
+  tresDorados: { juego: "boxJump", meta: 3 },
+};
 /** Las semanales del Arcade: de aquí se sortean 3. */
 export const SEMANALES: readonly IdMision[] = ["lider8h", "veintePartidas", "dosRobos", "recordTres", "cuatroDias"];
 /** Las de entrenamiento (entrenador, 2026-12-09): salen todas las semanas, además de las 3 del Arcade. */
@@ -39,6 +57,7 @@ const VIDA: Premio = { monedas: 0, vidas: 1 }, UNA: Premio = { monedas: 1, vidas
 
 export const PREMIOS: Readonly<Record<IdMision, Premio>> = {
   cincoJuegos: VIDA, ochoPartidas: UNA, recordDia: UNA, unRobo: UNA, tresDelJuego: UNA, alcanzaX: UNA, regaloDia: UNA,
+  todosPoderes: UNA, todosVehiculos: UNA, tresDorados: UNA,
   lider8h: DOS, veintePartidas: VIDA, dosRobos: DOS, recordTres: DOS, cuatroDias: VIDA,
   recordEjercicio: DOS, horasSemana: DOS,
 };
@@ -82,7 +101,7 @@ export function sortear<T>(lista: readonly T[], n: number, semilla: string): T[]
 }
 
 export const misionesDelDia = (hoy: string): IdMision[] =>
-  sortear(DIARIAS.filter((id) => !DIARIA_DESDE[id] || hoy >= DIARIA_DESDE[id]!), 2, `dia:${hoy}`);
+  sortear(DIARIAS.filter((id) => !DIARIA_DESDE[id] || hoy >= DIARIA_DESDE[id]!), CUANTAS_DIARIAS, `dia:${hoy}`);
 export const misionesDeLaSemana = (lunes: string): IdMision[] => [...sortear(SEMANALES, 3, `semana:${lunes}`), ...SEMANALES_EJERCICIO];
 export const juegoDelDia = (hoy: string): { clave: string; nombre: string; coleccion: string } => sortear(JUEGOS_MISION, 1, `juego:${hoy}`)[0]!;
 
@@ -99,13 +118,15 @@ export interface Contadores {
   mejorDiaPorJuego: Record<string, number>; recordDia: number; robosDia: number;
   /** Veces que alguien le regaló monedas hoy (entrenador, 2026-12-08). */
   regalosDia: number;
+  /** Lo mejor de hoy en una sola partida, por misión de `HAZANAS` (poderes, vehículos, dorados). */
+  hazanasDia: Record<string, number>;
   semana: string; partidasSemana: number; juegosRecordSemana: string[]; diasSemana: string[];
   robosExitososSemana: number; lider8h: boolean;
   /** `"{fecha o lunes}:{id}"` de las ya reclamadas. */
   reclamadas: string[];
 }
 
-const delDia = (hoy: string) => ({ dia: hoy, partidasDia: 0, juegosDia: [], partidasPorJuegoDia: {}, mejorDiaPorJuego: {}, recordDia: 0, robosDia: 0, regalosDia: 0 });
+const delDia = (hoy: string) => ({ dia: hoy, partidasDia: 0, juegosDia: [], partidasPorJuegoDia: {}, mejorDiaPorJuego: {}, recordDia: 0, robosDia: 0, regalosDia: 0, hazanasDia: {} });
 const deLaSemana = (lunes: string) => ({ semana: lunes, partidasSemana: 0, juegosRecordSemana: [], diasSemana: [], robosExitososSemana: 0, lider8h: false });
 
 export function contadoresVacios(hoy: string, lunes: string): Contadores {
@@ -172,11 +193,28 @@ export function ejercicioDeLaSemana(sesiones: readonly SesionMision[], tipos: Re
 
 const sinRepetir = (lista: readonly string[], x: string): string[] => (lista.includes(x) ? [...lista] : [...lista, x]);
 
+/**
+ * Lo que la partida logró para las misiones de `HAZANAS`, de lo que manda el juego: los poderes
+ * distintos (Correle pa), los vehículos distintos (Turbo Shake) o los resortes dorados (Jumper).
+ */
+export function hazanasDePartida(juego: string, p: { poderes?: number; vehiculos?: number; dorados?: number }): Record<string, number> {
+  const cuenta: Record<string, number | undefined> = { pesaRun: p.poderes, turboShake: p.vehiculos, boxJump: p.dorados };
+  const r: Record<string, number> = {};
+  for (const [id, h] of Object.entries(HAZANAS)) {
+    const n = cuenta[juego];
+    if (h && h.juego === juego && n && n > 0) r[id] = n;
+  }
+  return r;
+}
+
 /** Una partida guardada (de cualquiera de los 5 juegos), en el día y la semana en que se guarda. */
-export function contarPartida(c: Contadores, p: { juego: string; puntos: number; record: boolean; hoy: string; lunes: string }): Contadores {
+export function contarPartida(c: Contadores, p: { juego: string; puntos: number; record: boolean; hoy: string; lunes: string; hazanas?: Record<string, number> }): Contadores {
   const d = alDia(c, p.hoy, p.lunes);
+  const hazanasDia = { ...d.hazanasDia };
+  for (const [id, n] of Object.entries(p.hazanas ?? {})) hazanasDia[id] = Math.max(hazanasDia[id] ?? 0, n);
   return {
     ...d,
+    hazanasDia,
     partidasDia: d.partidasDia + 1,
     juegosDia: sinRepetir(d.juegosDia, p.juego),
     partidasPorJuegoDia: { ...d.partidasPorJuegoDia, [p.juego]: (d.partidasPorJuegoDia[p.juego] ?? 0) + 1 },
@@ -281,6 +319,7 @@ export function avanceDe(id: IdMision, c: Contadores, extra: Extra): { avance: n
     case "tresDelJuego": return v(c.partidasPorJuegoDia[extra.juego] ?? 0, 3);
     case "alcanzaX": return v((c.mejorDiaPorJuego[extra.juego] ?? 0) >= extra.umbral ? 1 : 0, 1);
     case "regaloDia": return v(c.regalosDia, 1);
+    case "todosPoderes": case "todosVehiculos": case "tresDorados": return v(c.hazanasDia[id] ?? 0, HAZANAS[id]!.meta);
     case "lider8h": return v(c.lider8h || extra.liderAhora8h ? 1 : 0, 1);
     case "veintePartidas": return v(c.partidasSemana, 20);
     case "dosRobos": return v(c.robosExitososSemana, 2);
@@ -301,6 +340,7 @@ export function detalleDe(id: IdMision, c: Contadores, extra: Extra): Detalle {
     case "cincoJuegos": return { juegos: [...c.juegosDia] };
     case "recordTres": return { juegos: [...c.juegosRecordSemana] };
     case "cuatroDias": return { juegos: [...c.diasSemana] };
+    case "todosPoderes": case "todosVehiculos": case "tresDorados": return { juego: HAZANAS[id]!.juego };
     default: return {};
   }
 }
@@ -314,6 +354,9 @@ export function textoDe(id: IdMision, extra: { juegoNombre: string; umbral: numb
     case "tresDelJuego": return `Juega 3 partidas de ${extra.juegoNombre}`;
     case "alcanzaX": return `Alcanza ${extra.umbral} puntos en ${extra.juegoNombre}`;
     case "regaloDia": return "Consigue que alguien te regale mínimo una moneda";
+    case "todosPoderes": return "Agarra los 4 poderes en una sola partida de Correle pa";
+    case "todosVehiculos": return "Súbete a los 4 vehículos en una sola partida de Turbo Shake";
+    case "tresDorados": return "Rebota en 3 resortes dorados en una sola partida de Jumper";
     case "lider8h": return "Mantén el 1er lugar semanal en cualquier juego al menos 8 horas seguidas";
     case "veintePartidas": return "Juega 20 partidas en cualquier juego";
     case "dosRobos": return "Logra 2 robos exitosos";

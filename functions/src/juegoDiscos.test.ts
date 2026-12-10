@@ -2,6 +2,17 @@ import { describe, expect, it } from "vitest";
 import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, armarTabla, avisoSuperada, nombreVisible, partidaValida, revividasDelRecord, superadas, type Registro } from "./juegoDiscos";
 
 describe("partidaValida", () => {
+  it("las cuentas de la partida para las misiones: se aceptan si cuadran y si no, solo se ignoran", () => {
+    const base = { puntos: 300, apilados: 300, duracionMs: 60_000 };
+    expect(partidaValida({ ...base, poderes: 4 }, PESA_RUN)).toMatchObject({ poderes: 4 });
+    expect(partidaValida({ ...base, dorados: 3 }, BOX_JUMP)).toMatchObject({ dorados: 3 });
+    const mala = partidaValida({ ...base, poderes: 9, vehiculos: -1, dorados: 1.5 }, PESA_RUN);
+    expect(mala).not.toBeNull();
+    expect(mala).not.toHaveProperty("poderes");
+    expect(mala).not.toHaveProperty("vehiculos");
+    expect(mala).not.toHaveProperty("dorados");
+  });
+
   it("acepta una partida posible", () => {
     expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000 })).toEqual({ puntos: 30, apilados: 20, duracionMs: 40_000, revividas: 0 });
   });
