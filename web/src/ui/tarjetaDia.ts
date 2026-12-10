@@ -72,7 +72,7 @@ function gifDe(nombre: string, indice: IndiceBanco | null | undefined): string {
   const url = urlGif(indice?.get(claveBanco(nombre))?.gifRuta);
   // `alt` vacío: el nombre va justo al lado y un lector de pantalla lo diría dos veces.
   return url
-    ? `<img class="dh-gif" src="${escapar(url)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
+    ? `<img class="dh-gif" src="${escapar(url)}" alt="" width="56" height="56" loading="lazy" decoding="async">`
     : `<span class="dh-gif dh-sin-gif" aria-hidden="true"></span>`;
 }
 
