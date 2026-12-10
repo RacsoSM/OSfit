@@ -362,7 +362,7 @@ describe("entrenamiento guiado", () => {
   });
 });
 
-describe("marcar ejercicio como completo (guiado)", () => {
+describe("marcar ejercicio como completo", () => {
   const guiado = () => {
     let b: Borrador = { ...nuevoBorrador("b1234567", "2026-10-12"), guiado: { nombreDia: "Pecho", sinLigar: [] } };
     b = agregarEjercicio(b, press, null, 2);
@@ -408,8 +408,16 @@ describe("marcar ejercicio como completo (guiado)", () => {
     expect(m.ejercicios.map((e) => e.completo)).toEqual([true, true]);
   });
 
-  it("en un entrenamiento armado a mano no aparece", () => {
-    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2) });
+  it("también sale en un entrenamiento armado en Registro", () => {
+    const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);
+    ponerEstadoRegistro({ vista: "capturar", borrador: b });
+    expect(ventanaRegistro(datos())).toContain("Marcar como completo");
+    ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(b, 0, true) });
+    expect(ventanaRegistro(datos())).toContain("registro-ejercicio activo completo");
+  });
+
+  it("no sale al corregir un entrenamiento ya guardado", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: { ...agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2), edicion: true } });
     expect(ventanaRegistro(datos())).not.toContain("data-completo");
   });
 });

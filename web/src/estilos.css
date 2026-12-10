@@ -1345,7 +1345,7 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .registro-compacto-flecha { font-size: 22px; color: var(--texto-tenue); }
-/* Ejercicio completo en el entrenamiento guiado (entrenador, 2026-12-10): la tarjeta entera se
+/* Ejercicio completo, en cualquier entrenamiento (entrenador, 2026-12-10): la tarjeta entera se
    cubre de verde y su fila en la lista también, para distinguir lo que ya terminó. El velo no
    atrapa los toques: se puede seguir anotando. */
 .registro-ejercicio.completo { position: relative; box-shadow: inset 0 0 0 2px var(--verde); }

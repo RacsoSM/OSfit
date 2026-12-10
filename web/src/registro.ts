@@ -64,7 +64,7 @@ export interface EjercicioBorrador {
    */
   biserie?: string;
   /**
-   * Marcado como completo en el entrenamiento guiado (entrenador, 2026-12-10): la tarjeta y su
+   * Marcado como completo (entrenador, 2026-12-10; guiado o de Registro): la tarjeta y su
    * fila se pintan de verde para distinguir lo que ya terminó. Vive solo en el borrador:
    * `paraEnviar` no lo manda.
    */
