@@ -83,8 +83,9 @@ functions/src/
 
 ## Convenciones del repo — respétalas
 
-- **Idioma:** el código, los nombres y los comentarios están **en español**.
-  Los mensajes de commit, **en inglés**. No mezcles.
+- **Idioma:** el código, los nombres, los comentarios y los mensajes de
+  commit están **en español**. Lo único en inglés es el prefijo del commit
+  (`feat:`, `fix:`, etc.).
 - **Comentarios que explican el porqué, no el qué.** Este repo comenta
   decisiones no obvias (por qué 10.5 segundos y no 8, por qué dos banderas
   separadas en `Asistencia`, por qué la ventana activa no va en el HTML del
@@ -160,8 +161,8 @@ después que la implementación se fue por otro lado.
 
 ## Commits
 
-Uno por tarea, en inglés, con prefijo `feat:` / `fix:` / `refactor:` /
+Uno por tarea, en español, con prefijo `feat:` / `fix:` / `refactor:` /
 `docs:` / `chore:`, y terminando con una línea `Co-Authored-By:` con tu propia
-atribución.
+atribución. Ejemplo: `fix: el banco ya no parpadea al elegir`.
 
 No hagas `push` a menos que el entrenador lo pida.
