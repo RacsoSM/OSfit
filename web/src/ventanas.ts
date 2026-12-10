@@ -15,6 +15,7 @@ import { tarjetaRecordatorioPago } from "./ui/tarjetaRecordatorioPago";
 import { tarjetaSemana } from "./ui/tuSemana";
 import { accionDia, diaCambiable, modalCambioDia } from "./ui/accionDia";
 import { inicioDelCiclo, semanaDelCiclo, sugerencia } from "./ciclo";
+import { esfuerzoCorregido, semanaDelDia, type EstadoDia } from "./estadoDia";
 import { ajusteVigente, barraCiclo, modalRpe, notaRpe, pastillaRpe } from "./ui/rpe";
 import { accionHoyNoPuedo, tarjetaRevivir } from "./ui/accionFalta";
 import { tarjetaAutollenado, tarjetaDescanso, tarjetaUnidadPeso } from "./ui/tarjetaUnidadPeso";
@@ -66,6 +67,8 @@ export interface DatosCliente {
   configFacturacion?: ConfigFacturacion | null;
   /** Sus calificaciones de RPE ("¿Qué tan pesado estuvo?") por id de sesión. */
   esfuerzos?: Record<string, number>;
+  /** Sus caritas de "¿Cómo llegas hoy?" por fecha (`estadoDia.ts`), con las que no se han mandado. */
+  estadosDia?: Record<string, EstadoDia>;
   hoy: string;
   asistencias: Asistencia[];
   mesVisible: string;
@@ -233,7 +236,9 @@ export function datosRegistro(d: DatosCliente): DatosRegistro {
     fuerza: (sesiones) => fuerzaDelCliente({ ...d, sesiones: [...sesiones] }),
     sexo: d.cliente.sexo === "H" || d.cliente.sexo === "M" ? d.cliente.sexo : null,
     // Para el peso sugerido de cada serie (`pesoSugerido.ts`).
-    semana: rpeDeLaSemana(d).semana,
+    // Con la carita de hoy ("¿Cómo llegas hoy?"): mueve el RPE con que se calcula.
+    semana: semanaDelDia(rpeDeLaSemana(d).semana, d.estadosDia?.[d.hoy]),
+    estadoHoy: d.estadosDia?.[d.hoy] ?? null,
     esfuerzos: d.esfuerzos ?? {},
     cuida: molestiasQueCuida(d.cliente.rutinaAsignada),
   };
@@ -283,7 +288,9 @@ function rpeDeLaSemana(d: DatosCliente) {
   const fechaDe = new Map((d.sesiones ?? []).map((s) => [s.id, s.fecha] as const));
   const reportes = Object.entries(d.esfuerzos ?? {})
     .map(([id, esfuerzo]) => ({ fecha: fechaDe.get(id) ?? "", esfuerzo }))
-    .filter((r) => r.fecha !== "");
+    .filter((r) => r.fecha !== "")
+    // Corregido por la carita de ese día: un día "Cansado" ligero a propósito no es "muy ligero".
+    .map((r) => ({ ...r, esfuerzo: esfuerzoCorregido(r.esfuerzo, semana, d.estadosDia?.[r.fecha]) }));
   return { semana, sugerencia: sugerencia(reportes, semana, d.hoy) };
 }
 

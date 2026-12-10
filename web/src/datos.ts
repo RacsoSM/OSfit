@@ -604,6 +604,30 @@ export function observarBanco(alCambiar: (b: EjercicioBanco[]) => void) {
  * filtro, Firestore rechaza la consulta entera en vez de devolver solo lo permitido.
  */
 /**
+ * Sus caritas de "¿Cómo llegas hoy?" de las últimas dos semanas, por fecha (`estadoDia.ts`): la
+ * de hoy ajusta el peso sugerido y las de la semana corrigen su sugerencia de RPE. Las escribe solo
+ * la función `guardarEstadoDia`. Desde `desde` porque solo se usan las de esta semana y la de hoy.
+ */
+export function observarEstadosDia(clienteId: string, desde: string, alCambiar: (e: Record<string, string>) => void) {
+  const consulta = query(collection(db, "estadosDia"), where("clienteId", "==", clienteId), where("fecha", ">=", desde));
+  return escuchar("estadosDia", (alLlegar, alFallar) =>
+    onSnapshot(
+      consulta,
+      (snap) => {
+        alLlegar();
+        const e: Record<string, string> = {};
+        for (const d of snap.docs) {
+          const fecha = d.get("fecha"), estado = d.get("estado");
+          if (typeof fecha === "string" && typeof estado === "string") e[fecha] = estado;
+        }
+        alCambiar(e);
+      },
+      alFallar
+    )
+  );
+}
+
+/**
  * Sus calificaciones de "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10), por id de sesión:
  * el RPE que reportó, para compararlo con el objetivo de la semana (`ciclo.ts`). Las escribe
  * solo la función `guardarEsfuerzo`; ella las lee. Las últimas 40 bastan: se usan las de esta

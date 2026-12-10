@@ -18,6 +18,7 @@ import {
   observarBuzon,
   observarPlantillasVisibles,
   observarEsfuerzos,
+  observarEstadosDia,
   observarConfigFacturacion,
 } from "./datos";
 import { bancoEnSede } from "./sede";
@@ -37,7 +38,7 @@ import type {
 import { horaEnMazatlan, hoyEnMazatlan } from "./fecha";
 import { mesAnterior, type Tirada } from "./tirada";
 import {
-  batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo,
+  batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo, guardarEstadoDia,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
   guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
@@ -97,6 +98,7 @@ import {
 import {
   avisarCambiosDelBorrador, borradorAbierto, cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
 } from "./ui/registro";
+import type { DatosRegistro } from "./ui/registro";
 import { alSalirDelJuego, soltarMarcoJuego } from "./ui/marcoJuego";
 import { barraInferior, conectarBarra, marcarSexoBarra } from "./ui/barraInferior";
 import { archivosMapa, conectarMapa, type EstadoSvg } from "./ui/mapaMuscular";
@@ -128,6 +130,9 @@ import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
 import { cancelarEspera, empezarEspera } from "./ui/orbita";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
+import { anotarEstado, ESTADOS, estadosPendientes, reenviarEstados, saltarHoy, textoAvisoEstado, yaContestoHoy, type EstadoDia } from "./estadoDia";
+import { preguntarEstado } from "./ui/hojaEstado";
+import { avisarEstado } from "./ui/avisoEstado";
 import { conectarRpe } from "./ui/rpe";
 import { conectarFacturacion } from "./ui/facturacion";
 import { conectarBuzon, leerVisto, marcarVistas, resaltarAviso, sinLeer } from "./ui/buzon";
@@ -335,6 +340,8 @@ async function arrancar(): Promise<void> {
   let sesiones: Sesion[] | null = null;
   /** Sus calificaciones de RPE por sesión (`observarEsfuerzos`), para la sugerencia del ciclo. */
   let esfuerzos: Record<string, number> = {};
+  /** Sus caritas de "¿Cómo llegas hoy?" por fecha (`observarEstadosDia`). */
+  let estadosDia: Record<string, EstadoDia> = {};
   /** Cómo pagar, para Facturación (`observarConfigFacturacion`). */
   let configFacturacion: ConfigFacturacion | null = null;
   /**
@@ -960,6 +967,8 @@ async function arrancar(): Promise<void> {
       cambioDiaPendiente: cambioVigente !== null && !cambioVigente.enviado,
       // Lo que ya llegó al servidor y lo calificado en este teléfono que todavía no.
       esfuerzos: { ...esfuerzos, ...esfuerzosPendientes() },
+      // Igual: la carita tocada en este teléfono manda mientras el servidor no la tenga.
+      estadosDia: { ...estadosDia, ...estadosPendientes() },
       configFacturacion,
       hoy, asistencias, mesVisible, semanaAbierta, ejerciciosAbiertos, yaAviso, medallas, logros,
       tiradaEsteMes, tiradaMesAnterior, ranking, estilo,
@@ -1091,6 +1100,7 @@ async function arrancar(): Promise<void> {
         enviarAhora: enviarCola,
         // Sin esperarla ni avisar si falla: sin internet la marca el entrenamiento al llegar.
         alIniciar: () => { marcarAsistencia({}).catch(() => {}); },
+        antesDeIniciar: () => antesDeEntrenar(datosRegistro(datos), datos.cliente.sexo),
         // Inicio es la pantalla de entrada (null): así "volver" a ella retrocede.
         navegar: (vista, modo) => {
           const s = vista === "inicio" ? null : vista;
@@ -1224,8 +1234,8 @@ async function arrancar(): Promise<void> {
     if (activa.id !== "inicio") return;
     // El entrenamiento guiado vive en Registro: se arma ahí y se abre esa ventana, así
     // "atrás" regresa a Inicio y lo anotado queda en el mismo borrador que Registro.
-    document.querySelector("#empezar-entrenamiento")?.addEventListener("click", () => {
-      const r = datosRegistro(datos);
+    document.querySelector("#empezar-entrenamiento")?.addEventListener("click", async () => {
+      let r = datosRegistro(datos);
       // Sin el banco no se puede ligar ningún ejercicio y saldría un entrenamiento vacío.
       if (!entrenamientoAbierto() && r.banco.length === 0) {
         alert("Todavía estamos cargando tus ejercicios. Intenta otra vez en un momento.");
@@ -1235,6 +1245,11 @@ async function arrancar(): Promise<void> {
         alert("Estás editando un entrenamiento pasado. Guarda o cancela esos cambios en Registro primero.");
         abrirVentana("registro");
         return;
+      }
+      if (!entrenamientoAbierto()) {
+        if (!(await antesDeEntrenar(r, datos.cliente.sexo))) return;
+        // Con la carita recién tocada: el entrenamiento se arma con su peso sugerido ajustado.
+        r = datosRegistro({ ...datos, estadosDia: { ...estadosDia, ...estadosPendientes() } });
       }
       if (empezarGuiado(r)) marcarAsistencia({}).catch(() => {});
       abrirVentana("registro");
@@ -1455,8 +1470,37 @@ async function arrancar(): Promise<void> {
   window.addEventListener("pagehide", anotar);
   navigator.serviceWorker?.addEventListener("message", (e) => abrirDesdeAviso(abrirDelMensaje(e.data, idsVentanas)));
 
+  /**
+   * El check-in "¿Cómo llegas hoy?" antes de empezar un entrenamiento nuevo (2026-12-10): la hoja
+   * de las caritas, si hoy no ha contestado ni saltado. Guarda la carita (que ya ajusta el peso
+   * sugerido en el siguiente pintado) y, ya en el entrenamiento, el aviso de la esquina. False si
+   * cerró la hoja: no se empieza.
+   */
+  /** La fecha de `n` días antes de `fecha` (AAAA-MM-DD), a mediodía UTC para no brincar de día. */
+  function haceDias(fecha: string, n: number): string {
+    const d = new Date(`${fecha}T12:00:00Z`);
+    d.setUTCDate(d.getUTCDate() - n);
+    return d.toISOString().slice(0, 10);
+  }
+
+  async function antesDeEntrenar(d: DatosRegistro, sexo: "H" | "M" | null | undefined): Promise<boolean> {
+    if (yaContestoHoy(hoy, { ...estadosDia, ...estadosPendientes() })) return true;
+    const r = await preguntarEstado(sexo);
+    if (r === null) return false;
+    if (r === "saltar") { saltarHoy(hoy); return true; }
+    void anotarEstado(hoy, r, (x) => guardarEstadoDia(x));
+    // `d.semana` es la de la semana, sin ajuste: todavía no había carita.
+    const texto = d.semana ? textoAvisoEstado(d.semana, r) : textoAvisoEstado({ objetivo: 0, fase: "base" }, "normal");
+    // Después de abrir el entrenamiento, para que el aviso salga sobre él.
+    window.setTimeout(() => avisarEstado(r, texto), 350);
+    return true;
+  }
+
   // "¿Qué tan pesado estuvo?" que se calificó sin internet: se manda ahora y al volver la señal.
-  const reenviar = () => { void reenviarEsfuerzos((d) => guardarEsfuerzo(d)); };
+  const reenviar = () => {
+    void reenviarEsfuerzos((d) => guardarEsfuerzo(d));
+    void reenviarEstados((d) => guardarEstadoDia(d));
+  };
   reenviar();
   window.addEventListener("online", reenviar);
 
@@ -1535,6 +1579,11 @@ async function arrancar(): Promise<void> {
   });
   observarSesiones(clienteId, (s) => { sesiones = s; pintar(); });
   observarEsfuerzos(clienteId, (e) => { esfuerzos = e; pintar(); });
+  // Dos semanas atrás alcanzan: se usan la de hoy y las de esta semana (`estadoDia.ts`).
+  observarEstadosDia(clienteId, haceDias(hoy, 14), (e) => {
+    estadosDia = Object.fromEntries(Object.entries(e).filter((x): x is [string, EstadoDia] => (ESTADOS as readonly string[]).includes(x[1])));
+    pintar();
+  });
   observarConfigFacturacion((c) => { configFacturacion = c; pintar(); });
   observarBuzon(clienteId, (b) => { buzon = b; pintar(); });
   // Desde el arranque y no al abrir la ventana: la ventana emergente de Inicio necesita saber

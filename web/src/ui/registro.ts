@@ -66,6 +66,7 @@ import { botonAtras } from "./botonAtras";
 import { musculoDeSesion } from "./musculoSesion";
 import { avisoMolestia } from "../cuidaMolestia";
 import type { Molestia } from "../recomendarRutina";
+import type { EstadoDia } from "../estadoDia";
 
 /**
  * La ventana Registro: la clienta anota lo que entrenó con su coach en el gym, por
@@ -123,6 +124,8 @@ export interface DatosRegistro {
   sexo?: "H" | "M" | null;
   /** La semana del ciclo y su RPE objetivo (`ciclo.ts`), para el peso sugerido; null sin ciclo. */
   semana?: SemanaCiclo | null;
+  /** La carita de hoy ("¿Cómo llegas hoy?", `estadoDia.ts`); `semana` ya trae su ajuste. */
+  estadoHoy?: EstadoDia | null;
   /** Sus calificaciones de esfuerzo por id de sesión, para estimar su 1RM (`pesoSugerido.ts`). */
   esfuerzos?: Readonly<Record<string, number>>;
   /** Las molestias que cuida su rutina (`cuidaMolestia.ts`): los ejercicios que las cargan llevan aviso. */
@@ -898,7 +901,7 @@ function vistaElegir(d: DatosRegistro): string {
 // ── Peso sugerido (entrenador, 2026-12-01; la cuenta en `pesoSugerido.ts`) ─────
 
 /** Con qué se sugiere, puesto en cada pintado de Registro. */
-let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[]; hoy: string } | null = null;
+let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[]; hoy: string; cansado: boolean } | null = null;
 
 /** Las molestias que cuida su rutina, puestas en cada pintado de Registro (`cuidaMolestia.ts`). */
 let molestiasCuidadas: readonly Molestia[] = [];
@@ -931,10 +934,12 @@ export function pesoSugerido(e: EjercicioBorrador): { valor: string; repsMin: nu
 /**
  * El intento de récord de la última serie (entrenador, 2026-12-09; la cuenta en `pesoSugerido.ts`):
  * en la semana de fuerza, la primera vez que hace el ejercicio en la semana. No si su rutina cuida
- * una molestia que el ejercicio carga: ese no se empuja al máximo.
+ * una molestia que el ejercicio carga: ese no se empuja al máximo. Tampoco si llegó cansada.
  */
 export function recordSugerido(e: EjercicioBorrador): { valor: string; reps: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
+  // Con la carita "Cansado" no se empuja al máximo (check-in, 2026-12-10).
+  if (paraSugerir.cansado) return null;
   const hoy = paraSugerir.hoy;
   if (!tocaRecord(paraSugerir.sesiones, e.ejercicioId, paraSugerir.semana, lunesDe(hoy), hoy)) return null;
   if (avisoMolestia(molestiasCuidadas, paraSugerir.banco.find((b) => b.id === e.ejercicioId))) return null;
@@ -1663,7 +1668,7 @@ export const MS_ESPERA_RESUMEN = 3500;
 
 /** Lo que va en `#contenido` con Registro abierto. */
 export function ventanaRegistro(d: DatosRegistro): string {
-  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco, hoy: d.hoy } : null;
+  paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco, hoy: d.hoy, cansado: d.estadoHoy === "cansado" } : null;
   molestiasCuidadas = d.cuida ?? [];
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
@@ -1702,6 +1707,11 @@ export interface AccionesRegistro {
   enviarAhora?: () => void;
   /** Al iniciar un entrenamiento nuevo: marca su asistencia de hoy (`marcarAsistencia`). */
   alIniciar?: () => void;
+  /**
+   * Antes de iniciar uno nuevo: el check-in "¿Cómo llegas hoy?" (`hojaEstado.ts`). False si
+   * cerró la hoja sin elegir: entonces no se inicia.
+   */
+  antesDeIniciar?: () => Promise<boolean>;
   /**
    * Cada cambio de pantalla, para que el gesto de "atrás" las recorra (`irSub` de
    * `navegacion.ts`). `marcar` anota la pantalla en la que quedó sin moverse.
@@ -1872,14 +1882,18 @@ export function conectarRegistro(
       return;
     }
     if (accion === "iniciar") {
-      estado.guardado = false;
-      estado.cierreAuto = null;
-      if (!b) {
-        guardarBorrador(nuevoBorrador(idNuevo(), d.hoy, Date.now()));
-        acciones.alIniciar?.();
-        posicionElegir = 0;
-      }
-      ir("capturar", "adelante");
+      const iniciar = () => {
+        estado.guardado = false;
+        estado.cierreAuto = null;
+        if (!estado.borrador) {
+          guardarBorrador(nuevoBorrador(idNuevo(), d.hoy, Date.now()));
+          acciones.alIniciar?.();
+          posicionElegir = 0;
+        }
+        ir("capturar", "adelante");
+      };
+      if (b || !acciones.antesDeIniciar) { iniciar(); return; }
+      void acciones.antesDeIniciar().then((si) => { if (si) iniciar(); });
       return;
     }
     // Desde Indoor se regresa a la lista de ejercicios, donde ahora está el cardio (2026-12-10).

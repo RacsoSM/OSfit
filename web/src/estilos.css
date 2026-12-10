@@ -4809,3 +4809,44 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 /* La moneda dibujada en el contador, la tienda, Robos y Revivir, en vez del emoji: en iPhones con
    iOS anterior a 14.2 el emoji de moneda salía como un cuadrito (2026-12-08). */
 :is(.ar-monedas, .ar-tienda-saldo, .ar-tienda-accion, .jd-boton) .sem-moneda { width: 1em; height: 1em; vertical-align: -0.15em; }
+
+/* Check-in "¿Cómo llegas hoy?" (2026-12-10): la hoja de las tres caritas, desde abajo, y el aviso
+   de la esquina, que reusa la caja de `.aviso-mision` con el borde del color de la carita. */
+.carita circle:first-child { fill: currentColor; }
+.carita .ojo { fill: #121212; }
+.carita .boca { fill: none; stroke: #121212; stroke-width: 4; stroke-linecap: round; }
+.carita-cansado { color: var(--rojo); }
+.carita-normal { color: var(--ambar); }
+.carita-energia { color: var(--verde); }
+.estado-velo {
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center;
+  background: rgba(0, 0, 0, 0.6);
+}
+.estado-velo.entrando { animation: logro-velo-entrar 0.25s ease-out both; }
+.estado-hoja {
+  width: 100%; max-width: 480px; background: var(--superficie); color: var(--texto);
+  border-radius: 20px 20px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  animation: estado-hoja-subir 0.25s ease-out both;
+}
+@keyframes estado-hoja-subir { from { transform: translateY(100%); } to { transform: none; } }
+@media (prefers-reduced-motion: reduce) { .estado-hoja, .estado-velo.entrando { animation: none; } }
+.estado-asa { width: 36px; height: 4px; border-radius: 2px; background: var(--superficie-alta); margin: 0 auto 10px; }
+.estado-titulo { margin: 0 0 12px; text-align: center; font-size: 18px; font-weight: 800; }
+.estado-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.estado-opcion {
+  display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 4px 12px;
+  border: 0; border-radius: 16px; background: var(--superficie-alta); color: var(--texto);
+  font-family: inherit; font-size: 14px; font-weight: 700; line-height: 1.2; cursor: pointer;
+}
+.estado-opcion:active { transform: scale(0.96); }
+.estado-opcion:focus-visible { outline: 2px solid var(--primario); }
+.estado-opcion .carita { width: 58px; height: 58px; }
+.estado-saltar {
+  display: block; margin: 12px auto 0; padding: 10px 16px; border: 0; background: none;
+  color: var(--texto-tenue); font-family: inherit; font-size: 14px; font-weight: 600; cursor: pointer;
+}
+.aviso-estado { display: flex; align-items: center; gap: 8px; }
+.aviso-estado .carita { width: 26px; height: 26px; flex: none; }
+.aviso-estado-cansado { border-color: var(--rojo); box-shadow: 0 0 12px rgba(196, 69, 61, 0.45); }
+.aviso-estado-normal { border-color: var(--ambar); box-shadow: 0 0 12px rgba(201, 154, 46, 0.45); }
+.aviso-estado-energia { border-color: var(--verde); box-shadow: 0 0 12px rgba(46, 158, 79, 0.45); }

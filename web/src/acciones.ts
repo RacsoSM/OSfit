@@ -149,6 +149,8 @@ export const enviarSugerencia = llamable<{ texto: string }, { ok: true }>("envia
 
 /** "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10) de una sesión (`functions/src/esfuerzo.ts`). */
 export const guardarEsfuerzo = llamable<{ sesionId: string; esfuerzo: number }, { ok: true }>("guardarEsfuerzo");
+/** "¿Cómo llegas hoy?" (`estadoDia.ts`). De fondo: sin datos se queda apuntada y se manda después. */
+export const guardarEstadoDia = llamable<{ fecha: string; estado: "cansado" | "normal" | "energia" }, { ok: true }>("guardarEstadoDia", true);
 
 /** Torre de discos: guarda la partida (el servidor revisa que sea posible) y devuelve la tabla. */
 export const guardarPartidaDiscos = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaDiscos");
