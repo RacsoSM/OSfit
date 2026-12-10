@@ -99,30 +99,20 @@ export function pintarSeguro(pintar: () => void): void {
 const TOPES = [1.5, 1.25, 1, 0.8] as const;
 
 /**
- * En iPhone y iPad no se usa 1.5 (entrenador, 2026-12-10: "mínimo que se vea fluido"): en una
- * pantalla de densidad 3, 1.25 casi no se distingue y son 30 % menos píxeles por cuadro.
- */
-function esIOS(): boolean {
-  if (typeof navigator === "undefined") return false;
-  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
-}
-
-function nivelMinimo(): number {
-  return esIOS() ? 1 : 0;
-}
-/**
+ * `-3` (2026-12-10): con el tope de 1.25 en iPhone y la prueba de 30 parejos, los juegos se veían
+ * "demasiado pixelados" (entrenador); se quitó el tope y todos arrancan otra vez en 1.5.
  * `-2` (2026-12-06): las mascotas 3D que acompañan cargaban el teléfono al entrar a los juegos y
  * a varios les bajó la calidad para siempre; con la llave nueva todos arrancan otra vez arriba.
  */
-const LLAVE_CALIDAD = "osfit:calidad-juegos-2";
+const LLAVE_CALIDAD = "osfit:calidad-juegos-3";
 /** Ventanas fluidas seguidas (unos 20 s jugando) para volver a subir un nivel. */
 const VENTANAS_PARA_SUBIR = 10;
 
 function nivelGuardado(): number {
   try {
     const n = Number(localStorage.getItem(LLAVE_CALIDAD));
-    return Number.isInteger(n) && n >= 0 && n < TOPES.length ? Math.max(n, nivelMinimo()) : nivelMinimo();
-  } catch { return nivelMinimo(); }
+    return Number.isInteger(n) && n >= 0 && n < TOPES.length ? n : 0;
+  } catch { return 0; }
 }
 
 let nivelCalidad = -1;
@@ -285,14 +275,15 @@ export function registrarCuadro(ahora: number): void {
     return;
   }
   if (!lento) {
-    if (ultimaVentana.mediana > MEDIANA_LENTA && !topado && nivelActual() < TOPES.length - 1) {
+    // La prueba nunca baja de 1 punto por píxel: más abajo ya se ve pixelado.
+    if (ultimaVentana.mediana > MEDIANA_LENTA && !topado && (TOPES[nivelActual() + 1] ?? 0) >= 1) {
       prueba = { nivelAntes: nivelActual(), medianaAntes: ultimaVentana.mediana };
       fluidas = 0;
       cambiarNivel(nivelActual() + 1);
       return;
     }
     // Un tirón pasajero no la deja abajo para siempre: si va fluido un rato, sube un nivel.
-    const techo = Math.max(nivelMinimo(), mejorProbado);
+    const techo = Math.max(0, mejorProbado);
     if (++fluidas < VENTANAS_PARA_SUBIR || nivelActual() <= techo) return;
     fluidas = 0;
     cambiarNivel(nivelActual() - 1);
