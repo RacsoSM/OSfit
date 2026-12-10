@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
-  anotarEstado, esfuerzoCorregido, estadosPendientes, etiquetaEstado, objetivoDelDia, reenviarEstados, saltarHoy,
-  semanaDelDia, TEXTO_AJUSTADO, TEXTO_SIN_CAMBIO, textoAvisoEstado, yaContestoHoy,
+  anotarEstado, esfuerzoCorregido, estadosPendientes, etiquetaEstado, objetivoDelDia, reenviarEstados,
+  semanaDelDia, TEXTO_AJUSTADO, TEXTO_SIN_CAMBIO, textoAvisoEstado,
 } from "./estadoDia";
 import type { SemanaCiclo } from "./ciclo";
 
@@ -76,13 +76,5 @@ describe("en el teléfono", () => {
   it("lo que el servidor ya no acepta se tira", async () => {
     await anotarEstado("2026-12-01", "normal", async () => { throw new Error("estado_invalido"); });
     expect(estadosPendientes()).toEqual({});
-  });
-  it("ya contestó si hay carita de hoy o si saltó hoy", () => {
-    expect(yaContestoHoy("2026-12-10", {})).toBe(false);
-    expect(yaContestoHoy("2026-12-10", { "2026-12-10": "normal" })).toBe(true);
-    expect(yaContestoHoy("2026-12-10", { "2026-12-09": "normal" })).toBe(false);
-    saltarHoy("2026-12-10");
-    expect(yaContestoHoy("2026-12-10", {})).toBe(true);
-    expect(yaContestoHoy("2026-12-11", {})).toBe(false);
   });
 });

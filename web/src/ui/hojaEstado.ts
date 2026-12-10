@@ -2,8 +2,8 @@ import { ESTADOS, etiquetaEstado, type EstadoDia } from "../estadoDia";
 import { escapar } from "./tarjetaDia";
 
 /**
- * La hoja de "¿Cómo llegas hoy?" (entrenador, 2026-12-10): tres caritas de color y "Saltar por
- * hoy", desde abajo, al empezar a entrenar. Un toque y listo: no hay botón de confirmar ni más
+ * La ventana de "¿Cómo llegas hoy?" (entrenador, 2026-12-10): tres caritas de color y "Saltar",
+ * centrada en la pantalla (entrenador: "que las caritas estén centradas"), al empezar a entrenar. Un toque y listo: no hay botón de confirmar ni más
  * preguntas ("se puede hacer tedioso"). Se cuelga de `body`, como `confirmar.ts`, para sobrevivir
  * a los repintados, y responde con una promesa.
  *
@@ -30,11 +30,10 @@ export function htmlHojaEstado(sexo: "H" | "M" | null | undefined): string {
   return `
     <div class="estado-velo entrando" data-estado="cerrar">
       <div class="estado-hoja" role="dialog" aria-modal="true" aria-labelledby="estado-titulo">
-        <div class="estado-asa" aria-hidden="true"></div>
         <p class="estado-titulo" id="estado-titulo">¿Cómo llegas hoy?</p>
         <div class="estado-opciones">${botones}
         </div>
-        <button type="button" class="estado-saltar" data-estado="saltar">Saltar por hoy</button>
+        <button type="button" class="estado-saltar" data-estado="saltar">Saltar</button>
       </div>
     </div>`;
 }

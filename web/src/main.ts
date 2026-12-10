@@ -130,7 +130,7 @@ import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
 import { cancelarEspera, empezarEspera } from "./ui/orbita";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
-import { anotarEstado, ESTADOS, estadosPendientes, reenviarEstados, saltarHoy, textoAvisoEstado, yaContestoHoy, type EstadoDia } from "./estadoDia";
+import { anotarEstado, ESTADOS, estadosPendientes, reenviarEstados, textoAvisoEstado, type EstadoDia } from "./estadoDia";
 import { preguntarEstado } from "./ui/hojaEstado";
 import { avisarEstado } from "./ui/avisoEstado";
 import { conectarRpe } from "./ui/rpe";
@@ -1472,7 +1472,8 @@ async function arrancar(): Promise<void> {
 
   /**
    * El check-in "¿Cómo llegas hoy?" antes de empezar un entrenamiento nuevo (2026-12-10): la hoja
-   * de las caritas, si hoy no ha contestado ni saltado. Guarda la carita (que ya ajusta el peso
+   * de las caritas, en cada entrenamiento nuevo y no una vez al día (entrenador: si borra el
+   * entrenamiento e inicia otro, que vuelva a preguntar). Con uno abierto no se llama. Guarda la carita (que ya ajusta el peso
    * sugerido en el siguiente pintado) y, ya en el entrenamiento, el aviso de la esquina. False si
    * cerró la hoja: no se empieza.
    */
@@ -1484,10 +1485,10 @@ async function arrancar(): Promise<void> {
   }
 
   async function antesDeEntrenar(d: DatosRegistro, sexo: "H" | "M" | null | undefined): Promise<boolean> {
-    if (yaContestoHoy(hoy, { ...estadosDia, ...estadosPendientes() })) return true;
     const r = await preguntarEstado(sexo);
     if (r === null) return false;
-    if (r === "saltar") { saltarHoy(hoy); return true; }
+    // Saltar no borra una carita que ya tocó hoy en otro entrenamiento: esa sigue valiendo.
+    if (r === "saltar") return true;
     void anotarEstado(hoy, r, (x) => guardarEstadoDia(x));
     // `d.semana` es la de la semana, sin ajuste: todavía no había carita.
     const texto = d.semana ? textoAvisoEstado(d.semana, r) : textoAvisoEstado({ objetivo: 0, fase: "base" }, "normal");

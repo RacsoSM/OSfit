@@ -63,8 +63,6 @@ export function esfuerzoCorregido(esfuerzo: number, semana: Pick<SemanaCiclo, "o
 // ── En el teléfono ───────────────────────────────────────────────────────────
 
 const LLAVE_PENDIENTES = "osfit:estados-dia-pendientes";
-/** La fecha en que tocó "Saltar por hoy": ese día ya no se le pregunta. */
-const LLAVE_SALTADO = "osfit:estado-dia-saltado";
 
 export type EnviarEstado = (d: { fecha: string; estado: EstadoDia }) => Promise<unknown>;
 
@@ -106,17 +104,4 @@ export function anotarEstado(fecha: string, estado: EstadoDia, enviar: EnviarEst
 
 export function reenviarEstados(enviar: EnviarEstado): Promise<void> {
   return Promise.all(Object.entries(leer()).map(([f, e]) => mandar(f, e, enviar))).then(() => undefined);
-}
-
-export function saltarHoy(hoy: string): void {
-  try { globalThis.localStorage?.setItem(LLAVE_SALTADO, hoy); } catch { /* sin almacenamiento: se le vuelve a preguntar */ }
-}
-
-export function saltoHoy(hoy: string): boolean {
-  try { return globalThis.localStorage?.getItem(LLAVE_SALTADO) === hoy; } catch { return false; }
-}
-
-/** Si hoy ya no hay que preguntarle: contestó (aquí o en otro teléfono) o saltó. */
-export function yaContestoHoy(hoy: string, estados: Readonly<Record<string, EstadoDia>>): boolean {
-  return estados[hoy] !== undefined || saltoHoy(hoy);
 }

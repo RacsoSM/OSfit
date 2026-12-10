@@ -4819,18 +4819,18 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .carita-normal { color: var(--ambar); }
 .carita-energia { color: var(--verde); }
 .estado-velo {
-  position: fixed; inset: 0; z-index: 30; display: flex; align-items: flex-end; justify-content: center;
+  position: fixed; inset: 0; z-index: 30; display: flex; align-items: center; justify-content: center;
+  padding: calc(16px + env(safe-area-inset-top)) 16px calc(16px + env(safe-area-inset-bottom));
   background: rgba(0, 0, 0, 0.6);
 }
 .estado-velo.entrando { animation: logro-velo-entrar 0.25s ease-out both; }
 .estado-hoja {
-  width: 100%; max-width: 480px; background: var(--superficie); color: var(--texto);
-  border-radius: 20px 20px 0 0; padding: 10px 16px calc(14px + env(safe-area-inset-bottom));
+  width: 100%; max-width: 400px; background: var(--superficie); color: var(--texto);
+  border-radius: 20px; padding: 20px 16px 14px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
   animation: estado-hoja-subir 0.25s ease-out both;
 }
-@keyframes estado-hoja-subir { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes estado-hoja-subir { from { opacity: 0; transform: scale(0.94); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .estado-hoja, .estado-velo.entrando { animation: none; } }
-.estado-asa { width: 36px; height: 4px; border-radius: 2px; background: var(--superficie-alta); margin: 0 auto 10px; }
 .estado-titulo { margin: 0 0 12px; text-align: center; font-size: 18px; font-weight: 800; }
 .estado-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .estado-opcion {

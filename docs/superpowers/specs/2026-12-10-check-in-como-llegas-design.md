@@ -13,17 +13,20 @@ Lo que el entrenador pidió y descartó, para que no se vuelva a proponer:
 
 - Nada de varias preguntas (sueño, energía, dolor, molestia): "se puede hacer tedioso". Una sola.
 - Nada de pantalla de resultado con "versión ligera / día normal": el ajuste es automático.
-- No es una pestaña nueva: sale como hoja al empezar a entrenar.
+- No es una pestaña nueva: sale como ventana centrada al empezar a entrenar (primero fue una
+  hoja desde abajo; el entrenador la pidió centrada).
 
 ## Cuándo sale
 
 Al tocar "Empezar" en la tarjeta del día (Inicio) o "Iniciar entrenamiento" en Registro, si:
 
-- no hay un entrenamiento abierto (si lo hay, se continúa sin preguntar), y
-- hoy todavía no contestó ni tocó "Saltar por hoy".
+no hay un entrenamiento abierto (si lo hay, se continúa sin preguntar). Pregunta en **cada
+entrenamiento nuevo**, no una vez al día: si borra el entrenamiento e inicia otro, vuelve a
+preguntar (entrenador). La carita nueva pisa la de ese día.
 
-Tocar una carita guarda la respuesta y arranca el entrenamiento. "Saltar por hoy" arranca sin
-ajuste y no vuelve a preguntar ese día. Tocar fuera de la hoja la cierra sin empezar.
+Tocar una carita guarda la respuesta y arranca el entrenamiento. "Saltar" arranca sin tocar
+nada: si ya había una carita ese día, esa sigue valiendo. Tocar fuera de la ventana la cierra
+sin empezar.
 
 ## Cuánto ajusta (opción M1)
 
