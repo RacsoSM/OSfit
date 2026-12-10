@@ -138,6 +138,14 @@ export function htmlCapaBoxJump(e: Estado, puntos: number, g: Guardado, nuevoRec
 
 function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
 
+/** Cambia el texto solo si es otro: escribirlo igual también cuenta como cambio para Safari. */
+function ponerTexto(el: HTMLElement | null, texto: string): void {
+  if (el && el.textContent !== texto) el.textContent = texto;
+}
+
+/** La lista del marcador ya pintada, para no volver a armarla mientras la tabla sea la misma. */
+let listaPintada: { tabla: TablaDiscos | null; error: boolean } | null = null;
+
 function actualizar(): void {
   if (!caja) return;
   const m = metros(salto);
@@ -149,26 +157,30 @@ function actualizar(): void {
     puntos.textContent = texto;
     if (m % 10 === 0 && m > 0) { puntos.classList.remove("pop"); void puntos.offsetWidth; puntos.classList.add("pop"); }
   }
-  const rec = q("#bj-record"); if (rec) rec.textContent = tabla && tabla.tuMejor > 0 ? `${tabla.tuMejor} m` : "—";
-  const pis = q("#bj-piso"); if (pis) pis.textContent = `Nivel ${pisoVisto} · ${ETAPAS[pisoVisto - 1]}`;
-  q("#bj-pantalla")?.classList.toggle("en-juego", estado === "jugando");
+  // Se llama en cada cuadro de la partida (entrenador, 2026-12-10: "un leve retraso en algunos
+  // iPhone"): lo demás solo se toca si cambió, y la capa (escondida mientras se juega) no se arma.
+  ponerTexto(q("#bj-record"), tabla && tabla.tuMejor > 0 ? `${tabla.tuMejor} m` : "—");
+  ponerTexto(q("#bj-piso"), `Nivel ${pisoVisto} · ${ETAPAS[pisoVisto - 1]}`);
+  const pantalla = q("#bj-pantalla");
+  if (pantalla && pantalla.classList.contains("en-juego") !== (estado === "jugando")) pantalla.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#bj-capa");
   if (capa) {
-    const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"));
-    if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
-    capa.hidden = estado === "jugando" || hoja;
+    if (estado !== "jugando") {
+      const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"));
+      if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
+    }
+    const oculta = estado === "jugando" || hoja;
+    if (capa.hidden !== oculta) capa.hidden = oculta;
   }
-  const h = q("#bj-hoja"); if (h) h.hidden = !hoja;
+  const h = q("#bj-hoja"); if (h && h.hidden !== !hoja) h.hidden = !hoja;
   const lista = q("#bj-lista");
-  if (lista) {
-    // Solo si cambió: rehacer la lista en cada llamada costaba cuadros a media partida.
+  if (lista && (!listaPintada || listaPintada.tabla !== tabla || listaPintada.error !== errorTabla || !lista.dataset.html)) {
+    // Solo si cambió la tabla: rehacer la lista (ni siquiera armar su texto) en cada cuadro costaba.
     const html = htmlLista(tabla, errorTabla);
     if (lista.dataset.html !== html) { lista.innerHTML = html; lista.dataset.html = html; }
-  }
-  const tuyo = q("#bj-tuyo");
-  if (tuyo) {
+    listaPintada = { tabla, error: errorTabla };
     const mio = tabla?.filas.find((f) => f.esTuyo);
-    tuyo.textContent = mio ? `Vas en el lugar #${mio.puesto} con ${mio.puntos} m.` : tabla ? "Juega una partida para entrar al marcador." : "";
+    ponerTexto(q("#bj-tuyo"), mio ? `Vas en el lugar #${mio.puesto} con ${mio.puntos} m.` : tabla ? "Juega una partida para entrar al marcador." : "");
   }
 }
 
@@ -439,6 +451,45 @@ export function etapaDe(cam: number): number {
   return Math.min(GALAXIA, i + Math.max(0, (f - 0.65) / 0.35));
 }
 
+// ── Lo del fondo, pintado una vez (entrenador, 2026-12-10: "en algunos iPhone tiene un leve retraso") ──
+
+/**
+ * Lo del fondo que no cambia de forma (el suelo con su pasto y la ciudad, el sol, los astros, las
+ * nubes de la Nebulosa) se pinta una sola vez en un lienzo aparte y en cada cuadro solo se copia.
+ * Antes se rehacía 60 veces por segundo (cientos de briznas, degradados radiales) y era, por
+ * mucho, lo que más tardaba cada cuadro. La clave lleva el tamaño y la densidad: si cambian, se
+ * vuelve a pintar.
+ */
+const dibujosFondo = new Map<string, HTMLCanvasElement>();
+
+function dibujoFondo(clave: string, w: number, h: number, dpr: number, pintar: (k: CanvasRenderingContext2D) => void): HTMLCanvasElement {
+  const llave = `${clave}|${w.toFixed(1)}|${h.toFixed(1)}|${dpr}`;
+  let lienzo = dibujosFondo.get(llave);
+  if (!lienzo) {
+    // Al cambiar de tamaño o de densidad quedan los viejos: no se dejan crecer.
+    if (dibujosFondo.size > 40) dibujosFondo.clear();
+    lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.ceil(w * dpr));
+    lienzo.height = Math.max(1, Math.ceil(h * dpr));
+    const k = lienzo.getContext("2d");
+    if (k) { k.scale(dpr, dpr); pintar(k); }
+    dibujosFondo.set(llave, lienzo);
+  }
+  return lienzo;
+}
+
+/** Una nube de gas de la Nebulosa: un degradado radial chico que se estira (no se nota: es difuso). */
+function nubeDeGas(col: string): HTMLCanvasElement {
+  return dibujoFondo(`gas${col}`, 128, 128, 1, (k) => {
+    const g = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+    g.addColorStop(0, `rgba(${col}, 1)`); g.addColorStop(1, `rgba(${col}, 0)`);
+    k.fillStyle = g; k.fillRect(0, 0, 128, 128);
+  });
+}
+
+/** Cuántos tonos de brillo tienen las estrellas: se pintan juntas las del mismo tono. */
+const TONOS_ESTRELLA = 20;
+
 const estrellas: { x: number; y: number; r: number; fase: number }[] = [];
 
 /** Las estrellas fugaces del fondo: cada pocos segundos cruza una, en diagonal, con su estela. */
@@ -471,7 +522,7 @@ function pintarFugaces(c: CanvasRenderingContext2D, W: number, H: number, t: num
   }
 }
 
-function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: number, cam: number, t: number): void {
+function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: number, cam: number, t: number, dpr = 1): void {
   const etapa = etapaDe(cam);
   const i = Math.floor(etapa), f = etapa - i;
   const j = Math.min(CIELOS.length - 1, i + 1);
@@ -490,25 +541,37 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
       const r = nr * W;
       const x = nx * W + Math.sin(t * 0.25 + k * 1.7) * 0.08 * W;
       const y = mod(ny * (H + 2 * r) + cam * 0.05 * e, H + 2 * r) - r;
-      const gn = c.createRadialGradient(x, y, 0, x, y, r);
-      gn.addColorStop(0, `rgba(${col}, ${al * gas})`); gn.addColorStop(1, `rgba(${col}, 0)`);
-      c.fillStyle = gn; c.fillRect(x - r, y - r, r * 2, r * 2);
+      c.globalAlpha = al * gas;
+      c.drawImage(nubeDeGas(col), x - r, y - r, r * 2, r * 2);
     });
+    c.globalAlpha = 1;
   }
 
   // Estrellas: tenues desde el atardecer, cada vez más al subir.
   const brilloEstrellas = Math.min(1, 0.35 + Math.max(0, etapa - 1) * 0.4);
   if (brilloEstrellas > 0) {
     if (estrellas.length === 0) for (let k = 0; k < 90; k++) estrellas.push({ x: Math.random(), y: Math.random(), r: 0.5 + Math.random() * 1.4, fase: Math.random() * 6 });
-    for (const s of estrellas) {
+    // Agrupadas por tono: unas cuantas figuras en vez de 90 (cada una con su color armado).
+    const porTono: number[][] = Array.from({ length: TONOS_ESTRELLA }, () => []);
+    estrellas.forEach((s, k) => {
       const y = mod(s.y * H + cam * 0.06 * e, H);
       // En la Tierra solo en lo alto del cielo: abajo todavía hay luz del sol.
       const luz = etapa < 1.5 ? Math.max(0, 1 - (y / H) * 1.4) : 1;
-      if (luz <= 0) continue;
-      c.globalAlpha = luz;
-      c.fillStyle = `rgba(255, 255, 255, ${brilloEstrellas * (0.45 + 0.4 * Math.sin(t * 2 + s.fase))})`;
-      c.beginPath(); c.arc(s.x * W, y, s.r, 0, Math.PI * 2); c.fill();
-    }
+      if (luz <= 0) return;
+      const a = luz * brilloEstrellas * (0.45 + 0.4 * Math.sin(t * 2 + s.fase));
+      if (a > 0) porTono[Math.min(TONOS_ESTRELLA - 1, Math.floor(a * TONOS_ESTRELLA))]!.push(k, y);
+    });
+    c.fillStyle = "#fff";
+    porTono.forEach((lista, tono) => {
+      if (lista.length === 0) return;
+      c.globalAlpha = (tono + 0.5) / TONOS_ESTRELLA;
+      c.beginPath();
+      for (let n = 0; n < lista.length; n += 2) {
+        const s = estrellas[lista[n]!]!, y = lista[n + 1]!;
+        c.moveTo(s.x * W + s.r, y); c.arc(s.x * W, y, s.r, 0, Math.PI * 2);
+      }
+      c.fill();
+    });
     c.globalAlpha = 1;
   }
   pintarFugaces(c, W, H, t);
@@ -518,12 +581,16 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   if (etapa < 2.2) {
     const sy = H * 0.86 + cam * 0.09 * e, sr = 16 * e;
     if (sy - sr * 3 < H) {
-      const halo = c.createRadialGradient(W * 0.3, sy, sr * 0.6, W * 0.3, sy, sr * 3.2);
-      halo.addColorStop(0, "rgba(255, 170, 90, 0.55)"); halo.addColorStop(1, "rgba(255, 120, 90, 0)");
-      c.fillStyle = halo; c.fillRect(0, sy - sr * 3.2, W, sr * 6.4);
-      const disco = c.createLinearGradient(0, sy - sr, 0, sy + sr);
-      disco.addColorStop(0, "#ffe08a"); disco.addColorStop(1, "#ff7a45");
-      c.fillStyle = disco; c.beginPath(); c.arc(W * 0.3, sy, sr, 0, Math.PI * 2); c.fill();
+      const m = sr * 3.2;
+      const sol = dibujoFondo("sol", m * 2, m * 2, dpr, (k) => {
+        const halo = k.createRadialGradient(m, m, sr * 0.6, m, m, m);
+        halo.addColorStop(0, "rgba(255, 170, 90, 0.55)"); halo.addColorStop(1, "rgba(255, 120, 90, 0)");
+        k.fillStyle = halo; k.fillRect(0, 0, m * 2, m * 2);
+        const disco = k.createLinearGradient(0, m - sr, 0, m + sr);
+        disco.addColorStop(0, "#ffe08a"); disco.addColorStop(1, "#ff7a45");
+        k.fillStyle = disco; k.beginPath(); k.arc(m, m, sr, 0, Math.PI * 2); k.fill();
+      });
+      c.drawImage(sol, W * 0.3 - m, sy - m, m * 2, m * 2);
     }
   }
   if (etapa > 1.6 && etapa < 4.2) {
@@ -551,19 +618,21 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   }
 
   // Los astros de cada etapa: pasan despacio mientras se sube.
-  const astro = (nivel: number, dibujar: (x: number, y: number, r: number) => void, lado: number, radio: number) => {
+  // Cada astro se pinta una vez en su lienzo (con margen: la sombra de la Luna se sale del disco).
+  const astro = (nivel: number, dibujar: (c: CanvasRenderingContext2D, x: number, y: number, r: number) => void, lado: number, radio: number) => {
     const centro = (nivel - 1 + 0.55) * porNivel;
     const y = H * 0.4 + (cam - centro) * e * 0.45;
     if (y < -radio * 2 || y > H + radio * 2) return;
-    dibujar(W * lado, y, radio);
+    const m = radio * 1.5;
+    c.drawImage(dibujoFondo(`astro${nivel}`, m * 2, m * 2, dpr, (k) => dibujar(k, m, m, radio)), W * lado - m, y - m, m * 2, m * 2);
   };
-  astro(5, (x, y, r) => {
+  astro(5, (c, x, y, r) => {
     c.fillStyle = "#e6e8ef"; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
     c.fillStyle = "rgba(160, 165, 180, 0.6)";
     for (const [dx, dy, rr] of [[-0.3, -0.2, 0.18], [0.25, 0.1, 0.24], [-0.05, 0.4, 0.12], [0.35, -0.35, 0.1], [-0.45, 0.25, 0.09]] as const) { c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = "rgba(5, 6, 26, 0.35)"; c.beginPath(); c.arc(x + r * 0.35, y - r * 0.1, r, 0, Math.PI * 2); c.fill();
   }, 0.72, 34 * e);
-  astro(6, (x, y, r) => {
+  astro(6, (c, x, y, r) => {
     const gm = c.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
     gm.addColorStop(0, "#ff9a63"); gm.addColorStop(0.7, "#c8452b"); gm.addColorStop(1, "#7a2316");
     c.fillStyle = gm; c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.fill();
@@ -571,7 +640,7 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
     for (const [dx, dy, rr] of [[-0.2, 0.1, 0.2], [0.3, -0.3, 0.12], [0.1, 0.45, 0.14]] as const) { c.beginPath(); c.arc(x + dx * r, y + dy * r, rr * r, 0, Math.PI * 2); c.fill(); }
     c.fillStyle = "rgba(255, 245, 240, 0.7)"; c.beginPath(); c.ellipse(x, y - r * 0.88, r * 0.32, r * 0.1, 0, 0, Math.PI * 2); c.fill();
   }, 0.28, 26 * e);
-  astro(7, (x, y, r) => {
+  astro(7, (c, x, y, r) => {
     c.save(); c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip();
     const franjas = ["#d9b38c", "#b8875c", "#e8cfae", "#a5704a", "#d9b38c", "#c98f62", "#ecd8bb"];
     franjas.forEach((col, k) => { c.fillStyle = col; c.fillRect(x - r, y - r + (k * 2 * r) / franjas.length, r * 2, (2 * r) / franjas.length + 1); });
@@ -579,7 +648,7 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
     c.fillStyle = "rgba(0, 0, 0, 0.3)"; c.beginPath(); c.arc(x + r * 0.45, y, r, 0, Math.PI * 2); c.fill();
     c.restore();
   }, 0.7, 40 * e);
-  astro(8, (x, y, r) => {
+  astro(8, (c, x, y, r) => {
     for (const [dx, dy, rr, col] of [[0, 0, 1, "rgba(160, 60, 220, 0.28)"], [0.3, -0.2, 0.7, "rgba(255, 79, 216, 0.22)"], [-0.35, 0.25, 0.6, "rgba(126, 243, 255, 0.18)"]] as const) {
       const gn = c.createRadialGradient(x + dx * r, y + dy * r, 0, x + dx * r, y + dy * r, rr * r);
       gn.addColorStop(0, col); gn.addColorStop(1, "rgba(0, 0, 0, 0)");
@@ -590,27 +659,37 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   // La Tierra: pasto y la ciudad en silueta, abajo del todo al empezar.
   const suelo = H - (0 - cam) * e;
   if (suelo < H + 60 * e) {
-    for (let k = 0; k < 9; k++) {
-      const bw = W / 9, bh = (14 + ruido(k * 5) * 22) * e;
-      c.fillStyle = "#3a2550"; c.fillRect(k * bw + 1, suelo - bh, bw - 2, bh);
-      c.fillStyle = "rgba(255, 214, 120, 0.8)";
-      for (let v = 0; v < 6; v++) if (ruido(k * 13 + v) > 0.55) c.fillRect(k * bw + 3 + (v % 2) * (bw / 2 - 2), suelo - bh + 3 * e + Math.floor(v / 2) * 4 * e, 1.6 * e, 1.6 * e);
-    }
-    // El pasto del suelo: degradado, manchas de otro tono y briznas a lo largo de la orilla.
-    const prado = c.createLinearGradient(0, suelo, 0, suelo + 40 * e);
-    prado.addColorStop(0, "#5cb84a"); prado.addColorStop(1, "#2f7d34");
-    c.fillStyle = prado; c.fillRect(-10, suelo, W + 20, H);
-    for (let k = 0; k < 40; k++) {
-      c.fillStyle = k % 2 ? "rgba(140, 215, 100, 0.25)" : "rgba(20, 70, 25, 0.22)";
-      c.beginPath(); c.ellipse(ruido(k * 4.7) * W, suelo + (3 + ruido(k * 2.3) * 30) * e, (2 + ruido(k) * 4) * e, (0.6 + ruido(k * 1.9)) * e, 0, 0, Math.PI * 2); c.fill();
-    }
-    const briznas = Math.round(W / (0.5 * e));
-    for (let k = 0; k < briznas; k++) {
-      const px = (k / briznas) * W + ruido(k * 0.9) * 0.5 * e;
-      const largo = (1.2 + ruido(k * 1.7) * 2.2) * e, incl = (ruido(k * 2.6) - 0.5) * 1.2 * e;
-      c.strokeStyle = ["#3f9e3c", "#5cbf4a", "#8ad866", "#2e7f33"][k % 4]!; c.lineWidth = Math.max(0.8, 0.3 * e);
-      c.beginPath(); c.moveTo(px, suelo + 0.6 * e); c.quadraticCurveTo(px + incl * 0.3, suelo - largo * 0.5, px + incl, suelo - largo); c.stroke();
-    }
+    // Pintado una vez (con 40 de margen arriba para los edificios y las briznas, y 45 abajo) y
+    // copiado a un píxel exacto, para que las briznas no se vean borrosas.
+    const arriba = 40 * e, abajo = 45 * e;
+    const tierra = dibujoFondo("tierra", W + 20, arriba + abajo, dpr, (c) => {
+      c.translate(10, 0);
+      const base = arriba;
+      for (let k = 0; k < 9; k++) {
+        const bw = W / 9, bh = (14 + ruido(k * 5) * 22) * e;
+        c.fillStyle = "#3a2550"; c.fillRect(k * bw + 1, base - bh, bw - 2, bh);
+        c.fillStyle = "rgba(255, 214, 120, 0.8)";
+        for (let v = 0; v < 6; v++) if (ruido(k * 13 + v) > 0.55) c.fillRect(k * bw + 3 + (v % 2) * (bw / 2 - 2), base - bh + 3 * e + Math.floor(v / 2) * 4 * e, 1.6 * e, 1.6 * e);
+      }
+      // El pasto del suelo: degradado, manchas de otro tono y briznas a lo largo de la orilla.
+      const prado = c.createLinearGradient(0, base, 0, base + 40 * e);
+      prado.addColorStop(0, "#5cb84a"); prado.addColorStop(1, "#2f7d34");
+      c.fillStyle = prado; c.fillRect(-10, base, W + 20, H);
+      for (let k = 0; k < 40; k++) {
+        c.fillStyle = k % 2 ? "rgba(140, 215, 100, 0.25)" : "rgba(20, 70, 25, 0.22)";
+        c.beginPath(); c.ellipse(ruido(k * 4.7) * W, base + (3 + ruido(k * 2.3) * 30) * e, (2 + ruido(k) * 4) * e, (0.6 + ruido(k * 1.9)) * e, 0, 0, Math.PI * 2); c.fill();
+      }
+      const briznas = Math.round(W / (0.5 * e));
+      for (let k = 0; k < briznas; k++) {
+        const px = (k / briznas) * W + ruido(k * 0.9) * 0.5 * e;
+        const largo = (1.2 + ruido(k * 1.7) * 2.2) * e, incl = (ruido(k * 2.6) - 0.5) * 1.2 * e;
+        c.strokeStyle = ["#3f9e3c", "#5cbf4a", "#8ad866", "#2e7f33"][k % 4]!; c.lineWidth = Math.max(0.8, 0.3 * e);
+        c.beginPath(); c.moveTo(px, base + 0.6 * e); c.quadraticCurveTo(px + incl * 0.3, base - largo * 0.5, px + incl, base - largo); c.stroke();
+      }
+    });
+    const y = Math.round((suelo - arriba) * dpr) / dpr;
+    c.drawImage(tierra, -10, y, W + 20, arriba + abajo);
+    if (y + arriba + abajo < H + 20) { c.fillStyle = "#2f7d34"; c.fillRect(-10, y + arriba + abajo - 1, W + 20, H); }
   }
 }
 
@@ -748,12 +827,48 @@ function plataformaRoca(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: nu
   }
 }
 
-function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
+function cuerpoPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
   const nivel = nivelDePlataforma(cj.h);
   if (nivel === 0) plataformaPasto(c, cj, x, y, w, e);
   else if (nivel <= 2) plataformaNube(c, cj, x, y, w, e, nivel);
   else if (nivel < NEBULOSA) plataformaRoca(c, cj, x, y, w, e, nivel);
   else plataformaCristal(c, cj, x, y, w, e);
+}
+
+/**
+ * El cuerpo de cada plataforma, pintado una vez mientras está en pantalla (entrenador,
+ * 2026-12-10): no cambia, y rehacer sus tréboles, flores y facetas en cada cuadro era lo que más
+ * tardaba después del fondo. Con margen alrededor para lo que sobresale (pasto, nubes).
+ */
+const cuerposPlataforma = new WeakMap<Cajon, { llave: string; lienzo: HTMLCanvasElement }>();
+const MARGEN_ARRIBA = 8, MARGEN_ABAJO = GROSOR + 4, MARGEN_LADO = 4;
+
+function pintarPlataformaGuardada(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number, dpr: number): void {
+  const llave = `${w.toFixed(2)}|${e.toFixed(3)}|${dpr}|${cj.tipo}|${nivelDePlataforma(cj.h)}`;
+  const mx = MARGEN_LADO * e, ma = MARGEN_ARRIBA * e, alto = (MARGEN_ARRIBA + MARGEN_ABAJO) * e;
+  let hecho = cuerposPlataforma.get(cj);
+  if (!hecho || hecho.llave !== llave) {
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.ceil((w + 2 * mx) * dpr));
+    lienzo.height = Math.max(1, Math.ceil(alto * dpr));
+    const k = lienzo.getContext("2d");
+    if (k) { k.scale(dpr, dpr); cuerpoPlataforma(k, cj, mx, ma, w, e); }
+    hecho = { llave, lienzo };
+    cuerposPlataforma.set(cj, hecho);
+  }
+  // A un píxel exacto del lienzo: así se ve tan nítida como pintada en su lugar.
+  const px = Math.round((x - mx) * dpr) / dpr, py = Math.round((y - ma) * dpr) / dpr;
+  c.drawImage(hecho.lienzo, px, py, w + 2 * mx, alto);
+  extrasPlataforma(c, cj, x, y, w, e);
+}
+
+function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
+  cuerpoPlataforma(c, cj, x, y, w, e);
+  extrasPlataforma(c, cj, x, y, w, e);
+}
+
+/** Lo que se mueve o anima encima: la rayita de las móviles y el resorte. */
+function extrasPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
   if (cj.tipo === "movil") { c.fillStyle = "rgba(126, 243, 255, 0.9)"; c.fillRect(x + w * 0.2, y + GROSOR * e + 1, w * 0.6, 1.2); }
   if (cj.trampolin) pintarResorte(c, cj, x + w / 2, y, e);
 }
@@ -881,14 +996,16 @@ function dibujar(_dt: number): void {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);
   }
-  const c = canvas.getContext("2d");
+  // Opaco (entrenador, 2026-12-10, fluidez en iPhone): el cielo lo cubre entero en cada cuadro,
+  // así el navegador no tiene que mezclarlo con lo de atrás.
+  const c = canvas.getContext("2d", { alpha: false });
   if (!c) return;
   const e = W / ANCHO;
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (sacudida > 0) c.translate((Math.random() - 0.5) * 10 * sacudida, (Math.random() - 0.5) * 8 * sacudida);
   const cam = salto.camara;
   const sy = (h: number) => H - (h - cam) * e;
-  pintarViaje(c, W, H, e, cam, reloj);
+  pintarViaje(c, W, H, e, cam, reloj, dpr);
 
   // Marcas de metros, discretas.
   for (let m = Math.ceil(cam / UNIDADES_POR_METRO / 10) * 10; m * UNIDADES_POR_METRO < cam + H / e + 20; m += 10) {
@@ -916,7 +1033,7 @@ function dibujar(_dt: number): void {
     if (cj.ancho <= 0) continue;
     const y = sy(cj.h);
     if (y < -40 || y > H + 40) continue;
-    pintarPlataforma(c, cj, cj.x * e, y, cj.ancho * e, e);
+    pintarPlataformaGuardada(c, cj, cj.x * e, y, cj.ancho * e, e, dpr);
   }
   if (!monedaRecogida && premioTipo && monedaCajon && monedaCajon.ancho > 0) {
     const my = sy(monedaCajon.h + 4.5);

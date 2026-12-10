@@ -21,8 +21,23 @@ export function nombreCorto(nombre: string): string {
   return a ? `${n} ${a.charAt(0).toUpperCase()}.` : n ?? "";
 }
 
+/**
+ * Los juegos piden las marcas en cada cuadro, pero la tabla cambia muy de vez en cuando (al
+ * llegar del servidor llega un objeto nuevo): se arman una vez por tabla (entrenador, 2026-12-10,
+ * fluidez de Jumper). Son de solo lectura.
+ */
+const marcasPorTabla = new WeakMap<TablaDiscos, { maximo: number; marcas: Marca[] }>();
+
 export function marcasDe(t: TablaDiscos | null, maximo = 8): Marca[] {
   if (!t) return [];
+  const guardadas = marcasPorTabla.get(t);
+  if (guardadas && guardadas.maximo === maximo) return guardadas.marcas;
+  const marcas = armarMarcas(t, maximo);
+  marcasPorTabla.set(t, { maximo, marcas });
+  return marcas;
+}
+
+function armarMarcas(t: TablaDiscos, maximo: number): Marca[] {
   const mejor = t.filas[0]?.puntos ?? 0;
   const porPuntos = new Map<number, string[]>();
   for (const f of t.filas) {

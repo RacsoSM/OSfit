@@ -16,7 +16,25 @@ export function limpiarPreviewAspecto(): void {
   previewOverride = null;
 }
 
+/**
+ * Lo puesto, en memoria: los juegos lo preguntan en cada cuadro (60 veces por segundo) y leer
+ * `localStorage` y parsear el JSON cada vez se notaba en iPhone (entrenador, 2026-12-10: "Jumper
+ * tiene un leve retraso"). Se lee del teléfono una vez y se actualiza al guardar.
+ */
+let enMemoria: Partial<Record<RanuraAspecto, string>> | null = null;
+
+function leerGuardados(): Partial<Record<RanuraAspecto, string>> {
+  try {
+    const raw = globalThis.localStorage?.getItem(LLAVE_ASPECTOS);
+    const d = raw ? (JSON.parse(raw) as unknown) : null;
+    return d && typeof d === "object" ? (d as Partial<Record<RanuraAspecto, string>>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export function guardarAspectosLocal(puesto: Partial<Record<RanuraAspecto, string>> | undefined): void {
+  enMemoria = { ...(puesto ?? {}) };
   try {
     globalThis.localStorage?.setItem(LLAVE_ASPECTOS, JSON.stringify(puesto ?? {}));
   } catch {
@@ -26,14 +44,9 @@ export function guardarAspectosLocal(puesto: Partial<Record<RanuraAspecto, strin
 
 export function aspectoActual(ranura: RanuraAspecto): string | null {
   if (previewOverride?.ranura === ranura) return previewOverride.id;
-  try {
-    const raw = globalThis.localStorage?.getItem(LLAVE_ASPECTOS);
-    if (!raw) return null;
-    const d = JSON.parse(raw) as Partial<Record<RanuraAspecto, string>>;
-    return typeof d[ranura] === "string" ? d[ranura]! : null;
-  } catch {
-    return null;
-  }
+  enMemoria ??= leerGuardados();
+  const id = enMemoria[ranura];
+  return typeof id === "string" ? id : null;
 }
 
 const SVG_ASPECTOS: Readonly<Record<string, string>> = {
