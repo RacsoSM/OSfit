@@ -146,6 +146,12 @@ describe("historial", () => {
     expect(html.match(/registro-hist-carita/g)).toHaveLength(1);
   });
 
+  it("en Recientes también va la carita debajo del RPE", () => {
+    const sesiones: Sesion[] = [{ id: "a", fecha: "2026-10-12", origen: "manual", ejercicios: [] }];
+    const html = ventanaRegistro(datos({ sesiones, esfuerzos: { a: 7 }, estadosDia: { "2026-10-12": "energia" } }));
+    expect(html).toMatch(/registro-reciente[\s\S]*RPE 7<\/span><span class="registro-hist-carita"[^>]*>\s*<svg class="carita carita-energia"/);
+  });
+
   it("una sesión vieja sin hora de inicio muestra solo cuándo terminó", () => {
     ponerEstadoRegistro({ vista: "historial", borrador: null });
     const sesiones: Sesion[] = [{ id: "s1", fecha: "2026-10-12", origen: "manual", creada: ts("2026-10-12T18:20:00Z"), ejercicios: [] }];

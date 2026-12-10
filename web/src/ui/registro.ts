@@ -550,7 +550,8 @@ function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe: number 
 }
 
 /**
- * La carita de "¿Cómo llegas hoy?" de ese día, chiquita debajo del RPE (entrenador, 2026-12-10).
+ * La carita de "¿Cómo llegas hoy?" de ese día, chiquita debajo del RPE, en "Tu historial" y en
+ * "Recientes" (entrenador, 2026-12-10).
  * Va por fecha y no por entrenamiento: con dos el mismo día, las dos llevan la última que tocó.
  */
 function caritaDeSesion(llego: EstadoDia | undefined): string {
@@ -575,7 +576,7 @@ const DIA_CORTO = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
 /** Lo que se bajó dentro de "Recientes", para no perderlo al repintar. */
 let bajadoRecientes = 0;
 
-function filaReciente(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined): string {
+function filaReciente(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined, llego?: EstadoDia): string {
   const fecha = new Date(`${s.fecha}T12:00:00Z`);
   const m = musculoDeSesion(s, banco);
   const n = seriesDe(s);
@@ -590,7 +591,7 @@ function filaReciente(s: Sesion, banco: readonly EjercicioBanco[], rpe: number |
       <span class="registro-reciente-texto">
         <span class="sr-solo">${escapar(enPalabras(s.fecha))} · </span>
         <span class="registro-reciente-cab">
-          <span class="registro-reciente-titulo">${escapar(m.titulo)}</span>${rpePunto(rpe)}
+          <span class="registro-reciente-titulo">${escapar(m.titulo)}</span><span class="registro-hist-rpe">${rpePunto(rpe)}${caritaDeSesion(llego)}</span>
         </span>
         <span class="registro-reciente-ejercicios">${escapar(nombresDeSesion(s))}</span>
         <span class="registro-reciente-detalle">
@@ -660,7 +661,7 @@ function vistaInicio(d: DatosRegistro): string {
           <button class="boton-texto" data-accion="historial">Ver todo · ${sesiones.length === 1 ? "1 entrenamiento" : `${sesiones.length} entrenamientos`}</button>
         </div>
         <div class="registro-recientes-lista${sesiones.length > 3 ? " desliza" : ""}" id="registro-recientes-lista">
-          ${sesiones.map((s) => filaReciente(s, d.banco, d.esfuerzos?.[s.id])).join("")}
+          ${sesiones.map((s) => filaReciente(s, d.banco, d.esfuerzos?.[s.id], d.estadosDia?.[s.fecha])).join("")}
         </div>`;
 
   return `
