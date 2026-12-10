@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { Asistencia } from "../datos";
 import { tarjetaRanking } from "./tarjetaRanking";
-import { tarjetasStats } from "./tarjetasStats";
+import { rachaCabecera } from "./tuSemana";
 
 /** `dias` asistencias seguidas (todos los días) desde `desde`. */
 function corrida(desde: string, dias: number): Asistencia[] {
@@ -15,12 +15,12 @@ function corrida(desde: string, dias: number): Asistencia[] {
 // Llama azul para quien alguna vez llegó a una racha de 30 (entrenador, 2026-10-17).
 describe("la llama de la racha", () => {
   it("en Inicio es roja antes de 30 y azul desde 30, aunque la racha se rompa", () => {
-    expect(tarjetasStats(corrida("2026-08-03", 29), "2026-10-17")).not.toContain("llama-azul");
-    expect(tarjetasStats(corrida("2026-08-03", 30), "2026-10-17")).toContain('class="llama-azul"');
+    expect(rachaCabecera(corrida("2026-08-03", 29), "2026-10-17")).not.toContain("llama-azul");
+    expect(rachaCabecera(corrida("2026-08-03", 30), "2026-10-17")).toContain("llama-azul");
   });
 
   it("en Inicio también es azul con el revive extra dado a mano", () => {
-    expect(tarjetasStats(corrida("2026-08-03", 3), "2026-10-17", null, true)).toContain('class="llama-azul"');
+    expect(rachaCabecera(corrida("2026-08-03", 3), "2026-10-17", true)).toContain("llama-azul");
   });
 
   it("en el ranking la pinta azul la fila que lo trae del servidor", () => {

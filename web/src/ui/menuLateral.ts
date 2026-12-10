@@ -18,7 +18,10 @@ export function cabecera(saludoHtml: string): string {
   return `
     <header class="cabecera">
       <div class="cabecera-texto">
-        ${saludoHtml}
+        <div class="saludo-fila">
+          ${saludoHtml}
+          <span class="racha-cabecera" id="racha-cabecera" hidden></span>
+        </div>
         <h1 class="titulo-ventana" id="titulo-ventana" hidden></h1>
         <p class="detalle-ventana" id="detalle-ventana" hidden></p>
       </div>
@@ -67,6 +70,18 @@ export function marcarCampana(visible: boolean, noLeidas: number): void {
 }
 
 /**
+ * La racha junto al nombre del saludo, solo en Inicio (`rachaCabecera` en `tuSemana.ts`). Como
+ * la campana, la cabecera se pinta una vez y aquí solo se muestra y se cambia el contenido.
+ * `html` null la oculta.
+ */
+export function marcarRacha(html: string | null): void {
+  const el = document.querySelector<HTMLElement>("#racha-cabecera");
+  if (!el) return;
+  el.hidden = html === null;
+  if (html !== null && el.innerHTML !== html) el.innerHTML = html;
+}
+
+/**
  * La pastilla de la cabecera que recuerda que el modo sin datos está puesto: con él, nada se
  * actualiza, y sin el recordatorio parecería que la página se trabó. Tocarla abre Ajustes.
  */
@@ -91,6 +106,9 @@ export function actualizarCabecera(titulo: string | null, detalle: string | null
     // llega: sin esto, el saludo se escribiría otra vez al volver a Inicio.
     if (titulo !== null) terminarSaludo(saludo);
     saludo.hidden = titulo !== null;
+    // Con él se va su renglón, el de la racha junto al nombre.
+    const fila = saludo.closest<HTMLElement>(".saludo-fila");
+    if (fila) fila.hidden = titulo !== null;
   }
   if (el) {
     // `""` (ventanas de la barra) esconde las dos cosas: ni saludo ni título.

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Asistencia } from "../datos";
-import { calendario, moverMes } from "./calendario";
+import { mesDelCalendario, moverMes } from "./calendario";
 
 function asistencia(campos: Partial<Asistencia> = {}): Asistencia {
   return {
@@ -12,22 +12,17 @@ function asistencia(campos: Partial<Asistencia> = {}): Asistencia {
   };
 }
 
-describe("calendario", () => {
-  it("sin asistencias dice que faltan y quien las registra", () => {
-    const html = calendario([], "2026-09", "2026-09-13");
-    expect(html).toContain("Todavía no tienes asistencias registradas");
-    expect(html).toContain("tu entrenador");
-  });
-
-  it("con asistencias no muestra la nota de estado vacio", () => {
-    const html = calendario([asistencia()], "2026-09", "2026-09-13");
-    expect(html).not.toContain("Todavía no tienes asistencias registradas");
-  });
-
-  it("sigue pintando la rejilla del mes aunque no haya asistencias", () => {
-    const html = calendario([], "2026-09", "2026-09-13");
+describe("mesDelCalendario", () => {
+  it("pinta la rejilla del mes con sus flechas aunque no haya asistencias", () => {
+    const html = mesDelCalendario([], "2026-09", "2026-09-13");
     expect(html).toContain("Septiembre 2026");
     expect(html).toContain('id="mes-anterior"');
+  });
+
+  it("marca los días que vino y no deja avanzar más allá del mes actual", () => {
+    const html = mesDelCalendario([asistencia()], "2026-09", "2026-09-13");
+    expect(html).toContain('<span class="ok">8</span>');
+    expect(html).toMatch(/id="mes-siguiente"[^>]*disabled/);
   });
 });
 

@@ -11,10 +11,6 @@ function columnaDe(fecha: Date): number {
 }
 
 /**
- * Un mes por vez, y abre en el actual. La app deja recorrer meses porque el entrenador
- * audita historial; el cliente solo quiere saber si faltó esta semana.
- */
-/**
  * Las celdas de un mes (lunes primero, con huecos antes del día 1), cada una con las clases que
  * diga `clasesDe`. La comparten el calendario de Inicio y el de Resumen mensual.
  */
@@ -33,7 +29,11 @@ export function celdasMes(mes: string, clasesDe: (fecha: string) => readonly str
   return celdas.join("");
 }
 
-export function calendario(asistencias: Asistencia[], mes: string, hoy: string): string {
+/**
+ * El mes con sus flechas y la leyenda, sin tarjeta: va desplegado dentro de "Tu semana"
+ * (`tuSemana.ts`), que es quien dice si todavía no hay asistencias.
+ */
+export function mesDelCalendario(asistencias: Asistencia[], mes: string, hoy: string): string {
   const [anio, numeroMes] = mes.split("-").map(Number);
   const porFecha = new Map(asistencias.map((a) => [a.fecha, a]));
   const celdas = celdasMes(mes, (fecha) => {
@@ -49,11 +49,10 @@ export function calendario(asistencias: Asistencia[], mes: string, hoy: string):
   const esMesActual = mes >= hoy.slice(0, 7);
 
   return `
-    <div class="tarjeta">
       <div class="cal-nav">
-        <button id="mes-anterior">‹</button>
+        <button id="mes-anterior" aria-label="Mes anterior">‹</button>
         <strong>${NOMBRES_MES[numeroMes - 1]} ${anio}</strong>
-        <button id="mes-siguiente" ${esMesActual ? "disabled" : ""}>›</button>
+        <button id="mes-siguiente" aria-label="Mes siguiente" ${esMesActual ? "disabled" : ""}>›</button>
       </div>
       <div class="cal-dias"><span>L</span><span>M</span><span>M</span><span>J</span><span>V</span><span>S</span><span>D</span></div>
       <div class="cal">${celdas}</div>
@@ -61,16 +60,7 @@ export function calendario(asistencias: Asistencia[], mes: string, hoy: string):
         <span><i class="punto" style="background: var(--verde)"></i>Viniste</span>
         <span><i class="punto" style="background: var(--rojo)"></i>Faltaste</span>
         <span><i class="punto" style="background: var(--ambar)"></i>Justificada</span>
-      </div>
-      ${
-        asistencias.length === 0
-          ? `<p class="accion-nota" style="text-align: center">
-               Todavía no tienes asistencias registradas · tu entrenador las anota después de
-               cada sesión.
-             </p>`
-          : ""
-      }
-    </div>`;
+      </div>`;
 }
 
 /** Mes anterior o siguiente en formato "AAAA-MM". */

@@ -12,12 +12,11 @@ import { entrenamientoAbierto, ventanaRegistro, type DatosRegistro } from "./ui/
 import { molestiasQueCuida } from "./cuidaMolestia";
 import type { IndiceBanco } from "./banco";
 import { tarjetaRecordatorioPago } from "./ui/tarjetaRecordatorioPago";
-import { tarjetasStats } from "./ui/tarjetasStats";
+import { tarjetaSemana } from "./ui/tuSemana";
 import { accionDia, diaCambiable, modalCambioDia } from "./ui/accionDia";
 import { inicioDelCiclo, semanaDelCiclo, sugerencia } from "./ciclo";
 import { ajusteVigente, barraCiclo, modalRpe, notaRpe, pastillaRpe } from "./ui/rpe";
 import { accionHoyNoPuedo, tarjetaRevivir } from "./ui/accionFalta";
-import { calendario } from "./ui/calendario";
 import { tarjetaAutollenado, tarjetaDescanso, tarjetaUnidadPeso } from "./ui/tarjetaUnidadPeso";
 import { descansoActivo } from "./descanso";
 import { autollenarActivo } from "./autollenado";
@@ -70,6 +69,8 @@ export interface DatosCliente {
   hoy: string;
   asistencias: Asistencia[];
   mesVisible: string;
+  /** Si "Tu semana" está desplegada con el mes completo. */
+  semanaAbierta?: boolean;
   yaAviso: boolean;
   medallas: MedallaOtorgada[];
   logros: LogroPersonalOtorgado[];
@@ -268,11 +269,11 @@ export interface Ventana {
 /**
  * Lo que hoy es "hoy": el recordatorio de pago (si toca), el día con "▶ Empezar
  * entrenamiento" y sus dos acciones, la
- * invitación a activar las notificaciones (si toca), la racha, revivirla y el calendario, en
- * ese orden. El recordatorio va primero porque es lo único
- * de la página con fecha límite; abajo del calendario nadie lo vería. Cada acción vive junto al
- * dato del que habla: cambiar el día y avisar que hoy no se puede van dentro de la tarjeta del
- * día; revivir la racha va debajo de la racha.
+ * invitación a activar las notificaciones (si toca), "Tu semana" (que se despliega al mes) y
+ * revivir la racha, en ese orden. La racha va junto al nombre, en la cabecera
+ * (`rachaCabecera`). El recordatorio va primero porque es lo único de la página con fecha
+ * límite. Cada acción vive junto al dato del que habla: cambiar el día y avisar que hoy no se
+ * puede van dentro de la tarjeta del día.
  */
 /** El RPE de la semana y la sugerencia según lo que reportó (`ciclo.ts`). */
 function rpeDeLaSemana(d: DatosCliente) {
@@ -300,11 +301,10 @@ function inicio(d: DatosCliente): string {
         d.indiceBanco,
         { pastilla: pastillaRpe(rpe.semana), barra: barraCiclo(rpe.semana), nota: notaRpe(rpe.sugerencia, rpe.semana) })}
       ${invitacionNotificaciones(d.notificaciones, d.invitacionDescartada)}
-      ${tarjetasStats(d.asistencias, d.hoy, d.sesiones ? resumenSemana(d.sesiones, d.hoy).entrenamientos : null,
-        d.cliente.reviveExtraOtorgado === true)}
+      ${tarjetaSemana(d.asistencias, d.hoy, d.sesiones ? resumenSemana(d.sesiones, d.hoy).entrenamientos : null,
+        d.semanaAbierta === true, d.mesVisible)}
       ${avisoEmergente(d)}
       ${tarjetaRevivir(d.cliente, d.hoy, d.asistencias, d.tiradaEsteMes, d.tiradaMesAnterior)}
-      ${calendario(d.asistencias, d.mesVisible, d.hoy)}
       ${modalCambioDia(d.cliente, indiceDeHoy(d.cliente, d.hoy))}
       ${modalRpe(rpe.semana)}
     `;

@@ -89,6 +89,7 @@ import { avisarRechazoCambio, conectarAccionDia, mensajeDeError } from "./ui/acc
 import { indiceDeHoy } from "./ui/tarjetaDia";
 import { conectarAccionFalta, ponerComodinesTienda } from "./ui/accionFalta";
 import { moverMes } from "./ui/calendario";
+import { rachaCabecera } from "./ui/tuSemana";
 import { tarjetaVideos, ultimosRangoDescendente, firmaVideos, MAXIMO_VIDEOS } from "./ui/tarjetaVideos";
 import {
   BARRA, MS_ESPERA_ESTADISTICAS, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
@@ -117,7 +118,7 @@ import { mostrarAvisoVersion } from "./ui/avisoVersion";
 import { vigilarVersion } from "./version";
 import { anotarLugar, lugarARetomar } from "./retomar";
 import {
-  actualizarCabecera, aplicarMenuAbierto, cabecera, conectarCabecera, conectarMenu, marcarCampana,
+  actualizarCabecera, aplicarMenuAbierto, cabecera, conectarCabecera, conectarMenu, marcarCampana, marcarRacha,
   marcarSinDatos, marcarVentanaActiva, panelMenu,
 } from "./ui/menuLateral";
 import type { VideoConUrl } from "./ui/tarjetaVideos";
@@ -286,6 +287,8 @@ async function arrancar(): Promise<void> {
   let cliente: Cliente | null = null;
   let asistencias: Asistencia[] = [];
   let mesVisible = hoy.slice(0, 7);
+  /** "Tu semana" desplegada con el mes completo; al cerrarla, el mes vuelve al actual. */
+  let semanaAbierta = false;
   let yaAviso = false;
   let medallas: MedallaOtorgada[] = [];
   let logros: LogroPersonalOtorgado[] = [];
@@ -919,6 +922,7 @@ async function arrancar(): Promise<void> {
     if (activa.id === "notificaciones" && buzon) buzonVisto = marcarVistas(buzon, almacenBuzon, buzonVisto);
     const noLeidas = sinLeer(buzon, buzonVisto);
     marcarCampana(activa.id === "inicio", noLeidas);
+    marcarRacha(activa.id === "inicio" ? rachaCabecera(asistencias, hoy, cliente.reviveExtraOtorgado === true) : null);
     if (noLeidas !== numeroIcono) {
       // El número también en el ícono de la app instalada, donde el teléfono lo permite.
       numeroIcono = noLeidas;
@@ -955,7 +959,7 @@ async function arrancar(): Promise<void> {
       // Lo que ya llegó al servidor y lo calificado en este teléfono que todavía no.
       esfuerzos: { ...esfuerzos, ...esfuerzosPendientes() },
       configFacturacion,
-      hoy, asistencias, mesVisible, yaAviso, medallas, logros,
+      hoy, asistencias, mesVisible, semanaAbierta, yaAviso, medallas, logros,
       tiradaEsteMes, tiradaMesAnterior, ranking, estilo,
       notificaciones: estadoNotificaciones(cliente.notificacionesWeb === true, entornoDelNavegador()),
       invitacionDescartada,
@@ -1256,6 +1260,13 @@ async function arrancar(): Promise<void> {
         pintar();
       }
     );
+    document.querySelector("#semana-boton")?.addEventListener("click", () => {
+      semanaAbierta = !semanaAbierta;
+      if (!semanaAbierta) mesVisible = hoy.slice(0, 7);
+      pintar();
+      // Desplegado, el mes queda abajo de la pantalla: se recorre lo justo para verlo entero.
+      if (semanaAbierta) document.querySelector(".tu-semana")?.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    });
     document.querySelector("#mes-anterior")?.addEventListener("click", () => {
       mesVisible = moverMes(mesVisible, -1);
       pintar();

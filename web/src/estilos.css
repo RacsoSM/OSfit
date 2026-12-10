@@ -301,6 +301,53 @@ main {
 .cal span.hoy-celda { outline: 2px solid var(--primario); font-weight: 800; color: var(--texto); }
 .leyenda { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; font-size: 11px; color: var(--texto-tenue); }
 .leyenda span { display: flex; align-items: center; gap: 4px; }
+
+/* "Tu semana" (`ui/tuSemana.ts`): los 7 días con palomita en los que vino, en lugar de la
+   tarjeta "Esta semana" y del calendario (entrenador, 2026-12-10). Toda la parte de arriba es
+   un botón que despliega el mes debajo. */
+.semana-boton {
+  display: block; width: 100%; padding: 0; margin: 0; border: 0; background: transparent;
+  color: inherit; font: inherit; text-align: left; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.semana-boton:focus-visible { outline: 2px solid var(--primario); outline-offset: 4px; border-radius: 8px; }
+.semana-cab { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.semana-cab .tarjeta-titulo { margin: 0; }
+.semana-cuenta { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-tenue); }
+.semana-cuenta strong { color: var(--texto); font-size: 16px; margin-right: -2px; }
+.semana-flecha { color: var(--primario); transition: transform 0.2s ease; }
+.tu-semana.abierta .semana-flecha { transform: rotate(180deg); }
+.semana-dias { display: flex; justify-content: space-between; gap: 4px; }
+.semana-dia { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.semana-letra { font-size: 11px; font-weight: 700; color: var(--texto-tenue); }
+.semana-dia.es-hoy .semana-letra { color: var(--primario); }
+.semana-circulo {
+  width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 800; background: var(--superficie-alta); color: var(--texto-tenue);
+  box-sizing: border-box;
+}
+.semana-circulo.ok { background: var(--verde); color: #fff; }
+.semana-circulo.no { background: var(--rojo); color: #fff; }
+.semana-circulo.just { background: var(--ambar); color: #2A1A00; }
+.semana-circulo.hoy { border: 2px solid var(--primario); color: var(--texto); }
+.semana-mes { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--superficie-alta); }
+
+/* La racha junto al nombre del saludo (`rachaCabecera`), en lugar de la tarjeta "Tu racha". */
+.saludo-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; min-width: 0; }
+.saludo-fila .saludo { margin-bottom: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.racha-cabecera { flex: none; margin-top: 4px; transition: opacity 0.3s ease; }
+/* Mientras la máquina de escribir va, el nombre crece y empujaría la pastilla: aparece al final. */
+.saludo.escribiendo + .racha-cabecera { opacity: 0; }
+.racha-cabecera-dentro {
+  display: inline-flex; align-items: center; gap: 3px; padding: 4px 10px 4px 7px; border-radius: 999px;
+  background: rgba(255, 120, 40, 0.14); border: 1px solid rgba(255, 140, 50, 0.35);
+  font-size: 16px; font-weight: 800; line-height: 1; color: #ffb25e;
+}
+.racha-cabecera-dentro.llama-azul { display: inline-flex; }
+.racha-cabecera-dentro.apagada {
+  background: var(--superficie-alta); border-color: transparent; color: var(--texto-tenue);
+}
+.racha-cabecera-dentro.apagada .racha-flama { filter: grayscale(1); opacity: 0.6; }
 .punto { width: 9px; height: 9px; border-radius: 3px; display: inline-block; }
 /* Medallas y logros. Rejilla de tres en tres: entran de un vistazo en un teléfono y una
    quincena floja no deja la tarjeta con un solo elemento perdido a la izquierda. */

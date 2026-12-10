@@ -105,15 +105,20 @@ describe("la ventana Inicio", () => {
     expect(html).not.toContain("recordatorio-pago");
   });
 
-  it("va día, racha, revivir y calendario, en ese orden", () => {
+  it("va día, tu semana y revivir, en ese orden", () => {
     const dia = html.indexOf("Todavía no tienes rutina");
-    const racha = html.indexOf("Tu racha");
+    const semana = html.indexOf("Tu semana");
     const revivir = html.indexOf("Revivir mi racha");
-    const cal = html.indexOf(`id="mes-anterior"`);
-    expect([dia, racha, revivir, cal].every((i) => i > -1)).toBe(true);
-    expect(dia).toBeLessThan(racha);
-    expect(racha).toBeLessThan(revivir);
-    expect(revivir).toBeLessThan(cal);
+    expect([dia, semana, revivir].every((i) => i > -1)).toBe(true);
+    expect(dia).toBeLessThan(semana);
+    expect(semana).toBeLessThan(revivir);
+  });
+
+  it("ya no trae las tarjetas de racha y de esta semana, y el mes va cerrado", () => {
+    expect(html).not.toContain("Tu racha");
+    expect(html).not.toContain("Esta semana");
+    expect(html).not.toContain(`id="mes-anterior"`);
+    expect(contenidoDe(ventana("inicio"), datos({ semanaAbierta: true }))).toContain(`id="mes-anterior"`);
   });
 
   it("ya no trae medallas, logros ni videos", () => {
