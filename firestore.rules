@@ -116,6 +116,17 @@ service cloud.firestore {
       allow write: if esEntrenador();
     }
 
+    // Check-in "¿Cómo llegas hoy?" (2026-12-10): la carita de cada día, id "<clienteId>_<fecha>".
+    // Lo escribe solo la función `guardarEstadoDia`. Ella lee los suyos con una consulta que
+    // filtra por clienteId (la web ajusta con eso el peso sugerido y su sugerencia de RPE); el
+    // entrenador los lee todos para ver la carita en Tomar asistencia.
+    match /estadosDia/{doc} {
+      allow read: if esEntrenador() ||
+                     (resource.data.clienteId == request.auth.token.clienteId &&
+                      sesionVigente(request.auth.token.clienteId));
+      allow write: if esEntrenador();
+    }
+
     // La semana del ciclo de RPE que la clienta cambió ella misma (`cambiarSemana`, 2026-11-26).
     match /cambiosSemana/{doc} {
       allow read: if esEntrenador() ||

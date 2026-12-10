@@ -24,6 +24,7 @@ export { enviarSugerencia } from "./sugerencias";
 export { guardarPartidaBoxJump, guardarPartidaDiscos, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, reclamarPremioPartida, tablaBoxJump, tablaDiscos, tablaKettlebell, tablaPesaRun, tablaTurboShake } from "./juegoDiscos";
 export { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas } from "./espacioTienda";
 export { guardarEsfuerzo } from "./esfuerzo";
+export { guardarEstadoDia } from "./estadoDia";
 export { cambiarReinicioSemanal, elegirRutina, guardarRutinaPropia, volverARutinaAnterior } from "./miRutina";
 export { datosAdministrador, registrarVisita } from "./uso";
 export { intentarRobo, listaRobos } from "./robos";
