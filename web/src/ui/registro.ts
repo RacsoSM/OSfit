@@ -1898,8 +1898,9 @@ export function conectarRegistro(
         ir("historial");
         return;
       }
-      // Con el bote de basura siempre se pregunta (entrenador, 2026-12-10), lleve algo o no.
-      if (b && !confirm(b.ejercicios.length > 0 ? "¿Seguro que quieres eliminar este entrenamiento y lo que llevas anotado?" : "¿Seguro que quieres eliminar este entrenamiento?")) return;
+      // Con el bote de basura siempre se pregunta, lleve algo o no, con este texto tal cual
+      // (entrenador, 2026-12-10).
+      if (b && !confirm("Este botón ELIMINA TODO el entrenamiento, ¿estás seguro?")) return;
       guardarBorrador(null);
       ir("inicio");
       return;
