@@ -1387,6 +1387,7 @@ function vistaCapturar(d: DatosRegistro): string {
   const hay = b.ejercicios.length > 0;
   const vacio = hay ? "" : `
     <div class="tarjeta vacio">
+      ${b.edicion ? "" : `<button class="registro-basura esquina" data-accion="descartar" aria-label="Eliminar entrenamiento" ${estado.enVuelo ? "disabled" : ""}>${ICONO_BASURA}</button>`}
       <p><strong>Agrega tu primer ejercicio</strong></p>
       <p style="color: var(--texto-tenue); font-size: 14px">Elige el que te puso tu coach y anota tus series.</p>
     </div>`;
@@ -1406,10 +1407,11 @@ function vistaCapturar(d: DatosRegistro): string {
     ${b.edicion ? `
     ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Guardar cambios"}</button>` : ""}
     <button class="boton-texto registro-eliminar" data-accion="descartar" ${off}>Cancelar cambios</button>` : `
+    ${hay ? `
     <div class="registro-final">
       <button class="registro-basura" data-accion="descartar" aria-label="Eliminar entrenamiento" ${off}>${ICONO_BASURA}</button>
-      ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Terminar entrenamiento"}</button>` : ""}
-    </div>`}`;
+      <button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Terminar entrenamiento"}</button>
+    </div>` : ""}`}`;
 }
 
 // ── Resumen ──────────────────────────────────────────────────────────────────

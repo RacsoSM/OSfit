@@ -1369,7 +1369,8 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 .registro-completo:active { transform: scale(0.96); }
 .registro-biserie-cab .registro-completo { position: static; }
 /* Abajo: el bote de basura en la esquina y "Terminar entrenamiento" a lo ancho (2026-12-10). */
-.registro-final { display: flex; align-items: stretch; gap: 10px; margin-top: 4px; }
+/* Bien separado de "+ Agregar ejercicio", para que no se vean pegados (entrenador, 2026-12-10). */
+.registro-final { display: flex; align-items: stretch; gap: 10px; margin-top: 40px; }
 .registro-final .boton { flex: 1; width: auto; margin: 0; }
 .registro-basura {
   width: 56px; min-height: 52px; flex: none; display: flex; align-items: center; justify-content: center;
@@ -1378,6 +1379,14 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 }
 .registro-basura:active { color: var(--rojo, #e5484d); transform: scale(0.96); }
 .registro-basura:disabled { opacity: 0.5; }
+/* Sin ejercicios todavía: en la esquina de la tarjeta "Agrega tu primer ejercicio", en rojo. */
+.tarjeta.vacio { position: relative; }
+.registro-basura.esquina {
+  position: absolute; top: 10px; right: 10px; width: 40px; min-height: 40px; height: 40px;
+  border-color: color-mix(in srgb, var(--rojo) 40%, transparent);
+  background: color-mix(in srgb, var(--rojo) 14%, var(--superficie)); color: var(--rojo);
+}
+.registro-basura.esquina svg { width: 19px; height: 19px; }
 .registro-mensajito {
   position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60;
   transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: var(--verde);

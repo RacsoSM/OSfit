@@ -256,6 +256,13 @@ describe("capturar", () => {
     expect(html).not.toContain('data-accion="cardio"');
   });
 
+  it("sin ejercicios, la basura va en la esquina de «Agrega tu primer ejercicio»", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: nuevoBorrador("b1234567", "2026-10-12") });
+    const html = ventanaRegistro(datos());
+    expect(html).toMatch(/tarjeta vacio[\s\S]*registro-basura esquina/);
+    expect(html).not.toContain("registro-final");
+  });
+
   it("sin entrenamiento abierto no hay qué capturar: vuelve al inicio", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: null });
     expect(ventanaRegistro(datos())).toContain("Iniciar entrenamiento");
