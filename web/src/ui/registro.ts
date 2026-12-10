@@ -57,7 +57,7 @@ import { escapar } from "./tarjetaDia";
 import { unidadLibre } from "../unidadPeso";
 import { autollenarActivo } from "../autollenado";
 import type { Unidad } from "../barras";
-import { aterrizar, despegar } from "./vueloRegistro";
+import { aterrizar, despegar, marcarElegidos, subirDesdeBanco } from "./vueloRegistro";
 import { confirmar } from "./confirmar";
 import { conectarDeslizar } from "./deslizarRegistro";
 import { cronometro, mostrarDescanso, tiempoTranscurrido } from "./cronometro";
@@ -161,6 +161,11 @@ interface Estado {
   avanzando: boolean;
   /** El último cambio fue deslizando de lado: la tarjeta nueva entra de lado y no de abajo. */
   lateral: boolean;
+  /**
+   * Se acaba de elegir del banco: la tarjeta sube desde abajo como hoja (opción A del
+   * entrenador, 2026-12-10). "nueva" si además entró a la tira, para que su miniatura entre.
+   */
+  desdeBanco: "nueva" | "existente" | null;
   /** El entrenamiento recién terminado, para su pantalla de resumen; null fuera de ella. */
   resumen: ResumenFinal | null;
   /**
@@ -183,6 +188,8 @@ const LLAVE_BORRADOR = "osfit:registro-borrador";
  * queda ahí y no arriba del todo (decisión del entrenador, 2026-10-15), porque suele seguir con
  * el grupo que estaba viendo. Vuelve a 0 con cada entrenamiento nuevo.
  */
+/** Se está viendo la palomita de lo elegido en el banco (`salirDelBanco`): los toques no cuentan. */
+let eligiendo = false;
 let posicionElegir = 0;
 
 /**
@@ -220,6 +227,7 @@ const estado: Estado = {
   borrando: null,
   avanzando: true,
   lateral: false,
+  desdeBanco: null,
   resumen: null,
   modoElegir: "uno",
   seleccion: [],
@@ -1798,10 +1806,25 @@ export function conectarRegistro(
     repintar();
   };
 
+  /**
+   * Sale del banco hacia el entrenamiento: palomita sobre lo elegido y, un instante después,
+   * la pantalla del entrenamiento (donde la tarjeta sube, ver `subirDesdeBanco`).
+   */
+  const salirDelBanco = (elegidos: (HTMLElement | null)[], nueva: boolean) => {
+    estado.vuelo?.remove();
+    estado.vuelo = null;
+    estado.desdeBanco = nueva ? "nueva" : "existente";
+    if (!marcarElegidos(elegidos)) { repintar(); return; }
+    eligiendo = true;
+    setTimeout(() => { eligiendo = false; repintar(); }, 320);
+  };
+
   raiz.addEventListener("click", (ev) => {
     // El aviso de reps sale al soltar el campo, que puede ser justo al tocar un botón
     // ("Terminar entrenamiento"): ese toque no cuenta hasta que conteste.
     if (document.querySelector("#reps-velo")) return;
+    // Mientras se ve la palomita de lo que eligió en el banco, nada más cuenta.
+    if (eligiendo) return;
     const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
     if (!el || el.hasAttribute("disabled")) return;
     const b = estado.borrador;
@@ -2078,14 +2101,13 @@ export function conectarRegistro(
       estado.enfocar = iA;
       estado.avanzando = true;
       estado.lateral = false;
-      estado.vuelo?.remove();
-      estado.vuelo = despegar(raiz.querySelector<HTMLElement>(`[data-biserie-elegir="${ea.id}"] .registro-opcion-gif`));
+      const elegidos = [ea, ec].map((x) => raiz.querySelector<HTMLElement>(`[data-biserie-elegir="${x.id}"]`));
       estado.modoElegir = "uno";
       estado.seleccion = [];
       estado.vista = "capturar";
       estado.error = null;
       acciones.navegar?.("capturar", "volver");
-      repintar();
+      salirDelBanco(elegidos, true);
       return;
     }
 
@@ -2103,13 +2125,10 @@ export function conectarRegistro(
       estado.activo = estado.enfocar;
       estado.avanzando = true;
       estado.lateral = false;
-      // Antes de repintar: el grid desaparece en el repintado y el clon tiene que medirse aquí.
-      estado.vuelo?.remove();
-      estado.vuelo = despegar(el.querySelector<HTMLElement>(".registro-opcion-gif, .cardio-maquina-gif"));
       estado.vista = "capturar";
       estado.error = null;
       acciones.navegar?.("capturar", "volver");
-      repintar();
+      salirDelBanco([el], ya < 0);
       return;
     }
     if (!b) return;
@@ -2349,9 +2368,12 @@ export function conectarRegistro(
   if (estado.vista === "capturar" && estado.enfocar !== null) {
     const tarjeta = raiz.querySelector<HTMLElement>(`.registro-ejercicio[data-indice="${estado.enfocar}"]`);
     const clon = estado.vuelo;
+    const banco = estado.desdeBanco;
     estado.enfocar = null;
     estado.vuelo = null;
-    aterrizar(clon, tarjeta, estado.avanzando, estado.lateral);
+    estado.desdeBanco = null;
+    if (banco) subirDesdeBanco(tarjeta, banco === "nueva");
+    else aterrizar(clon, tarjeta, estado.avanzando, estado.lateral);
   }
 
   if (estado.vista === "capturar" && estado.borrador) {

@@ -146,3 +146,55 @@ export function aterrizar(
   vuelo.onfinish = terminar;
   vuelo.oncancel = terminar;
 }
+
+const PALOMITA = `<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
+/**
+ * Opción A del entrenador (2026-12-10), al elegir del banco: primero una palomita sobre lo que
+ * tocó, para confirmar. Devuelve false si no hay animación (reducir movimiento): entonces se
+ * pasa directo al entrenamiento.
+ */
+export function marcarElegidos(elegidos: (HTMLElement | null)[]): boolean {
+  const hay = elegidos.filter((x): x is HTMLElement => !!x);
+  if (hay.length === 0 || sinMovimiento()) return false;
+  for (const el of hay) {
+    el.insertAdjacentHTML("beforeend", `<span class="registro-elegido-ok" aria-hidden="true"><span>${PALOMITA}</span></span>`);
+  }
+  return true;
+}
+
+/**
+ * Y luego, ya en el entrenamiento: la pantalla aparece, la tarjeta sube desde abajo como una
+ * hoja y, si el ejercicio es nuevo, su miniatura entra en la tira deslizándose. Nada vuela.
+ */
+export function subirDesdeBanco(tarjeta: HTMLElement | null, nueva: boolean): void {
+  tarjeta?.querySelector<HTMLElement>(".registro-ej-gif")?.scrollIntoView({ block: "nearest" });
+  const contenido = tarjeta?.closest<HTMLElement>("#registro") ?? null;
+  contenido?.querySelector(".registro-tira")?.scrollIntoView({ block: "nearest" });
+  if (!tarjeta || sinMovimiento() || typeof tarjeta.animate !== "function") return;
+
+  const suave = "cubic-bezier(.2,.85,.25,1)";
+  contenido?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: "ease-out" });
+  const distancia = Math.max(160, innerHeight - tarjeta.getBoundingClientRect().top);
+  // Por encima de los botones de abajo mientras sube, como hoja.
+  tarjeta.style.position = "relative";
+  tarjeta.style.zIndex = "2";
+  const subida = tarjeta.animate(
+    [{ transform: `translateY(${distancia}px)` }, { transform: "none" }],
+    { duration: 440, delay: 80, easing: suave, fill: "backwards" }
+  );
+  subida.onfinish = subida.oncancel = () => { tarjeta.style.position = ""; tarjeta.style.zIndex = ""; };
+  if (!nueva) return;
+  // La miniatura (o la pareja de la biserie) abre su lugar en la tira y entra desde la derecha.
+  const boton = contenido?.querySelector<HTMLElement>(`.registro-tira-ej[data-activar="${tarjeta.dataset.indice}"]`);
+  const mini = boton?.closest<HTMLElement>(".registro-tira-bis") ?? boton;
+  if (!mini) return;
+  const ancho = mini.offsetWidth;
+  mini.animate(
+    [
+      { width: "0px", opacity: 0, transform: "translateX(18px)", overflow: "hidden" },
+      { width: `${ancho}px`, opacity: 1, transform: "none", overflow: "hidden" },
+    ],
+    { duration: 380, delay: 260, easing: suave, fill: "backwards" }
+  );
+}
