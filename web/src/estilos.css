@@ -161,14 +161,26 @@ main {
 .dh-sugerencia.pesada { border-left-color: var(--ambar); background: color-mix(in srgb, var(--ambar) 12%, transparent); }
 .dh-ejercicios { list-style: none; margin: 12px 0 4px; padding: 0; }
 /* El GIF a la izquierda, el nombre con la nota debajo y las series en una pastilla (propuesta C). */
-.dh-ejercicio { display: flex; align-items: center; gap: 14px; padding: 8px 0; border-top: 1px solid var(--dh-linea); }
-.dh-gif { flex: none; width: 64px; height: 64px; border-radius: 16px; object-fit: cover; background: #fff; }
+/* Compactos (entrenador, 2026-12-10): GIF chico y el nombre en un renglón, para que el día y
+   "Tu semana" quepan juntos en la pantalla. */
+.dh-ejercicio { display: flex; align-items: center; gap: 12px; padding: 6px 0; border-top: 1px solid var(--dh-linea); }
+.dh-gif { flex: none; width: 44px; height: 44px; border-radius: 12px; object-fit: cover; background: #fff; }
 /* El lugar del GIF mientras llega el banco (o si no tiene): vacío y sin fondo, para que no
    salga nada mientras carga (entrenador, 2026-12-03). Guarda el espacio: el renglón no salta. */
 .dh-sin-gif { display: inline-flex; background: transparent; }
 .dh-ej-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.dh-ej-nombre { font-size: 15px; font-weight: 700; line-height: 1.25; }
+.dh-ej-nombre, .dh-nota { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.dh-ej-nombre { font-size: 14px; font-weight: 700; line-height: 1.3; }
 .dh-nota { font-size: 12px; color: var(--texto-tenue); line-height: 1.35; }
+/* "Ver N ejercicios más": con muchos ejercicios se ven los primeros 4 (`listaEjercicios`). */
+.dh-mas {
+  display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%;
+  margin: 0; padding: 10px 0 6px; border: 0; border-top: 1px solid var(--dh-linea);
+  background: none; color: var(--primario); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.dh-mas-flecha { transition: transform 0.2s ease; }
+.dh-mas.abierto .dh-mas-flecha { transform: rotate(180deg); }
 .dh-series {
   flex: none; font-size: 13px; font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums;
   padding: 4px 10px; border-radius: 999px; background: var(--superficie-alta);

@@ -380,6 +380,7 @@
 
 :root[data-estilo="pixel"] .dh-nombre { font-size: 14px; line-height: 1.6; }
 :root[data-estilo="pixel"] .dh-ejercicio,
+:root[data-estilo="pixel"] .dh-mas,
 :root[data-estilo="pixel"] .dh-acciones { border-top: 2px dashed var(--dh-linea); }
 :root[data-estilo="pixel"] .dh-accion + .dh-accion { border-left: 2px dashed var(--dh-linea); }
 :root[data-estilo="pixel"] .dh-gif,

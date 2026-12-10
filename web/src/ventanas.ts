@@ -71,6 +71,8 @@ export interface DatosCliente {
   mesVisible: string;
   /** Si "Tu semana" está desplegada con el mes completo. */
   semanaAbierta?: boolean;
+  /** Si la lista de ejercicios del día está desplegada completa ("Ver N ejercicios más"). */
+  ejerciciosAbiertos?: boolean;
   yaAviso: boolean;
   medallas: MedallaOtorgada[];
   logros: LogroPersonalOtorgado[];
@@ -299,7 +301,8 @@ function inicio(d: DatosCliente): string {
         // gimnasio lo guía él. Los demás siguen con Registro, que también continúa uno abierto.
         d.cliente.entrenaADistancia === true ? botonEntrenar(diaDeHoy(d.cliente, d.hoy, d.asistencias), entrenamientoAbierto()) : "",
         d.indiceBanco,
-        { pastilla: pastillaRpe(rpe.semana), barra: barraCiclo(rpe.semana), nota: notaRpe(rpe.sugerencia, rpe.semana) })}
+        { pastilla: pastillaRpe(rpe.semana), barra: barraCiclo(rpe.semana), nota: notaRpe(rpe.sugerencia, rpe.semana) },
+        d.ejerciciosAbiertos === true)}
       ${invitacionNotificaciones(d.notificaciones, d.invitacionDescartada)}
       ${tarjetaSemana(d.asistencias, d.hoy, d.sesiones ? resumenSemana(d.sesiones, d.hoy).entrenamientos : null,
         d.semanaAbierta === true, d.mesVisible)}

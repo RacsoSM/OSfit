@@ -289,6 +289,8 @@ async function arrancar(): Promise<void> {
   let mesVisible = hoy.slice(0, 7);
   /** "Tu semana" desplegada con el mes completo; al cerrarla, el mes vuelve al actual. */
   let semanaAbierta = false;
+  /** "Ver N ejercicios más" del día desplegado. */
+  let ejerciciosAbiertos = false;
   let yaAviso = false;
   let medallas: MedallaOtorgada[] = [];
   let logros: LogroPersonalOtorgado[] = [];
@@ -959,7 +961,7 @@ async function arrancar(): Promise<void> {
       // Lo que ya llegó al servidor y lo calificado en este teléfono que todavía no.
       esfuerzos: { ...esfuerzos, ...esfuerzosPendientes() },
       configFacturacion,
-      hoy, asistencias, mesVisible, semanaAbierta, yaAviso, medallas, logros,
+      hoy, asistencias, mesVisible, semanaAbierta, ejerciciosAbiertos, yaAviso, medallas, logros,
       tiradaEsteMes, tiradaMesAnterior, ranking, estilo,
       notificaciones: estadoNotificaciones(cliente.notificacionesWeb === true, entornoDelNavegador()),
       invitacionDescartada,
@@ -1260,6 +1262,10 @@ async function arrancar(): Promise<void> {
         pintar();
       }
     );
+    document.querySelector("#dh-mas")?.addEventListener("click", () => {
+      ejerciciosAbiertos = !ejerciciosAbiertos;
+      pintar();
+    });
     document.querySelector("#semana-boton")?.addEventListener("click", () => {
       semanaAbierta = !semanaAbierta;
       if (!semanaAbierta) mesVisible = hoy.slice(0, 7);

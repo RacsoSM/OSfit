@@ -218,6 +218,36 @@ describe("tarjetaDia", () => {
   });
 });
 
+describe("ejercicios plegados", () => {
+  const varios = (n: number) => Array.from({ length: n }, (_, i) => ejercicio({ nombre: `Ejercicio ${i + 1}` }));
+
+  it("con más de 5 se ven los primeros 4 y \"Ver N ejercicios más\"", () => {
+    const html = tarjetaDia(cliente(varios(7)), LUNES);
+    expect(html.match(/class="dh-ejercicio"/g)).toHaveLength(4);
+    expect(html).toContain("Ejercicio 4");
+    expect(html).not.toContain("Ejercicio 5");
+    expect(html).toMatch(/Ver 3 ejercicios más/);
+    expect(html).toContain('aria-expanded="false"');
+  });
+
+  it("desplegado se ven todos y dice \"Ver menos\"", () => {
+    const html = tarjetaDia(cliente(varios(7)), LUNES, "", [], "", null, {}, true);
+    expect(html.match(/class="dh-ejercicio"/g)).toHaveLength(7);
+    expect(html).toContain("Ver menos");
+    expect(html).toContain('aria-expanded="true"');
+  });
+
+  it("con 5 o menos se ven todos, sin botón", () => {
+    const html = tarjetaDia(cliente(varios(5)), LUNES);
+    expect(html.match(/class="dh-ejercicio"/g)).toHaveLength(5);
+    expect(html).not.toContain("dh-mas");
+  });
+
+  it("con 6 dice cuántos faltan", () => {
+    expect(tarjetaDia(cliente(varios(6)), LUNES)).toMatch(/Ver 2 ejercicios más/);
+  });
+});
+
 describe("diaDeHoy", () => {
   it("da el día que toca con sus ejercicios", () => {
     const r = diaDeHoy(cliente([ejercicio({ nombre: "Sentadilla" })]), LUNES);

@@ -72,11 +72,19 @@ function gifDe(nombre: string, indice: IndiceBanco | null | undefined): string {
   const url = urlGif(indice?.get(claveBanco(nombre))?.gifRuta);
   // `alt` vacío: el nombre va justo al lado y un lector de pantalla lo diría dos veces.
   return url
-    ? `<img class="dh-gif" src="${escapar(url)}" alt="" width="64" height="64" loading="lazy" decoding="async">`
+    ? `<img class="dh-gif" src="${escapar(url)}" alt="" width="44" height="44" loading="lazy" decoding="async">`
     : `<span class="dh-gif dh-sin-gif" aria-hidden="true"></span>`;
 }
 
-function listaEjercicios(ejercicios: Ejercicio[], indice: IndiceBanco | null | undefined): string {
+/**
+ * Con más de `MAX_SIN_PLEGAR` ejercicios se ven los primeros `VISIBLES_PLEGADO` y un "Ver N
+ * ejercicios más", para que Inicio quepa en una pantalla con "Tu semana" (entrenador,
+ * 2026-12-10). Con 5 se ven todos: un "Ver 1 ejercicio más" ahorraría un renglón por otro.
+ */
+const MAX_SIN_PLEGAR = 5;
+const VISIBLES_PLEGADO = 4;
+
+function listaEjercicios(ejercicios: Ejercicio[], indice: IndiceBanco | null | undefined, abiertos = false): string {
   if (ejercicios.length === 0) {
     return `
       <p class="dh-sin-ejercicios">Tu entrenador todavía no cargó los ejercicios de este día.</p>`;
@@ -84,7 +92,10 @@ function listaEjercicios(ejercicios: Ejercicio[], indice: IndiceBanco | null | u
 
   // El GIF a la izquierda, el nombre con el peso o la nota del entrenador debajo, y las series en
   // una pastilla a la derecha (propuesta C del entrenador, 2026-11-26).
-  const filas = ejercicios
+  const plegable = ejercicios.length > MAX_SIN_PLEGAR;
+  const visibles = plegable && !abiertos ? ejercicios.slice(0, VISIBLES_PLEGADO) : ejercicios;
+  const ocultos = ejercicios.length - VISIBLES_PLEGADO;
+  const filas = visibles
     .map((e) => `
         <li class="dh-ejercicio">
           ${gifDe(e.nombre ?? "", indice)}
@@ -98,7 +109,14 @@ function listaEjercicios(ejercicios: Ejercicio[], indice: IndiceBanco | null | u
 
   // Sin el crédito "Animaciones © Gym visual": el entrenador tiene un acuerdo directo con ellos
   // para usarlas (2026-11-26).
-  return `<ul class="dh-ejercicios">${filas}</ul>`;
+  const flecha = `<svg class="dh-mas-flecha" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>`;
+  const mas = !plegable
+    ? ""
+    : `<button type="button" class="dh-mas${abiertos ? " abierto" : ""}" id="dh-mas" aria-expanded="${abiertos}">
+        ${abiertos ? "Ver menos" : `Ver ${ocultos} ${ocultos === 1 ? "ejercicio" : "ejercicios"} más`}${flecha}
+      </button>`;
+  return `<ul class="dh-ejercicios">${filas}</ul>${mas}`;
 }
 
 /**
@@ -163,7 +181,9 @@ export function tarjetaDia(
   entrenar = "",
   indiceBanco: IndiceBanco | null = null,
   /** La pastilla del RPE, la barra del bloque y la sugerencia (`ui/rpe.ts`); vacías, no sale nada. */
-  rpe: { pastilla?: string; barra?: string; nota?: string } = {}
+  rpe: { pastilla?: string; barra?: string; nota?: string } = {},
+  /** Si "Ver N ejercicios más" está desplegado (`listaEjercicios`). */
+  ejerciciosAbiertos = false
 ): string {
   const dias = cliente.rutinaAsignada?.dias ?? [];
 
@@ -223,7 +243,8 @@ export function tarjetaDia(
         dias[indice]
           ? conSusPesos(cliente, ejerciciosDeHoy(dias[indice], indice, asistencias, hoy))
           : [],
-        indiceBanco
+        indiceBanco,
+        ejerciciosAbiertos
       )}
       ${entrenar}
       ${acciones.trim() ? `<div class="dh-acciones">${acciones}</div>` : ""}
