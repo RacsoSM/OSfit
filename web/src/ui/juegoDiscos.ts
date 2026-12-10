@@ -697,6 +697,47 @@ function pintarDisco(c: CanvasRenderingContext2D, cx: number, cy: number, rx: nu
   c.restore();
 }
 
+/**
+ * Cada disco de la torre, dibujado una vez y copiado en cada cuadro (entrenador, 2026-12-10: "que
+ * mínimo se vea fluido" en iPhone). Un disco son cuatro degradados, dos recortes y su texto; con
+ * 20 o 30 discos en pantalla, volver a dibujarlos todos en cada cuadro era lo más pesado del
+ * juego. Los discos de la torre no cambian, así que se guardan mientras se usen.
+ *
+ * No se usa con el aspecto pixel (se acomoda a una cuadrícula de pantalla y es barato) ni
+ * mientras la cámara se aleja al perder (cambia el tamaño en cada cuadro).
+ */
+const discosGuardados = new Map<string, { lienzo: HTMLCanvasElement; x: number; y: number; w: number; h: number; usado: number }>();
+let cuadroDiscos = 0;
+
+function pintarDiscoGuardado(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, grueso: number, ancho: number, base: boolean, dpr: number): void {
+  const asp = base ? null : aspectoActual("discos");
+  if (asp === "d-pixel") { pintarDisco(c, cx, cy, rx, grueso, ancho, base); return; }
+  const llave = `${asp}|${base ? 1 : 0}|${ancho.toFixed(3)}|${rx.toFixed(3)}|${grueso.toFixed(3)}|${dpr}`;
+  let g = discosGuardados.get(llave);
+  if (!g) {
+    const ry = rx * INCLINACION;
+    // Lo que ocupa: la cara, el canto y la sombra de abajo (`pintarDisco`), con un margen.
+    const x = rx * 1.12 + 3, y = ry + 3;
+    const w = x * 2, h = y + grueso + ry * 1.4 + 3;
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.ceil(w * dpr));
+    lienzo.height = Math.max(1, Math.ceil(h * dpr));
+    const k = lienzo.getContext("2d");
+    if (k) { k.scale(dpr, dpr); pintarDisco(k, x, y, rx, grueso, ancho, base); }
+    g = { lienzo, x, y, w: lienzo.width / dpr, h: lienzo.height / dpr, usado: 0 };
+    discosGuardados.set(llave, g);
+  }
+  g.usado = cuadroDiscos;
+  c.drawImage(g.lienzo, cx - g.x, cy - g.y, g.w, g.h);
+}
+
+/** Los que ya no se ven (se fueron de la pantalla, cambió el tamaño) se sueltan. */
+function soltarDiscosViejos(): void {
+  cuadroDiscos += 1;
+  if (cuadroDiscos % 60 !== 0) return;
+  for (const [llave, g] of discosGuardados) if (cuadroDiscos - g.usado > 60) discosGuardados.delete(llave);
+}
+
 function dibujar(dt: number): void {
   const canvas = q<HTMLCanvasElement>("#jd-canvas");
   if (!canvas) return;
@@ -719,6 +760,11 @@ function dibujar(dt: number): void {
   const zoomMeta = estado === "fin" ? Math.min(1, (H * 0.62) / (alto * e0)) : 1;
   zoom += (zoomMeta - zoom) * Math.min(1, dt * 2.5);
   const e = e0 * zoom;
+  soltarDiscosViejos();
+  // Con la cámara quieta en su tamaño (casi siempre), cada disco se copia ya dibujado.
+  const disco = Math.abs(zoom - 1) < 1e-4
+    ? (cx: number, cy: number, rx: number, grueso: number, ancho: number, base = false) => pintarDiscoGuardado(c, cx, cy, rx, grueso, ancho, base, dpr)
+    : (cx: number, cy: number, rx: number, grueso: number, ancho: number, base = false) => pintarDisco(c, cx, cy, rx, grueso, ancho, base);
   const visibles = H / e;
   const camMeta = estado === "fin" ? -PLATAFORMA - 6 - Math.max(0, visibles - alto) * 0.35
     // Al principio la plataforma queda a un cuarto de la orilla de abajo; luego sube con la torre.
@@ -801,7 +847,7 @@ function dibujar(dt: number): void {
   partida.torre.forEach((d, i) => {
     const cy = sy(alturaDe(i));
     if (cy > H + 80 || cy < -80) return;
-    pintarDisco(c, sx(d.x + d.ancho / 2), cy, (d.ancho / 2) * e, GRUESO * e, d.ancho, i === 0);
+    disco(sx(d.x + d.ancho / 2), cy, (d.ancho / 2) * e, GRUESO * e, d.ancho, i === 0);
   });
 
   // El disco que se mueve, con su sombra sobre la torre.
@@ -812,7 +858,7 @@ function dibujar(dt: number): void {
     c.beginPath(); c.ellipse(sx(t.x + t.ancho / 2), sy(tope), (t.ancho / 2) * e, (t.ancho / 2) * e * INCLINACION, 0, 0, Math.PI * 2); c.clip();
     pintarSombra(c, sx(m.x + m.ancho / 2), sy(tope) + 2, (m.ancho / 2) * e, (m.ancho / 2) * e * INCLINACION, 0.5);
     c.restore();
-    pintarDisco(c, sx(m.x + m.ancho / 2), sy(tope + GRUESO + FLOTA), (m.ancho / 2) * e, GRUESO * e, m.ancho);
+    disco(sx(m.x + m.ancho / 2), sy(tope + GRUESO + FLOTA), (m.ancho / 2) * e, GRUESO * e, m.ancho);
   }
 
   // Lo cortado: el mismo disco recortado a su pedazo, cayendo y girando.

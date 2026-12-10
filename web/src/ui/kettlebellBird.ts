@@ -419,8 +419,8 @@ function dibujar(): void {
   for (const b of vuelo.barras) {
     const x = b.x * e, w = ANCHO_DISCO * e;
     const arriba = (b.centro - b.hueco / 2) * e, abajo = (b.centro + b.hueco / 2) * e;
-    pintarBarraConDisco(c, x, w, -10, arriba, true, e);
-    pintarBarraConDisco(c, x, w, abajo, piso, false, e);
+    pintarBarraConDisco(c, x, w, -10, arriba, true, e, dpr);
+    pintarBarraConDisco(c, x, w, abajo, piso, false, e, dpr);
   }
 
   // Dónde quedaron los records: una meta cuadriculada en el hueco de esa barra, con su nombre.
@@ -674,22 +674,27 @@ function pintarDisco3D(c: CanvasRenderingContext2D, cx: number, cy: number, d: D
  * arriba (el de abajo) o desde abajo (el que cuelga), con luz cálida de lámpara. Las medidas son
  * las de la lógica (`ANCHO_DISCO`, `ANCHO_TUBO`, `DISCO_HASTA`): se ve lo que se choca.
  */
-function pintarBarraConDisco(c: CanvasRenderingContext2D, x: number, w: number, y0: number, y1: number, cuelga: boolean, e: number): void {
+function pintarBarraConDisco(c: CanvasRenderingContext2D, x: number, w: number, y0: number, y1: number, cuelga: boolean, e: number, dpr = 0): void {
   const cx = x + w / 2;
-  const disco: Disco3D = { r: w / 2, incl: 0.3, grueso: 1.9 * e, material: "hierro", color: "#3b3d42", kg: "20", luz: "calida", agarraderas: true };
-  // Desde la orilla del hueco: tapa de la manga, seguro, disco, manga, hombro; luego la barra.
-  const dir = cuelga ? -1 : 1;
-  let p = cuelga ? y1 : y0;
-  const tramo = (h: number) => { const a = cuelga ? p - h : p; const b = cuelga ? p : p + h; p += dir * h; return [a, b] as const; };
-  const [tA, tB] = tramo(0.7 * e);
-  const [sA, sB] = tramo(1.3 * e);
-  const [dA, dB] = tramo(disco.grueso);
-  const [mA, mB] = tramo(2.2 * e);
-  const [hA, hB] = tramo(0.9 * e);
-  const barraA = cuelga ? y0 : p, barraB = cuelga ? p : y1;
-
-  // La barra moleteada.
+  // Del hueco hacia afuera: tapa, seguro, disco, manga y hombro (ver `pintarPunta`); luego la barra.
+  const largoPunta = (0.7 + 1.3 + 2.2 + 0.9) * e + 1.9 * e;
+  const barraA = cuelga ? y0 : y0 + largoPunta, barraB = cuelga ? y1 - largoPunta : y1;
   const bw = ANCHO_TUBO * e * 0.64;
+  if (dpr > 0) {
+    // Ya dibujadas (2026-12-10): la barra moleteada son cientos de rayitas y la punta lleva
+    // degradados, texturas y letras; en cada cuadro y por cada barra era lo más pesado del juego.
+    pintarEjeGuardado(c, cx, bw, barraA, barraB, dpr);
+    if (!cuelga) pintarSombraSuave(c, cx, y1, w * 0.3, w * 0.06, 0.6);
+    pintarPuntaGuardada(c, cx, cuelga ? y1 : y0, cuelga, w, e, dpr);
+    return;
+  }
+  pintarEje(c, cx, bw, barraA, barraB);
+  if (!cuelga) pintarSombra(c, cx, y1, w * 0.3, w * 0.06, 0.6);
+  pintarPunta(c, cx, cuelga ? y1 : y0, cuelga, w, e);
+}
+
+/** La barra olímpica moleteada, de `barraA` a `barraB`. */
+function pintarEje(c: CanvasRenderingContext2D, cx: number, bw: number, barraA: number, barraB: number): void {
   c.fillStyle = gradCilindro(c, cx - bw / 2, cx + bw / 2, ["#4a4e55", "#b4b9c0", "#eef0f3", "#33363b"]);
   c.fillRect(cx - bw / 2, barraA, bw, barraB - barraA);
   c.save();
@@ -700,9 +705,22 @@ function pintarBarraConDisco(c: CanvasRenderingContext2D, x: number, w: number, 
     c.beginPath(); c.moveTo(cx + bw / 2, yy); c.lineTo(cx - bw / 2, yy + bw * 0.55); c.stroke();
   }
   c.restore();
-  if (!cuelga) pintarSombra(c, cx, y1, w * 0.3, w * 0.06, 0.6);
+}
 
-  // Del fondo a la cámara: hombro, manga, disco, seguro, tapa.
+/**
+ * La punta del lado del hueco: hombro, manga, disco de hierro, seguro y tapa, del fondo a la
+ * cámara. `orilla` es la orilla del hueco.
+ */
+function pintarPunta(c: CanvasRenderingContext2D, cx: number, orilla: number, cuelga: boolean, w: number, e: number): void {
+  const disco: Disco3D = { r: w / 2, incl: 0.3, grueso: 1.9 * e, material: "hierro", color: "#3b3d42", kg: "20", luz: "calida", agarraderas: true };
+  const dir = cuelga ? -1 : 1;
+  let p = orilla;
+  const tramo = (h: number) => { const a = cuelga ? p - h : p; const b = cuelga ? p : p + h; p += dir * h; return [a, b] as const; };
+  const [tA, tB] = tramo(0.7 * e);
+  const [sA, sB] = tramo(1.3 * e);
+  const [dA, dB] = tramo(disco.grueso);
+  const [mA, mB] = tramo(2.2 * e);
+  const [hA, hB] = tramo(0.9 * e);
   const caraArriba = !cuelga;
   const u = ANCHO_TUBO * e;
   const cil = (r: number, a: number, b: number, grad: [string, string, string, string]) =>
@@ -716,6 +734,64 @@ function pintarBarraConDisco(c: CanvasRenderingContext2D, x: number, w: number, 
   cil(u * 0.32, sA, sB, ["#0d0e10", "#3a3d44", "#5a5e66", "#08090a"]);
   c.fillStyle = "#c9302a"; caja2(c, cx + u * 0.26, sA + (sB - sA) * 0.25, u * 0.5, (sB - sA) * 0.42, 2); c.fill();
   cil(u * 0.21, tA, tB, CROMO);
+}
+
+/** Lo ya dibujado de las barras: la punta (una colgando, otra parada) y un tramo largo de barra. */
+const barrasGuardadas = new Map<string, { lienzo: HTMLCanvasElement; x: number; y: number; w: number; h: number }>();
+
+function guardada(llave: string, w: number, h: number, x: number, y: number, dpr: number, pintar: (k: CanvasRenderingContext2D) => void): { lienzo: HTMLCanvasElement; x: number; y: number; w: number; h: number } {
+  let g = barrasGuardadas.get(llave);
+  if (!g) {
+    // Al cambiar de tamaño quedan las viejas: no se dejan crecer.
+    if (barrasGuardadas.size > 12) barrasGuardadas.clear();
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.max(1, Math.ceil(w * dpr));
+    lienzo.height = Math.max(1, Math.ceil(h * dpr));
+    const k = lienzo.getContext("2d");
+    if (k) { k.scale(dpr, dpr); k.translate(x, y); pintar(k); }
+    g = { lienzo, x, y, w: lienzo.width / dpr, h: lienzo.height / dpr };
+    barrasGuardadas.set(llave, g);
+  }
+  return g;
+}
+
+function pintarPuntaGuardada(c: CanvasRenderingContext2D, cx: number, orilla: number, cuelga: boolean, w: number, e: number, dpr: number): void {
+  const largo = 7 * e;
+  // Lo ancho: el disco (con su sombra) o el seguro rojo que sobresale; lo alto, las elipses.
+  const lado = Math.max(w * 0.53, ANCHO_TUBO * e * 0.8) + 4;
+  const margen = w * 0.2 + 4;
+  const arriba = cuelga ? largo + margen : margen;
+  const g = guardada(`punta|${cuelga ? 1 : 0}|${w.toFixed(3)}|${e.toFixed(3)}|${dpr}`, lado * 2, largo + margen * 2, lado, arriba, dpr,
+    (k) => pintarPunta(k, 0, 0, cuelga, w, e));
+  c.drawImage(g.lienzo, cx - g.x, orilla - g.y, g.w, g.h);
+}
+
+function pintarEjeGuardado(c: CanvasRenderingContext2D, cx: number, bw: number, barraA: number, barraB: number, dpr: number): void {
+  const largo = barraB - barraA;
+  if (largo <= 0) return;
+  // Un tramo de 600 (más que cualquier pantalla); se copia solo lo que hace falta.
+  const tramo = Math.max(600, Math.ceil(largo / 100) * 100);
+  const g = guardada(`eje|${bw.toFixed(3)}|${tramo}|${dpr}`, bw, tramo, bw / 2, 0, dpr, (k) => pintarEje(k, 0, bw, 0, tramo));
+  const escala = g.lienzo.height / g.h;
+  c.drawImage(g.lienzo, 0, 0, g.lienzo.width, largo * escala, cx - bw / 2, barraA, g.w, largo);
+}
+
+/** La sombra de `pintarSombra`, de una imagen ya hecha que se estira (sin degradado por cuadro). */
+let sombraHecha: HTMLCanvasElement | null = null;
+function pintarSombraSuave(c: CanvasRenderingContext2D, cx: number, cy: number, rx: number, ry: number, alfa: number): void {
+  if (!sombraHecha) {
+    sombraHecha = document.createElement("canvas");
+    sombraHecha.width = sombraHecha.height = 128;
+    const k = sombraHecha.getContext("2d");
+    if (k) {
+      const g = k.createRadialGradient(64, 64, 0, 64, 64, 64);
+      g.addColorStop(0, "rgba(0, 0, 0, 1)"); g.addColorStop(1, "rgba(0, 0, 0, 0)");
+      k.fillStyle = g; k.fillRect(0, 0, 128, 128);
+    }
+  }
+  c.globalAlpha = alfa;
+  c.drawImage(sombraHecha, cx - rx, cy - ry, rx * 2, ry * 2);
+  c.globalAlpha = 1;
 }
 
 function shade(hex: string, f: number): string {
