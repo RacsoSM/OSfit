@@ -57,7 +57,7 @@ import { escapar } from "./tarjetaDia";
 import { unidadLibre } from "../unidadPeso";
 import { autollenarActivo } from "../autollenado";
 import type { Unidad } from "../barras";
-import { aterrizar, despegar, marcarElegidos, subirDesdeBanco } from "./vueloRegistro";
+import { aterrizar, despegar, fundirDesdeBanco } from "./vueloRegistro";
 import { confirmar } from "./confirmar";
 import { conectarDeslizar } from "./deslizarRegistro";
 import { cronometro, mostrarDescanso, tiempoTranscurrido } from "./cronometro";
@@ -162,8 +162,8 @@ interface Estado {
   /** El último cambio fue deslizando de lado: la tarjeta nueva entra de lado y no de abajo. */
   lateral: boolean;
   /**
-   * Se acaba de elegir del banco: la tarjeta sube desde abajo como hoja (opción A del
-   * entrenador, 2026-12-10). "nueva" si además entró a la tira, para que su miniatura entre.
+   * Se acaba de elegir del banco: la pantalla entra con un fundido rápido, sin nada que vuele
+   * (opción D del entrenador, 2026-12-10). "nueva" si además entró a la tira.
    */
   desdeBanco: "nueva" | "existente" | null;
   /** El entrenamiento recién terminado, para su pantalla de resumen; null fuera de ella. */
@@ -188,8 +188,6 @@ const LLAVE_BORRADOR = "osfit:registro-borrador";
  * queda ahí y no arriba del todo (decisión del entrenador, 2026-10-15), porque suele seguir con
  * el grupo que estaba viendo. Vuelve a 0 con cada entrenamiento nuevo.
  */
-/** Se está viendo la palomita de lo elegido en el banco (`salirDelBanco`): los toques no cuentan. */
-let eligiendo = false;
 let posicionElegir = 0;
 
 /**
@@ -987,18 +985,20 @@ function notaSugerida(e: EjercicioBorrador, i: number, letra?: "A" | "B"): strin
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return "";
   const s = paraSugerir.semana;
   const sug = pesoSugerido(e);
-  const semana = `Semana de ${NOMBRE_FASE[s.fase].toLowerCase()} · RPE ${s.rpe}`;
-  if (!sug) return `<p class="accion-nota registro-sugerido-nota">${insignia(letra)}${semana}. ${EN_PALABRAS[s.fase]}</p>`;
+  if (!sug) {
+    const semana = `Semana de ${NOMBRE_FASE[s.fase].toLowerCase()} · RPE ${s.rpe}`;
+    return `<p class="accion-nota registro-sugerido-nota">${insignia(letra)}${semana}. ${EN_PALABRAS[s.fase]}</p>`;
+  }
   const u = e.unidad ?? "kg";
   const faltan = e.series.some((x) => x.peso.trim() === "");
   const record = recordSugerido(e);
-  // Solo el sugerido (entrenador, 2026-12-02: sin el desglose de la mejor serie en pantalla).
+  // Solo el sugerido y sus reps, con "Usar" a un lado (entrenador, 2026-12-02 y 2026-12-10:
+  // sin el desglose de la mejor serie ni la semana y su RPE en pantalla).
   return `
       <div class="registro-sugerido">
-        <p>${insignia(letra)}<span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.repsMin} a ${sug.repsMax} reps
-          <span class="registro-sugerido-semana">${semana}</span></p>
-        ${record ? `<p class="registro-sugerido-record">${ESTRELLA}<span><span class="registro-sugerido-titulo">Última serie: intento de récord</span> <strong>${escapar(record.valor)} ${etiquetaUnidad(u, record.valor)}</strong> × ${record.reps} reps</span></p>` : ""}
-        ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
+        <p class="registro-sugerido-peso">${insignia(letra)}<span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> <span class="registro-sugerido-reps">× ${sug.repsMin} a ${sug.repsMax} reps</span></p>
+        ${record ? `<p class="registro-sugerido-record">${ESTRELLA}<span><span class="registro-sugerido-titulo">Última serie: intento de récord</span> <strong>${escapar(record.valor)} ${etiquetaUnidad(u, record.valor)}</strong> <span class="registro-sugerido-reps">× ${record.reps} reps</span></span></p>` : ""}
+        ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}" aria-label="Usar el peso sugerido en mis series">Usar</button>` : ""}
       </div>`;
 }
 
@@ -1806,25 +1806,18 @@ export function conectarRegistro(
     repintar();
   };
 
-  /**
-   * Sale del banco hacia el entrenamiento: palomita sobre lo elegido y, un instante después,
-   * la pantalla del entrenamiento (donde la tarjeta sube, ver `subirDesdeBanco`).
-   */
-  const salirDelBanco = (elegidos: (HTMLElement | null)[], nueva: boolean) => {
+  /** Sale del banco hacia el entrenamiento, con un fundido rápido (ver `fundirDesdeBanco`). */
+  const salirDelBanco = (nueva: boolean) => {
     estado.vuelo?.remove();
     estado.vuelo = null;
     estado.desdeBanco = nueva ? "nueva" : "existente";
-    if (!marcarElegidos(elegidos)) { repintar(); return; }
-    eligiendo = true;
-    setTimeout(() => { eligiendo = false; repintar(); }, 320);
+    repintar();
   };
 
   raiz.addEventListener("click", (ev) => {
     // El aviso de reps sale al soltar el campo, que puede ser justo al tocar un botón
     // ("Terminar entrenamiento"): ese toque no cuenta hasta que conteste.
     if (document.querySelector("#reps-velo")) return;
-    // Mientras se ve la palomita de lo que eligió en el banco, nada más cuenta.
-    if (eligiendo) return;
     const el = (ev.target as HTMLElement).closest<HTMLElement>("button");
     if (!el || el.hasAttribute("disabled")) return;
     const b = estado.borrador;
@@ -2101,13 +2094,12 @@ export function conectarRegistro(
       estado.enfocar = iA;
       estado.avanzando = true;
       estado.lateral = false;
-      const elegidos = [ea, ec].map((x) => raiz.querySelector<HTMLElement>(`[data-biserie-elegir="${x.id}"]`));
       estado.modoElegir = "uno";
       estado.seleccion = [];
       estado.vista = "capturar";
       estado.error = null;
       acciones.navegar?.("capturar", "volver");
-      salirDelBanco(elegidos, true);
+      salirDelBanco(true);
       return;
     }
 
@@ -2128,7 +2120,7 @@ export function conectarRegistro(
       estado.vista = "capturar";
       estado.error = null;
       acciones.navegar?.("capturar", "volver");
-      salirDelBanco([el], ya < 0);
+      salirDelBanco(ya < 0);
       return;
     }
     if (!b) return;
@@ -2372,7 +2364,7 @@ export function conectarRegistro(
     estado.enfocar = null;
     estado.vuelo = null;
     estado.desdeBanco = null;
-    if (banco) subirDesdeBanco(tarjeta, banco === "nueva");
+    if (banco) fundirDesdeBanco(tarjeta);
     else aterrizar(clon, tarjeta, estado.avanzando, estado.lateral);
   }
 

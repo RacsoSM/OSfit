@@ -703,7 +703,7 @@ describe("intento de récord en la última serie (semana de fuerza)", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 3), activo: 0 });
     const html = ventanaRegistro(datos({ sesiones: tres, semana: fuerza }));
     expect(html).toContain("Última serie: intento de récord");
-    expect(html).toMatch(/intento de récord<\/span> <strong>40 kg<\/strong> × 11 reps/);
+    expect(html).toMatch(/intento de récord<\/span> <strong>40 kg<\/strong> <span class="registro-sugerido-reps">× 11 reps/);
     const pesos = [...html.matchAll(/data-campo="peso"\s+value="" placeholder="([^"]+)"/g)].map((m) => m[1]);
     expect(pesos).toEqual(["37.5", "37.5", "40"]);
     expect(html).toMatch(/data-serie="2" data-campo="reps"\s+value="" placeholder="11"/);
