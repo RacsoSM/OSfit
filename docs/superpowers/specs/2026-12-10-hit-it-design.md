@@ -18,7 +18,10 @@ alto que alcanza cada clienta es su puntuación en el Arcade.
   reloj, calabaza, planeta, ojo gigante). Los discos de gimnasio se probaron y no gustaron.
 - Jefes propuestos: manzana (5), diana (10), sandía (15), zombie (20), pizza (25), galleta (30),
   reloj (35), calabaza (40), planeta (45), ojo gigante (50). Los nombres son corregibles.
-- Monedas: solo por vencer jefes. El monto se define más tarde.
+- Premios: solo por vencer jefes, y solo la primera vez que se vence a cada uno. Jefe 1 (nivel 5):
+  una vida extra. Jefes 2, 3 y 4 (niveles 10, 15 y 20): 1 moneda cada uno. Jefe 5 (nivel 25): un
+  banner al azar de la tienda. Jefe 7 (nivel 35): un comodín. Jefe 9 (nivel 45): otro banner al
+  azar. Jefe 10 (nivel 50): 10 monedas. Sin sonido por ahora.
 - Misiones del Arcade: pasar niveles, vencer jefes y de puntería (pasar un nivel sin chocar,
   clavar cierta cantidad seguida).
 - Marcador: Hit It es un juego más del Arcade, con sus tablas como los demás. Puntuación = nivel
@@ -43,20 +46,24 @@ alto que alcanza cada clienta es su puntuación en el Arcade.
   funciones de guardar y leer que los otros juegos (`Juego` en `functions/src/juegoDiscos.ts` y
   `semanaArcade.ts`). Guardar revisa que la partida sea posible: el nivel nuevo no puede
   pasar de lo ya alcanzado más uno, ni llegar más rápido de lo mínimo que tarda un nivel.
-- Monedas de jefe: la primera vez que se vence a cada jefe, por la vía de monedas que ya usa el
-  Arcade, y registradas en el historial de monedas.
+- Premios de jefe: se entregan una sola vez por jefe, desde el servidor, sobre la cartera que ya
+  tiene el Arcade (`tiendaArcade`: monedas, banners, vidas y comodines), y las monedas quedan en
+  el historial de monedas. Los jefes 6 y 8 (niveles 30 y 40) no tenían premio dicho: pongo 1
+  moneda cada uno, como los jefes 2 a 4 (corregible). El banner sale al azar entre los que la
+  clienta aún no tiene; si ya los tiene todos, 5 monedas (corregible).
+- Tiempo mínimo para validar una partida: 0.3 segundos por cuchillo que hay que lanzar en cada
+  nivel (el toque más rápido posible). El servidor rechaza un nivel que llegue antes.
 - Misiones: se registran como las demás, desde la partida ya validada.
 - Las pantallas: mapa de niveles, nivel normal, aviso de jefe, nivel superado (el blanco se
   rompe), y choque (repite el nivel).
 
 ## Pendiente por definir
-- Cuánto pagan las monedas de cada jefe.
-- Tiempo mínimo por nivel para validar partidas.
-- Curva exacta de los 50 niveles (se afina probando en el teléfono).
-- Sonido y vibración al clavar y al chocar.
+- La tabla exacta de los 50 niveles (cuántos cuchillos, qué tan rápido gira cada uno): la propongo
+  yo en el plan y se afina jugando en el teléfono.
 
 ## No incluye
 - Niveles más allá del 50.
+- Sonido ni vibración por ahora.
 - Tienda, poderes o mascotas dentro de Hit It.
 - Cambios al ranking de rachas.
 
