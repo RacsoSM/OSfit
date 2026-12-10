@@ -1,5 +1,8 @@
 package com.osfit.app.ui.clientes
 
+import com.osfit.app.domain.EstadoDiaTextos
+import com.osfit.app.domain.EstadoDia
+import com.osfit.app.data.repository.EstadoDiaRepository
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -65,7 +68,8 @@ class ClienteDetailViewModel(
     private val accesoWebRepository: AccesoWebRepository = AppContainer.accesoWebRepository,
     private val videoPublicadoRepository: VideoPublicadoRepository = AppContainer.videoPublicadoRepository,
     private val resumenStorageRepository: ResumenStorageRepository = AppContainer.resumenStorageRepository,
-    private val cancionStorageRepository: CancionStorageRepository = AppContainer.cancionStorageRepository
+    private val cancionStorageRepository: CancionStorageRepository = AppContainer.cancionStorageRepository,
+    private val estadoDiaRepository: EstadoDiaRepository = AppContainer.estadoDiaRepository
 ) : ViewModel() {
 
     private val ruletaRepository = RuletaRepository()
@@ -75,6 +79,11 @@ class ClienteDetailViewModel(
     }
 
     val cliente: StateFlow<Cliente?> = clienteRepository.observarCliente(clienteId)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
+
+    /** Su último check-in de "¿Cómo llegas hoy?" (fecha y carita); null si nunca lo ha hecho. */
+    val ultimoEstadoDia: StateFlow<Pair<String, EstadoDia>?> = estadoDiaRepository.observarPorCliente(clienteId)
+        .map { EstadoDiaTextos.ultima(it) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), null)
 
     val catalogoMedallas: StateFlow<List<MedallaCatalogo>> = medallaRepository.observarCatalogo()

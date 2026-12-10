@@ -1,5 +1,8 @@
 package com.osfit.app.ui.calendario
 
+import com.osfit.app.domain.EstadoDia
+import com.osfit.app.domain.EstadoDiaTextos
+import com.osfit.app.ui.common.CaritaEstado
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
@@ -80,6 +83,7 @@ fun TomarAsistenciaScreen(fecha: String, onGuardado: () -> Unit = {}) {
     val asistenciasDelDia by viewModel.asistenciasDelDia.collectAsState()
     val cambioDiaPorCliente by viewModel.cambioDiaPorCliente.collectAsState()
     val avisoAusenciaPorCliente by viewModel.avisoAusenciaPorCliente.collectAsState()
+    val estadoDiaPorCliente by viewModel.estadoDiaPorCliente.collectAsState()
     val guardando by viewModel.guardando.collectAsState()
     val guardandoDia by viewModel.guardandoDia.collectAsState()
     val reiniciando by viewModel.reiniciando.collectAsState()
@@ -156,7 +160,8 @@ fun TomarAsistenciaScreen(fecha: String, onGuardado: () -> Unit = {}) {
                             onIniciarTiempo = { viewModel.iniciarTiempo(cliente) },
                             onDetenerTiempo = { viewModel.detenerTiempo(cliente) },
                             avisoAusencia = cliente.id in avisoAusenciaPorCliente,
-                            motivoCambioDia = cambioDiaPorCliente[cliente.id]
+                            motivoCambioDia = cambioDiaPorCliente[cliente.id],
+                            estadoDia = estadoDiaPorCliente[cliente.id]
                         )
                     }
                     item {
@@ -221,7 +226,8 @@ private fun ClienteAsistenciaRow(
     onIniciarTiempo: () -> Unit,
     onDetenerTiempo: () -> Unit,
     avisoAusencia: Boolean,
-    motivoCambioDia: String?
+    motivoCambioDia: String?,
+    estadoDia: EstadoDia?
 ) {
     // El color de fondo es solo indicativo (asistió/faltó); el toggle real vive en el
     // segmento de la derecha para no competir con el botón del cronómetro dentro del card.
@@ -245,7 +251,19 @@ private fun ClienteAsistenciaRow(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(modifier = Modifier.weight(1f)) {
-                    Text(cliente.nombre, style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(cliente.nombre, style = MaterialTheme.typography.titleMedium)
+                        if (estadoDia != null) {
+                            CaritaEstado(estadoDia, modifier = Modifier.padding(start = 8.dp).size(22.dp))
+                        }
+                    }
+                    if (estadoDia != null) {
+                        Text(
+                            EstadoDiaTextos.llego(estadoDia, cliente.sexo),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                     val estado = when {
                         !tieneRutina -> "Sin rutina asignada"
                         asistio -> "Asistió"

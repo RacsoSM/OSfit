@@ -1,5 +1,8 @@
 package com.osfit.app.ui.clientes
 
+import androidx.compose.foundation.layout.size
+import com.osfit.app.ui.common.CaritaEstado
+import com.osfit.app.domain.EstadoDiaTextos
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.widget.Toast
@@ -98,6 +101,7 @@ fun ClienteDetailScreen(
         factory = viewModelFactory { initializer { ClienteDetailViewModel(clienteId) } }
     )
     val cliente by viewModel.cliente.collectAsState()
+    val ultimoEstadoDia by viewModel.ultimoEstadoDia.collectAsState()
     val plantillas by viewModel.plantillasDisponibles.collectAsState()
     val eliminado by viewModel.eliminado.collectAsState()
     val rachaActual by viewModel.rachaActual.collectAsState()
@@ -191,6 +195,15 @@ fun ClienteDetailScreen(
                 }
                 if (clienteActual.telefono.isNotBlank()) {
                     Text(clienteActual.telefono, style = MaterialTheme.typography.bodyMedium)
+                }
+                ultimoEstadoDia?.let { (fecha, estado) ->
+                    // El check-in de "¿Cómo llegas hoy?" (2026-12-10): el de hoy, o el último que hizo.
+                    val etiqueta = EstadoDiaTextos.etiqueta(estado, clienteActual.sexo)
+                    val cuando = if (fecha == LocalDate.now().toString()) "Hoy llegó" else "Último check-in (${fecha.substring(8, 10)}/${fecha.substring(5, 7)})"
+                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
+                        CaritaEstado(estado, modifier = Modifier.size(20.dp))
+                        Text("$cuando: $etiqueta", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(start = 6.dp))
+                    }
                 }
                 if (!clienteActual.activo) {
                     Text("Inactivo", color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelLarge)

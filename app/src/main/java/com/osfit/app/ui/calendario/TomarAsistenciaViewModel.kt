@@ -9,8 +9,10 @@ import com.osfit.app.data.model.Cliente
 import com.osfit.app.data.repository.AsistenciaRepository
 import com.osfit.app.data.repository.AvisoFaltaWebRepository
 import com.osfit.app.data.repository.CambioDiaWebRepository
+import com.osfit.app.data.repository.EstadoDiaRepository
 import com.osfit.app.data.repository.ClienteRepository
 import com.osfit.app.domain.DiaQueToca
+import com.osfit.app.domain.EstadoDia
 import com.osfit.app.domain.RutinaProgressCalculator
 import com.osfit.app.domain.VariacionCalculator
 import com.osfit.app.domain.totalVariaciones
@@ -32,7 +34,8 @@ class TomarAsistenciaViewModel(
     private val asistenciaRepository: AsistenciaRepository = AppContainer.asistenciaRepository,
     private val sincronizadorDiaWeb: SincronizadorDiaWeb = AppContainer.sincronizadorDiaWeb,
     private val cambioDiaWebRepository: CambioDiaWebRepository = AppContainer.cambioDiaWebRepository,
-    private val avisoFaltaWebRepository: AvisoFaltaWebRepository = AppContainer.avisoFaltaWebRepository
+    private val avisoFaltaWebRepository: AvisoFaltaWebRepository = AppContainer.avisoFaltaWebRepository,
+    private val estadoDiaRepository: EstadoDiaRepository = AppContainer.estadoDiaRepository
 ) : ViewModel() {
 
     val esHoy: Boolean = fecha == LocalDate.now().toString()
@@ -67,6 +70,11 @@ class TomarAsistenciaViewModel(
             // El doc id es "<clienteId>_<fecha>", así que no puede haber dos por cliente;
             // aun así se asocia por clienteId para que la última lectura mande.
             .map { cambios -> cambios.associate { it.clienteId to it.motivo } }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
+
+    /** clienteId → la carita de "¿Cómo llegas hoy?" que tocó ese día en la web. */
+    val estadoDiaPorCliente: StateFlow<Map<String, EstadoDia>> =
+        estadoDiaRepository.observarPorFecha(fecha)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyMap())
 
     /**

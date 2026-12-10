@@ -5,6 +5,7 @@ import com.osfit.app.data.repository.AsistenciaRepository
 import com.osfit.app.data.repository.BancoEjerciciosRepository
 import com.osfit.app.data.repository.AvisoFaltaWebRepository
 import com.osfit.app.data.repository.CambioDiaWebRepository
+import com.osfit.app.data.repository.EstadoDiaRepository
 import com.osfit.app.data.repository.CancionStorageRepository
 import com.osfit.app.data.repository.ClienteRepository
 import com.osfit.app.data.repository.ConfigVideoRepository
@@ -36,6 +37,7 @@ object AppContainer {
     val bancoEjerciciosRepository: BancoEjerciciosRepository by lazy { BancoEjerciciosRepository() }
     val accesoWebRepository: AccesoWebRepository by lazy { AccesoWebRepository() }
     val cambioDiaWebRepository: CambioDiaWebRepository by lazy { CambioDiaWebRepository() }
+    val estadoDiaRepository: EstadoDiaRepository by lazy { EstadoDiaRepository() }
 
     val avisoFaltaWebRepository: AvisoFaltaWebRepository by lazy { AvisoFaltaWebRepository() }
     val videoPublicadoRepository: VideoPublicadoRepository by lazy { VideoPublicadoRepository() }
