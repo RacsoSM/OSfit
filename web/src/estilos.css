@@ -334,7 +334,11 @@ main {
 
 /* La racha junto al nombre del saludo (`rachaCabecera`), en lugar de la tarjeta "Tu racha". */
 .saludo-fila { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; min-width: 0; }
-.saludo-fila .saludo { margin-bottom: 0; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+/* `flex: none` para que el renglón no le gane ancho a la máquina de escribir (se veía más lenta). El
+   "…" de nombre largo solo ya escrito: mientras escribe, el recorte dejaba los puntitos al final. */
+.saludo-fila .saludo { margin-bottom: 0; flex: 0 1 auto; }
+.saludo-fila .saludo.escribiendo { flex: none; }
+.saludo-fila .saludo.escrito { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .racha-cabecera { flex: none; margin-top: 4px; transition: opacity 0.3s ease; }
 /* Mientras la máquina de escribir va, el nombre crece y empujaría la pastilla: aparece al final. */
 .saludo.escribiendo + .racha-cabecera { opacity: 0; }
