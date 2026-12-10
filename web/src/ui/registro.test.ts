@@ -250,9 +250,10 @@ describe("capturar", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 1) });
     const html = ventanaRegistro(datos());
     expect(html).toContain("Terminar entrenamiento");
-    expect(html).toContain("Eliminar entrenamiento");
-    // Hasta abajo, lejos de "Terminar entrenamiento".
-    expect(html.indexOf("Eliminar entrenamiento")).toBeGreaterThan(html.indexOf("Terminar entrenamiento"));
+    // Eliminar es el bote de basura, en el mismo renglón que Terminar (2026-12-10).
+    expect(html).toMatch(/registro-final[\s\S]*registro-basura[\s\S]*aria-label="Eliminar entrenamiento"[\s\S]*Terminar entrenamiento/);
+    // El cardio ya no tiene su botón: se agrega desde la lista de ejercicios.
+    expect(html).not.toContain('data-accion="cardio"');
   });
 
   it("sin entrenamiento abierto no hay qué capturar: vuelve al inicio", () => {
@@ -375,7 +376,7 @@ describe("marcar ejercicio como completo", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: b, activo: 0 });
     let html = ventanaRegistro(datos());
     expect(html).toContain('data-completo="0"');
-    expect(html).toContain("Marcar como completo");
+    expect(html).toContain("Completar");
     expect(html).not.toContain("registro-ejercicio activo completo");
     ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(b, 0, true), activo: 0 });
     html = ventanaRegistro(datos());
@@ -411,14 +412,37 @@ describe("marcar ejercicio como completo", () => {
   it("también sale en un entrenamiento armado en Registro", () => {
     const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);
     ponerEstadoRegistro({ vista: "capturar", borrador: b });
-    expect(ventanaRegistro(datos())).toContain("Marcar como completo");
+    expect(ventanaRegistro(datos())).toContain('data-completo="0"');
     ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(b, 0, true) });
     expect(ventanaRegistro(datos())).toContain("registro-ejercicio activo completo");
+  });
+
+  it("la palomita va arriba, junto al video del ejercicio", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: guiado(), activo: 0 });
+    const html = ventanaRegistro(datos());
+    expect(html.indexOf('data-completo="0"')).toBeLessThan(html.indexOf("registro-activo-nombre"));
   });
 
   it("no sale al corregir un entrenamiento ya guardado", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: { ...agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2), edicion: true } });
     expect(ventanaRegistro(datos())).not.toContain("data-completo");
+  });
+});
+
+describe("cardio dentro de la lista de ejercicios", () => {
+  const caminadora: EjercicioBanco = { id: "caminadora", nombre: "Caminadora", tipo: "cardio", grupo: "cardio", musculos: {}, gifRuta: null };
+  const conCardio = (campos: Partial<DatosRegistro> = {}) => datos({ banco: [...banco, caminadora], indice: indiceBanco([...banco, caminadora]), ...campos });
+
+  it("sale como un grupo «Cardio» y se agrega de un toque", () => {
+    ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
+    const html = ventanaRegistro(conCardio());
+    expect(html).toContain("Cardio");
+    expect(html.match(/data-agregar="caminadora"/g)).toHaveLength(1);
+  });
+
+  it("no sale en modo biserie", () => {
+    ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12"), modoElegir: "biserie" });
+    expect(ventanaRegistro(conCardio())).not.toContain('data-agregar="caminadora"');
   });
 });
 

@@ -627,7 +627,9 @@ function opcion(e: EjercicioBanco, grupos: readonly string[] = []): string {
   const biserie = estado.modoElegir === "biserie";
   const k = biserie ? estado.seleccion.indexOf(e.id) : -1;
   const letra = k === 0 ? "A" : k === 1 ? "B" : null;
-  const accion = biserie ? `data-biserie-elegir="${escapar(e.id)}" aria-pressed="${letra !== null}"` : `data-agregar="${escapar(e.id)}"`;
+  // Indoor (la clase con coach) no se agrega de un toque: abre su pantalla, como en cardio.
+  const accion = biserie ? `data-biserie-elegir="${escapar(e.id)}" aria-pressed="${letra !== null}"`
+    : e.id === INDOOR ? `data-accion="indoor"` : `data-agregar="${escapar(e.id)}"`;
   const texto = textoBusqueda(e, grupos);
   return `
     <button class="registro-opcion${ya ? " agregado" : ""}${letra ? " marcada" : ""}" ${accion}
@@ -720,6 +722,25 @@ function barraBiserie(banco: readonly EjercicioBanco[]): string {
     </div>`;
 }
 
+/**
+ * Las secciones de "¿Qué ejercicio hiciste?" con el cardio como un grupo más (entrenador,
+ * 2026-12-10: un solo "+ Agregar ejercicio" y el cardio dentro). Va después de lo que le toca hoy
+ * y antes de lo demás; sus máquinas salen solo ahí. No en biserie ni al corregir uno guardado
+ * (el cardio no se agregaba en esos casos).
+ */
+function seccionesConCardio(d: DatosRegistro): ReturnType<typeof seccionesRegistro> {
+  const secciones = seccionesRegistro(d.dia?.nombreDia ?? null, d.banco, d.config);
+  if (estado.modoElegir === "biserie" || estado.borrador?.edicion || !hayCardio(d)) return secciones;
+  const maquinas = maquinasCardio(d);
+  const ids = new Set(maquinas.map((m) => m.id));
+  const resto = secciones
+    .map((x) => ({ ...x, ejercicios: x.ejercicios.filter((e) => !ids.has(e.id)) }))
+    .filter((x) => x.ejercicios.length > 0);
+  const k = resto.findIndex((x) => !x.delDia);
+  const cardio = { titulo: "Cardio", grupo: "cardio-maquinas", delDia: false, ejercicios: maquinas };
+  return k < 0 ? [...resto, cardio] : [...resto.slice(0, k), cardio, ...resto.slice(k)];
+}
+
 function vistaElegir(d: DatosRegistro): string {
   if (d.banco.length === 0) {
     return `
@@ -727,7 +748,7 @@ function vistaElegir(d: DatosRegistro): string {
       ${botonAtras(`data-accion="volver"`)}
       <p class="accion-nota">Cargando ejercicios…</p>`;
   }
-  const secciones = seccionesRegistro(d.dia?.nombreDia ?? null, d.banco, d.config);
+  const secciones = seccionesConCardio(d);
   const porEjercicio = gruposPorEjercicio(secciones);
   const texto = (e: EjercicioBanco) => textoBusqueda(e, porEjercicio.get(e.id));
   const hayDelDia = secciones.some((x) => x.delDia);
@@ -1049,6 +1070,12 @@ function navUnidades(us: readonly number[][], ua: number): string {
  * El ejercicio activo, en grande: el GIF a lo ancho, sus series y cómo moverse al anterior o
  * al siguiente. Es el único con campos: los demás solo muestran su resumen.
  */
+/**
+ * Abajo del entrenamiento (entrenador, 2026-12-10): el bote de basura en la esquina y "Terminar
+ * entrenamiento" a lo ancho en el mismo renglón; el cardio se agrega desde "+ Agregar ejercicio".
+ */
+const ICONO_BASURA = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12"/><path d="M9 7V4h6v3"/></svg>`;
+
 const ICONO_PALOMITA = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
 
 /**
@@ -1058,13 +1085,29 @@ const ICONO_PALOMITA = `<svg width="18" height="18" viewBox="0 0 24 24" fill="no
  */
 function botonCompleto(e: EjercicioBorrador, i: number, marcable: boolean): string {
   if (!marcable) return "";
-  return e.completo
-    ? `<button class="registro-completo-boton hecho" data-completo="${i}" aria-pressed="true">${ICONO_PALOMITA}<span>Completado</span></button>
-      <p class="registro-completo-nota">Toca de nuevo para desmarcarlo.</p>`
-    : `<button class="registro-completo-boton" data-completo="${i}" aria-pressed="false">${ICONO_PALOMITA}<span>Marcar como completo</span></button>`;
+  // Arriba a la izquierda de la tarjeta, una palomita con su texto (entrenador, 2026-12-10,
+  // propuesta "B"): "Completar" y, ya tocada, "Completado" en verde. La misma la desmarca.
+  const hecho = e.completo === true;
+  return `<button class="registro-completo${hecho ? " hecho" : ""}" data-completo="${i}" aria-pressed="${hecho}"
+      aria-label="${hecho ? `${escapar(e.nombre)} completado; toca para desmarcarlo` : `Marcar ${escapar(e.nombre)} como completado`}">
+      <span class="registro-completo-circulo">${ICONO_PALOMITA}</span><span>${hecho ? "Completado" : "Completar"}</span></button>`;
 }
 
 const claseCompleto = (e: EjercicioBorrador, marcable: boolean): string => (marcable && e.completo ? " completo" : "");
+
+/** Un mensaje breve abajo de la pantalla que se quita solo. */
+let mensajeVivo: HTMLElement | null = null;
+function mensajito(texto: string): void {
+  if (typeof document === "undefined") return;
+  mensajeVivo?.remove();
+  const m = document.createElement("div");
+  m.className = "registro-mensajito";
+  m.setAttribute("role", "status");
+  m.textContent = texto;
+  document.body.appendChild(m);
+  mensajeVivo = m;
+  setTimeout(() => { m.classList.add("sale"); setTimeout(() => m.remove(), 300); }, 1800);
+}
 
 function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: EjercicioBanco, marcable = false): string {
   // Indoor no tiene campos: lo que eligió y "Cambiar", que regresa a su pantalla.
@@ -1074,11 +1117,11 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
+        ${botonCompleto(e, i, marcable)}
       </div>
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       <p class="registro-objetivo">${escapar(resumenSeries(e))}</p>
       <button class="boton secundario" data-accion="indoor">Cambiar</button>
-      ${botonCompleto(e, i, marcable)}
       ${nav}
     </div>`;
   }
@@ -1091,10 +1134,10 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
+        ${botonCompleto(e, i, marcable)}
       </div>
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       ${camposCardio(e.ejercicioId, campo("reps", s.reps), campo("inclinacion", s.inclinacion), campo("velocidad", s.velocidad))}
-      ${botonCompleto(e, i, marcable)}
       ${nav}
     </div>`;
   }
@@ -1103,6 +1146,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
+        ${botonCompleto(e, i, marcable)}
       </div>
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       ${e.objetivo ? `<p class="registro-objetivo">Tu rutina: ${escapar(e.objetivo)}</p>` : ""}
@@ -1113,7 +1157,6 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       ${e.tipo === "peso" ? pistaDrop() : ""}
       ${e.series.map((s, j) => filaSerie(e, i, s, j)).join("")}
       <button class="registro-mas-serie" data-agregar-serie="${i}">+ Serie</button>
-      ${botonCompleto(e, i, marcable)}
       ${nav}
     </div>`;
 }
@@ -1149,6 +1192,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
   return `
     <div class="tarjeta registro-ejercicio registro-biserie activo${claseCompleto(a, marcable)}" data-indice="${iA}">
       <div class="registro-biserie-cab">
+        ${botonCompleto(a, iA, marcable)}
         <span>Biserie</span>
         <button class="registro-quitar" data-quitar-biserie="${iA}" aria-label="Quitar la biserie de ${escapar(a.nombre)} y ${escapar(c.nombre)}">✕</button>
       </div>
@@ -1157,7 +1201,6 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
       ${a.tipo === "peso" || c.tipo === "peso" ? pistaDrop() : ""}
       ${rondas}
       <button class="registro-mas-serie" data-agregar-ronda="${iA}">+ Ronda</button>
-      ${botonCompleto(a, iA, marcable)}
       ${nav}
     </div>`;
 }
@@ -1313,7 +1356,7 @@ function vistaIndoor(d: DatosRegistro): string {
     return `<button type="button" class="esfuerzo-num${el ? " elegido" : ""}" data-indoor-cansancio="${n}" style="--c:${c}" aria-pressed="${el}" aria-label="${n} de 10">${n}</button>`;
   }).join("");
   return `
-    ${botonAtras(estado.borrador?.edicion ? `data-accion="volver"` : `data-accion="cardio"`)}
+    ${botonAtras(estado.borrador?.edicion ? `data-accion="volver"` : `data-accion="a-elegir"`)}
     <div class="indoor-cabeza">${gif(e?.gifRuta, "indoor-cabeza-gif", 56)}<div><p class="confirmar-titulo">Indoor</p><p class="accion-nota">Clase de bici con coach</p></div></div>
     <p class="confirmar-titulo indoor-pregunta">¿Con qué coach lo hiciste?</p>
     ${coaches}
@@ -1360,9 +1403,13 @@ function vistaCapturar(d: DatosRegistro): string {
     ${sinLigar}
     ${error}
     <button class="boton${hay ? " secundario" : ""}" data-accion="agregar" ${off}>+ Agregar ejercicio</button>
-    ${!b.edicion && hayCardio(d) ? `<button class="boton secundario registro-boton-cardio" data-accion="cardio" ${off}>🏃 Agregar cardio</button>` : ""}
-    ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : b.edicion ? "Guardar cambios" : "Terminar entrenamiento"}</button>` : ""}
-    <button class="boton-texto registro-eliminar" data-accion="descartar" ${off}>${b.edicion ? "Cancelar cambios" : "Eliminar entrenamiento"}</button>`;
+    ${b.edicion ? `
+    ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Guardar cambios"}</button>` : ""}
+    <button class="boton-texto registro-eliminar" data-accion="descartar" ${off}>Cancelar cambios</button>` : `
+    <div class="registro-final">
+      <button class="registro-basura" data-accion="descartar" aria-label="Eliminar entrenamiento" ${off}>${ICONO_BASURA}</button>
+      ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Terminar entrenamiento"}</button>` : ""}
+    </div>`}`;
 }
 
 // ── Resumen ──────────────────────────────────────────────────────────────────
@@ -1715,6 +1762,8 @@ export function conectarRegistro(
       ir("capturar", "adelante");
       return;
     }
+    // Desde Indoor se regresa a la lista de ejercicios, donde ahora está el cardio (2026-12-10).
+    if (accion === "a-elegir" && b) { ir("elegir", "volver"); return; }
     if (accion === "agregar" && b) {
       // Siempre abre en "Un ejercicio": la biserie es la excepción.
       estado.modoElegir = "uno";
@@ -1746,7 +1795,8 @@ export function conectarRegistro(
         ir("historial");
         return;
       }
-      if (b && b.ejercicios.length > 0 && !confirm("¿Eliminar este entrenamiento y lo que llevas anotado?")) return;
+      // Con el bote de basura siempre se pregunta (entrenador, 2026-12-10), lleve algo o no.
+      if (b && !confirm(b.ejercicios.length > 0 ? "¿Seguro que quieres eliminar este entrenamiento y lo que llevas anotado?" : "¿Seguro que quieres eliminar este entrenamiento?")) return;
       guardarBorrador(null);
       ir("inicio");
       return;
@@ -1983,8 +2033,10 @@ export function conectarRegistro(
     if (el.dataset.completo !== undefined) {
       const i = Number(el.dataset.completo);
       if (!b.ejercicios[i]) return;
-      guardarBorrador(marcarCompleto(b, i, !b.ejercicios[i].completo));
+      const marcar = !b.ejercicios[i].completo;
+      guardarBorrador(marcarCompleto(b, i, marcar));
       repintar();
+      if (marcar) mensajito("Ejercicio marcado como completado");
       return;
     }
     if (el.dataset.agregarSerie !== undefined) {

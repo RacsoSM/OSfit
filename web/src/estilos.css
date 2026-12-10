@@ -1353,13 +1353,39 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
   content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
   background: color-mix(in srgb, var(--verde) 22%, transparent);
 }
-.registro-completo-boton {
-  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px;
-  padding: 11px 12px; border: 2px solid var(--verde); border-radius: 12px; background: none;
-  color: var(--verde); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+/* La palomita "Completar" arriba a la izquierda de la tarjeta (propuesta B, 2026-12-10). */
+.registro-completo {
+  position: absolute; top: -8px; left: -8px; z-index: 1; display: flex; align-items: center; gap: 6px;
+  padding: 4px 12px 4px 4px; border: 0; border-radius: 999px; background: var(--superficie-alta);
+  color: var(--verde); font: inherit; font-size: 13px; font-weight: 800; cursor: pointer;
 }
-.registro-completo-boton.hecho { background: var(--verde); color: #fff; }
-.registro-completo-nota { margin: 6px 0 0; font-size: 12px; text-align: center; color: var(--texto-tenue); }
+.registro-completo-circulo {
+  width: 28px; height: 28px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; border: 2px solid color-mix(in srgb, var(--verde) 75%, transparent);
+}
+.registro-completo-circulo svg { width: 15px; height: 15px; }
+.registro-completo.hecho { background: var(--verde); color: #fff; }
+.registro-completo.hecho .registro-completo-circulo { border-color: #fff; }
+.registro-completo:active { transform: scale(0.96); }
+.registro-biserie-cab .registro-completo { position: static; }
+/* Abajo: el bote de basura en la esquina y "Terminar entrenamiento" a lo ancho (2026-12-10). */
+.registro-final { display: flex; align-items: stretch; gap: 10px; margin-top: 4px; }
+.registro-final .boton { flex: 1; width: auto; margin: 0; }
+.registro-basura {
+  width: 56px; min-height: 52px; flex: none; display: flex; align-items: center; justify-content: center;
+  border: 1px solid var(--superficie-alta); border-radius: 999px; background: var(--superficie);
+  color: var(--texto-tenue); cursor: pointer;
+}
+.registro-basura:active { color: var(--rojo, #e5484d); transform: scale(0.96); }
+.registro-basura:disabled { opacity: 0.5; }
+.registro-mensajito {
+  position: fixed; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); z-index: 60;
+  transform: translateX(-50%); padding: 10px 16px; border-radius: 999px; background: var(--verde);
+  color: #fff; font-size: 14px; font-weight: 700; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+  animation: mensajito-entra 0.2s ease-out; transition: opacity 0.3s; white-space: nowrap;
+}
+.registro-mensajito.sale { opacity: 0; }
+@keyframes mensajito-entra { from { opacity: 0; transform: translate(-50%, 8px); } }
 .registro-compacto.completo {
   background: color-mix(in srgb, var(--verde) 28%, var(--superficie));
   box-shadow: inset 0 0 0 2px var(--verde);
@@ -1984,7 +2010,6 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 .estad-pastilla { padding: 3px 10px; border: 1px solid currentColor; border-radius: 999px; font-size: 12px; font-weight: 700; color: var(--primario); }
 
 /* Cardio (spec de cardio, 2026-10-20): "¿En qué hiciste cardio?" y sus campos en el entrenamiento. */
-.registro-boton-cardio { margin-top: 10px; }
 .registro-semana-cardio { margin: 10px 2px 0; font-size: 13px; color: var(--texto-tenue); }
 .cardio-titulo { font-size: 22px; margin: 4px 2px 14px; }
 .cardio-maquinas { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
