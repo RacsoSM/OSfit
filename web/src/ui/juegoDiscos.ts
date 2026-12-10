@@ -8,7 +8,7 @@ import type { ApiVidas } from "./vidasJuego";
 import type { AvanceMision } from "../acciones";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -447,7 +447,7 @@ function tocar(): void {
 
 function ciclo(ahora: number): void {
   registrarCuadro(ahora);
-  const dt = Math.min(0.05, (ahora - ultimo) / 1000);
+  const dt = pasoParejo(ahora, ultimo, 0.05);
   ultimo = ahora;
   reloj += dt;
   // En la portada el disco también se pasea, más despacio, para que la escena esté viva.

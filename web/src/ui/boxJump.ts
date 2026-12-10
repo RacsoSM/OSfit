@@ -6,7 +6,7 @@ import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDisc
 import { ruido } from "./gimnasioFondo";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, registrarTrabajo, reiniciarMedicion, textoRendimiento, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, registrarTrabajo, reiniciarMedicion, textoRendimiento, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -311,7 +311,7 @@ function polvo(x: number, h: number, color: string, n: number, fuerza: number): 
 function ciclo(ahora: number): void {
   const empezo = performance.now();
   registrarCuadro(ahora);
-  const dt = Math.min(0.04, (ahora - ultimo) / 1000);
+  const dt = pasoParejo(ahora, ultimo, 0.04);
   ultimo = ahora;
   reloj += dt;
   if (estado === "jugando" && monedaPausa > 0) {

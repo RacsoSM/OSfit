@@ -97,6 +97,19 @@ export function pintarSeguro(pintar: () => void): void {
  * partida ya arranca a la densidad que ese teléfono aguanta.
  */
 const TOPES = [1.5, 1.25, 1, 0.8] as const;
+
+/**
+ * En iPhone y iPad no se usa 1.5 (entrenador, 2026-12-10: "mínimo que se vea fluido"): en una
+ * pantalla de densidad 3, 1.25 casi no se distingue y son 30 % menos píxeles por cuadro.
+ */
+function esIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+}
+
+function nivelMinimo(): number {
+  return esIOS() ? 1 : 0;
+}
 /**
  * `-2` (2026-12-06): las mascotas 3D que acompañan cargaban el teléfono al entrar a los juegos y
  * a varios les bajó la calidad para siempre; con la llave nueva todos arrancan otra vez arriba.
@@ -108,8 +121,8 @@ const VENTANAS_PARA_SUBIR = 10;
 function nivelGuardado(): number {
   try {
     const n = Number(localStorage.getItem(LLAVE_CALIDAD));
-    return Number.isInteger(n) && n >= 0 && n < TOPES.length ? n : 0;
-  } catch { return 0; }
+    return Number.isInteger(n) && n >= 0 && n < TOPES.length ? Math.max(n, nivelMinimo()) : nivelMinimo();
+  } catch { return nivelMinimo(); }
 }
 
 let nivelCalidad = -1;
@@ -144,6 +157,64 @@ export function reiniciarMedicion(): void {
   fluidas = 0;
   ignorar = CUADROS_IGNORADOS;
   anterior = 0;
+  if (prueba) { cambiarNivel(prueba.nivelAntes); prueba = null; }
+  pasoComun.reiniciar();
+}
+
+/**
+ * Movimiento parejo (entrenador, 2026-12-10: en iPhone el juego no se ve fluido "ni al mover el
+ * personaje ni al brincar", en Samsung sí). Los juegos movían todo según el tiempo exacto entre
+ * cuadros, pero ese tiempo llega con ruido: un cuadro marca 14 ms y el siguiente 19, aunque la
+ * pantalla los mostró a 16.7 parejos. Movido con ese ruido, el personaje avanza a saltitos.
+ *
+ * Aquí el paso se ajusta al ritmo real de la pantalla (60, 120, 30 cuadros por segundo...):
+ * siempre un número entero de refrescos. Lo que se redondea no se pierde: se guarda y se cobra en
+ * los cuadros siguientes, así el juego no se adelanta ni se atrasa con el tiempo de verdad.
+ */
+export function crearPasoParejo(): { paso(crudoMs: number): number; reiniciar(): void; refresco(): number } {
+  const muestras: number[] = [];
+  let refresco = 0;
+  let deuda = 0;
+  let cuenta = 0;
+  const CONOCIDOS = [1000 / 120, 1000 / 90, 1000 / 60, 1000 / 48, 1000 / 40, 1000 / 30];
+  function estimar(): void {
+    const orden = [...muestras].sort((a, b) => a - b);
+    // El cuarto más rápido: los cuadros saltados (dos refrescos) no lo mueven.
+    const r = orden[Math.floor(orden.length / 4)];
+    const cercano = CONOCIDOS.find((c) => Math.abs(r - c) / c < 0.12);
+    refresco = cercano ?? r;
+  }
+  return {
+    paso(crudoMs: number): number {
+      if (!(crudoMs > 0) || crudoMs > 250) { deuda = 0; return Math.max(0, crudoMs || 0); }
+      if (crudoMs >= 4) {
+        muestras.push(crudoMs);
+        if (muestras.length > 60) muestras.shift();
+        if (muestras.length >= 12 && (refresco === 0 || ++cuenta % 15 === 0)) estimar();
+      }
+      // Cuadros más rápidos que el ritmo estimado (la pantalla subió de 30 a 60): tal cual, hasta
+      // que la estimación se ponga al día. Redondearlos hacia arriba aceleraría el juego.
+      if (refresco === 0 || crudoMs < refresco * 0.7) { deuda = 0; return crudoMs; }
+      const total = crudoMs + deuda;
+      const veces = Math.max(1, Math.round(total / refresco));
+      const paso = veces * refresco;
+      // La deuda nunca pasa de medio refresco: un hueco largo de verdad no se arrastra.
+      deuda = Math.max(-refresco / 2, Math.min(refresco / 2, total - paso));
+      return paso;
+    },
+    reiniciar(): void { deuda = 0; },
+    refresco: () => refresco,
+  };
+}
+
+const pasoComun = crearPasoParejo();
+
+/**
+ * Cada juego, en cada cuadro: cuántos segundos avanzar, parejo con la pantalla. `ultimo` es el
+ * tiempo del cuadro anterior (o de cuando arrancó); `tope` el máximo de siempre de cada juego.
+ */
+export function pasoParejo(ahora: number, ultimo: number, tope: number): number {
+  return Math.min(tope, pasoComun.paso(ahora - ultimo) / 1000);
 }
 
 /** El ritmo de una ventana de cuadros: su intervalo típico (la mediana) y qué parte fueron tirones. */
@@ -167,6 +238,17 @@ export function evaluarCuadros(muestras: readonly number[]): boolean {
  * salta cuadros por lo que dibuja.
  */
 let ultimaVentana: { mediana: number; tirones: number } | null = null;
+/**
+ * Lento pero parejo (2026-12-10): un teléfono que no alcanza a dibujar a 60 se queda en 30
+ * parejos, sin tirones, y antes la resolución nunca bajaba. Pero el modo de bajo consumo también
+ * da 30 parejos y ahí bajarla solo se ve peor. Se prueba: se baja un nivel y si la siguiente
+ * ventana va claramente más rápido se queda; si no, se regresa y en esta sesión ya no se intenta.
+ */
+const MEDIANA_LENTA = 24;
+let prueba: { nivelAntes: number; medianaAntes: number } | null = null;
+let topado = false;
+/** El nivel más alto que se ha visto ir a todo ritmo tras una prueba: no se sube de ahí. */
+let mejorProbado = -1;
 let trabajoMs = 0;
 
 /** Cada juego, al terminar su cuadro: cuánto tardó en calcularlo y pintarlo (ms). */
@@ -193,9 +275,25 @@ export function registrarCuadro(ahora: number): void {
   ultimaVentana = medirVentana(intervalos);
   const lento = ultimaVentana.tirones > PROPORCION_TIRONES;
   intervalos = [];
+  if (prueba) {
+    const antes = prueba;
+    prueba = null;
+    if (ultimaVentana.mediana < antes.medianaAntes * 0.85) { mejorProbado = nivelActual(); fluidas = 0; return; }
+    // No cambió nada: el teléfono está topado (bajo consumo); se regresa a como estaba.
+    topado = true;
+    cambiarNivel(antes.nivelAntes);
+    return;
+  }
   if (!lento) {
+    if (ultimaVentana.mediana > MEDIANA_LENTA && !topado && nivelActual() < TOPES.length - 1) {
+      prueba = { nivelAntes: nivelActual(), medianaAntes: ultimaVentana.mediana };
+      fluidas = 0;
+      cambiarNivel(nivelActual() + 1);
+      return;
+    }
     // Un tirón pasajero no la deja abajo para siempre: si va fluido un rato, sube un nivel.
-    if (++fluidas < VENTANAS_PARA_SUBIR || nivelActual() === 0) return;
+    const techo = Math.max(nivelMinimo(), mejorProbado);
+    if (++fluidas < VENTANAS_PARA_SUBIR || nivelActual() <= techo) return;
     fluidas = 0;
     cambiarNivel(nivelActual() - 1);
     return;

@@ -23,6 +23,7 @@ import {
   pintarSeguro,
   prepararMarcoJuego,
   registrarCuadro,
+  pasoParejo,
   reiniciarMedicion,
   salirDelJuego,
   vigilarMarcoJuego,
@@ -350,13 +351,13 @@ function ciclo(ahora: number): void {
   cuadro = requestAnimationFrame(ciclo);
   if (estado === "jugando" && monedaPausa > 0) {
     registrarCuadro(ahora);
-    const dt = ultimo > 0 ? Math.min(0.05, (ahora - ultimo) / 1000) : 0.016;
+    const dt = ultimo > 0 ? pasoParejo(ahora, ultimo, 0.05) : 0.016;
     ultimo = ahora;
     monedaPausa = Math.max(0, monedaPausa - dt);
     monedaAnim = Math.max(0, monedaAnim - dt);
   } else if (estado === "jugando") {
     registrarCuadro(ahora);
-    const dt = ultimo > 0 ? Math.min(0.05, (ahora - ultimo) / 1000) : 0.016;
+    const dt = ultimo > 0 ? pasoParejo(ahora, ultimo, 0.05) : 0.016;
     ultimo = ahora;
     avanzar(juego, dt, juego.muriendo ? false : propulsando);
     monedaTiempo += dt;

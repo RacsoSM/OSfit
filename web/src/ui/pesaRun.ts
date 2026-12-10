@@ -7,7 +7,7 @@ import { fuerzaPropulsores, htmlPoderes, monedaPerdidaVolando, pintarAccesorios,
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -375,7 +375,7 @@ function estela(dt: number): void {
 
 function ciclo(ahora: number): void {
   registrarCuadro(ahora);
-  const dt = Math.min(0.04, (ahora - ultimo) / 1000);
+  const dt = pasoParejo(ahora, ultimo, 0.04);
   ultimo = ahora;
   reloj += dt;
   const aireAntes = enAire(carrera);

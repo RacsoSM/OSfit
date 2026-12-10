@@ -10,7 +10,7 @@ import { marcasDe, pintarEtiqueta } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { aspectoActual } from "./aspectosJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 
 /**
  * La pantalla de Kettlebell Bird (lógica en `../kettlebellBird.ts`), del Arcade. Como Torre de
@@ -273,7 +273,7 @@ function tocar(): void {
 
 function ciclo(ahora: number): void {
   registrarCuadro(ahora);
-  const dt = Math.min(0.04, (ahora - ultimo) / 1000);
+  const dt = pasoParejo(ahora, ultimo, 0.04);
   ultimo = ahora;
   reloj += dt;
   aleteo += dt;
