@@ -1412,24 +1412,65 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 .registro-nav-boton:disabled { color: var(--texto-tenue); opacity: 0.4; cursor: default; }
 .registro-nav-cuenta { font-size: 12px; color: var(--texto-tenue); }
 
-/* Los demás ejercicios del entrenamiento, comprimidos arriba y abajo del activo. */
-.registro-compactos { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-.registro-compacto {
-  display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 10px;
-  border: 0; border-radius: 14px; background: var(--superficie); color: var(--texto);
-  font: inherit; text-align: left; cursor: pointer; transition: transform 0.12s ease-out;
+/* La tira de miniaturas de arriba del entrenamiento (propuesta C, 2026-12-10): todos en orden,
+   numerados; completado con marco verde y palomita, empezado con su avance, el abierto con
+   marco del color de la app, los que faltan apagados. Se desliza de lado si no caben. */
+.registro-tira-resumen {
+  display: flex; align-items: center; gap: 12px; margin: 0 4px 8px;
+  font-size: 12px; font-weight: 700; color: var(--texto-tenue); white-space: nowrap;
 }
-.registro-compacto:active { transform: scale(0.98); }
-.registro-compacto-gif { width: 44px; height: 44px; flex: none; border-radius: 8px; background: #fff; object-fit: cover; }
-.registro-compacto-texto { flex: 1; min-width: 0; }
-.registro-compacto-nombre { display: block; font-size: 15px; font-weight: 700; }
-.registro-compacto-resumen {
-  display: block; font-size: 12px; color: var(--texto-tenue);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+.registro-tira-barra { flex: 1; height: 5px; border-radius: 9px; background: var(--superficie-alta); overflow: hidden; }
+.registro-tira-barra i { display: block; height: 100%; border-radius: 9px; background: var(--verde); transition: width 0.3s ease; }
+.registro-tira {
+  position: relative; display: flex; align-items: flex-start; gap: 10px;
+  overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
+  padding: 8px 6px 18px; margin: 0 -6px 4px;
 }
-.registro-compacto-flecha { font-size: 22px; color: var(--texto-tenue); }
+.registro-tira::-webkit-scrollbar { display: none; }
+.registro-tira-ej {
+  flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 58px;
+  padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.registro-tira-gif {
+  position: relative; display: block; width: 54px; height: 54px; border-radius: 14px; background: #fff;
+  transition: transform 0.12s ease-out;
+}
+.registro-tira-ej:active .registro-tira-gif { transform: scale(0.94); }
+.registro-tira-img { display: block; width: 100%; height: 100%; border-radius: inherit; object-fit: cover; background: #fff; }
+.registro-tira-ej.pendiente .registro-tira-gif { opacity: 0.5; }
+.registro-tira-ej.hecho .registro-tira-gif { box-shadow: 0 0 0 2px var(--fondo), 0 0 0 4px var(--verde); }
+.registro-tira-ej.abierto .registro-tira-gif { opacity: 1; box-shadow: 0 0 0 2px var(--fondo), 0 0 0 5px var(--primario); }
+.registro-tira-palomita {
+  position: absolute; right: -7px; top: -7px; width: 22px; height: 22px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--verde); color: #fff; border: 2px solid var(--fondo);
+}
+.registro-tira-palomita svg { width: 12px; height: 12px; }
+.registro-tira-avance {
+  position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%);
+  padding: 1px 6px; border-radius: 999px; font-size: 10px; font-weight: 800; white-space: nowrap;
+  background: var(--superficie-alta); color: var(--texto);
+}
+.registro-tira-ej.abierto .registro-tira-avance { background: var(--primario); color: var(--sobre-primario); }
+.registro-tira-num { font-size: 11px; font-weight: 800; color: var(--texto-tenue); margin-top: 2px; }
+.registro-tira-ej.abierto .registro-tira-num { color: var(--primario); }
+/* La biserie: sus dos pegadas, con una raya y "Biserie" debajo. */
+.registro-tira-bis { position: relative; flex: none; display: flex; gap: 6px; }
+.registro-tira-bis .registro-tira-num { visibility: hidden; }
+.registro-tira-bis::after {
+  content: "Biserie"; position: absolute; left: 4px; right: 4px; bottom: -2px; padding-top: 2px;
+  border-top: 2px solid var(--primario-claro); opacity: 0.75; text-align: center;
+  font-size: 9px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--primario-claro);
+}
+.registro-tira-mas .registro-tira-gif {
+  display: flex; align-items: center; justify-content: center; background: transparent;
+  border: 2px dashed var(--texto-tenue); box-sizing: border-box; color: var(--texto-tenue); font-size: 26px; font-weight: 300;
+}
+.registro-tira-mas:disabled { opacity: 0.4; cursor: default; }
+
 /* Ejercicio completo, en cualquier entrenamiento (entrenador, 2026-12-10): la tarjeta entera se
-   cubre de verde y su fila en la lista también, para distinguir lo que ya terminó. El velo no
+   cubre de verde y su miniatura en la tira lleva palomita, para distinguir lo que ya terminó. El velo no
    atrapa los toques: se puede seguir anotando. */
 .registro-ejercicio.completo { position: relative; box-shadow: inset 0 0 0 2px var(--verde); }
 .registro-ejercicio.completo::after {
@@ -1478,16 +1519,6 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 }
 .registro-mensajito.sale { opacity: 0; }
 @keyframes mensajito-entra { from { opacity: 0; transform: translate(-50%, 8px); } }
-.registro-compacto.completo {
-  background: color-mix(in srgb, var(--verde) 28%, var(--superficie));
-  box-shadow: inset 0 0 0 2px var(--verde);
-}
-.registro-compacto.completo .registro-compacto-resumen { color: var(--texto); }
-.registro-compacto-palomita {
-  width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center;
-  border-radius: 50%; background: var(--verde); color: #fff;
-}
-.registro-compacto-palomita svg { width: 16px; height: 16px; }
 .registro-serie { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .registro-serie-num {
   width: 24px; height: 24px; flex: none; border-radius: 50%; display: flex; align-items: center;

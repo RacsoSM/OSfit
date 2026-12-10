@@ -1141,14 +1141,17 @@ function selectorUnidad(e: EjercicioBorrador, i: number): string {
  * Anterior/Siguiente entre lo que se ve en grande: un ejercicio suelto o una biserie entera
  * (`unidades`). Cada botón lleva al primer ejercicio de la unidad de al lado.
  */
-function navUnidades(us: readonly number[][], ua: number): string {
+function navUnidades(b: Borrador, us: readonly number[][], ua: number): string {
   if (us.length <= 1) return "";
+  // Cuenta ejercicios, no unidades, para que cuadre con la tira de arriba: la biserie es "5 y 6 de 7".
+  const u = us[ua];
+  const cuenta = u.length === 2 ? `${u[0] + 1} y ${u[1] + 1} de ${b.ejercicios.length}` : `${u[0] + 1} de ${b.ejercicios.length}`;
   const antes = us[ua - 1]?.[0];
   const despues = us[ua + 1]?.[0];
   return `
       <div class="registro-nav">
         <button class="registro-nav-boton" data-activar="${antes ?? ""}" ${antes === undefined ? "disabled" : ""}>‹ Anterior</button>
-        <span class="registro-nav-cuenta">${ua + 1} de ${us.length}<span class="registro-nav-pista">desliza ‹ ›</span></span>
+        <span class="registro-nav-cuenta">${cuenta}<span class="registro-nav-pista">desliza ‹ ›</span></span>
         <button class="registro-nav-boton" data-activar="${despues ?? ""}" ${despues === undefined ? "disabled" : ""}>Siguiente ›</button>
       </div>`;
 }
@@ -1292,63 +1295,72 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
     </div>`;
 }
 
-/** Un ejercicio que no es el activo: una fila delgada que al tocarse se abre en grande. */
-/** La flecha de la fila, o la palomita si ya está completo. */
-const finFila = (completo: boolean): string => completo
-  ? `<span class="registro-compacto-palomita">${ICONO_PALOMITA}</span>`
-  : `<span class="registro-compacto-flecha" aria-hidden="true">›</span>`;
+/** Las series con algo anotado. */
+const llenas = (e: EjercicioBorrador): number => e.series.filter((x) => x.reps.trim() !== "" || x.peso.trim() !== "").length;
 
-function filaCompacta(e: EjercicioBorrador, i: number, marcable = false): string {
+/**
+ * Una miniatura de la tira de arriba: el GIF numerado. Completado lleva palomita; empezado, su
+ * avance ("1/3"); el abierto va marcado. Tocarla lo abre (`abrir`: en una biserie, su A).
+ */
+function miniatura(e: EjercicioBorrador, i: number, abrir: number, actual: boolean, marcable: boolean): string {
   const hecho = marcable && e.completo === true;
+  const n = llenas(e);
+  const clase = hecho ? "hecho" : actual ? "actual" : n > 0 ? "empezado" : "pendiente";
+  const estadoTexto = hecho ? ", completado" : n > 0 ? `, ${n} de ${e.series.length} series` : "";
   return `
-    <button class="registro-compacto${hecho ? " completo" : ""}" data-activar="${i}" aria-label="Abrir ${escapar(e.nombre)}${hecho ? " (completado)" : ""}">
-      ${gif(e.gifRuta, "registro-compacto-gif", 44)}
-      <span class="registro-compacto-texto">
-        <span class="registro-compacto-nombre">${escapar(e.nombre)}</span>
-        <span class="registro-compacto-resumen">${hecho ? "Completado · " : ""}${escapar(resumenSeries(e))}</span>
-      </span>
-      ${finFila(hecho)}
-    </button>`;
+      <button type="button" class="registro-tira-ej ${clase}${actual ? " abierto" : ""}" data-activar="${abrir}"
+              aria-label="${i + 1}. ${escapar(e.nombre)}${estadoTexto}"${actual ? ' aria-current="true"' : ""}>
+        <span class="registro-tira-gif">
+          ${gif(e.gifRuta, "registro-tira-img", 54)}
+          ${hecho ? `<span class="registro-tira-palomita">${ICONO_PALOMITA}</span>` : n > 0 ? `<span class="registro-tira-avance">${n}/${e.series.length}</span>` : ""}
+        </span>
+        <span class="registro-tira-num" aria-hidden="true">${i + 1}</span>
+      </button>`;
 }
 
-/** Una biserie que no es la activa: sus dos nombres y cuántas rondas lleva anotadas. */
-function filaCompactaBiserie(a: EjercicioBorrador, c: EjercicioBorrador, iA: number, marcable = false): string {
-  const hecho = marcable && a.completo === true;
-  const llenas = (e: EjercicioBorrador) => e.series.filter((s) => s.reps.trim() !== "" || s.peso.trim() !== "").length;
-  const n = Math.max(llenas(a), llenas(c));
-  const nombres = `${a.nombre} + ${c.nombre}`;
+/**
+ * La tira de miniaturas de arriba del entrenamiento (propuesta C del entrenador, 2026-12-10), en
+ * lugar de las filas comprimidas: todos los ejercicios en orden, para ver de un vistazo cuáles
+ * faltan y saltar a cualquiera; la biserie va con sus dos pegadas. Al final, "+ Agregar", que
+ * sustituye al botón de abajo. Encima, cuántos lleva hechos y cuántas series.
+ */
+function tiraEjercicios(b: Borrador, us: readonly number[][], ua: number, marcable: boolean): string {
+  const total = b.ejercicios.length;
+  const hechos = b.ejercicios.filter((e) => e.completo === true).length;
+  const series = b.ejercicios.reduce((n, e) => n + llenas(e), 0);
+  const fichas = us.map((u, k) => {
+    const actual = k === ua;
+    if (u.length === 1) return miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable);
+    return `<span class="registro-tira-bis">${miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable)}${miniatura(b.ejercicios[u[1]], u[1], u[0], actual, marcable)}</span>`;
+  }).join("");
+  const avance = marcable
+    ? `<span>${hechos} de ${total} ${total === 1 ? "hecho" : "hechos"}</span><span class="registro-tira-barra" aria-hidden="true"><i style="width:${Math.round((hechos / total) * 100)}%"></i></span>`
+    : `<span>${total === 1 ? "1 ejercicio" : `${total} ejercicios`}</span><span class="registro-tira-barra" aria-hidden="true"></span>`;
   return `
-    <button class="registro-compacto${hecho ? " completo" : ""}" data-activar="${iA}" aria-label="Abrir la biserie ${escapar(nombres)}${hecho ? " (completada)" : ""}">
-      ${gif(a.gifRuta, "registro-compacto-gif", 44)}
-      <span class="registro-compacto-texto">
-        <span class="registro-compacto-nombre">${escapar(nombres)}</span>
-        <span class="registro-compacto-resumen">${hecho ? "Completado · " : ""}Biserie · ${n === 0 ? "Sin anotar" : n === 1 ? "1 ronda" : `${n} rondas`}</span>
-      </span>
-      ${finFila(hecho)}
-    </button>`;
+    <div class="registro-tira-resumen">${avance}<span>${series === 1 ? "1 serie" : `${series} series`}</span></div>
+    <div class="registro-tira" id="registro-tira">
+      ${fichas}
+      <button type="button" class="registro-tira-ej registro-tira-mas" data-accion="agregar" ${estado.enVuelo ? "disabled" : ""}>
+        <span class="registro-tira-gif" aria-hidden="true">+</span><span class="registro-tira-num">Agregar</span>
+      </button>
+    </div>`;
 }
 
-/** Arriba los anteriores comprimidos, en medio el activo en grande, abajo los siguientes. */
+/** Arriba la tira con todos; debajo, el activo en grande. */
 function ejerciciosDelEntrenamiento(b: Borrador, banco: readonly EjercicioBanco[]): string {
   const us = unidades(b);
   const a = indiceActivo(b);
   const ua = Math.max(0, us.findIndex((u) => u.includes(a)));
   // Marcar como completo: en cualquier entrenamiento en curso, no al corregir uno ya guardado.
   const marcable = !b.edicion;
-  const compacta = (u: number[]) => u.length === 2
-    ? filaCompactaBiserie(b.ejercicios[u[0]], b.ejercicios[u[1]], u[0], marcable)
-    : filaCompacta(b.ejercicios[u[0]], u[0], marcable);
-  const arriba = us.slice(0, ua).map(compacta).join("");
-  const abajo = us.slice(ua + 1).map(compacta).join("");
-  const nav = navUnidades(us, ua);
+  const nav = navUnidades(b, us, ua);
   const u = us[ua];
   const activa = u.length === 2
     ? tarjetaBiserie(b, u[0], u[1], nav, banco, marcable)
     : tarjetaActiva(b.ejercicios[u[0]], u[0], nav, banco.find((x) => x.id === b.ejercicios[u[0]].ejercicioId), marcable);
   return `
-    ${arriba ? `<div class="registro-compactos">${arriba}</div>` : ""}
-    ${activa}
-    ${abajo ? `<div class="registro-compactos">${abajo}</div>` : ""}`;
+    ${tiraEjercicios(b, us, ua, marcable)}
+    ${activa}`;
 }
 
 // ── Cardio ───────────────────────────────────────────────────────────────────
@@ -1482,7 +1494,7 @@ function vistaCapturar(d: DatosRegistro): string {
   // que elija el más parecido del grid si quiere anotarlos.
   const faltan = b.guiado?.sinLigar ?? [];
   const sinLigar = faltan.length === 0 ? "" : `
-    <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar ejercicio".</p>`;
+    <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar".</p>`;
   const off = estado.enVuelo ? "disabled" : "";
   return `
     ${cronometroDelBorrador()}
@@ -1490,7 +1502,7 @@ function vistaCapturar(d: DatosRegistro): string {
     ${vacio}
     ${sinLigar}
     ${error}
-    <button class="boton${hay ? " secundario" : ""}" data-accion="agregar" ${off}>+ Agregar ejercicio</button>
+    ${hay ? "" : `<button class="boton" data-accion="agregar" ${off}>+ Agregar ejercicio</button>`}
     ${b.edicion ? `
     ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Guardar cambios"}</button>` : ""}
     <button class="boton-texto registro-eliminar" data-accion="descartar" ${off}>Cancelar cambios</button>` : `
@@ -1722,6 +1734,13 @@ export function conectarRegistro(
   if (!raiz) return;
   // "Recientes" se desliza dentro de su espacio: cada repintado la volvería a subir, así que se
   // le devuelve lo que ya se había bajado.
+  // La tira de miniaturas del entrenamiento se corre para que el abierto quede a la vista.
+  const tira = raiz.querySelector<HTMLElement>("#registro-tira");
+  const abierto = tira?.querySelector<HTMLElement>(".registro-tira-ej.abierto");
+  if (tira && abierto) {
+    const fin = abierto.parentElement === tira ? abierto : abierto.parentElement!;
+    tira.scrollLeft = fin.offsetLeft - (tira.clientWidth - fin.offsetWidth) / 2;
+  }
   const recientes = raiz.querySelector<HTMLElement>("#registro-recientes-lista");
   if (recientes) {
     recientes.scrollTop = bajadoRecientes;
@@ -1766,7 +1785,7 @@ export function conectarRegistro(
   acciones.navegar?.(estado.vista, "marcar");
 
   /**
-   * Abre en grande otro ejercicio del entrenamiento: tocando su fila comprimida, con
+   * Abre en grande otro ejercicio del entrenamiento: tocando su miniatura en la tira, con
    * Anterior/Siguiente o deslizando la tarjeta (`lateral`). Su GIF chico vuela y crece hasta
    * el lugar del activo.
    */
@@ -1779,7 +1798,7 @@ export function conectarRegistro(
     const destino = us.findIndex((u) => u.includes(i));
     if (!Number.isInteger(i) || destino < 0 || destino === actual) return;
     const primero = us[destino][0];
-    const origen = raiz.querySelector<HTMLElement>(`.registro-compacto[data-activar="${primero}"] .registro-compacto-gif`);
+    const origen = raiz.querySelector<HTMLElement>(`.registro-tira-ej[data-activar="${primero}"] .registro-tira-gif`);
     estado.vuelo?.remove();
     estado.vuelo = despegar(origen);
     estado.avanzando = destino > actual;

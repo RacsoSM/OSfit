@@ -229,7 +229,7 @@ describe("aviso por molestia", () => {
 });
 
 describe("capturar", () => {
-  it("el activo va en grande con sus campos; los demás comprimidos arriba y abajo", () => {
+  it("el activo va en grande con sus campos; todos van en la tira de arriba", () => {
     let b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);
     b = agregarEjercicio(b, plancha, null, 1);
     b = agregarEjercicio(b, { ...press, id: "otro", nombre: "Otro" }, null, 1);
@@ -239,11 +239,29 @@ describe("capturar", () => {
     expect(html.match(/data-campo="reps"/g)).toHaveLength(1);
     expect(html).not.toContain('data-campo="peso"');
     expect(html).toContain(">seg<");
-    // Press arriba, Otro abajo, comprimidos.
-    expect(html.indexOf('class="registro-compacto" data-activar="0"')).toBeLessThan(html.indexOf("registro-ejercicio activo"));
-    expect(html.indexOf("registro-ejercicio activo")).toBeLessThan(html.indexOf('class="registro-compacto" data-activar="2"'));
+    // Los tres en la tira, en orden y antes del activo; el abierto marcado.
+    const tira = html.indexOf('id="registro-tira"');
+    expect(tira).toBeGreaterThan(-1);
+    expect(tira).toBeLessThan(html.indexOf("registro-ejercicio activo"));
+    expect(html.match(/class="registro-tira-ej [a-z]+( abierto)?" data-activar="\d"/g)).toEqual([
+      'class="registro-tira-ej pendiente" data-activar="0"',
+      'class="registro-tira-ej actual abierto" data-activar="1"',
+      'class="registro-tira-ej pendiente" data-activar="2"',
+    ]);
     expect(html).toContain("2 de 3");
-    expect(html).toContain("Sin anotar");
+    expect(html).toContain("0 de 3 hechos");
+    // "+ Agregar" va al final de la tira y ya no como botón abajo.
+    expect(html).toContain('class="registro-tira-ej registro-tira-mas" data-accion="agregar"');
+    expect(html).not.toContain("+ Agregar ejercicio");
+  });
+
+  it("la biserie va pegada en la tira y la cuenta es por ejercicio", () => {
+    let b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);
+    b = agregarBiserie(b, { e: plancha, previas: null, seriesRutina: 2 }, { e: { ...press, id: "otro", nombre: "Otro" }, previas: null, seriesRutina: 2 });
+    ponerEstadoRegistro({ vista: "capturar", borrador: b, activo: 1 });
+    const html = ventanaRegistro(datos());
+    expect(html).toMatch(/registro-tira-bis">\s*<button[^>]*data-activar="1"[\s\S]*?data-activar="1"/);
+    expect(html).toContain("2 y 3 de 3");
   });
 
   it("con nota de peso del banco (disco), la muestra en lugar de la de mancuerna", () => {
@@ -418,12 +436,12 @@ describe("marcar ejercicio como completo", () => {
     expect(html).toContain("Completado");
   });
 
-  it("en la lista, la fila del que ya se completó va de verde con su palomita", () => {
+  it("en la tira, el que ya se completó lleva palomita y cuenta en los hechos", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(guiado(), 0, true), activo: 1 });
     const html = ventanaRegistro(datos());
-    expect(html).toContain('registro-compacto completo" data-activar="0"');
-    expect(html).toContain("registro-compacto-palomita");
-    expect(html).toContain("Completado · ");
+    expect(html).toContain('class="registro-tira-ej hecho" data-activar="0"');
+    expect(html).toContain("registro-tira-palomita");
+    expect(html).toMatch(/1 de \d+ hechos/);
   });
 
   it("se desmarca y no viaja al guardar", () => {
