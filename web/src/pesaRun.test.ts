@@ -554,6 +554,14 @@ describe("poderes", () => {
     expect(total).toBeGreaterThan(60);
   });
 
+  it("anota los poderes distintos que agarra en la partida (misión de los 4 poderes)", () => {
+    const c = vacia();
+    tomar(c, "x2"); correr(c, 1);
+    tomar(c, "iman"); correr(c, 1);
+    tomar(c, "x2");
+    expect(c.poderesTomados).toEqual(["x2", "iman"]);
+  });
+
   it("x2: 30 s de metros y batidos al doble; lo ganado se queda", () => {
     const c = vacia();
     tomar(c, "x2");

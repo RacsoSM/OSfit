@@ -1,4 +1,4 @@
-import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { alEmpezarPartida, alHazana, alPuntos } from "./misionesEnJuego";
 import {
   ANCHO, ETAPAS, METROS_NEBULOSA, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nivelMostrado, nuevoSalto, type Cajon, type Salto, revivir,
 } from "../boxJump";
@@ -230,6 +230,7 @@ function terminarPartida(): void {
     apilados: m,
     duracionMs: Math.round(duracion),
     revividas: vidas.estado.usadas,
+    dorados: salto.dorados,
   };
   porConfirmar = Math.max(porConfirmar, m);
   if (tabla) {
@@ -333,6 +334,7 @@ function ciclo(ahora: number): void {
         polvo(salto.x, salto.h, "rgba(255, 214, 92, 0.95)", 26, 70);
         destello = 1;
         navigator.vibrate?.([30, 40, 60]);
+        alHazana("tresDorados", salto.dorados);
       }
       if (resorteo) {
         const resorte = salto.cajones.find((cj) => cj.trampolin && Math.abs(cj.h - salto.h) < 0.01);

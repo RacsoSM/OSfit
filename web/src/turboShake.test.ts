@@ -111,6 +111,7 @@ describe("turboShake", () => {
     avanzar(j, 0.02, false, () => 0.5);
     expect(j.vehiculo).toBe("gravedad");
     expect(j.animVehiculo).toBeGreaterThan(0);
+    expect(j.vehiculosTomados).toEqual(["gravedad"]);
   });
 
   it("el traje de gravedad invierte la gravedad en cada toque y pega al techo", () => {

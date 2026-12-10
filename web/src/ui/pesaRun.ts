@@ -1,4 +1,4 @@
-import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { alEmpezarPartida, alHazana, alPuntos } from "./misionesEnJuego";
 import {
   ALCANCE_IMAN, PUNTOS_BATIDO, RAMPA, ZONAS, accion, avanzar, choca, enAire, largoDe, metros, nivel, nuevaCarrera, puntos,
   type Accion, type Batido, type Carrera, revivir,
@@ -249,6 +249,7 @@ function terminarPartida(): void {
     apilados: total,
     duracionMs: Math.round(duracion),
     revividas: vidas.estado.usadas,
+    poderes: carrera.poderesTomados.length,
   };
   porConfirmar = Math.max(porConfirmar, total);
   if (tabla) {
@@ -432,6 +433,7 @@ function ciclo(ahora: number): void {
         particulas.push({ x: carrera.x * CARRIL, y: 0.9 + carrera.y, z: carrera.z + 0.4, vx: Math.cos(ang) * 3, vy: 1.5 + Math.random() * 3, vida: 0.7, color: k % 2 ? "#ffd24a" : "#fff6c9", sigue: true, r: 0.06 });
       }
     }
+    if (ev === "x2" || ev === "iman" || ev === "jetpack" || ev === "resorte") alHazana("todosPoderes", carrera.poderesTomados.length);
     if (ev === "jetpack") despegue();
     if (ev === "batido") {
       feliz = 0.6;

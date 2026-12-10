@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRegalo, contarRobo, contadoresVacios, juegoDelDia, misionesDeLaSemana, misionesDelDia,
+  DIARIAS, PREMIOS, SEMANALES, alDia, avanceDe, avancesEntre, contarPartida, contarRegalo, contarRobo, contadoresVacios, hazanasDePartida, juegoDelDia, misionesDeLaSemana, misionesDelDia,
   MAX_MINUTOS_SESION, META_MINUTOS_SEMANA, completaLider, detalleDe, ejercicioDeLaSemana, lleva8h, puedeReclamar, redondearUmbral, renovaciones, siguienteLider, sortear, textoDe,
 } from "./misionesArcade";
 
@@ -13,9 +13,9 @@ describe("sorteo de misiones", () => {
     expect(new Set(a).size).toBe(3);
   });
 
-  it("2 diarias y 3 semanales de su lista", () => {
+  it("3 diarias y 3 semanales de su lista", () => {
     const d = misionesDelDia("2026-12-08");
-    expect(d).toHaveLength(2);
+    expect(d).toHaveLength(3);
     expect(d.every((x) => DIARIAS.includes(x))).toBe(true);
     const s = misionesDeLaSemana("2026-12-07");
     expect(s).toHaveLength(5);
@@ -196,9 +196,53 @@ describe("regaloDia: consigue que alguien te regale mínimo una moneda", () => {
   });
 
   it("entra al sorteo desde el 2026-12-09: no cambia las misiones de hoy", () => {
-    expect(misionesDelDia("2026-12-08")).toEqual(sortear(DIARIAS.filter((x) => x !== "regaloDia"), 2, "dia:2026-12-08"));
+    const nuevas = ["regaloDia", "todosPoderes", "todosVehiculos", "tresDorados"];
+    expect(misionesDelDia("2026-12-08")).toEqual(sortear(DIARIAS.filter((x) => !nuevas.includes(x)), 3, "dia:2026-12-08"));
     const desde = Array.from({ length: 60 }, (_, i) => misionesDelDia(`2027-01-${String((i % 28) + 1).padStart(2, "0")}`)).flat();
     expect(desde).toContain("regaloDia");
+  });
+});
+
+describe("misiones de una sola partida (2026-12-10)", () => {
+  const hoy = "2026-12-11", lunes = "2026-12-07";
+  const jugar = (c: ReturnType<typeof contadoresVacios>, juego: string, p: { poderes?: number; vehiculos?: number; dorados?: number }) =>
+    contarPartida(c, { juego, puntos: 100, record: false, hoy, lunes, hazanas: hazanasDePartida(juego, p) });
+
+  it("cada juego cuenta solo la suya", () => {
+    expect(hazanasDePartida("pesaRun", { poderes: 3 })).toEqual({ todosPoderes: 3 });
+    expect(hazanasDePartida("turboShake", { vehiculos: 4 })).toEqual({ todosVehiculos: 4 });
+    expect(hazanasDePartida("boxJump", { dorados: 2 })).toEqual({ tresDorados: 2 });
+    expect(hazanasDePartida("boxJump", { poderes: 4 })).toEqual({});
+    expect(hazanasDePartida("pesaRun", {})).toEqual({});
+  });
+
+  it("cuenta la mejor partida del día, no la suma", () => {
+    let c = contadoresVacios(hoy, lunes);
+    c = jugar(c, "boxJump", { dorados: 2 });
+    c = jugar(c, "boxJump", { dorados: 2 });
+    expect(avanceDe("tresDorados", c, extra)).toEqual({ avance: 2, meta: 3 });
+    c = jugar(c, "boxJump", { dorados: 5 });
+    expect(avanceDe("tresDorados", c, extra)).toEqual({ avance: 3, meta: 3 });
+    c = jugar(c, "pesaRun", { poderes: 4 });
+    expect(avanceDe("todosPoderes", c, extra)).toEqual({ avance: 4, meta: 4 });
+    expect(avanceDe("todosVehiculos", c, extra)).toEqual({ avance: 0, meta: 4 });
+    expect(alDia(c, "2026-12-12", lunes).hazanasDia).toEqual({});
+  });
+
+  it("textos, premio y juego para el aviso", () => {
+    const t = { juegoNombre: "", umbral: 1 };
+    expect(textoDe("todosPoderes", t)).toBe("Agarra los 4 poderes en una sola partida de Correle pa");
+    expect(textoDe("todosVehiculos", t)).toBe("Súbete a los 4 vehículos en una sola partida de Turbo Shake");
+    expect(textoDe("tresDorados", t)).toBe("Rebota en 3 resortes dorados en una sola partida de Jumper");
+    expect(PREMIOS.tresDorados).toEqual({ monedas: 1, vidas: 0 });
+    expect(detalleDe("todosVehiculos", contadoresVacios(hoy, lunes), extra)).toEqual({ juego: "turboShake" });
+  });
+
+  it("entran al sorteo desde el 2026-12-11", () => {
+    const antes = Array.from({ length: 10 }, (_, i) => misionesDelDia(`2026-12-${String(i + 1).padStart(2, "0")}`)).flat();
+    expect(antes.some((x) => ["todosPoderes", "todosVehiculos", "tresDorados"].includes(x))).toBe(false);
+    const despues = Array.from({ length: 60 }, (_, i) => misionesDelDia(`2027-02-${String((i % 28) + 1).padStart(2, "0")}`)).flat();
+    expect(despues).toEqual(expect.arrayContaining(["todosPoderes", "todosVehiculos", "tresDorados"]));
   });
 });
 

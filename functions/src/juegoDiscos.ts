@@ -6,7 +6,7 @@ import { poderActivo, rachaPoderesDe } from "./poderesMascota";
 import { cierreDe, lugares, lunesDe, semanasViejas } from "./semanaArcade";
 import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
-import { contarPartida } from "./misionesArcade";
+import { contarPartida, hazanasDePartida } from "./misionesArcade";
 import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
 
 /**
@@ -80,7 +80,14 @@ const MAXIMA_DURACION_MS = 3 * 60 * 60 * 1000;
 export const MAX_REVIVIDAS = 3;
 export const TOPE_MONEDAS_PARTIDA_DIA = 2;
 export const TOPE_VIDAS_PARTIDA_DIA = 1;
-export interface Partida { puntos: number; apilados: number; duracionMs: number; revividas: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean }
+export interface Partida {
+  puntos: number; apilados: number; duracionMs: number; revividas: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
+  /** Para las misiones de una sola partida (2026-12-10): poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
+  poderes?: number; vehiculos?: number; dorados?: number;
+}
+
+/** Lo más que puede mandar cada cuenta de la partida: hay 4 poderes y 4 vehículos; dorados, un tope holgado. */
+const MAX_CUENTA_PARTIDA = { poderes: 4, vehiculos: 4, dorados: 1000 } as const;
 
 /**
  * La partida si es posible, o null. Cada disco tarda un mínimo en apilarse. La puntuación es el
@@ -89,7 +96,7 @@ export interface Partida { puntos: number; apilados: number; duracionMs: number;
  */
 export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida | null {
   if (!x || typeof x !== "object") return null;
-  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida } = x as Record<string, unknown>;
+  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida, poderes, vehiculos, dorados } = x as Record<string, unknown>;
   const entero = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (!entero(puntos) || !entero(apilados) || !entero(duracionMs) || !entero(revividas) || revividas > MAX_REVIVIDAS) return null;
   if (apilados > juego.maximo || duracionMs > MAXIMA_DURACION_MS) return null;
@@ -99,6 +106,10 @@ export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida 
     puntos, apilados, duracionMs, revividas,
     ...(monedaEnPartida === true ? { monedaEnPartida: true } : {}),
     ...(vidaEnPartida === true ? { vidaEnPartida: true } : {}),
+    // Una cuenta que no cuadra no tira la partida: solo no cuenta para la misión.
+    ...(entero(poderes) && poderes > 0 && poderes <= MAX_CUENTA_PARTIDA.poderes ? { poderes } : {}),
+    ...(entero(vehiculos) && vehiculos > 0 && vehiculos <= MAX_CUENTA_PARTIDA.vehiculos ? { vehiculos } : {}),
+    ...(entero(dorados) && dorados > 0 && dorados <= MAX_CUENTA_PARTIDA.dorados ? { dorados } : {}),
   };
 }
 
@@ -257,7 +268,7 @@ function guardarPartida(juego: Juego) {
     // Misiones (2026-12-08): quién va primero esta semana (para "1er lugar 8 horas")…
     await actualizarLider(juego.clave, semana, registros.map((r) => ({ clienteId: r.clienteId, puntos: r.semanal?.[semana] ?? 0 })));
     // …y la partida cuenta, y regresa lo que avanzó para el aviso de 3 s.
-    const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana }));
+    const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana, hazanas: hazanasDePartida(juego.clave, partida) }));
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
       record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),
       partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),

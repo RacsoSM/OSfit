@@ -60,6 +60,8 @@ export interface Cajon {
   trampolin: boolean;
   /** Resorte dorado (siempre es también `trampolin`): el salto de 50 m. */
   dorado?: boolean;
+  /** Ya rebotó en este dorado: para la misión cuenta una sola vez. */
+  doradoUsado?: boolean;
   /** La espuma que ya se usó se rompe y cae. */
   roto: boolean;
 }
@@ -78,6 +80,11 @@ export interface Salto {
   ultimoFirme: number;
   terminada: boolean;
   azar: () => number;
+  /**
+   * Resortes dorados distintos en los que rebotó en la partida (revividas incluidas), para la
+   * misión "Rebota en 3 resortes dorados en una partida" (entrenador, 2026-12-10).
+   */
+  dorados: number;
 }
 
 export function piso(metros: number): number {
@@ -143,7 +150,7 @@ function nuevoCajon(s: Salto): void {
 export function nuevoSalto(vistaAlto: number, azar: () => number = Math.random): Salto {
   const s: Salto = {
     x: ANCHO / 2, h: 0, vx: 0, vh: SALTO, cajones: [], maxH: 0, camara: -20, vistaAlto,
-    ultimoFirme: 0, terminada: false, azar,
+    ultimoFirme: 0, terminada: false, azar, dorados: 0,
   };
   // El primer cajón, ancho, justo debajo.
   s.cajones.push({ x: ANCHO / 2 - 20, h: 0, ancho: 40, tipo: "firme", vx: 0, trampolin: false, roto: false });
@@ -209,7 +216,10 @@ export function avanzar(s: Salto, dt: number, objetivo: number | null): Evento {
       const sobre = s.x >= c.x - RADIO * 0.6 && s.x <= c.x + c.ancho + RADIO * 0.6;
       if (sobre && antes >= c.h && s.h <= c.h) {
         s.h = c.h;
-        if (c.dorado) { s.vh = SALTO_DORADO; evento = "dorado"; }
+        if (c.dorado) {
+          s.vh = SALTO_DORADO; evento = "dorado";
+          if (!c.doradoUsado) { c.doradoUsado = true; s.dorados += 1; }
+        }
         else if (c.trampolin) { s.vh = SUPER_SALTO; evento = "trampolin"; }
         else { s.vh = SALTO; evento = "rebote"; }
         // La espuma se rompe igual; si tenía resorte, el salto (y su evento) es el del resorte.

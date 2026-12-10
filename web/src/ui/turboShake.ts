@@ -1,4 +1,4 @@
-import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { alEmpezarPartida, alHazana, alPuntos } from "./misionesEnJuego";
 import {
   ALTO_PASILLO,
   ANCHO_VISTA,
@@ -308,6 +308,7 @@ function terminar(): void {
       puntos: total,
       duracionMs: duracion,
       revividas: vidas.estado.usadas,
+      vehiculos: juego.vehiculosTomados.length,
     });
   }
 }
@@ -359,7 +360,9 @@ function ciclo(ahora: number): void {
     registrarCuadro(ahora);
     const dt = ultimo > 0 ? pasoParejo(ahora, ultimo, 0.05) : 0.016;
     ultimo = ahora;
+    const vehiculosAntes = juego.vehiculosTomados.length;
     avanzar(juego, dt, juego.muriendo ? false : propulsando);
+    if (juego.vehiculosTomados.length > vehiculosAntes) alHazana("todosVehiculos", juego.vehiculosTomados.length);
     monedaTiempo += dt;
     if (!juego.muriendo && !monedaRecogida && monedaMetaPuntos !== null) {
       // Sale fuera de la vista, a la derecha, un poco antes de la meta para alcanzarlo ahí (en los

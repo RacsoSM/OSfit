@@ -35,7 +35,11 @@ import { aspectoActual } from "./aspectosJuego";
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. Y la tabla de la semana. */
 export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
-export interface EnvioPartida { puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean }
+export interface EnvioPartida {
+  puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
+  /** Para las misiones de una sola partida: poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
+  poderes?: number; vehiculos?: number; dorados?: number;
+}
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;
   /** Misiones que avanzaron con esta partida (`ui/avisoMisiones.ts`). */
