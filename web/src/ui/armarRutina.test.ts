@@ -3,7 +3,7 @@ import type { EjercicioBanco, Rutina } from "../datos";
 import { indiceBanco } from "../banco";
 import {
   MAX_EJERCICIOS_DIA, agregarAlDia, borradorActual, borradorDe, cerrarArmado, empezarArmado, envioDe,
-  esPropiaDeElla, mensajeDeErrorArmar, moverDia, vistaArmar, type Borrador,
+  cambiarEjercicio, esPropiaDeElla, mensajeDeErrorArmar, moverDia, moverEjercicio, quitarEjercicio, vistaArmar, type Borrador,
 } from "./armarRutina";
 
 const banco: EjercicioBanco[] = [
@@ -115,5 +115,39 @@ describe("mensajeDeErrorArmar", () => {
   it("explica los motivos del servidor", () => {
     expect(mensajeDeErrorArmar({ message: "rutina_vacia" })).toContain("al menos un ejercicio");
     expect(mensajeDeErrorArmar(new Error("x"))).toContain("Revisa tu conexión");
+  });
+});
+
+describe("editar ejercicios de un día", () => {
+  const nuevo = (): Borrador => ({ nombre: "", reinicio: false, editando: true, omitidos: 0, delCoach: false, dias: [{ nombreDia: "A", ejercicios: [
+    { ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: "12" },
+    { ejercicioId: "x", nombre: "Otro", series: 4, repeticiones: "8" },
+  ] }] });
+
+  it("mueve y quita sin salirse de los límites", () => {
+    const b = nuevo();
+    moverEjercicio(b, 0, 1, 0);
+    expect(b.dias[0]!.ejercicios.map((e) => e.ejercicioId)).toEqual(["x", "hip"]);
+    moverEjercicio(b, 0, 0, -1);
+    moverEjercicio(b, 0, 1, 2);
+    expect(b.dias[0]!.ejercicios.map((e) => e.ejercicioId)).toEqual(["x", "hip"]);
+    quitarEjercicio(b, 0, 0);
+    expect(b.dias[0]!.ejercicios.map((e) => e.ejercicioId)).toEqual(["hip"]);
+  });
+
+  it("cambia por otro en el mismo lugar, conservando series y reps, y no deja repetir", () => {
+    const b = nuevo();
+    expect(cambiarEjercicio(b, 0, 0, "bul", banco)).toBe(true);
+    expect(b.dias[0]!.ejercicios[0]).toEqual({ ejercicioId: "bul", nombre: "Sentadilla búlgara", series: 3, repeticiones: "12" });
+    expect(cambiarEjercicio(b, 0, 1, "bul", banco)).toBe(false);
+    expect(cambiarEjercicio(b, 0, 1, "nada", banco)).toBe(false);
+  });
+
+  it("cada ejercicio de la tarjeta trae subir, bajar, cambiar y quitar", () => {
+    empezarArmado(null, datos.indiceBanco);
+    const b = borradorActual()!;
+    b.dias[0]!.ejercicios.push({ ejercicioId: "hip", nombre: "Hip thrust", series: 3, repeticiones: "12" });
+    const html = vistaArmar(datos);
+    for (const a of ["subir", "bajar", "cambiar", "quitar"]) expect(html).toContain(`data-arm-ex="${a}:0:0"`);
   });
 });

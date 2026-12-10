@@ -3736,6 +3736,10 @@ body.mr-sin-menu :is(#abrir-menu, #abrir-avisos) { visibility: hidden; }
 .arm-dia-cabeza .mr-dia-nombre { white-space: normal; overflow-wrap: anywhere; line-height: 1.2; }
 .arm-mover-dia { gap: 0; }
 .arm-mover-dia button { background: transparent; color: var(--texto-tenue); }
+/* Controles de cada ejercicio en la tarjeta del día (Editar rutina, 2026-12-10). */
+.arm-mover-ej { gap: 2px; }
+.arm-mover-ej button { width: 30px; height: 30px; background: transparent; color: var(--texto-tenue); }
+.arm-mover-ej button:not(:disabled):active { background: var(--superficie-alta); color: var(--texto); }
 
 /* ---------- Botones de cristal líquido (entrenador, 2026-12-03; propuesta E del muestrario) ----------
    Al estilo de iOS 26: cápsulas con un brillo finito en el borde de arriba; el principal lleva

@@ -53,7 +53,7 @@ export interface EnvioRutinaPropia {
 
 let borrador: Borrador | null = null;
 /** La hoja del banco abierta para un día, con lo marcado en el orden en que lo marcó. */
-let hojaBanco: { dia: number; grupo: string | null; busqueda: string; marcados: string[] } | null = null;
+let hojaBanco: { dia: number; grupo: string | null; busqueda: string; marcados: string[]; cambiar?: number } | null = null;
 /** El día abierto en "Editar día". */
 let editandoDia: number | null = null;
 let confirmarSalir = false;
@@ -103,6 +103,28 @@ export function moverDia(b: Borrador, i: number, j: number): void {
   [b.dias[i], b.dias[j]] = [b.dias[j]!, b.dias[i]!];
 }
 
+/** Cambia de lugar dos ejercicios de un día (subir o bajar uno). */
+export function moverEjercicio(b: Borrador, dia: number, j: number, k: number): void {
+  const lista = b.dias[dia]?.ejercicios;
+  if (!lista || j === k || j < 0 || k < 0 || j >= lista.length || k >= lista.length) return;
+  [lista[j], lista[k]] = [lista[k]!, lista[j]!];
+}
+
+export function quitarEjercicio(b: Borrador, dia: number, j: number): void {
+  const lista = b.dias[dia]?.ejercicios;
+  if (lista && j >= 0 && j < lista.length) lista.splice(j, 1);
+}
+
+/** Cambia un ejercicio por otro del banco, en el mismo lugar y con las mismas series y reps. */
+export function cambiarEjercicio(b: Borrador, dia: number, j: number, nuevoId: string, banco: readonly EjercicioBanco[]): boolean {
+  const lista = b.dias[dia]?.ejercicios;
+  const actual = lista?.[j];
+  const nuevo = banco.find((e) => e.id === nuevoId);
+  if (!lista || !actual || !nuevo || lista.some((x) => x.ejercicioId === nuevoId)) return false;
+  lista[j] = { ejercicioId: nuevo.id, nombre: nuevo.nombre, series: actual.series, repeticiones: actual.repeticiones };
+  return true;
+}
+
 export function cerrarArmado(): void {
   borrador = null;
   hojaBanco = null;
@@ -148,6 +170,17 @@ function gifDe(id: string, banco: readonly EjercicioBanco[]): string | null | un
   return banco.find((e) => e.id === id)?.gifRuta;
 }
 
+/** Subir, bajar, cambiar por otro y quitar, junto a cada ejercicio. */
+function botonesEjercicio(dia: number, j: number, n: number, nombre: string): string {
+  const n_ = escapar(nombre);
+  return `<span class="arm-mover arm-mover-ej">
+    <button type="button" data-arm-ex="subir:${dia}:${j}" aria-label="Subir ${n_}" ${j === 0 ? "disabled" : ""}>↑</button>
+    <button type="button" data-arm-ex="bajar:${dia}:${j}" aria-label="Bajar ${n_}" ${j === n - 1 ? "disabled" : ""}>↓</button>
+    <button type="button" data-arm-ex="cambiar:${dia}:${j}" aria-label="Cambiar ${n_} por otro" title="Cambiar por otro">⇄</button>
+    <button type="button" data-arm-ex="quitar:${dia}:${j}" aria-label="Quitar ${n_}">✕</button>
+  </span>`;
+}
+
 function tarjetaDia(d: DiaBorrador, i: number, total: number, banco: readonly EjercicioBanco[]): string {
   const vacio = d.ejercicios.length === 0;
   const lleno = d.ejercicios.length >= MAX_EJERCICIOS_DIA;
@@ -167,13 +200,14 @@ function tarjetaDia(d: DiaBorrador, i: number, total: number, banco: readonly Ej
       </div>
       ${vacio
         ? `<p class="arm-aviso">Este día todavía no tiene ejercicios.</p>`
-        : `<ul class="resumen-lista">${d.ejercicios.map((e) => `
+        : `<ul class="resumen-lista">${d.ejercicios.map((e, j) => `
             <li class="resumen-ej">
               ${gif(gifDe(e.ejercicioId, banco), "resumen-ej-gif", 46)}
               <span class="resumen-ej-texto">
                 <span class="resumen-ej-nombre">${escapar(e.nombre)}</span>
                 <span class="resumen-ej-series">${escapar(`${e.series} series × ${e.repeticiones || REPS_DEFECTO} reps`)}</span>
               </span>
+              ${botonesEjercicio(i, j, d.ejercicios.length, e.nombre)}
             </li>`).join("")}</ul>`}
       ${d.ejercicios.length > MUCHOS_EJERCICIOS ? `<p class="arm-aviso suave">Son muchos ejercicios para un día.</p>` : ""}
       ${lleno ? "" : `<button type="button" class="arm-agregar" data-arm-agregar="${i}">+ Agregar ejercicio</button>`}
@@ -231,7 +265,7 @@ function vistaHojaBanco(d: DatosArmar): string {
     <div class="logro-velo mr-velo mr-velo-hoja" data-arm-velo>
       <div class="mr-hoja arm-hoja-banco" role="dialog" aria-modal="true" aria-labelledby="arm-banco-titulo">
         <div class="arm-hoja-cabeza">
-          <p class="cd-titulo" id="arm-banco-titulo">Agregar a ${escapar(dia.nombreDia.trim() || `Día ${h.dia + 1}`)}</p>
+          <p class="cd-titulo" id="arm-banco-titulo">${h.cambiar !== undefined ? `Cambiar ${escapar(dia.ejercicios[h.cambiar]?.nombre ?? "ejercicio")}` : `Agregar a ${escapar(dia.nombreDia.trim() || `Día ${h.dia + 1}`)}`}</p>
           <button type="button" class="hoja-cerrar" id="arm-banco-cerrar" aria-label="Cerrar">✕</button>
         </div>
         <input type="search" id="arm-buscar" class="arm-buscar" placeholder="Buscar ejercicio" value="${escapar(h.busqueda)}" autocomplete="off">
@@ -256,12 +290,13 @@ function vistaHojaBanco(d: DatosArmar): string {
               }).join("")}</div>
             </section>`).join("")}
         </div>
-        <button type="button" class="boton" id="arm-banco-agregar" data-lugar="${lugar}" ${h.marcados.length === 0 ? "disabled" : ""}>${textoAgregar(h.marcados.length)}</button>
+        <button type="button" class="boton" id="arm-banco-agregar" data-lugar="${h.cambiar !== undefined ? 1 : lugar}" ${h.marcados.length === 0 ? "disabled" : ""}>${textoAgregar(h.marcados.length, h.cambiar !== undefined)}</button>
       </div>
     </div>`;
 }
 
-function textoAgregar(n: number): string {
+function textoAgregar(n: number, cambiar = false): string {
+  if (cambiar) return n === 0 ? "Elige el nuevo ejercicio" : "Cambiar por este";
   return n === 0 ? "Marca los que quieras" : `Agregar ${n} ejercicio${n === 1 ? "" : "s"}`;
 }
 
@@ -292,6 +327,7 @@ function vistaEditarDia(d: DatosArmar): string {
               <span class="arm-mover">
                 <button type="button" data-arm-subir="${j}" aria-label="Subir" ${j === 0 ? "disabled" : ""}>↑</button>
                 <button type="button" data-arm-bajar="${j}" aria-label="Bajar" ${j === n - 1 ? "disabled" : ""}>↓</button>
+                <button type="button" data-arm-ex="cambiar:${i}:${j}" aria-label="Cambiar ${escapar(e.nombre)} por otro" title="Cambiar por otro">⇄</button>
                 <button type="button" data-arm-quitar="${j}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
               </span>
             </div>`).join("")}
@@ -341,6 +377,15 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
   }));
   todos("[data-arm-dia-subir]").forEach((x) => x.addEventListener("click", () => { const i = Number(x.dataset.armDiaSubir); moverDia(b, i, i - 1); repintar(); }));
   todos("[data-arm-dia-bajar]").forEach((x) => x.addEventListener("click", () => { const i = Number(x.dataset.armDiaBajar); moverDia(b, i, i + 1); repintar(); }));
+  todos("[data-arm-ex]").forEach((x) => x.addEventListener("click", () => {
+    const [accion, d, j] = (x.dataset.armEx ?? "").split(":");
+    const dia = Number(d), idx = Number(j);
+    if (accion === "subir") moverEjercicio(b, dia, idx, idx - 1);
+    else if (accion === "bajar") moverEjercicio(b, dia, idx, idx + 1);
+    else if (accion === "quitar") quitarEjercicio(b, dia, idx);
+    else if (accion === "cambiar") hojaBanco = { dia, grupo: null, busqueda: "", marcados: [], cambiar: idx };
+    repintar();
+  }));
   todos("[data-arm-editar]").forEach((x) => x.addEventListener("click", () => { editandoDia = Number(x.dataset.armEditar); repintar(); }));
 
   $("#arm-cerrar")?.addEventListener("click", () => {
@@ -405,6 +450,13 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
     const lugar = Number(boton?.dataset.lugar ?? MAX_EJERCICIOS_DIA);
     todos("[data-arm-elegir]").forEach((x) => x.addEventListener("click", () => {
       const id = x.dataset.armElegir!;
+      if (h.cambiar !== undefined) {
+        // Cambiar es de uno: elegir otro reemplaza la marca.
+        h.marcados = h.marcados.includes(id) ? [] : [id];
+        todos("[data-arm-elegir]").forEach((o) => { const m = h.marcados.includes(o.dataset.armElegir!); o.classList.toggle("marcada", m); o.setAttribute("aria-pressed", String(m)); });
+        if (boton) { boton.disabled = h.marcados.length === 0; boton.textContent = textoAgregar(h.marcados.length, true); }
+        return;
+      }
       if (h.marcados.includes(id)) h.marcados = h.marcados.filter((m) => m !== id);
       else if (h.marcados.length < lugar) h.marcados.push(id);
       else return;
@@ -414,7 +466,8 @@ export function conectarArmar(repintar: () => void, a: AccionesArmar): void {
       if (boton) { boton.disabled = h.marcados.length === 0; boton.textContent = textoAgregar(h.marcados.length); }
     }));
     boton?.addEventListener("click", () => {
-      agregarAlDia(b, h.dia, h.marcados, a.banco());
+      if (h.cambiar !== undefined) cambiarEjercicio(b, h.dia, h.cambiar, h.marcados[0] ?? "", a.banco());
+      else agregarAlDia(b, h.dia, h.marcados, a.banco());
       hojaBanco = null;
       repintar();
     });
