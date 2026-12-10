@@ -34,12 +34,12 @@ describe("Box Jump: la ventana", () => {
     expect(nivelDePlataforma(3300)).toBe(7);
     expect(nivelDePlataforma(1300)).toBe(3);
   });
-  it("está en el Arcade, al final (Torre, Fit Bird, Jumper) y como nuevo", () => {
+  it("está en el Arcade, del más nuevo al más viejo (Jumper, Fit Bird, Torre) y como nuevo", () => {
     const html = ventanaArcade({});
     const torre = html.indexOf('data-arcade="juego"'), bird = html.indexOf('data-arcade="kettlebell"'), jumper = html.indexOf('data-arcade="boxjump"');
     expect(torre).toBeGreaterThan(-1);
-    expect(torre).toBeLessThan(bird);
-    expect(bird).toBeLessThan(jumper);
+    expect(jumper).toBeLessThan(bird);
+    expect(bird).toBeLessThan(torre);
     expect(html).toMatch(/ar-maquina lima" data-arcade="boxjump"/);
   });
 });

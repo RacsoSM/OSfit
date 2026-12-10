@@ -29,12 +29,13 @@ export interface JuegoArcade {
   nuevo?: boolean;
 }
 
+/** Del más nuevo al más viejo (entrenador, 2026-12-10): el juego recién salido va hasta arriba. */
 export const JUEGOS_ARCADE: readonly JuegoArcade[] = [
-  { ventana: "juego", nombre: "Torre de discos", imagen: "/arcade/torre.webp", llave: "osfit:torre-tabla", neon: "cian" },
-  { ventana: "kettlebell", nombre: "Fit Bird", imagen: "/arcade/kettlebell.webp?v=3", llave: "osfit:kettlebell-tabla", neon: "rosa" },
-  { ventana: "boxjump", nombre: "Jumper", imagen: "/arcade/boxjump.webp?v=3", llave: "osfit:boxjump-tabla", neon: "lima" },
-  { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja" },
   { ventana: "turboshake", nombre: "Turbo Shake", imagen: "/arcade/turboshake.svg", llave: "osfit:turboshake-tabla", neon: "morado", nuevo: true },
+  { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja" },
+  { ventana: "boxjump", nombre: "Jumper", imagen: "/arcade/boxjump.webp?v=3", llave: "osfit:boxjump-tabla", neon: "lima" },
+  { ventana: "kettlebell", nombre: "Fit Bird", imagen: "/arcade/kettlebell.webp?v=3", llave: "osfit:kettlebell-tabla", neon: "rosa" },
+  { ventana: "juego", nombre: "Torre de discos", imagen: "/arcade/torre.webp", llave: "osfit:torre-tabla", neon: "cian" },
 ];
 
 function tablaDe(llave: string): TablaDiscos | null {

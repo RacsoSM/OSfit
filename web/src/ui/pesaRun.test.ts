@@ -19,9 +19,9 @@ describe("Correle pa: la ventana", () => {
     expect(htmlCapaPesaRun("fin", 5, 5, 0, "error", false)).toContain('data-pr="reintentar-guardar"');
     expect(htmlCapaPesaRun("inicio", 0, 0, 0, "nada", false)).toContain("Correle pa");
   });
-  it("está en el Arcade después de Jumper (Turbo Shake lleva la insignia de nuevo)", () => {
+  it("está en el Arcade antes de Jumper (Turbo Shake lleva la insignia de nuevo)", () => {
     const html = ventanaArcade({});
-    expect(html.indexOf('data-arcade="boxjump"')).toBeLessThan(html.indexOf('data-arcade="pesarun"'));
+    expect(html.indexOf('data-arcade="pesarun"')).toBeLessThan(html.indexOf('data-arcade="boxjump"'));
     expect(html).toMatch(/ar-maquina naranja" data-arcade="pesarun"/);
     expect(html.match(/¡NUEVO!/g)?.length).toBe(1);
   });
