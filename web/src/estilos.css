@@ -1679,6 +1679,19 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 /* Las filas de "Recientes" y las tarjetas de "Tu historial" (propuesta 3, 2026-12-10): un velo
    del color del músculo (`--m`, `musculoSesion.ts`) desde la izquierda, sobre el fondo de la
    tarjeta de cada estilo; el RPE con puntito de su color. */
+/* "Recientes" trae todos sus entrenamientos en un espacio fijo que se desliza hacia abajo
+   (entrenador, 2026-12-10): caben tres y se asoma el cuarto. Al final un desvanecido avisa que
+   hay más; el deslizar no arrastra la página (`overscroll-behavior`). */
+.registro-recientes-lista {
+  max-height: 380px; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch;
+  border-radius: 16px; scrollbar-width: none;
+}
+.registro-recientes-lista::-webkit-scrollbar { display: none; }
+.registro-recientes-lista.desliza {
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
+  padding-bottom: 24px;
+}
 .registro-reciente, .registro-hist-tarjeta {
   background-image: linear-gradient(105deg, color-mix(in srgb, var(--m) 14%, transparent) 0%, transparent 48%);
 }

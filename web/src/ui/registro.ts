@@ -554,6 +554,9 @@ const DIA_CORTO = ["DOM", "LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB"];
  * principal con un velo de su color, los ejercicios en un renglón, lo que duró y las series.
  * Toda la fila lleva al historial, que es donde se ven las series.
  */
+/** Lo que se bajó dentro de "Recientes", para no perderlo al repintar. */
+let bajadoRecientes = 0;
+
 function filaReciente(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined): string {
   const fecha = new Date(`${s.fecha}T12:00:00Z`);
   const m = musculoDeSesion(s, banco);
@@ -638,7 +641,9 @@ function vistaInicio(d: DatosRegistro): string {
           <p class="registro-recientes-titulo">Recientes</p>
           <button class="boton-texto" data-accion="historial">Ver todo · ${sesiones.length === 1 ? "1 entrenamiento" : `${sesiones.length} entrenamientos`}</button>
         </div>
-        ${sesiones.slice(0, 3).map((s) => filaReciente(s, d.banco, d.esfuerzos?.[s.id])).join("")}`;
+        <div class="registro-recientes-lista${sesiones.length > 3 ? " desliza" : ""}" id="registro-recientes-lista">
+          ${sesiones.map((s) => filaReciente(s, d.banco, d.esfuerzos?.[s.id])).join("")}
+        </div>`;
 
   return `
     ${aviso}
@@ -1715,6 +1720,13 @@ export function conectarRegistro(
 ): void {
   const raiz = document.querySelector<HTMLElement>("#registro");
   if (!raiz) return;
+  // "Recientes" se desliza dentro de su espacio: cada repintado la volvería a subir, así que se
+  // le devuelve lo que ya se había bajado.
+  const recientes = raiz.querySelector<HTMLElement>("#registro-recientes-lista");
+  if (recientes) {
+    recientes.scrollTop = bajadoRecientes;
+    recientes.addEventListener("scroll", () => { bajadoRecientes = recientes.scrollTop; }, { passive: true });
+  }
   if (!siguiendoGrupo) {
     window.addEventListener("scroll", seguirGrupo, { passive: true });
     siguiendoGrupo = true;

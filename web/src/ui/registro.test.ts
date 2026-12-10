@@ -48,6 +48,15 @@ describe("inicio", () => {
     expect(html.indexOf("LUN")).toBeLessThan(html.indexOf("VIE"));
   });
 
+  it("Recientes trae todos en su espacio deslizable, no solo tres", () => {
+    const sesiones: Sesion[] = Array.from({ length: 6 }, (_, i) => ({ id: `s${i}`, fecha: `2026-10-0${i + 1}`, origen: "manual" as const, ejercicios: [] }));
+    const html = ventanaRegistro(datos({ sesiones }));
+    expect(html).toContain('class="registro-recientes-lista desliza"');
+    expect(html.match(/class="tarjeta registro-reciente"/g)).toHaveLength(6);
+    const pocas = ventanaRegistro(datos({ sesiones: sesiones.slice(0, 2) }));
+    expect(pocas).not.toContain("desliza");
+  });
+
   it("muestra su semana con lo que anotó y el día que le toca en el botón", () => {
     const sesiones: Sesion[] = [{
       id: "s1", fecha: "2026-10-12", origen: "manual",
