@@ -1012,6 +1012,9 @@ body.menu-abierto { overflow: hidden; }
   background: var(--superficie);
   border-top: 1px solid var(--superficie-alta);
 }
+/* Con el teclado abierto (`ui/teclado.ts`, solo en pantallas táctiles) la barra se esconde: en
+   iPhone se quedaba flotando a media pantalla al escribir (entrenador, 2026-12-10). */
+html.teclado :is(.barra, .registro-barra-biserie) { display: none; }
 /* Ícono arriba del nombre; la activa pone el ícono sobre una pastilla del color de la paleta
    (opción "B", 2026-10-17). Compacta a propósito: con 4 px más que la de solo texto, los
    `calc(… + env(safe-area-inset-bottom))` que dependen de su alto se corrieron lo mismo. */
@@ -1402,6 +1405,9 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
 .registro-biserie-ej .registro-unidad { width: auto; margin: auto 0 0; padding: 2px; }
 .registro-biserie-ej .registro-unidad button { flex: 1; min-width: 0; min-height: 30px; padding: 3px 4px; font-size: 13px; }
 .registro-biserie-ej .accion-nota { margin: -4px 0 8px; font-size: 11px; }
+/* El peso sugerido y los avisos de los dos, a lo ancho debajo de las columnas, con su letra. */
+.registro-biserie-notas { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.registro-biserie-notas > * { margin: 0; }
 .registro-biserie-nombre { margin: 6px 0 8px; font-size: 14px; font-weight: 700; line-height: 1.25; }
 .registro-letra {
   display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px;

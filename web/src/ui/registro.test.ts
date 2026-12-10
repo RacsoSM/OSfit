@@ -577,3 +577,17 @@ describe("intento de récord en la última serie (semana de fuerza)", () => {
     expect(ventanaRegistro(datos({ sesiones: tres, semana: fuerza, cuida: ["hombro"] }))).not.toContain("intento de récord");
   });
 });
+
+describe("biserie: el peso sugerido va a lo ancho, con su letra", () => {
+  it("fuera de las columnas, debajo de los dos ejercicios", () => {
+    const sentadilla: EjercicioBanco = { id: "sentadilla", nombre: "Sentadilla", tipo: "peso", grupo: "pierna", musculos: { cuadriceps: 1 }, gifRuta: null };
+    const previa: Sesion = { id: "s1", fecha: "2026-10-08", origen: "manual", ejercicios: [{ ejercicioId: "press-banca", nombre: "Press de banca", series: [{ reps: 10, peso: 40 }] }] };
+    ponerEstadoRegistro({ vista: "capturar", activo: 0, borrador: agregarBiserie(nuevoBorrador("b1234567", "2026-10-12"), { e: press, previas: null, seriesRutina: 2 }, { e: sentadilla, previas: null, seriesRutina: 2 }) });
+    const html = ventanaRegistro(datos({ banco: [press, sentadilla], indice: indiceBanco([press, sentadilla]), sesiones: [previa], semana: { numero: 2, total: 4, fase: "carga", rpe: "8", objetivo: 8 } }));
+    const columnas = html.slice(html.indexOf("registro-biserie-ejs"), html.indexOf("registro-biserie-notas"));
+    expect(columnas).not.toContain("Peso sugerido");
+    const notas = html.slice(html.indexOf("registro-biserie-notas"));
+    expect(notas).toMatch(/<span class="registro-letra">A<\/span><span class="registro-sugerido-titulo">Peso sugerido/);
+    expect(notas).toMatch(/<span class="registro-letra">B<\/span>Semana de carga/);
+  });
+});

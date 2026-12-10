@@ -795,9 +795,9 @@ let molestiasCuidadas: readonly Molestia[] = [];
  * Debajo del peso sugerido: el aviso amarillo, si su rutina cuida una molestia (rodilla, hombro o
  * espalda baja) y el ejercicio la carga (entrenador, 2026-12-08).
  */
-function notaMolestia(delBanco: EjercicioBanco | undefined): string {
+function notaMolestia(delBanco: EjercicioBanco | undefined, letra?: "A" | "B"): string {
   const aviso = avisoMolestia(molestiasCuidadas, delBanco);
-  return aviso ? `<p class="registro-aviso-molestia" role="note">${aviso}</p>` : "";
+  return aviso ? `<p class="registro-aviso-molestia" role="note">${insignia(letra)}${aviso}</p>` : "";
 }
 
 /**
@@ -866,19 +866,22 @@ function escalonesPara(id: string, u: Unidad): Escalones {
  * en las que todavía no tienen peso (no se escribe solo: algo copiado se guardaba sin que ella lo
  * revisara, ver `agregarEjercicio`). Si nunca lo ha hecho, qué buscar con el RPE de la semana.
  */
-function notaSugerida(e: EjercicioBorrador, i: number): string {
+/** La letra de la biserie (A o B) delante de una nota que va a lo ancho, debajo de los dos ejercicios. */
+const insignia = (letra?: "A" | "B"): string => (letra ? `<span class="registro-letra">${letra}</span>` : "");
+
+function notaSugerida(e: EjercicioBorrador, i: number, letra?: "A" | "B"): string {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return "";
   const s = paraSugerir.semana;
   const sug = pesoSugerido(e);
   const semana = `Semana de ${NOMBRE_FASE[s.fase].toLowerCase()} · RPE ${s.rpe}`;
-  if (!sug) return `<p class="accion-nota registro-sugerido-nota">${semana}. ${EN_PALABRAS[s.fase]}</p>`;
+  if (!sug) return `<p class="accion-nota registro-sugerido-nota">${insignia(letra)}${semana}. ${EN_PALABRAS[s.fase]}</p>`;
   const u = e.unidad ?? "kg";
   const faltan = e.series.some((x) => x.peso.trim() === "");
   const record = recordSugerido(e);
   // Solo el sugerido (entrenador, 2026-12-02: sin el desglose de la mejor serie en pantalla).
   return `
       <div class="registro-sugerido">
-        <p><span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.repsMin} a ${sug.repsMax} reps
+        <p>${insignia(letra)}<span class="registro-sugerido-titulo">Peso sugerido</span> <strong>${escapar(sug.valor)} ${etiquetaUnidad(u, sug.valor)}</strong> × ${sug.repsMin} a ${sug.repsMax} reps
           <span class="registro-sugerido-semana">${semana}</span></p>
         ${record ? `<p class="registro-sugerido-record">${ESTRELLA}<span><span class="registro-sugerido-titulo">Última serie: intento de récord</span> <strong>${escapar(record.valor)} ${etiquetaUnidad(u, record.valor)}</strong> × ${record.reps} reps</span></p>` : ""}
         ${faltan ? `<button type="button" class="registro-sugerido-usar" data-usar-sugerido="${i}">Usar en mis series</button>` : ""}
@@ -1107,9 +1110,11 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         <p class="registro-biserie-nombre"><span class="registro-letra">${k === 0 ? "A" : "B"}</span>${escapar(e.nombre)}</p>
         ${notaPeso(e, delBanco)}
         ${selectorUnidad(e, i)}
-        ${notaSugerida(e, i)}
-        ${notaMolestia(delBanco)}
       </div>`).join("");
+  // El peso sugerido y los avisos van a lo ancho, con su letra, debajo de los dos: en la columna
+  // (media pantalla) se partían en muchos renglones y en algunos iPhone se encimaban con la
+  // primera ronda (entrenador, 2026-12-10).
+  const notas = par.map(({ i, e, delBanco }, k) => `${notaSugerida(e, i, k === 0 ? "A" : "B")}${notaMolestia(delBanco, k === 0 ? "A" : "B")}`).join("");
   const [a, c] = par.map((x) => x.e);
   const rondas = Array.from({ length: Math.max(a.series.length, c.series.length) }, (_, j) => `
       <div class="registro-ronda">
@@ -1127,6 +1132,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         <button class="registro-quitar" data-quitar-biserie="${iA}" aria-label="Quitar la biserie de ${escapar(a.nombre)} y ${escapar(c.nombre)}">✕</button>
       </div>
       <div class="registro-biserie-ejs">${ejercicios}</div>
+      ${notas ? `<div class="registro-biserie-notas">${notas}</div>` : ""}
       ${a.tipo === "peso" || c.tipo === "peso" ? pistaDrop() : ""}
       ${rondas}
       <button class="registro-mas-serie" data-agregar-ronda="${iA}">+ Ronda</button>
