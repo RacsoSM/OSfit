@@ -557,12 +557,13 @@ function vistaInicio(d: DatosRegistro): string {
   const semana = resumenSemana(sesiones, d.hoy, d.banco);
 
   const dias = semana.dias.map((x) => {
-    const clase = x.entreno ? " hecho" : x.esHoy ? " es-hoy" : "";
+    // Palomita en los días que entrenó, como "Tu semana" de Inicio (entrenador, 2026-12-10).
+    const clase = `${x.entreno ? " hecho" : ""}${x.esHoy ? " es-hoy" : ""}`;
     const estadoDia = x.entreno ? "entrenaste" : x.esHoy ? "hoy" : "sin entrenamiento";
     return `
       <li class="registro-semana-dia">
         <span class="registro-semana-letra" aria-hidden="true">${x.letra}</span>
-        <span class="registro-semana-num${clase}" aria-label="${escapar(`${enPalabras(x.fecha)}, ${estadoDia}`)}">${x.numero}</span>
+        <span class="registro-semana-num${clase}" aria-label="${escapar(`${enPalabras(x.fecha)}, ${estadoDia}`)}">${x.entreno ? ICONO_PALOMITA : x.numero}</span>
       </li>`;
   }).join("");
 

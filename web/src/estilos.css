@@ -1639,8 +1639,10 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
   display: flex; align-items: center; justify-content: center;
   font-size: 14px; font-weight: 700; background: var(--superficie-alta); color: var(--texto-tenue);
 }
-.registro-semana-num.hecho { background: var(--primario); color: var(--sobre-primario); }
+.registro-semana-num.hecho { background: var(--verde); color: #fff; }
 .registro-semana-num.es-hoy { background: transparent; border: 2px solid var(--primario); color: var(--texto); }
+.registro-semana-num.hecho.es-hoy { background: var(--verde); color: #fff; }
+.registro-semana-num svg { width: 16px; height: 16px; }
 .registro-datos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .registro-dato {
   display: flex; flex-direction: column; gap: 2px; min-width: 0;

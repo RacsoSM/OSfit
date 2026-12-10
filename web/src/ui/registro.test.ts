@@ -60,7 +60,7 @@ describe("inicio", () => {
     const html = ventanaRegistro(datos({ hoy: "2026-10-13", sesiones, promedioMinutos: 47 }));
     expect(html).toContain("Tu semana");
     expect(html).toContain("▶ Iniciar entrenamiento · Pecho");
-    expect(html).toMatch(/registro-semana-num hecho[^>]*>12</);
+    expect(html).toMatch(/registro-semana-num hecho" aria-label="lunes, 12 de octubre, entrenaste"><svg/);
     expect(html).toMatch(/registro-semana-num es-hoy[^>]*>13</);
     expect(html).toContain("<strong>47 min</strong><span>promedio por sesión");
     expect(html).toContain("<strong>52 min</strong>");
