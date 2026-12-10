@@ -3014,6 +3014,20 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-hud-record { margin: 4px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.5px; color: rgba(255, 255, 255, 0.6); }
 .jd-hud-record b { color: #ffd45c; }
 .jd-pantalla:not(.en-juego) .jd-hud { opacity: 0; }
+/* Correle pa: las fichas de los poderes bajo los puntos (entrenador, 2026-12-09). */
+/* Grandes y notables (entrenador, 2026-12-09). */
+.pr-poderes { display: flex; justify-content: center; gap: 10px; margin-top: 8px; min-height: 0; }
+.pr-poder { position: relative; display: inline-flex; align-items: center; justify-content: center; min-width: 72px; height: 50px; padding: 0 14px 7px; border-radius: 999px;
+  background: rgba(20, 16, 40, 0.82); border: 3px solid rgba(255, 255, 255, 0.35); color: #fff; font-weight: 900; font-size: 28px; overflow: hidden; box-sizing: border-box;
+  box-shadow: 0 0 14px currentColor; }
+/* La barrita: lo que le queda (--queda, en %) se ve; el resto se recorta. */
+.pr-poder-barra { position: absolute; left: 10px; right: 10px; bottom: 5px; height: 5px; border-radius: 3px; background: currentColor;
+  clip-path: inset(0 calc(100% - var(--queda, 100%)) 0 0); }
+.pr-poder-x2 { background: linear-gradient(180deg, #ffe58a, #ffc21a); border-color: #c8921a; color: #5a3a00; animation: pr-late 0.8s ease-in-out infinite; }
+.pr-poder-iman { border-color: #e0283e; color: #ff8a98; }
+.pr-poder-jetpack { border-color: #7ef3ff; color: #7ef3ff; }
+@keyframes pr-late { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .pr-poder-x2 { animation: none; } }
 .jd-capa { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 24px;
   background: radial-gradient(120% 80% at 50% 40%, rgba(8, 8, 12, 0.35), rgba(8, 8, 12, 0.8)); animation: jd-aparece 0.35s ease-out; }
 .jd-capa[hidden] { display: none; }

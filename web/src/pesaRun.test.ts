@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALTO_BANCA, ALTO_COLCHONETA, ALTURA_SALTO, RAMPA, COMBOS, INICIO_NIVEL, SEGUNDOS_RUTA, VEL_CARRO, combo, carro, circuito, enAire, rutaElevada, largoDe, sueloEn, CARRILES, PUNTOS_BATIDO, VEL_INICIAL, VEL_MAXIMA, accion, avanzar, choca, metros, nivel, nuevaCarrera, puntos,
   separacion, velocidad, type Carrera, type Obstaculo,
+  GRACIA, ALCANCE_IMAN, DURACION_IMAN, ALTO_JETPACK, ALTO_RESORTE, DURACION_JETPACK, DURACION_RESORTE, alturaResorte, DURACION_X2, SUBIDA_JETPACK, DURACION_BAJADA, PRIMER_PODER, SEPARACION_PODERES, elegirPoder, revivir, type Evento, type Poder, type TipoPoder,
 } from "./pesaRun";
 
 function semilla(n: number): () => number {
@@ -106,7 +107,8 @@ describe("Correle pa", () => {
       }
       expect(nivel(metros(c))).toBeGreaterThan(1);
     }
-  });
+    // Tarda ~3 s solo; con toda la suite en paralelo pasaba de los 5 s por defecto (también en main).
+  }, 20_000);
 
   it("entre filas siempre da tiempo de un salto completo", () => {
     for (let n = 1; n <= 8; n++) expect(separacion(n)[0]).toBeGreaterThan((2 * 10) / 30);
@@ -486,5 +488,393 @@ describe("Correle pa", () => {
       if (c.ultimoCombo !== antes) { vistos++; expect(c.ultimoCombo).toBeGreaterThan(250); antes = c.ultimoCombo; }
     }
     expect(vistos).toBeGreaterThan(3);
+  });
+});
+
+/** Avanza `s` segundos a 60 cuadros por segundo y junta los eventos. */
+function correr(c: Carrera, s: number): Evento[] {
+  const ev: Evento[] = [];
+  for (let i = 0; i < Math.round(s * 60); i++) ev.push(avanzar(c, 1 / 60));
+  return ev;
+}
+
+/** Pone ese poder justo delante, en su carril, y lo agarra. */
+function tomar(c: Carrera, tipo: TipoPoder): void {
+  c.poderes.push({ carril: c.carril, z: c.z + 1, alto: Math.max(0.5, c.y + 0.3), tipo, tomado: false });
+  expect(correr(c, 0.2)).toContain(tipo);
+}
+
+/**
+ * Avanza hasta que aterrice del jetpack o del resorte, revisando que nada de adelante desaparezca
+ * (entrenador, 2026-12-09: "que no se eliminen"), y que al tocar piso no haya nada en lo que dura
+ * la gracia.
+ */
+function volarSinQuitarNada(c: Carrera): void {
+  for (let i = 0; i < 60 * 40 && (c.jetpack > 0 || c.resorte > 0 || c.y > 0); i++) {
+    const adelante = c.obstaculos.filter((o) => o.z + largoDe(o) > c.z);
+    expect(avanzar(c, 1 / 60)).not.toBe("choque");
+    for (const o of adelante) if (o.z + largoDe(o) > c.z - 6) expect(c.obstaculos).toContain(o);
+  }
+  expect(c.jetpack).toBe(0);
+  expect(c.resorte).toBe(0);
+  expect(c.y).toBe(0);
+  expect(c.obstaculos.some((o) => o.z < c.z + c.vel * c.gracia && o.z + largoDe(o) > c.z - 1)).toBe(false);
+}
+
+describe("poderes", () => {
+  it("elegirPoder reparte 30/30/20/20 y sin resorte no lo da", () => {
+    expect(elegirPoder(0.1)).toBe("x2"); expect(elegirPoder(0.45)).toBe("iman");
+    expect(elegirPoder(0.7)).toBe("jetpack"); expect(elegirPoder(0.9)).toBe("resorte");
+    for (let r = 0; r < 1; r += 0.01) expect(elegirPoder(r, true)).not.toBe("resorte");
+    expect(elegirPoder(0.1, true)).toBe("x2"); expect(elegirPoder(0.5, true)).toBe("iman"); expect(elegirPoder(0.9, true)).toBe("jetpack");
+  });
+
+  it("salen desde los 150 m, al menos cada 300 m, en el piso y en un carril sin obstáculo", () => {
+    let total = 0;
+    for (let n = 1; n <= 20; n++) {
+      const c = nuevaCarrera(semilla(n * 7919));
+      c.gracia = 1e9;
+      const vistos: Poder[] = [];
+      while (c.z < 4000) {
+        avanzar(c, 1 / 30);
+        for (const p of c.poderes) {
+          if (vistos.includes(p)) continue;
+          vistos.push(p);
+          const estorba = c.obstaculos.some((o) => o.carril === p.carril && p.z >= o.z - 1 && p.z <= o.z + largoDe(o) + 1);
+          expect(estorba).toBe(false);
+        }
+        // No los agarra: se quitan antes de llegar.
+        c.poderes = c.poderes.filter((p) => p.z > c.z + 2);
+      }
+      expect(vistos.length).toBeGreaterThan(0);
+      expect(vistos[0]!.z).toBeGreaterThanOrEqual(PRIMER_PODER);
+      for (let k = 1; k < vistos.length; k++) expect(vistos[k]!.z - vistos[k - 1]!.z).toBeGreaterThanOrEqual(SEPARACION_PODERES - 1);
+      total += vistos.length;
+    }
+    expect(total).toBeGreaterThan(60);
+  });
+
+  it("x2: 30 s de metros y batidos al doble; lo ganado se queda", () => {
+    const c = vacia();
+    tomar(c, "x2");
+    expect(c.x2).toBeGreaterThan(DURACION_X2 - 0.3);
+    const p0 = puntos(c), m0 = metros(c);
+    c.batidos.push({ carril: 0, z: c.z + 3, alto: 0.5, tomado: false });
+    correr(c, 5);
+    expect(puntos(c) - p0).toBe(2 * (metros(c) - m0) + 2 * PUNTOS_BATIDO);
+    correr(c, DURACION_X2 - 5 + 1);
+    expect(c.x2).toBe(0);
+    const p1 = puntos(c), m1 = metros(c);
+    correr(c, 1);
+    expect(puntos(c) - p1).toBe(metros(c) - m1);
+  });
+
+  it("otro x2 activo reinicia a 30 s, no se vuelve x4", () => {
+    const c = vacia();
+    tomar(c, "x2"); correr(c, 4);
+    tomar(c, "x2");
+    expect(c.x2).toBeGreaterThan(DURACION_X2 - 0.3);
+    const p0 = puntos(c), m0 = metros(c);
+    correr(c, 2);
+    expect(puntos(c) - p0).toBe(2 * (metros(c) - m0));
+  });
+
+  it("al chocar se acaba el x2; al revivir se acaban los poderes y el bono se queda", () => {
+    const c = vacia();
+    tomar(c, "x2");
+    c.obstaculos.push({ carril: 0, z: c.z + 2, tipo: "maquina" });
+    expect(correr(c, 1)).toContain("choque");
+    expect(c.x2).toBe(0);
+    c.x2 = 5; c.iman = 5; c.jetpack = 3; c.resorte = 1; c.gracia = 1; c.bono = 40;
+    revivir(c);
+    expect([c.x2, c.iman, c.jetpack, c.resorte, c.gracia]).toEqual([0, 0, 0, 0, 0]);
+    expect(c.bono).toBe(40);
+  });
+});
+
+describe("jetpack", () => {
+  it("el x2 dura el triple que antes: 30 s (entrenador, 2026-12-09)", () => {
+    expect(DURACION_X2).toBe(30);
+  });
+
+  it("despega suave: sube rápido, se pasa un poco de los 6 m y se acomoda (entrenador: mejor animación)", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    let pico = 0, paso = 0, antes = c.y;
+    for (let i = 0; i < Math.round(SUBIDA_JETPACK * 60); i++) {
+      avanzar(c, 1 / 60);
+      pico = Math.max(pico, c.y);
+      paso = Math.max(paso, Math.abs(c.y - antes));
+      antes = c.y;
+    }
+    expect(SUBIDA_JETPACK).toBeGreaterThanOrEqual(0.9);
+    expect(pico).toBeGreaterThan(ALTO_JETPACK + 0.2);
+    expect(pico).toBeLessThan(ALTO_JETPACK + 1);
+    // Sin saltos bruscos de un cuadro a otro.
+    expect(paso).toBeLessThan(0.35);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+  });
+
+  it("al acabarse baja frenando con los propulsores: suave, sin choques y toca piso despacio", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    correr(c, DURACION_JETPACK - 0.1);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+    let t = 0, maxBaja = 0, ultimaBaja = 0, antes = c.y, subio = false;
+    c.obstaculos.push({ carril: c.carril, z: c.z + 200, tipo: "maquina" });
+    for (; t < 3 && (c.jetpack > 0 || c.y > 0); t += 1 / 60) {
+      expect(avanzar(c, 1 / 60)).not.toBe("choque");
+      if (c.jetpack === 0 && c.y > 0) {
+        expect(accion(c, "saltar")).toBe(false);
+        expect(accion(c, "barrer")).toBe(false);
+      }
+      const baja = antes - c.y;
+      if (baja < -1e-9) subio = true;
+      maxBaja = Math.max(maxBaja, baja);
+      if (c.y > 0) ultimaBaja = baja;
+      antes = c.y;
+    }
+    expect(subio).toBe(false);
+    expect(t).toBeGreaterThan(DURACION_BAJADA - 0.1);
+    expect(t).toBeLessThan(DURACION_BAJADA + 0.25);
+    // Caer libre desde 6 m bajaría ~0.3 m por cuadro al final; frenando, mucho menos.
+    expect(maxBaja).toBeLessThan(0.15);
+    expect(ultimaBaja).toBeLessThan(0.03);
+    expect(c.y).toBe(0);
+    expect(c.gracia).toBeGreaterThan(GRACIA - 0.1);
+  });
+
+  it("sube a 6 m, no choca con nada y sigue cambiando de carril", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    correr(c, SUBIDA_JETPACK + 0.1);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+    c.obstaculos.push({ carril: 0, z: c.z + 3, tipo: "maquina" }, { carril: 0, z: c.z + 10, tipo: "colchoneta", largo: 12 });
+    expect(correr(c, 1)).not.toContain("choque");
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+    expect(accion(c, "saltar")).toBe(false);
+    expect(accion(c, "barrer")).toBe(false);
+    expect(accion(c, "izquierda")).toBe(true);
+  });
+
+  it("deja filas de batidos a 6 m por donde va a volar", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    const aire = c.batidos.filter((b) => b.alto >= ALTO_JETPACK - 0.5);
+    expect(aire.length).toBeGreaterThan(30);
+    expect(Math.max(...aire.map((b) => b.z))).toBeLessThan(c.z + c.vel * DURACION_JETPACK + 5);
+    const antes = c.batidosTomados;
+    correr(c, 3);
+    expect(c.batidosTomados).toBeGreaterThan(antes);
+  });
+
+  it("si se acaba sobre una ruta elevada, sigue volando hasta piso libre y no quita nada", () => {
+    for (let n = 1; n <= 10; n++) {
+      const c = vacia();
+      c.azar = semilla(n * 31);
+      c.z = 1000;
+      rutaElevada(c, 1003);
+      const fin = Math.max(...c.obstaculos.map((o) => o.z + largoDe(o)));
+      tomar(c, "jetpack");
+      // Que se acabe a media ruta.
+      c.jetpack = 1;
+      volarSinQuitarNada(c);
+      expect(c.terminada).toBe(false);
+      expect(c.z).toBeGreaterThan(fin - 5);
+    }
+  });
+
+  it("con la pista de verdad: nunca quita nada y cae donde no hay obstáculos", () => {
+    for (let n = 1; n <= 15; n++) {
+      const c = nuevaCarrera(semilla(n * 977));
+      c.gracia = 1e9;
+      while (c.z < 300 + n * 40) avanzar(c, 1 / 30);
+      c.gracia = 0.3;
+      c.poderes = [];
+      tomar(c, "jetpack");
+      volarSinQuitarNada(c);
+      // Aterrizó: nada por delante en lo que dura la gracia, en ningún carril.
+      expect(c.obstaculos.some((o) => o.z < c.z + c.vel * c.gracia && o.z + largoDe(o) > c.z - 1)).toBe(false);
+      expect(correr(c, c.gracia)).not.toContain("choque");
+    }
+  });
+
+  it("un carrito que entra al despeje no la tumba en el segundo de gracia", () => {
+    const c = vacia();
+    tomar(c, "jetpack");
+    c.jetpack = 0.05;
+    correr(c, 0.1);
+    expect(c.jetpack).toBe(0);
+    c.obstaculos.push({ carril: c.carril, z: c.z + 3, tipo: "carro", vz: -VEL_CARRO });
+    expect(correr(c, 0.5)).not.toContain("choque");
+  });
+});
+
+describe("resorte", () => {
+  it("arco de 4.5 s que llega a 8 m sobre donde despegó, sin chocar (entrenador: más alto y 2 s más)", () => {
+    expect(DURACION_RESORTE).toBe(4.5);
+    expect(ALTO_RESORTE).toBe(8);
+    expect(alturaResorte(DURACION_RESORTE / 2, 0)).toBeCloseTo(ALTO_RESORTE);
+    expect(alturaResorte(0, 2)).toBe(2);
+    const c = vacia();
+    tomar(c, "resorte");
+    c.obstaculos.push({ carril: 0, z: c.z + 8, tipo: "maquina" });
+    expect(accion(c, "saltar")).toBe(false);
+    let max = 0;
+    for (let i = 0; i < 150; i++) { expect(avanzar(c, 1 / 60)).not.toBe("choque"); max = Math.max(max, c.y); }
+    expect(max).toBeGreaterThan(ALTO_RESORTE - 0.3);
+  });
+
+  it("en lo alto hay batidos siguiendo el arco y al final un poder que no es resorte", () => {
+    for (let n = 1; n <= 10; n++) {
+      const c = vacia();
+      c.azar = semilla(n * 13);
+      tomar(c, "resorte");
+      const arriba = c.batidos.filter((b) => b.alto > 3);
+      expect(arriba.length).toBeGreaterThan(4);
+      const p = c.poderes.filter((x) => !x.tomado && x.alto > 3);
+      expect(p).toHaveLength(1);
+      expect(p[0]!.tipo).not.toBe("resorte");
+      expect(p[0]!.z).toBeGreaterThan(Math.max(...arriba.map((b) => b.z)));
+      // Siguiendo el arco sin cambiarse de carril, los toma todos y también el poder.
+      const antes = c.batidosTomados;
+      const ev = correr(c, DURACION_RESORTE);
+      expect(c.batidosTomados - antes).toBe(arriba.length);
+      expect(ev).toContain(p[0]!.tipo);
+    }
+  });
+
+  it("si agarra el jetpack del final en pleno arco, el jetpack sigue desde esa altura", () => {
+    const c = vacia();
+    tomar(c, "resorte");
+    const p = c.poderes.find((x) => !x.tomado)!;
+    p.tipo = "jetpack";
+    let antes = c.y;
+    for (let i = 0; i < Math.round((DURACION_RESORTE + 1) * 60); i++) {
+      avanzar(c, 1 / 60);
+      // Nunca cae de golpe: a lo más lo que baja el arco en un cuadro, y con el jetpack no baja de 3 m.
+      expect(antes - c.y).toBeLessThan(0.2);
+      if (c.jetpack > 0) expect(c.y).toBeGreaterThan(3);
+      antes = c.y;
+    }
+    expect(c.jetpack).toBeGreaterThan(0);
+    expect(c.resorte).toBe(0);
+    expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
+  });
+
+  it("sobre una ruta elevada no quita nada: flota en la cima hasta que haya piso libre y cae ahí", () => {
+    for (let n = 1; n <= 10; n++) {
+      const c = vacia();
+      c.azar = semilla(n * 17);
+      c.z = 1000;
+      rutaElevada(c, 1010);
+      const fin = Math.max(...c.obstaculos.map((o) => o.z + largoDe(o)));
+      tomar(c, "resorte");
+      c.poderes = [];
+      volarSinQuitarNada(c);
+      expect(c.terminada).toBe(false);
+      expect(c.z).toBeGreaterThan(fin - 5);
+    }
+  });
+
+  it("con la pista de verdad: nunca quita nada y cae donde no hay obstáculos", () => {
+    for (let n = 1; n <= 15; n++) {
+      const c = nuevaCarrera(semilla(n * 613));
+      c.gracia = 1e9;
+      while (c.z < 300 + n * 40) avanzar(c, 1 / 30);
+      c.gracia = 0.3;
+      c.poderes = [];
+      tomar(c, "resorte");
+      c.poderes = [];
+      volarSinQuitarNada(c);
+      expect(correr(c, c.gracia)).not.toContain("choque");
+    }
+  });
+});
+
+describe("imán", () => {
+  it("jala los batidos de los tres carriles hasta 8 m adelante, a cualquier altura", () => {
+    const c = vacia();
+    tomar(c, "iman");
+    c.batidos.push(
+      { carril: -1, z: c.z + 6, alto: 2.5, tomado: false },
+      { carril: 1, z: c.z + ALCANCE_IMAN - 0.5, alto: 0.5, tomado: false },
+      { carril: 1, z: c.z + 20, alto: 0.5, tomado: false },
+    );
+    const antes = c.batidosTomados;
+    avanzar(c, 1 / 60);
+    expect(c.batidosTomados - antes).toBe(2);
+    expect(c.batidos.filter((b) => b.jalado)).toHaveLength(2);
+    expect(c.batidos.find((b) => b.z > c.z + 15)!.tomado).toBe(false);
+  });
+
+  it("no jala poderes", () => {
+    const c = vacia();
+    tomar(c, "iman");
+    c.poderes.push({ carril: 1, z: c.z + 4, alto: 0.5, tipo: "x2", tomado: false });
+    correr(c, 0.5);
+    expect(c.poderes.find((p) => p.carril === 1)!.tomado).toBe(false);
+    expect(c.x2).toBe(0);
+  });
+
+  it("con x2 el batido jalado vale doble; se acaba a los 10 s", () => {
+    const c = vacia();
+    tomar(c, "iman");
+    expect(c.iman).toBeGreaterThan(DURACION_IMAN - 0.3);
+    c.x2 = 5;
+    c.batidos.push({ carril: -1, z: c.z + 5, alto: 0.5, tomado: false });
+    const bono = c.bono, m0 = metros(c);
+    avanzar(c, 1 / 60);
+    expect(c.bono - bono).toBe(PUNTOS_BATIDO + (metros(c) - m0));
+    correr(c, DURACION_IMAN);
+    expect(c.iman).toBe(0);
+    c.batidos.push({ carril: -1, z: c.z + 5, alto: 0.5, tomado: false });
+    const t = c.batidosTomados;
+    avanzar(c, 1 / 60);
+    expect(c.batidosTomados).toBe(t);
+  });
+});
+
+describe("revisión final de los poderes", () => {
+  it("el arco del resorte nunca se hunde en colchonetas aunque baje sobre una ruta elevada", () => {
+    for (let n = 1; n <= 40; n++) {
+      for (const antes of [20, 35, 50, 70]) for (const k of CARRILES) {
+        const c = vacia();
+        c.azar = semilla(n * 101 + antes);
+        c.z = 1000; c.carril = k; c.x = k;
+        rutaElevada(c, 1000 + antes);
+        tomar(c, "resorte");
+        c.poderes = [];
+        while (c.resorte > 0) {
+          avanzar(c, 1 / 60);
+          expect(c.y).toBeGreaterThanOrEqual(sueloEn(c.obstaculos, c.x, c.z) - 0.05);
+        }
+      }
+    }
+  });
+
+  it("a tope de velocidad, el resorte espera arriba a que la gracia acabe en piso libre, sin quitar nada", () => {
+    const c = vacia();
+    c.z = 5000;
+    tomar(c, "resorte");
+    c.poderes = [];
+    for (let d = 40; d < 160; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
+    volarSinQuitarNada(c);
+    expect(c.gracia).toBeGreaterThan(GRACIA - 0.1);
+  });
+
+  it("un carrito no sale de frente a un poder en su carril", () => {
+    for (let n = 1; n <= 30; n++) {
+      const c = vacia();
+      c.azar = semilla(n);
+      c.z = 500;
+      for (const k of CARRILES) for (let pz = 505; pz < 600; pz += 5) c.poderes.push({ carril: k, z: pz, alto: 0.5, tipo: "x2", tomado: false });
+      if (!carro(c, 540)) continue;
+      const carros = c.obstaculos.filter((o) => o.tipo === "carro");
+      expect(carros.length).toBeGreaterThan(0);
+      // Igual que los batidos: nada que agarrar en su carril desde 18 m antes de donde se cruzan.
+      const cruce = c.z + c.vel * ((540 - c.z) / (c.vel + VEL_CARRO));
+      for (const o of carros) expect(c.poderes.some((p) => p.carril === o.carril && p.z > cruce - 18 && p.z < o.z + 8)).toBe(false);
+    }
   });
 });

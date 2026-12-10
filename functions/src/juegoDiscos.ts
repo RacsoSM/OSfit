@@ -52,11 +52,12 @@ export const BOX_JUMP: Juego = {
 };
 /**
  * Correle pa: cada metro es un punto y cada batido 5. A lo más rápido (28 m/s y una fila de
- * batidos cada 1.6 m) son ~115 puntos por segundo: menos de 6 ms por punto es imposible. Sin
- * tope práctico de puntos: los niveles son largos y el último no acaba.
+ * batidos cada 1.6 m) son ~115 puntos por segundo, y con el poder x2 (entrenador, 2026-12-09)
+ * el doble, ~230 (~4.3 ms por punto): menos de 3 ms por punto es imposible. Sin tope práctico
+ * de puntos: los niveles son largos y el último no acaba.
  */
 export const PESA_RUN: Juego = {
-  coleccion: "juegoPesaRun", nombre: "Correle pa", clave: "pesaRun", ventana: "pesarun", msMinimos: 6, puntosPorPunto: 1, maximo: 1_000_000,
+  coleccion: "juegoPesaRun", nombre: "Correle pa", clave: "pesaRun", ventana: "pesarun", msMinimos: 3, puntosPorPunto: 1, maximo: 1_000_000,
 };
 /**
  * Turbo Shake: cada metro es un punto y cada scoop 5. Misma cota física que Correle pa.

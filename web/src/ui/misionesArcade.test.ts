@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { _ponerMisiones, botonMisiones, etiquetaPremio, htmlMisiones, misionesDesactualizadas, precargarMisiones } from "./misionesArcade";
+import { _ponerMisiones, botonMisiones, etiquetaPremio, horasYMinutos, htmlMisiones, misionesDesactualizadas, precargarMisiones } from "./misionesArcade";
 
 const m = (campos: Record<string, unknown>) => ({
   id: "ochoPartidas", texto: "Juega 8 partidas en cualquier juego", avance: 4, meta: 8, premio: { monedas: 1, vidas: 0 }, cumplida: false, reclamada: false, ...campos,
@@ -89,5 +89,15 @@ describe("botón de la barra", () => {
     expect(botonMisiones(0)).toContain("<small>MISIONES</small>");
     expect(botonMisiones(0)).not.toContain("con-premio");
     expect(botonMisiones(2)).toContain("ar-misiones-boton con-premio");
+  });
+});
+
+describe("horas de entrenamiento", () => {
+  it("el avance se lee en horas y minutos", () => {
+    expect(horasYMinutos(40)).toBe("40 min");
+    expect(horasYMinutos(300)).toBe("5 h");
+    expect(horasYMinutos(95)).toBe("1 h 35 min");
+    _ponerMisiones({ ...datos, semana: [m({ id: "horasSemana", texto: "Acumula 5 horas de entrenamiento esta semana", avance: 95, meta: 300, premio: { monedas: 2, vidas: 0 } })] } as never, new Date("2026-12-08T20:00:00.000Z"));
+    expect(htmlMisiones()).toContain("1 h 35 min / 5 h");
   });
 });

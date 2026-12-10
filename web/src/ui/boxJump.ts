@@ -1,6 +1,6 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import {
-  ANCHO, ETAPAS, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nuevoSalto, piso, type Cajon, type Salto, revivir,
+  ANCHO, ETAPAS, METROS_NEBULOSA, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nivelMostrado, nuevoSalto, type Cajon, type Salto, revivir,
 } from "../boxJump";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { ruido } from "./gimnasioFondo";
@@ -28,7 +28,6 @@ type Guardado = "nada" | "error";
 
 interface Particula { x: number; h: number; vx: number; vh: number; vida: number; color: string; r: number }
 interface Pedazo { cajon: Cajon; lado: -1 | 1; dx: number; dh: number; vh: number; giro: number }
-interface Letrero { texto: string; x: number; h: number; vida: number }
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
@@ -49,7 +48,6 @@ const SENSIBILIDAD = 1.3;
 let teclas = 0;
 let particulas: Particula[] = [];
 let pedazos: Pedazo[] = [];
-let letreros: Letrero[] = [];
 /** Aplastado al rebotar (1 = redondo). */
 let aplaste = 1;
 let sacudida = 0;
@@ -156,7 +154,7 @@ function actualizar(): void {
   q("#bj-pantalla")?.classList.toggle("en-juego", estado === "jugando");
   const capa = q("#bj-capa");
   if (capa) {
-    const html = htmlCapaBoxJump(estado, m, guardado, record, piso(m), vidas.html("bj"));
+    const html = htmlCapaBoxJump(estado, m, guardado, record, nivelMostrado(m), vidas.html("bj"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = estado === "jugando" || hoja;
   }
@@ -269,7 +267,7 @@ function alRevivir(): void { sacudida = 0; record = false; destello = 0; objetiv
 function jugar(): void {
   vidas.nuevaPartida();
   salto = nuevoSalto(vistaAlto());
-  particulas = []; pedazos = []; letreros = []; sacudida = 0; destello = 0; aplaste = 1;
+  particulas = []; pedazos = []; sacudida = 0; destello = 0; aplaste = 1;
   pisoVisto = 1;
   objetivo = null; dedoX = null;
   guardado = "nada"; record = false; hoja = false;
@@ -310,21 +308,31 @@ function ciclo(ahora: number): void {
     const ev = avanzar(salto, dt, apunta);
     // Si cruzó la orilla, la meta del deslizar cruza con ella.
     if (objetivo !== null && Math.abs(salto.x - xAntes) > ANCHO / 2) objetivo += salto.x - xAntes;
-    if (ev === "rebote" || ev === "trampolin" || ev === "espuma") {
-      aplaste = ev === "trampolin" ? 0.55 : 0.72;
-      polvo(salto.x, salto.h, "rgba(230, 220, 200, 0.7)", ev === "trampolin" ? 14 : 6, ev === "trampolin" ? 40 : 22);
-      if (ev === "trampolin") {
+    if (ev === "rebote" || ev === "trampolin" || ev === "dorado" || ev === "espuma") {
+      const resorteo = ev === "trampolin" || ev === "dorado";
+      aplaste = resorteo ? 0.55 : 0.72;
+      polvo(salto.x, salto.h, "rgba(230, 220, 200, 0.7)", resorteo ? 14 : 6, resorteo ? 40 : 22);
+      // El dorado (entrenador, 2026-12-08): chispas doradas y destello. Sin letreros al rebotar
+      // en un resorte (entrenador, 2026-12-09: nada de "¡SÚPER SALTO!").
+      if (ev === "dorado") {
+        polvo(salto.x, salto.h, "rgba(255, 214, 92, 0.95)", 26, 70);
+        destello = 1;
+        navigator.vibrate?.([30, 40, 60]);
+      }
+      if (resorteo) {
         const resorte = salto.cajones.find((cj) => cj.trampolin && Math.abs(cj.h - salto.h) < 0.01);
         if (resorte) resortesUsados.set(resorte, reloj);
       }
-      if (ev === "trampolin") { letreros.push({ texto: "¡SÚPER SALTO!", x: salto.x, h: salto.h + 8, vida: 1 }); navigator.vibrate?.(20); }
-      if (ev === "espuma") {
-        const c = salto.cajones.find((x) => x.roto && Math.abs(x.h - salto.h) < 1);
-        if (c) { pedazos.push({ cajon: { ...c }, lado: -1, dx: 0, dh: 0, vh: 10, giro: 0 }, { cajon: { ...c }, lado: 1, dx: 0, dh: 0, vh: 10, giro: 0 }); c.ancho = 0; }
+      if (ev === "trampolin") navigator.vibrate?.(20);
+      // La espuma que se acaba de romper, también si tenía resorte (ahí el evento es el del resorte).
+      const c = salto.cajones.find((x) => x.roto && x.ancho > 0 && Math.abs(x.h - salto.h) < 1);
+      if (c) {
+        pedazos.push({ cajon: { ...c }, lado: -1, dx: 0, dh: 0, vh: 10, giro: 0 }, { cajon: { ...c }, lado: 1, dx: 0, dh: 0, vh: 10, giro: 0 });
+        c.ancho = 0;
         polvo(salto.x, salto.h, "rgba(255, 120, 140, 0.8)", 10, 30);
       }
     }
-    const p = piso(metros(salto));
+    const p = nivelMostrado(metros(salto));
     monedaTiempo += dt;
     if (!monedaRecogida && monedaMetaPuntos !== null) {
       if (!monedaCajon) monedaCajon = cajonDelPremio(true);
@@ -367,8 +375,6 @@ function ciclo(ahora: number): void {
   particulas = particulas.filter((pt) => pt.vida > 0);
   for (const pz of pedazos) { pz.dx += pz.lado * 16 * dt; pz.vh -= 160 * dt; pz.dh += pz.vh * dt; pz.giro += pz.lado * 2.5 * dt; }
   pedazos = pedazos.filter((pz) => pz.cajon.h + pz.dh > salto.camara - 30);
-  for (const l of letreros) { l.vida -= dt * 0.9; l.h += 10 * dt; }
-  letreros = letreros.filter((l) => l.vida > 0);
   sacudida = Math.max(0, sacudida - dt * 2.5);
   destello = Math.max(0, destello - dt * 4);
   cuadro = requestAnimationFrame(ciclo);
@@ -407,7 +413,11 @@ const CIELOS: readonly [string, string][] = [
   ["#140812", "#341319"], // Marte
   ["#0c0915", "#2a1d14"], // Júpiter
   ["#08041a", "#2a0b3c"], // Galaxia
+  ["#06202a", "#5a2a6e"], // Nebulosa (entrenador, 2026-12-09): azul petróleo arriba, morado rosado abajo
 ];
+
+const GALAXIA = 7;
+const NEBULOSA = 8;
 
 function mezclarColor(a: string, b: string, f: number): string {
   const pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
@@ -415,13 +425,18 @@ function mezclarColor(a: string, b: string, f: number): string {
   return `rgb(${m(16)}, ${m(8)}, ${m(0)})`;
 }
 
-/** En qué etapa va la cámara (0…7, con fracción): cambia en los últimos metros de cada nivel. */
-function etapaDe(cam: number): number {
+/** En qué etapa va la cámara (0…8, con fracción): cambia en los últimos metros de cada nivel. */
+export function etapaDe(cam: number): number {
   const porNivel = METROS_POR_PISO * UNIDADES_POR_METRO;
-  const n = Math.max(0, cam + 60) / porNivel;
+  const h = Math.max(0, cam + 60);
+  // La Galaxia dura hasta los 400 m; la Nebulosa entra en los últimos 14 m (el mismo 35 % de 40 m).
+  const nebulosa = METROS_NEBULOSA * UNIDADES_POR_METRO, mezcla = porNivel * 0.35;
+  if (h >= nebulosa) return NEBULOSA;
+  if (h >= nebulosa - mezcla) return GALAXIA + (h - (nebulosa - mezcla)) / mezcla;
+  const n = h / porNivel;
   const i = Math.floor(n), f = n - i;
   // El cambio de color ocurre en el último 35 % de cada nivel.
-  return Math.min(CIELOS.length - 1, i + Math.max(0, (f - 0.65) / 0.35));
+  return Math.min(GALAXIA, i + Math.max(0, (f - 0.65) / 0.35));
 }
 
 const estrellas: { x: number; y: number; r: number; fase: number }[] = [];
@@ -465,6 +480,21 @@ function pintarViaje(c: CanvasRenderingContext2D, W: number, H: number, e: numbe
   const g = c.createLinearGradient(0, 0, 0, H);
   g.addColorStop(0, arriba); g.addColorStop(1, abajo);
   c.fillStyle = g; c.fillRect(-20, -20, W + 40, H + 40);
+
+  // La Nebulosa (entrenador, 2026-12-09): nubes de gas turquesa y rosa, grandes y difusas, que se
+  // mecen despacio y pasan con la cámara. Detrás de las estrellas.
+  const gas = Math.max(0, Math.min(1, etapa - GALAXIA));
+  if (gas > 0) {
+    const nubes = [[0.2, 0.1, 0.7, "80, 230, 220", 0.4], [0.8, 0.35, 0.6, "255, 110, 190", 0.36], [0.35, 0.62, 0.8, "255, 110, 190", 0.3], [0.75, 0.88, 0.55, "80, 230, 220", 0.36]] as const;
+    nubes.forEach(([nx, ny, nr, col, al], k) => {
+      const r = nr * W;
+      const x = nx * W + Math.sin(t * 0.25 + k * 1.7) * 0.08 * W;
+      const y = mod(ny * (H + 2 * r) + cam * 0.05 * e, H + 2 * r) - r;
+      const gn = c.createRadialGradient(x, y, 0, x, y, r);
+      gn.addColorStop(0, `rgba(${col}, ${al * gas})`); gn.addColorStop(1, `rgba(${col}, 0)`);
+      c.fillStyle = gn; c.fillRect(x - r, y - r, r * 2, r * 2);
+    });
+  }
 
   // Estrellas: tenues desde el atardecer, cada vez más al subir.
   const brilloEstrellas = Math.min(1, 0.35 + Math.max(0, etapa - 1) * 0.4);
@@ -593,8 +623,51 @@ const GROSOR = 4.5;
  * 2026-11-25: "que cuando subas ya se vean las plataformas del nivel que sigue"): las del nivel
  * de arriba ya traen su forma mientras todavía se va en el de abajo.
  */
-function nivelDePlataforma(h: number): number {
-  return Math.max(0, Math.floor(h / (METROS_POR_PISO * UNIDADES_POR_METRO)));
+export function nivelDePlataforma(h: number): number {
+  if (h >= METROS_NEBULOSA * UNIDADES_POR_METRO) return NEBULOSA;
+  return Math.min(GALAXIA, Math.max(0, Math.floor(h / (METROS_POR_PISO * UNIDADES_POR_METRO))));
+}
+
+/**
+ * Nivel 9 · Nebulosa (entrenador, 2026-12-09): un cristal de hielo turquesa con facetas y brillo
+ * blanco. La que se rompe (entrenador: "que se noten más") es rosa, como el gas de la nebulosa,
+ * un poco transparente y cuarteada.
+ */
+function plataformaCristal(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: number, w: number, e: number): void {
+  const alto = GROSOR * e, punta = Math.min(w * 0.18, 3 * e);
+  const rompe = cj.tipo === "espuma";
+  const [cuerpo, luz, sombra] = rompe ? ["#ff9fd2", "#ffe3f3", "#c9569a"] : ["#9ff3f0", "#e6fffd", "#4fbfd0"];
+  c.save();
+  // Multiplica: los pedazos que caen ya vienen medio transparentes.
+  if (rompe) c.globalAlpha *= 0.8;
+  // Cuerpo: hexágono alargado.
+  c.fillStyle = cuerpo;
+  c.beginPath();
+  c.moveTo(x, y + alto * 0.45); c.lineTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w, y + alto * 0.45);
+  c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
+  // Faceta de arriba, clara, y la de abajo, oscura.
+  c.fillStyle = luz;
+  c.beginPath(); c.moveTo(x + punta, y); c.lineTo(x + w - punta, y); c.lineTo(x + w - punta * 1.6, y + alto * 0.35); c.lineTo(x + punta * 1.6, y + alto * 0.35); c.closePath(); c.fill();
+  c.fillStyle = sombra;
+  c.beginPath(); c.moveTo(x + punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta * 1.6, y + alto * 0.7); c.lineTo(x + w - punta, y + alto); c.lineTo(x + punta, y + alto); c.closePath(); c.fill();
+  c.lineWidth = Math.max(0.8, 0.25 * e);
+  if (rompe) {
+    // Grietas oscuras en zigzag de arriba abajo.
+    c.strokeStyle = "rgba(90, 20, 60, 0.85)";
+    c.beginPath();
+    c.moveTo(x + w * 0.3, y); c.lineTo(x + w * 0.36, y + alto * 0.35); c.lineTo(x + w * 0.29, y + alto * 0.6); c.lineTo(x + w * 0.35, y + alto);
+    c.moveTo(x + w * 0.68, y); c.lineTo(x + w * 0.62, y + alto * 0.4); c.lineTo(x + w * 0.7, y + alto * 0.7);
+    c.moveTo(x + w * 0.36, y + alto * 0.35); c.lineTo(x + w * 0.46, y + alto * 0.45);
+    c.stroke();
+  } else {
+    // Dos destellos finos.
+    c.strokeStyle = "rgba(255, 255, 255, 0.85)";
+    c.beginPath();
+    c.moveTo(x + w * 0.22, y + alto * 0.55); c.lineTo(x + w * 0.3, y + alto * 0.2);
+    c.moveTo(x + w * 0.62, y + alto * 0.6); c.lineTo(x + w * 0.66, y + alto * 0.4);
+    c.stroke();
+  }
+  c.restore();
 }
 
 /**
@@ -679,7 +752,8 @@ function pintarPlataforma(c: CanvasRenderingContext2D, cj: Cajon, x: number, y: 
   const nivel = nivelDePlataforma(cj.h);
   if (nivel === 0) plataformaPasto(c, cj, x, y, w, e);
   else if (nivel <= 2) plataformaNube(c, cj, x, y, w, e, nivel);
-  else plataformaRoca(c, cj, x, y, w, e, nivel);
+  else if (nivel < NEBULOSA) plataformaRoca(c, cj, x, y, w, e, nivel);
+  else plataformaCristal(c, cj, x, y, w, e);
   if (cj.tipo === "movil") { c.fillStyle = "rgba(126, 243, 255, 0.9)"; c.fillRect(x + w * 0.2, y + GROSOR * e + 1, w * 0.6, 1.2); }
   if (cj.trampolin) pintarResorte(c, cj, x + w / 2, y, e);
 }
@@ -697,6 +771,20 @@ function pintarResorte(c: CanvasRenderingContext2D, cj: Cajon, cx: number, y: nu
   const estirado = t < 1.2 ? 1 + 0.9 * Math.exp(-t * 4) * Math.cos(t * 22) : 1;
   const ancho = 3.6 * e, alto = 4.2 * e * Math.max(0.4, estirado), vueltas = 4;
   const base = y, tope = y - alto;
+  const oro = !!cj.dorado;
+  // El dorado (entrenador, 2026-12-08): un aura que late y unos destellos que giran.
+  if (oro) {
+    const pulso = 1 + Math.sin(reloj * 5) * 0.15, rAura = 9 * e * pulso, cy = base - alto * 0.5;
+    const aura = c.createRadialGradient(cx, cy, 0.5 * e, cx, cy, rAura);
+    aura.addColorStop(0, "rgba(255, 240, 160, 0.85)"); aura.addColorStop(0.45, "rgba(255, 200, 40, 0.38)"); aura.addColorStop(1, "rgba(255, 180, 0, 0)");
+    c.fillStyle = aura; c.beginPath(); c.arc(cx, cy, rAura, 0, Math.PI * 2); c.fill();
+    c.fillStyle = "#fff8d6";
+    for (let k = 0; k < 4; k++) {
+      const a = reloj * 2.2 + (k * Math.PI) / 2, d = 6.2 * e, s = (0.7 + 0.35 * Math.sin(reloj * 7 + k)) * e;
+      const px = cx + Math.cos(a) * d, py = cy + Math.sin(a) * d * 0.6;
+      c.beginPath(); c.moveTo(px, py - s); c.lineTo(px + s * 0.3, py); c.lineTo(px, py + s); c.lineTo(px - s * 0.3, py); c.closePath(); c.fill();
+    }
+  }
   // La base atornillada a la plataforma.
   c.fillStyle = "#3a3d44"; redondeado(c, cx - ancho * 0.7, base - 0.7 * e, ancho * 1.4, 0.9 * e, 0.3 * e); c.fill();
   // La espiral: cada vuelta es media elipse atrás (oscura) y media adelante (brillante).
@@ -704,17 +792,17 @@ function pintarResorte(c: CanvasRenderingContext2D, cj: Cajon, cx: number, y: nu
   c.lineCap = "round";
   for (let k = 0; k < vueltas; k++) {
     const cy = base - 0.7 * e - paso * (k + 0.5);
-    c.strokeStyle = "#5b616b"; c.lineWidth = Math.max(1.4, 0.55 * e);
+    c.strokeStyle = oro ? "#9c6b00" : "#5b616b"; c.lineWidth = Math.max(1.4, 0.55 * e);
     c.beginPath(); c.ellipse(cx, cy, ancho * 0.5, ry, -0.12, Math.PI, Math.PI * 2); c.stroke();
-    c.strokeStyle = "#eef1f5"; c.lineWidth = Math.max(1.6, 0.65 * e);
+    c.strokeStyle = oro ? "#ffe27a" : "#eef1f5"; c.lineWidth = Math.max(1.6, 0.65 * e);
     c.beginPath(); c.ellipse(cx, cy, ancho * 0.5, ry, -0.12, 0, Math.PI); c.stroke();
     c.strokeStyle = "rgba(0, 0, 0, 0.25)"; c.lineWidth = Math.max(0.6, 0.2 * e);
     c.beginPath(); c.ellipse(cx, cy + 0.25 * e, ancho * 0.5, ry, -0.12, 0.3, Math.PI - 0.3); c.stroke();
   }
   c.lineCap = "butt";
-  // La tapa roja donde se pisa.
+  // La tapa donde se pisa: roja, o dorada en el dorado.
   const tapa = c.createLinearGradient(0, tope - 1.2 * e, 0, tope);
-  tapa.addColorStop(0, "#ff6b5c"); tapa.addColorStop(1, "#b8261a");
+  tapa.addColorStop(0, oro ? "#fff3a8" : "#ff6b5c"); tapa.addColorStop(1, oro ? "#d39b00" : "#b8261a");
   c.fillStyle = tapa; redondeado(c, cx - ancho * 0.75, tope - 1.1 * e, ancho * 1.5, 1.3 * e, 0.5 * e); c.fill();
   c.fillStyle = "rgba(255, 255, 255, 0.45)"; c.fillRect(cx - ancho * 0.55, tope - 0.95 * e, ancho * 1.1, 0.3 * e);
 }
@@ -861,13 +949,6 @@ function dibujar(_dt: number): void {
     pintarAvatar(c, x, y, r, salto.vh > 0);
   }
   c.textAlign = "center";
-  for (const l of letreros) {
-    c.save(); c.font = `900 ${Math.round(5 * e)}px system-ui, sans-serif`; c.fillStyle = `rgba(255, 212, 92, ${Math.max(0, l.vida)})`;
-    // Contorno en vez de `shadowBlur`: el desenfoque de sombra en Safari cuesta cuadros.
-    const lx = Math.min(W - 60, Math.max(60, l.x * e)), ly = sy(l.h);
-    c.lineJoin = "round"; c.lineWidth = 3; c.strokeStyle = `rgba(255, 59, 212, ${Math.max(0, l.vida) * 0.7})`;
-    c.strokeText(l.texto, lx, ly); c.fillText(l.texto, lx, ly); c.restore();
-  }
   c.setTransform(dpr, 0, 0, dpr, 0, 0);
   if (premioTipo && estado === "jugando" && monedaTiempo < DURACION_AVISO_MONEDA) {
     pintarAvisoPremio(c, W, H, monedaTiempo, premioTipo);
