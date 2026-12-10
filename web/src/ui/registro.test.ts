@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import type { EjercicioBanco, Sesion } from "../datos";
 import { indiceBanco } from "../banco";
-import { agregarBiserie, agregarCaida, agregarEjercicio, borradorDeSesion, nuevoBorrador } from "../registro";
+import { agregarBiserie, agregarCaida, agregarEjercicio, borradorDeSesion, marcarCompleto, nuevoBorrador, paraEnviar, type Borrador } from "../registro";
 import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
 
 const press: EjercicioBanco = {
@@ -359,6 +359,58 @@ describe("entrenamiento guiado", () => {
     const dia = { nombreDia: "Pecho", ejercicios: [{ nombre: "Máquina inventada", series: 3, repeticiones: "12", pesoONota: "" }] };
     empezarGuiado(datos({ dia }));
     expect(ventanaRegistro(datos({ dia }))).toContain("Máquina inventada");
+  });
+});
+
+describe("marcar ejercicio como completo (guiado)", () => {
+  const guiado = () => {
+    let b: Borrador = { ...nuevoBorrador("b1234567", "2026-10-12"), guiado: { nombreDia: "Pecho", sinLigar: [] } };
+    b = agregarEjercicio(b, press, null, 2);
+    b = agregarEjercicio(b, plancha, null, 2);
+    return b;
+  };
+
+  it("ofrece el botón en la tarjeta abierta y, marcado, la pinta de verde", () => {
+    const b = guiado();
+    ponerEstadoRegistro({ vista: "capturar", borrador: b, activo: 0 });
+    let html = ventanaRegistro(datos());
+    expect(html).toContain('data-completo="0"');
+    expect(html).toContain("Marcar como completo");
+    expect(html).not.toContain("registro-ejercicio activo completo");
+    ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(b, 0, true), activo: 0 });
+    html = ventanaRegistro(datos());
+    expect(html).toContain("registro-ejercicio activo completo");
+    expect(html).toContain("Completado");
+  });
+
+  it("en la lista, la fila del que ya se completó va de verde con su palomita", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: marcarCompleto(guiado(), 0, true), activo: 1 });
+    const html = ventanaRegistro(datos());
+    expect(html).toContain('registro-compacto completo" data-activar="0"');
+    expect(html).toContain("registro-compacto-palomita");
+    expect(html).toContain("Completado · ");
+  });
+
+  it("se desmarca y no viaja al guardar", () => {
+    const b = marcarCompleto(guiado(), 0, true);
+    expect(b.ejercicios[0].completo).toBe(true);
+    expect(marcarCompleto(b, 0, false).ejercicios[0].completo).toBeUndefined();
+    const conSerie = { ...b, ejercicios: b.ejercicios.map((e) => ({ ...e, series: [{ reps: "10", peso: "40" }] })) };
+    const r = paraEnviar(conSerie);
+    expect(r.ok).toBe(true);
+    if (r.ok) expect(JSON.stringify(r.datos)).not.toContain("completo");
+  });
+
+  it("en una biserie marca los dos", () => {
+    let b: Borrador = { ...nuevoBorrador("b1234567", "2026-10-12"), guiado: { nombreDia: "Pecho", sinLigar: [] } };
+    b = agregarBiserie(b, { e: press, previas: null, seriesRutina: 2 }, { e: plancha, previas: null, seriesRutina: 2 });
+    const m = marcarCompleto(b, 1, true);
+    expect(m.ejercicios.map((e) => e.completo)).toEqual([true, true]);
+  });
+
+  it("en un entrenamiento armado a mano no aparece", () => {
+    ponerEstadoRegistro({ vista: "capturar", borrador: agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2) });
+    expect(ventanaRegistro(datos())).not.toContain("data-completo");
   });
 });
 

@@ -1345,6 +1345,31 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .registro-compacto-flecha { font-size: 22px; color: var(--texto-tenue); }
+/* Ejercicio completo en el entrenamiento guiado (entrenador, 2026-12-10): la tarjeta entera se
+   cubre de verde y su fila en la lista también, para distinguir lo que ya terminó. El velo no
+   atrapa los toques: se puede seguir anotando. */
+.registro-ejercicio.completo { position: relative; box-shadow: inset 0 0 0 2px var(--verde); }
+.registro-ejercicio.completo::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none;
+  background: color-mix(in srgb, var(--verde) 22%, transparent);
+}
+.registro-completo-boton {
+  display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; margin-top: 10px;
+  padding: 11px 12px; border: 2px solid var(--verde); border-radius: 12px; background: none;
+  color: var(--verde); font: inherit; font-size: 15px; font-weight: 800; cursor: pointer;
+}
+.registro-completo-boton.hecho { background: var(--verde); color: #fff; }
+.registro-completo-nota { margin: 6px 0 0; font-size: 12px; text-align: center; color: var(--texto-tenue); }
+.registro-compacto.completo {
+  background: color-mix(in srgb, var(--verde) 28%, var(--superficie));
+  box-shadow: inset 0 0 0 2px var(--verde);
+}
+.registro-compacto.completo .registro-compacto-resumen { color: var(--texto); }
+.registro-compacto-palomita {
+  width: 26px; height: 26px; flex: none; display: flex; align-items: center; justify-content: center;
+  border-radius: 50%; background: var(--verde); color: #fff;
+}
+.registro-compacto-palomita svg { width: 16px; height: 16px; }
 .registro-serie { display: flex; align-items: center; gap: 8px; padding: 6px 0; }
 .registro-serie-num {
   width: 24px; height: 24px; flex: none; border-radius: 50%; display: flex; align-items: center;

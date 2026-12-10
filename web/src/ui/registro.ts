@@ -39,6 +39,7 @@ import {
   quitarCaida,
   quitarEjercicio,
   quitarRonda,
+  marcarCompleto,
   quitarSerie,
   repsDudosas,
   resumenSemana,
@@ -1048,11 +1049,27 @@ function navUnidades(us: readonly number[][], ua: number): string {
  * El ejercicio activo, en grande: el GIF a lo ancho, sus series y cómo moverse al anterior o
  * al siguiente. Es el único con campos: los demás solo muestran su resumen.
  */
-function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: EjercicioBanco): string {
+const ICONO_PALOMITA = `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>`;
+
+/**
+ * El botón para marcar el ejercicio como completo, solo en el entrenamiento guiado (entrenador,
+ * 2026-12-10). Ya marcado, el mismo botón lo desmarca.
+ */
+function botonCompleto(e: EjercicioBorrador, i: number, guiado: boolean): string {
+  if (!guiado) return "";
+  return e.completo
+    ? `<button class="registro-completo-boton hecho" data-completo="${i}" aria-pressed="true">${ICONO_PALOMITA}<span>Completado</span></button>
+      <p class="registro-completo-nota">Toca de nuevo para desmarcarlo.</p>`
+    : `<button class="registro-completo-boton" data-completo="${i}" aria-pressed="false">${ICONO_PALOMITA}<span>Marcar como completo</span></button>`;
+}
+
+const claseCompleto = (e: EjercicioBorrador, guiado: boolean): string => (guiado && e.completo ? " completo" : "");
+
+function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: EjercicioBanco, guiado = false): string {
   // Indoor no tiene campos: lo que eligió y "Cambiar", que regresa a su pantalla.
   if (e.ejercicioId === INDOOR) {
     return `
-    <div class="tarjeta registro-ejercicio activo" data-indice="${i}">
+    <div class="tarjeta registro-ejercicio activo${claseCompleto(e, guiado)}" data-indice="${i}">
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
@@ -1060,6 +1077,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       <p class="registro-objetivo">${escapar(resumenSeries(e))}</p>
       <button class="boton secundario" data-accion="indoor">Cambiar</button>
+      ${botonCompleto(e, i, guiado)}
       ${nav}
     </div>`;
   }
@@ -1068,18 +1086,19 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
     const campo = (c: "reps" | "inclinacion" | "velocidad", valor: string | undefined) =>
       `data-ej="${i}" data-serie="0" data-campo="${c}" value="${escapar(valor ?? "")}"`;
     return `
-    <div class="tarjeta registro-ejercicio activo" data-indice="${i}">
+    <div class="tarjeta registro-ejercicio activo${claseCompleto(e, guiado)}" data-indice="${i}">
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
       </div>
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       ${camposCardio(e.ejercicioId, campo("reps", s.reps), campo("inclinacion", s.inclinacion), campo("velocidad", s.velocidad))}
+      ${botonCompleto(e, i, guiado)}
       ${nav}
     </div>`;
   }
   return `
-    <div class="tarjeta registro-ejercicio activo" data-indice="${i}">
+    <div class="tarjeta registro-ejercicio activo${claseCompleto(e, guiado)}" data-indice="${i}">
       <div class="registro-activo-gif">
         ${medioGrande(e, delBanco)}
         <button class="registro-quitar registro-quitar-ej" data-quitar-ej="${i}" aria-label="Quitar ${escapar(e.nombre)}">✕</button>
@@ -1093,6 +1112,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       ${e.tipo === "peso" ? pistaDrop() : ""}
       ${e.series.map((s, j) => filaSerie(e, i, s, j)).join("")}
       <button class="registro-mas-serie" data-agregar-serie="${i}">+ Serie</button>
+      ${botonCompleto(e, i, guiado)}
       ${nav}
     </div>`;
 }
@@ -1102,7 +1122,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
  * rondas, A y luego B (decisión del entrenador, 2026-10-15). Las rondas se agregan y se quitan
  * para los dos a la vez; la ✕ de arriba saca la biserie entera.
  */
-function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco: readonly EjercicioBanco[]): string {
+function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco: readonly EjercicioBanco[], guiado = false): string {
   const par = [iA, iB].map((i) => ({ i, e: b.ejercicios[i], delBanco: banco.find((x) => x.id === b.ejercicios[i].ejercicioId) }));
   const ejercicios = par.map(({ i, e, delBanco }, k) => `
       <div class="registro-biserie-ej">
@@ -1126,7 +1146,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         ${c.series[j] ? filaSerie(c, iB, c.series[j], j, "B") : ""}
       </div>`).join("");
   return `
-    <div class="tarjeta registro-ejercicio registro-biserie activo" data-indice="${iA}">
+    <div class="tarjeta registro-ejercicio registro-biserie activo${claseCompleto(a, guiado)}" data-indice="${iA}">
       <div class="registro-biserie-cab">
         <span>Biserie</span>
         <button class="registro-quitar" data-quitar-biserie="${iA}" aria-label="Quitar la biserie de ${escapar(a.nombre)} y ${escapar(c.nombre)}">✕</button>
@@ -1136,36 +1156,44 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
       ${a.tipo === "peso" || c.tipo === "peso" ? pistaDrop() : ""}
       ${rondas}
       <button class="registro-mas-serie" data-agregar-ronda="${iA}">+ Ronda</button>
+      ${botonCompleto(a, iA, guiado)}
       ${nav}
     </div>`;
 }
 
 /** Un ejercicio que no es el activo: una fila delgada que al tocarse se abre en grande. */
-function filaCompacta(e: EjercicioBorrador, i: number): string {
+/** La flecha de la fila, o la palomita si ya está completo. */
+const finFila = (completo: boolean): string => completo
+  ? `<span class="registro-compacto-palomita">${ICONO_PALOMITA}</span>`
+  : `<span class="registro-compacto-flecha" aria-hidden="true">›</span>`;
+
+function filaCompacta(e: EjercicioBorrador, i: number, guiado = false): string {
+  const hecho = guiado && e.completo === true;
   return `
-    <button class="registro-compacto" data-activar="${i}" aria-label="Abrir ${escapar(e.nombre)}">
+    <button class="registro-compacto${hecho ? " completo" : ""}" data-activar="${i}" aria-label="Abrir ${escapar(e.nombre)}${hecho ? " (completado)" : ""}">
       ${gif(e.gifRuta, "registro-compacto-gif", 44)}
       <span class="registro-compacto-texto">
         <span class="registro-compacto-nombre">${escapar(e.nombre)}</span>
-        <span class="registro-compacto-resumen">${escapar(resumenSeries(e))}</span>
+        <span class="registro-compacto-resumen">${hecho ? "Completado · " : ""}${escapar(resumenSeries(e))}</span>
       </span>
-      <span class="registro-compacto-flecha" aria-hidden="true">›</span>
+      ${finFila(hecho)}
     </button>`;
 }
 
 /** Una biserie que no es la activa: sus dos nombres y cuántas rondas lleva anotadas. */
-function filaCompactaBiserie(a: EjercicioBorrador, c: EjercicioBorrador, iA: number): string {
+function filaCompactaBiserie(a: EjercicioBorrador, c: EjercicioBorrador, iA: number, guiado = false): string {
+  const hecho = guiado && a.completo === true;
   const llenas = (e: EjercicioBorrador) => e.series.filter((s) => s.reps.trim() !== "" || s.peso.trim() !== "").length;
   const n = Math.max(llenas(a), llenas(c));
   const nombres = `${a.nombre} + ${c.nombre}`;
   return `
-    <button class="registro-compacto" data-activar="${iA}" aria-label="Abrir la biserie ${escapar(nombres)}">
+    <button class="registro-compacto${hecho ? " completo" : ""}" data-activar="${iA}" aria-label="Abrir la biserie ${escapar(nombres)}${hecho ? " (completada)" : ""}">
       ${gif(a.gifRuta, "registro-compacto-gif", 44)}
       <span class="registro-compacto-texto">
         <span class="registro-compacto-nombre">${escapar(nombres)}</span>
-        <span class="registro-compacto-resumen">Biserie · ${n === 0 ? "Sin anotar" : n === 1 ? "1 ronda" : `${n} rondas`}</span>
+        <span class="registro-compacto-resumen">${hecho ? "Completado · " : ""}Biserie · ${n === 0 ? "Sin anotar" : n === 1 ? "1 ronda" : `${n} rondas`}</span>
       </span>
-      <span class="registro-compacto-flecha" aria-hidden="true">›</span>
+      ${finFila(hecho)}
     </button>`;
 }
 
@@ -1174,16 +1202,18 @@ function ejerciciosDelEntrenamiento(b: Borrador, banco: readonly EjercicioBanco[
   const us = unidades(b);
   const a = indiceActivo(b);
   const ua = Math.max(0, us.findIndex((u) => u.includes(a)));
+  // Marcar como completo es del entrenamiento guiado (no de uno armado a mano ni de una corrección).
+  const guiado = b.guiado !== undefined && !b.edicion;
   const compacta = (u: number[]) => u.length === 2
-    ? filaCompactaBiserie(b.ejercicios[u[0]], b.ejercicios[u[1]], u[0])
-    : filaCompacta(b.ejercicios[u[0]], u[0]);
+    ? filaCompactaBiserie(b.ejercicios[u[0]], b.ejercicios[u[1]], u[0], guiado)
+    : filaCompacta(b.ejercicios[u[0]], u[0], guiado);
   const arriba = us.slice(0, ua).map(compacta).join("");
   const abajo = us.slice(ua + 1).map(compacta).join("");
   const nav = navUnidades(us, ua);
   const u = us[ua];
   const activa = u.length === 2
-    ? tarjetaBiserie(b, u[0], u[1], nav, banco)
-    : tarjetaActiva(b.ejercicios[u[0]], u[0], nav, banco.find((x) => x.id === b.ejercicios[u[0]].ejercicioId));
+    ? tarjetaBiserie(b, u[0], u[1], nav, banco, guiado)
+    : tarjetaActiva(b.ejercicios[u[0]], u[0], nav, banco.find((x) => x.id === b.ejercicios[u[0]].ejercicioId), guiado);
   return `
     ${arriba ? `<div class="registro-compactos">${arriba}</div>` : ""}
     ${activa}
@@ -1946,6 +1976,13 @@ export function conectarRegistro(
         if (sug) nuevo = cambiarSerie(nuevo, i, j, "peso", sug.valor);
       });
       guardarBorrador(nuevo);
+      repintar();
+      return;
+    }
+    if (el.dataset.completo !== undefined) {
+      const i = Number(el.dataset.completo);
+      if (!b.ejercicios[i]) return;
+      guardarBorrador(marcarCompleto(b, i, !b.ejercicios[i].completo));
       repintar();
       return;
     }

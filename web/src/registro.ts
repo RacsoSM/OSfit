@@ -63,6 +63,12 @@ export interface EjercicioBorrador {
    * primero. Sus series van a la par: la serie j de los dos es la ronda j. Ausente = suelto.
    */
   biserie?: string;
+  /**
+   * Marcado como completo en el entrenamiento guiado (entrenador, 2026-12-10): la tarjeta y su
+   * fila se pintan de verde para distinguir lo que ya terminó. Vive solo en el borrador:
+   * `paraEnviar` no lo manda.
+   */
+  completo?: boolean;
 }
 
 export interface Borrador {
@@ -352,6 +358,20 @@ export function quitarCaida(b: Borrador, iEj: number, iSerie: number, iCaida: nu
  * El otro ejercicio de la biserie de `i`, o null si va suelto. Van seguidos (`agregarBiserie`
  * los pone así y nada los separa), así que es el de al lado con la misma marca.
  */
+/** Marca (o desmarca) un ejercicio como completo; en una biserie, los dos a la vez. */
+export function marcarCompleto(b: Borrador, i: number, completo: boolean): Borrador {
+  if (!b.ejercicios[i]) return b;
+  const otro = companero(b, i);
+  return {
+    ...b,
+    ejercicios: b.ejercicios.map((e, k) => {
+      if (k !== i && k !== otro) return e;
+      const { completo: _antes, ...resto } = e;
+      return completo ? { ...resto, completo: true } : resto;
+    }),
+  };
+}
+
 export function companero(b: Borrador, i: number): number | null {
   const marca = b.ejercicios[i]?.biserie;
   if (!marca) return null;
