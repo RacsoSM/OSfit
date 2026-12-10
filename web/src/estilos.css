@@ -13,6 +13,8 @@
   --ambar: #C99A2E;
 }
 * { box-sizing: border-box; }
+/* Sin zoom por doble toque (el pellizco lo bloquean el viewport y index.html). */
+html { touch-action: manipulation; }
 body {
   margin: 0;
   background: var(--fondo);

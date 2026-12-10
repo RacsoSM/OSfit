@@ -2,7 +2,7 @@
 <html lang="es">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
     <meta name="theme-color" content="#121212" />
     <title>OSfit</title>
     <!--
@@ -170,6 +170,15 @@
         </div>
       </div>
     </main>
+    <!-- Sin zoom: Safari de iPhone ignora `user-scalable=no`, así que el pellizco se cancela aquí. -->
+    <script>
+      (function () {
+        function sinZoom(e) { e.preventDefault(); }
+        document.addEventListener("gesturestart", sinZoom, { passive: false });
+        document.addEventListener("gesturechange", sinZoom, { passive: false });
+        document.addEventListener("gestureend", sinZoom, { passive: false });
+      })();
+    </script>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>
