@@ -36,10 +36,13 @@
 
 /* ---------- Letras ---------- */
 
-/* Títulos grandes y finos, y el peso donde importa: el nombre. */
+/* Mismos tamaños y espacios que el estilo clásico (el saludo, los títulos, los números y las
+   tarjetas); lo que cambia acá es solo el peso, el color y el aire que da el borde y la sombra.
+   Subir el tamaño aquí descuadra la pestaña de inicio y pisa el título chico de Registro. */
+/* Títulos finos, y el peso donde importa: el nombre. */
 :root[data-estilo="minimalista"] .saludo,
 :root[data-estilo="minimalista"] .titulo-ventana {
-  font-weight: 300; font-size: 30px; letter-spacing: -0.03em; margin-top: 8px;
+  font-weight: 300; letter-spacing: -0.02em;
 }
 :root[data-estilo="minimalista"] .titulo-ventana { font-weight: 600; }
 :root[data-estilo="minimalista"] .saludo-hola { color: var(--texto-tenue); }
@@ -50,20 +53,17 @@
 :root[data-estilo="minimalista"] .saludo.parpadeando { border-right: 2px solid var(--acento); }
 
 :root[data-estilo="minimalista"] .tarjeta-titulo {
-  color: var(--texto-tenue); font-size: 11px; font-weight: 600; letter-spacing: 0.09em;
+  color: var(--texto-tenue); font-weight: 600; letter-spacing: 0.09em;
 }
-:root[data-estilo="minimalista"] .numero { font-weight: 300; font-size: 40px; letter-spacing: -0.04em; }
+:root[data-estilo="minimalista"] .numero { font-weight: 300; letter-spacing: -0.04em; }
 
 /* ---------- Tarjetas ---------- */
 
 :root[data-estilo="minimalista"] .tarjeta {
   background: var(--superficie);
   border: 1px solid var(--linea); border-radius: 18px;
-  padding: 18px 20px;
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 8px 24px -12px rgba(0, 0, 0, 0.08);
-  margin-bottom: 14px;
 }
-:root[data-estilo="minimalista"] .fila { gap: 14px; }
 /* ---------- Botones y controles ---------- */
 
 /* Fuera de la ruleta, que tiene sus colores propios sobre el tapete (entrada 26 del backlog). */
