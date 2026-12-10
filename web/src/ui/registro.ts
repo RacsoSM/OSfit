@@ -66,7 +66,8 @@ import { botonAtras } from "./botonAtras";
 import { musculoDeSesion } from "./musculoSesion";
 import { avisoMolestia } from "../cuidaMolestia";
 import type { Molestia } from "../recomendarRutina";
-import type { EstadoDia } from "../estadoDia";
+import { etiquetaEstado, type EstadoDia } from "../estadoDia";
+import { carita } from "./hojaEstado";
 
 /**
  * La ventana Registro: la clienta anota lo que entrenó con su coach en el gym, por
@@ -126,6 +127,8 @@ export interface DatosRegistro {
   semana?: SemanaCiclo | null;
   /** La carita de hoy ("¿Cómo llegas hoy?", `estadoDia.ts`); `semana` ya trae su ajuste. */
   estadoHoy?: EstadoDia | null;
+  /** Sus caritas por fecha, para el historial. */
+  estadosDia?: Readonly<Record<string, EstadoDia>>;
   /** Sus calificaciones de esfuerzo por id de sesión, para estimar su 1RM (`pesoSugerido.ts`). */
   esfuerzos?: Readonly<Record<string, number>>;
   /** Las molestias que cuida su rutina (`cuidaMolestia.ts`): los ejercicios que las cargan llevan aviso. */
@@ -501,7 +504,7 @@ function minutosDe(s: Sesion): number | null {
  * color, el RPE con puntito y, desplegada, cada ejercicio con sus series en pastillas y
  * Editar/Eliminar. Plegada solo dice cuánto duró y cuántas series.
  */
-function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined, abierta: boolean): string {
+function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe: number | undefined, abierta: boolean, llego?: EstadoDia): string {
   const m = musculoDeSesion(s, banco);
   const cuando = horario(s);
   const cuantos = s.ejercicios.length === 1 ? "1 ejercicio" : `${s.ejercicios.length} ejercicios`;
@@ -539,11 +542,20 @@ function tarjetaSesion(s: Sesion, banco: readonly EjercicioBanco[], rpe: number 
           <span class="registro-hist-fecha">${escapar(enPalabras(s.fecha))}</span>
           <span class="registro-hist-musculo">${escapar(m.titulo)}</span>
         </span>
-        <span class="registro-hist-lado">${rpePunto(rpe)}${ICONO_FLECHA}</span>
+        <span class="registro-hist-lado"><span class="registro-hist-rpe">${rpePunto(rpe)}${caritaDeSesion(llego)}</span>${ICONO_FLECHA}</span>
       </button>
       ${datos}
       ${detalle}
     </div>`;
+}
+
+/**
+ * La carita de "¿Cómo llegas hoy?" de ese día, chiquita debajo del RPE (entrenador, 2026-12-10).
+ * Va por fecha y no por entrenamiento: con dos el mismo día, las dos llevan la última que tocó.
+ */
+function caritaDeSesion(llego: EstadoDia | undefined): string {
+  if (!llego) return "";
+  return `<span class="registro-hist-carita" role="img" aria-label="Llegó: ${escapar(etiquetaEstado(llego, null))}">${carita(llego)}</span>`;
 }
 
 /** "1 h 41", "52 min". */
@@ -696,7 +708,7 @@ function vistaHistorial(d: DatosRegistro): string {
           <p class="registro-recientes-titulo">${nombreSemana(lunes, d.hoy)}</p>
           <span>${ss.length === 1 ? "1 entrenamiento" : `${ss.length} entrenamientos`} · ${series === 1 ? "1 serie" : `${series} series`}</span>
         </div>
-        ${ss.map((s) => tarjetaSesion(s, d.banco, d.esfuerzos?.[s.id], s.id === abierta)).join("")}`;
+        ${ss.map((s) => tarjetaSesion(s, d.banco, d.esfuerzos?.[s.id], s.id === abierta, d.estadosDia?.[s.fecha])).join("")}`;
     }).join("");
   }
   const aviso = estado.aviso ? `<p class="aviso-ok">${escapar(estado.aviso)}</p>` : "";

@@ -604,12 +604,12 @@ export function observarBanco(alCambiar: (b: EjercicioBanco[]) => void) {
  * filtro, Firestore rechaza la consulta entera en vez de devolver solo lo permitido.
  */
 /**
- * Sus caritas de "¿Cómo llegas hoy?" de las últimas dos semanas, por fecha (`estadoDia.ts`): la
- * de hoy ajusta el peso sugerido y las de la semana corrigen su sugerencia de RPE. Las escribe solo
- * la función `guardarEstadoDia`. Desde `desde` porque solo se usan las de esta semana y la de hoy.
+ * Todas sus caritas de "¿Cómo llegas hoy?", por fecha (`estadoDia.ts`): la de hoy ajusta el peso
+ * sugerido, las de la semana corrigen su sugerencia de RPE y todas salen en su historial. Las
+ * escribe solo la función `guardarEstadoDia`. Son una por día que entrena: pocas lecturas.
  */
-export function observarEstadosDia(clienteId: string, desde: string, alCambiar: (e: Record<string, string>) => void) {
-  const consulta = query(collection(db, "estadosDia"), where("clienteId", "==", clienteId), where("fecha", ">=", desde));
+export function observarEstadosDia(clienteId: string, alCambiar: (e: Record<string, string>) => void) {
+  const consulta = query(collection(db, "estadosDia"), where("clienteId", "==", clienteId));
   return escuchar("estadosDia", (alLlegar, alFallar) =>
     onSnapshot(
       consulta,

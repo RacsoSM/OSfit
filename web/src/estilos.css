@@ -4850,3 +4850,7 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .aviso-estado-cansado { border-color: var(--rojo); box-shadow: 0 0 12px rgba(196, 69, 61, 0.45); }
 .aviso-estado-normal { border-color: var(--ambar); box-shadow: 0 0 12px rgba(201, 154, 46, 0.45); }
 .aviso-estado-energia { border-color: var(--verde); box-shadow: 0 0 12px rgba(46, 158, 79, 0.45); }
+/* La carita del check-in en el historial, chiquita debajo del RPE (2026-12-10). */
+.registro-hist-rpe { display: inline-flex; flex-direction: column; align-items: center; gap: 4px; }
+.registro-hist-carita { display: inline-flex; }
+.registro-hist-carita .carita { width: 18px; height: 18px; }

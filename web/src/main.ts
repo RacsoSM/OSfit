@@ -1477,12 +1477,6 @@ async function arrancar(): Promise<void> {
    * sugerido en el siguiente pintado) y, ya en el entrenamiento, el aviso de la esquina. False si
    * cerró la hoja: no se empieza.
    */
-  /** La fecha de `n` días antes de `fecha` (AAAA-MM-DD), a mediodía UTC para no brincar de día. */
-  function haceDias(fecha: string, n: number): string {
-    const d = new Date(`${fecha}T12:00:00Z`);
-    d.setUTCDate(d.getUTCDate() - n);
-    return d.toISOString().slice(0, 10);
-  }
 
   async function antesDeEntrenar(d: DatosRegistro, sexo: "H" | "M" | null | undefined): Promise<boolean> {
     const r = await preguntarEstado(sexo);
@@ -1580,8 +1574,7 @@ async function arrancar(): Promise<void> {
   });
   observarSesiones(clienteId, (s) => { sesiones = s; pintar(); });
   observarEsfuerzos(clienteId, (e) => { esfuerzos = e; pintar(); });
-  // Dos semanas atrás alcanzan: se usan la de hoy y las de esta semana (`estadoDia.ts`).
-  observarEstadosDia(clienteId, haceDias(hoy, 14), (e) => {
+  observarEstadosDia(clienteId, (e) => {
     estadosDia = Object.fromEntries(Object.entries(e).filter((x): x is [string, EstadoDia] => (ESTADOS as readonly string[]).includes(x[1])));
     pintar();
   });

@@ -135,6 +135,17 @@ describe("historial", () => {
     expect(html.match(/data-editar=/g)).toHaveLength(1);
   });
 
+  it("debajo del RPE va la carita de cómo llegó ese día; sin check-in, nada", () => {
+    ponerEstadoRegistro({ vista: "historial", borrador: null });
+    const sesion = (id: string, fecha: string): Sesion => ({ id, fecha, origen: "manual", ejercicios: [] });
+    const html = ventanaRegistro(datos({
+      hoy: "2026-10-14", sesiones: [sesion("a", "2026-10-13"), sesion("b", "2026-10-12")],
+      esfuerzos: { a: 6, b: 8 }, estadosDia: { "2026-10-13": "cansado" },
+    }));
+    expect(html).toMatch(/RPE 6<\/span><span class="registro-hist-carita"[^>]*>\s*<svg class="carita carita-cansado"/);
+    expect(html.match(/registro-hist-carita/g)).toHaveLength(1);
+  });
+
   it("una sesión vieja sin hora de inicio muestra solo cuándo terminó", () => {
     ponerEstadoRegistro({ vista: "historial", borrador: null });
     const sesiones: Sesion[] = [{ id: "s1", fecha: "2026-10-12", origen: "manual", creada: ts("2026-10-12T18:20:00Z"), ejercicios: [] }];

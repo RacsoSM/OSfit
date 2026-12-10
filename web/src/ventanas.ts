@@ -239,6 +239,7 @@ export function datosRegistro(d: DatosCliente): DatosRegistro {
     // Con la carita de hoy ("¿Cómo llegas hoy?"): mueve el RPE con que se calcula.
     semana: semanaDelDia(rpeDeLaSemana(d).semana, d.estadosDia?.[d.hoy]),
     estadoHoy: d.estadosDia?.[d.hoy] ?? null,
+    estadosDia: d.estadosDia ?? {},
     esfuerzos: d.esfuerzos ?? {},
     cuida: molestiasQueCuida(d.cliente.rutinaAsignada),
   };
