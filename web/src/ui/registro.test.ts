@@ -87,10 +87,9 @@ describe("inicio", () => {
     const html = ventanaRegistro(datos());
     expect(html).toContain("Agrega tu primer ejercicio");
     expect(html).not.toContain("Iniciar entrenamiento");
-    // El título va arriba, en la cabecera junto al ☰, no dentro del contenido.
+    // Arriba no va título: lo primero es la tira de ejercicios (entrenador, 2026-12-10).
     expect(html).not.toContain("Entrenamiento en curso");
-    expect(cabeceraRegistro()?.titulo).toBe("Entrenamiento en curso");
-    expect(cabeceraRegistro()?.detalle).toMatch(/^lunes, 12 de octubre · desde las 10:32/);
+    expect(cabeceraRegistro()).toBeNull();
   });
 
   it("sin entrenamiento abierto la cabecera queda vacía", () => {
@@ -249,10 +248,10 @@ describe("capturar", () => {
       'class="registro-tira-ej pendiente" data-activar="2"',
     ]);
     expect(html).toContain("2 de 3");
-    expect(html).toContain("0 de 3 hechos");
-    // "+ Agregar" va al final de la tira y ya no como botón abajo.
+    // "+ Agregar" va al final de la tira y también como botón abajo.
     expect(html).toContain('class="registro-tira-ej registro-tira-mas" data-accion="agregar"');
-    expect(html).not.toContain("+ Agregar ejercicio");
+    expect(html).toContain("+ Agregar ejercicio");
+    expect(html).toContain('class="registro-tira arriba"');
   });
 
   it("la biserie va pegada en la tira y la cuenta es por ejercicio", () => {
@@ -398,7 +397,7 @@ describe("entrenamiento guiado", () => {
     expect(html).toContain("ejercicios%2Fpress-banca.webp");
     expect(html).toContain("Tu rutina: 4 × 10");
     expect(html.match(/data-campo="reps"/g)).toHaveLength(4);
-    expect(cabeceraRegistro()?.titulo).toBe("Entrenando · Pecho");
+    expect(cabeceraRegistro()).toBeNull();
   });
 
   it("con uno abierto no arma otro", () => {
@@ -441,7 +440,7 @@ describe("marcar ejercicio como completo", () => {
     const html = ventanaRegistro(datos());
     expect(html).toContain('class="registro-tira-ej hecho" data-activar="0"');
     expect(html).toContain("registro-tira-palomita");
-    expect(html).toMatch(/1 de \d+ hechos/);
+
   });
 
   it("se desmarca y no viaja al guardar", () => {

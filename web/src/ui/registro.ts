@@ -340,10 +340,6 @@ function hora(t: { toDate(): Date } | null | undefined): string | null {
   }).format(t.toDate());
 }
 
-function horaDeMs(ms: number | undefined): string | null {
-  return ms === undefined ? null : hora({ toDate: () => new Date(ms) });
-}
-
 function gif(ruta: string | null | undefined, clase: string, lado: number): string {
   const url = urlGif(ruta);
   // `alt` vacío: el nombre va justo al lado y un lector de pantalla lo diría dos veces.
@@ -1321,24 +1317,18 @@ function miniatura(e: EjercicioBorrador, i: number, abrir: number, actual: boole
 /**
  * La tira de miniaturas de arriba del entrenamiento (propuesta C del entrenador, 2026-12-10), en
  * lugar de las filas comprimidas: todos los ejercicios en orden, para ver de un vistazo cuáles
- * faltan y saltar a cualquiera; la biserie va con sus dos pegadas. Al final, "+ Agregar", que
- * sustituye al botón de abajo. Encima, cuántos lleva hechos y cuántas series.
+ * faltan y saltar a cualquiera; la biserie va con sus dos pegadas. Al final, "+ Agregar", además
+ * del botón de abajo (entrenador, 2026-12-10: "que esté de las dos formas").
  */
 function tiraEjercicios(b: Borrador, us: readonly number[][], ua: number, marcable: boolean): string {
-  const total = b.ejercicios.length;
-  const hechos = b.ejercicios.filter((e) => e.completo === true).length;
-  const series = b.ejercicios.reduce((n, e) => n + llenas(e), 0);
   const fichas = us.map((u, k) => {
     const actual = k === ua;
     if (u.length === 1) return miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable);
     return `<span class="registro-tira-bis">${miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable)}${miniatura(b.ejercicios[u[1]], u[1], u[0], actual, marcable)}</span>`;
   }).join("");
-  const avance = marcable
-    ? `<span>${hechos} de ${total} ${total === 1 ? "hecho" : "hechos"}</span><span class="registro-tira-barra" aria-hidden="true"><i style="width:${Math.round((hechos / total) * 100)}%"></i></span>`
-    : `<span>${total === 1 ? "1 ejercicio" : `${total} ejercicios`}</span><span class="registro-tira-barra" aria-hidden="true"></span>`;
+  // En uno en curso la cabecera va vacía (`cabeceraRegistro`): la tira sube al renglón del ☰.
   return `
-    <div class="registro-tira-resumen">${avance}<span>${series === 1 ? "1 serie" : `${series} series`}</span></div>
-    <div class="registro-tira" id="registro-tira">
+    <div class="registro-tira${b.edicion ? "" : " arriba"}" id="registro-tira">
       ${fichas}
       <button type="button" class="registro-tira-ej registro-tira-mas" data-accion="agregar" ${estado.enVuelo ? "disabled" : ""}>
         <span class="registro-tira-gif" aria-hidden="true">+</span><span class="registro-tira-num">Agregar</span>
@@ -1494,7 +1484,7 @@ function vistaCapturar(d: DatosRegistro): string {
   // que elija el más parecido del grid si quiere anotarlos.
   const faltan = b.guiado?.sinLigar ?? [];
   const sinLigar = faltan.length === 0 ? "" : `
-    <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar".</p>`;
+    <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar ejercicio".</p>`;
   const off = estado.enVuelo ? "disabled" : "";
   return `
     ${cronometroDelBorrador()}
@@ -1502,7 +1492,7 @@ function vistaCapturar(d: DatosRegistro): string {
     ${vacio}
     ${sinLigar}
     ${error}
-    ${hay ? "" : `<button class="boton" data-accion="agregar" ${off}>+ Agregar ejercicio</button>`}
+    <button class="boton${hay ? " secundario" : ""}" data-accion="agregar" ${off}>+ Agregar ejercicio</button>
     ${b.edicion ? `
     ${hay ? `<button class="boton" data-accion="guardar" ${off}>${estado.enVuelo ? "Guardando…" : "Guardar cambios"}</button>` : ""}
     <button class="boton-texto registro-eliminar" data-accion="descartar" ${off}>Cancelar cambios</button>` : `
@@ -1637,20 +1627,16 @@ function vistaResumen(r: ResumenFinal, sexo: "H" | "M"): string {
 }
 
 /**
- * Lo que va en la cabecera, junto al ☰, con un entrenamiento abierto: "Entrenamiento en curso"
- * y desde cuándo. Arriba y no dentro del contenido, a pedido del entrenador (2026-10-10): así
- * el espacio de abajo es del ejercicio. Null en las demás vistas: la cabecera queda vacía.
- * Se llama después de `ventanaRegistro`, que es la que decide en qué vista se queda.
+ * Lo que va en la cabecera, junto al ☰, al corregir un entrenamiento ya guardado: "Editando
+ * entrenamiento" y su fecha. En uno en curso va vacía, para que lo primero sea la tira de
+ * ejercicios (entrenador, 2026-12-10; antes decía "Entrenando · …" y desde cuándo). Null en las
+ * demás vistas: la cabecera queda vacía. Se llama después de `ventanaRegistro`, que es la que
+ * decide en qué vista se queda.
  */
 export function cabeceraRegistro(): { titulo: string; detalle: string } | null {
   const b = estado.borrador;
-  if (estado.vista !== "capturar" || !b) return null;
-  if (b.edicion) return { titulo: "Editando entrenamiento", detalle: enPalabras(b.fecha) };
-  const desde = horaDeMs(b.iniciado);
-  return {
-    titulo: b.guiado?.nombreDia ? `Entrenando · ${b.guiado.nombreDia}` : "Entrenamiento en curso",
-    detalle: `${enPalabras(b.fecha)}${desde ? ` · desde las ${desde}` : ""}`,
-  };
+  if (estado.vista !== "capturar" || !b || !b.edicion) return null;
+  return { titulo: "Editando entrenamiento", detalle: enPalabras(b.fecha) };
 }
 
 /**

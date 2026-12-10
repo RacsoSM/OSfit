@@ -1415,18 +1415,14 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 /* La tira de miniaturas de arriba del entrenamiento (propuesta C, 2026-12-10): todos en orden,
    numerados; completado con marco verde y palomita, empezado con su avance, el abierto con
    marco del color de la app, los que faltan apagados. Se desliza de lado si no caben. */
-.registro-tira-resumen {
-  display: flex; align-items: center; gap: 12px; margin: 0 4px 8px;
-  font-size: 12px; font-weight: 700; color: var(--texto-tenue); white-space: nowrap;
-}
-.registro-tira-barra { flex: 1; height: 5px; border-radius: 9px; background: var(--superficie-alta); overflow: hidden; }
-.registro-tira-barra i { display: block; height: 100%; border-radius: 9px; background: var(--verde); transition: width 0.3s ease; }
 .registro-tira {
   position: relative; display: flex; align-items: flex-start; gap: 10px;
   overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none;
   padding: 8px 6px 18px; margin: 0 -6px 4px;
 }
 .registro-tira::-webkit-scrollbar { display: none; }
+/* En uno en curso la cabecera va vacía: la tira sube al renglón del ☰ y le deja su lugar. */
+.registro-tira.arriba { margin-top: -50px; margin-right: 40px; }
 .registro-tira-ej {
   flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 58px;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
