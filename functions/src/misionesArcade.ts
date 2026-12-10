@@ -62,13 +62,14 @@ export const PREMIOS: Readonly<Record<IdMision, Premio>> = {
   recordEjercicio: DOS, horasSemana: DOS,
 };
 
-/** Los 5 juegos (sus `clave` de `juegoDiscos.ts`). */
+/** Los 6 juegos (sus `clave` de `juegoDiscos.ts`). */
 export const JUEGOS_MISION: readonly { clave: string; nombre: string; coleccion: string }[] = [
   { clave: "torreDiscos", nombre: "Torre de discos", coleccion: "juegoDiscos" },
   { clave: "kettlebellBird", nombre: "Fit Bird", coleccion: "juegoKettlebell" },
   { clave: "boxJump", nombre: "Jumper", coleccion: "juegoBoxJump" },
   { clave: "pesaRun", nombre: "Correle pa", coleccion: "juegoPesaRun" },
   { clave: "turboShake", nombre: "Turbo Shake", coleccion: "juegoTurboShake" },
+  { clave: "hitIt", nombre: "Hit It", coleccion: "juegoHitIt" },
 ];
 
 /** Un número de 32 bits a partir del texto (FNV-1a), para sembrar el azar. */

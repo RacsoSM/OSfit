@@ -39,6 +39,8 @@ export interface EnvioPartida {
   puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
   /** Para las misiones de una sola partida: poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
   poderes?: number; vehiculos?: number; dorados?: number;
+  /** Hit It: el nivel con el que empezó (la puntuación es el nivel más alto que pasó). */
+  desde?: number;
 }
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;
@@ -50,6 +52,8 @@ export interface RespuestaPartida {
   monedaPartida?: boolean;
   /** Vida extra rara recogida durante la partida (tope 1 por día). */
   vidaPartida?: boolean;
+  /** Hit It: lo que dieron los jefes recién vencidos. */
+  premiosJefe?: { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: string[] };
 }
 
 export interface ApiJuego {

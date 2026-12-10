@@ -8,6 +8,7 @@ import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiend
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { contarPartida, hazanasDePartida } from "./misionesArcade";
 import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
+import { NIVEL_MAXIMO, darPremiosDeJefes, jefesNuevos } from "./hitIt";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -38,6 +39,12 @@ export interface Juego {
    * (entrenador, 2026-11-27: "supere al top 1 y no se guardó mi run").
    */
   maximo: number;
+  /**
+   * Hit It: la puntuación es el nivel más alto que se pasó, y la clienta sigue desde su nivel. La
+   * partida trae `desde` (el nivel con el que empezó) y solo se le exige tiempo por los niveles
+   * nuevos; además, al pasar un jefe se le pagan sus premios (`hitIt.ts`).
+   */
+  jefes?: boolean;
 }
 
 export const TORRE_DISCOS: Juego = {
@@ -70,6 +77,14 @@ export const KETTLEBELL_BIRD: Juego = {
   coleccion: "juegoKettlebell", nombre: "Fit Bird", clave: "kettlebellBird", ventana: "kettlebell", msMinimos: 350, puntosPorPunto: 1, maximo: 2000,
 };
 
+/**
+ * Hit It: cada punto es un nivel pasado. El nivel más corto pide lanzar 5 cuchillos y el toque más
+ * rápido posible es de 0.3 s (entrenador, 2026-12-10): menos de 1.5 s por nivel nuevo es imposible.
+ */
+export const HIT_IT: Juego = {
+  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 1500, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true,
+};
+
 export const MAXIMO_DISCOS = 2000;
 const MAXIMA_DURACION_MS = 3 * 60 * 60 * 1000;
 
@@ -82,6 +97,8 @@ export const TOPE_MONEDAS_PARTIDA_DIA = 2;
 export const TOPE_VIDAS_PARTIDA_DIA = 1;
 export interface Partida {
   puntos: number; apilados: number; duracionMs: number; revividas: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
+  /** Hit It: el nivel con el que empezó la partida (los que ya tenía no cuentan para el tiempo). */
+  desde?: number;
   /** Para las misiones de una sola partida (2026-12-10): poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
   poderes?: number; vehiculos?: number; dorados?: number;
 }
@@ -96,14 +113,18 @@ const MAX_CUENTA_PARTIDA = { poderes: 4, vehiculos: 4, dorados: 1000 } as const;
  */
 export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida | null {
   if (!x || typeof x !== "object") return null;
-  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida, poderes, vehiculos, dorados } = x as Record<string, unknown>;
+  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida, poderes, vehiculos, dorados, desde } = x as Record<string, unknown>;
   const entero = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (!entero(puntos) || !entero(apilados) || !entero(duracionMs) || !entero(revividas) || revividas > MAX_REVIVIDAS) return null;
   if (apilados > juego.maximo || duracionMs > MAXIMA_DURACION_MS) return null;
   if (puntos < apilados || puntos > apilados * juego.puntosPorPunto) return null;
-  if (duracionMs < apilados * juego.msMinimos) return null;
+  // Hit It: el tiempo se exige solo por los niveles que se pasaron en esta partida.
+  if (juego.jefes && desde !== undefined && (!entero(desde) || desde > apilados)) return null;
+  const nuevos = juego.jefes ? apilados - (entero(desde) ? desde : 0) : apilados;
+  if (duracionMs < nuevos * juego.msMinimos) return null;
   return {
     puntos, apilados, duracionMs, revividas,
+    ...(juego.jefes && entero(desde) ? { desde } : {}),
     ...(monedaEnPartida === true ? { monedaEnPartida: true } : {}),
     ...(vidaEnPartida === true ? { vidaEnPartida: true } : {}),
     // Una cuenta que no cuadra no tira la partida: solo no cuenta para la misión.
@@ -237,6 +258,8 @@ function guardarPartida(juego: Juego) {
     const semana = lunesDe(hoyEnMazatlan());
     const { record, mejorAntes } = await firestore.runTransaction(async (tx) => {
       const antes = registroDesdeDoc(clienteId, (await tx.get(ref)).data() ?? {});
+      // Hit It: no se puede empezar desde un nivel que aún no se ha alcanzado.
+      if (juego.jefes && (partida.desde ?? 0) > antes.mejor) throw new HttpsError("invalid-argument", "partida_invalida");
       const revividas = revividasDelRecord(antes, partida);
       // La tabla semanal: su mejor de esta semana, y fuera las semanas que ya no se guardan.
       const semanal: Record<string, number | FieldValue> = { [semana]: Math.max(antes.semanal?.[semana] ?? 0, partida.apilados) };
@@ -269,6 +292,8 @@ function guardarPartida(juego: Juego) {
     await actualizarLider(juego.clave, semana, registros.map((r) => ({ clienteId: r.clienteId, puntos: r.semanal?.[semana] ?? 0 })));
     // …y la partida cuenta, y regresa lo que avanzó para el aviso de 3 s.
     const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana, hazanas: hazanasDePartida(juego.clave, partida) }));
+    // Hit It: los jefes que acaba de vencer (los niveles que pasó por primera vez) dan su premio.
+    const premiosJefe = juego.jefes ? await darPremiosDeJefes(clienteId, jefesNuevos(mejorAntes, partida.apilados)) : null;
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
       record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),
       partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
@@ -280,6 +305,7 @@ function guardarPartida(juego: Juego) {
       ...(monedaGloton ? { monedaGloton } : {}),
       ...(monedaPartida ? { monedaPartida } : {}),
       ...(vidaPartida ? { vidaPartida } : {}),
+      ...(premiosJefe ? { premiosJefe } : {}),
       ...(avances.length ? { avances } : {}),
     };
   });
@@ -406,3 +432,5 @@ export const guardarPartidaPesaRun = guardarPartida(PESA_RUN);
 export const tablaPesaRun = tabla(PESA_RUN);
 export const guardarPartidaTurboShake = guardarPartida(TURBO_SHAKE);
 export const tablaTurboShake = tabla(TURBO_SHAKE);
+export const guardarPartidaHitIt = guardarPartida(HIT_IT);
+export const tablaHitIt = tabla(HIT_IT);

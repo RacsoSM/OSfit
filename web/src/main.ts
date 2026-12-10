@@ -40,7 +40,7 @@ import { mesAnterior, type Tirada } from "./tirada";
 import {
   batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo, guardarEstadoDia,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
-  guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaPesaRun, tablaTurboShake, tablaDiscos,
+  guardarPartidaHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaHitIt, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
   elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, jugadoresArcade, misPedidos, misMisiones, reclamarMision, pedirMonedas, responderPedido, graciasPedido, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
@@ -113,7 +113,7 @@ import {
 import type { EstadoComparar } from "./ui/comparar";
 import {
   alCargar, cargando, parteArcade, parteBoxJump, partePesaRun, parteTurboShake, parteComparar, parteDiscos, parteEspacio, parteEstadisticas,
-  parteKettlebell, parteResumen,
+  parteHitIt, parteKettlebell, parteResumen,
 } from "./perezoso";
 import { marcarBotonAtras } from "./ui/botonAtras";
 import { mostrarAvisoVersion } from "./ui/avisoVersion";
@@ -674,7 +674,7 @@ async function arrancar(): Promise<void> {
   }
 
   /** Las subventanas de los juegos: volver de ellas al Arcade no cuenta como entrar. */
-  const JUEGOS_DEL_ARCADE: ReadonlySet<IdVentana> = new Set(["juego", "kettlebell", "boxjump", "pesarun", "turboshake"]);
+  const JUEGOS_DEL_ARCADE: ReadonlySet<IdVentana> = new Set(["juego", "kettlebell", "boxjump", "pesarun", "turboshake", "hitit"]);
 
   function cargarAdministrador(): void {
     pedirAdministrador(async () => (await datosAdministrador({})).data, pintar);
@@ -739,7 +739,7 @@ async function arrancar(): Promise<void> {
     // repintado destruiría.
     const barra = barraInferior(BARRA.map(ventana));
     app.innerHTML = `${cabecera(saludo(nombre))}<div id="contenido"></div>` +
-      `<div id="videos" hidden></div><div id="juego" hidden></div><div id="kettlebell" hidden></div><div id="boxjump" hidden></div><div id="pesarun" hidden></div><div id="turboshake" hidden></div><div id="barra">${barra}</div>` +
+      `<div id="videos" hidden></div><div id="juego" hidden></div><div id="kettlebell" hidden></div><div id="boxjump" hidden></div><div id="pesarun" hidden></div><div id="turboshake" hidden></div><div id="hitit" hidden></div><div id="barra">${barra}</div>` +
       `<div id="menu"></div><div id="ruleta"></div>`;
     conectarSaludo();
     conectarCabecera(abrirMenu, () => abrirVentana("ajustes"), () => abrirVentana("notificaciones"));
@@ -907,6 +907,7 @@ async function arrancar(): Promise<void> {
         "osfit:boxjump-tabla": async () => (await tablaBoxJump({})).data,
         "osfit:pesarun-tabla": async () => (await tablaPesaRun({})).data,
         "osfit:turboshake-tabla": async () => (await tablaTurboShake({})).data,
+        "osfit:hitit-tabla": async () => (await tablaHitIt({})).data,
       }, () => { if (ventanaActiva() === "arcade") pintar(); })).catch(() => {});
     }
     // Cada vez y no solo al entrar: si el entrenador le pone el sexo con la ventana abierta,
@@ -1034,8 +1035,11 @@ async function arrancar(): Promise<void> {
     const cajaTurboShake = document.querySelector<HTMLElement>("#turboshake");
     const mTurboShake = juego(parteTurboShake, "turboshake");
     if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
+    const cajaHitIt = document.querySelector<HTMLElement>("#hitit");
+    const mHitIt = juego(parteHitIt, "hitit");
+    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, nombre: cliente.nombre ?? "" });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
-    const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake";
+    const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);
     pausarFondoAnimado(conJuego);
     // Mi espacio también va a toda la pantalla, pero con el ☰ a la vista.

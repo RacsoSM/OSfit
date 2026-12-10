@@ -1,0 +1,140 @@
+import { describe, expect, it } from "vitest";
+import {
+  CADA_JEFE, ENFRIAMIENTO, ENTRADA, JEFES, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
+  avanzar, choca, distanciaAngular, esJefe, lanzar, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
+} from "./hitIt";
+
+describe("la tabla de niveles", () => {
+  it("son 50 y un jefe cada 5, con los 10 jefes en orden", () => {
+    const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe > 0);
+    expect(jefes.map((n) => n.n)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+    expect(jefes.map((n) => n.nombre)).toEqual(JEFES.map((j) => j.nombre));
+    expect(esJefe(5)).toBe(true);
+    expect(esJefe(0)).toBe(false);
+    expect(esJefe(7)).toBe(false);
+    expect(CADA_JEFE).toBe(5);
+  });
+  it("sube la dificultad: más cuchillos, más clavados y giro más rápido", () => {
+    expect(nivelDe(1).cuchillos).toBe(5);
+    expect(nivelDe(1).previos).toHaveLength(0);
+    expect(nivelDe(1).obstaculos).toHaveLength(0);
+    expect(nivelDe(12).previos.length + nivelDe(12).obstaculos.length).toBeGreaterThan(0);
+    expect(nivelDe(30).cuchillos).toBeGreaterThan(nivelDe(1).cuchillos);
+    expect(nivelDe(48).cuchillos).toBeGreaterThan(nivelDe(30).cuchillos);
+    expect(nivelDe(49).base).toBeGreaterThan(nivelDe(2).base);
+    expect(nivelDe(49).previos.length).toBeGreaterThanOrEqual(nivelDe(12).previos.length);
+  });
+  it("los obstáculos empiezan desde el nivel 8", () => {
+    for (let n = 1; n < 8; n++) if (!esJefe(n)) expect(nivelDe(n).obstaculos).toHaveLength(0);
+    expect(nivelDe(8).obstaculos.length).toBeGreaterThan(0);
+  });
+  it("lo clavado al inicio nunca se pisa", () => {
+    for (let n = 1; n <= NIVEL_MAXIMO; n++) {
+      const v = nivelDe(n);
+      const todos = [...v.previos.map((a) => ({ a, s: SEP_CUCHILLO })), ...v.obstaculos.map((a) => ({ a, s: SEP_OBSTACULO }))];
+      for (let i = 0; i < todos.length; i++) for (let k = i + 1; k < todos.length; k++) {
+        expect(distanciaAngular(todos[i]!.a, todos[k]!.a)).toBeGreaterThan(Math.max(todos[i]!.s, todos[k]!.s));
+      }
+    }
+  });
+  it("un nivel fuera de rango se acomoda", () => {
+    expect(nivelDe(0).n).toBe(1);
+    expect(nivelDe(99).n).toBe(50);
+    expect(nivelDe(3.9).n).toBe(3);
+  });
+  it("el nivel de inicio es el siguiente al mejor, sin pasar del 50", () => {
+    expect(nivelDeInicio(0)).toBe(1);
+    expect(nivelDeInicio(17)).toBe(18);
+    expect(nivelDeInicio(50)).toBe(50);
+    expect(nivelDeInicio(NaN)).toBe(1);
+  });
+});
+
+describe("choques", () => {
+  it("distancia angular da la más corta", () => {
+    expect(distanciaAngular(0.1, TAU - 0.1)).toBeCloseTo(0.2);
+    expect(distanciaAngular(0, Math.PI)).toBeCloseTo(Math.PI);
+  });
+  it("cerca de otro cuchillo o de un obstáculo choca, lejos no", () => {
+    expect(choca(1, [1.1], [])).toBe(true);
+    expect(choca(1, [1.5], [])).toBe(false);
+    expect(choca(1, [], [1.2])).toBe(true);
+    expect(choca(1, [], [1.4])).toBe(false);
+  });
+});
+
+describe("la velocidad", () => {
+  it("cada patrón se comporta como dice", () => {
+    expect(velocidad({ patron: "constante", base: 2 }, 5)).toBe(2);
+    const o = [0, 1, 2, 3, 4, 5].map((t) => velocidad({ patron: "ola", base: 2 }, t));
+    expect(Math.max(...o)).toBeGreaterThan(Math.min(...o));
+    const s = Array.from({ length: 120 }, (_, i) => velocidad({ patron: "sentido", base: 2 }, i * 0.1));
+    expect(s.some((x) => x > 0)).toBe(true);
+    expect(s.some((x) => x < 0)).toBe(true);
+    const f = Array.from({ length: 120 }, (_, i) => velocidad({ patron: "frenazo", base: 2 }, i * 0.1));
+    expect(Math.min(...f)).toBeLessThan(0.5);
+    expect(Math.max(...f)).toBeGreaterThan(2);
+    const t = new Set(Array.from({ length: 120 }, (_, i) => velocidad({ patron: "tictac", base: 2 }, i * 0.05)));
+    expect(t.size).toBe(2);
+  });
+});
+
+describe("la partida", () => {
+  it("el cuchillo se clava en el ángulo de entrada y el nivel se pasa al lanzar todos", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0; // sin giro, para saber dónde cae
+    let ev: string | null = null;
+    // Cada lanzamiento llega a ENTRADA, y el siguiente choca; con giro 0 solo el primero cabe.
+    expect(lanzar(p)).toBe(true);
+    for (let i = 0; i < 20 && !ev; i++) ev = avanzar(p, 0.02);
+    expect(ev).toBe("clavado");
+    expect(p.clavados).toHaveLength(1);
+    expect(p.clavados[0]).toBeCloseTo(ENTRADA);
+    expect(p.restantes).toBe(4);
+  });
+  it("no se puede lanzar dos veces seguidas ni sin esperar el enfriamiento", () => {
+    const p = nuevaPartida(1);
+    expect(lanzar(p)).toBe(true);
+    expect(lanzar(p)).toBe(false); // sigue en vuelo
+    for (let i = 0; i < 6; i++) avanzar(p, 0.02);
+    expect(lanzar(p)).toBe(false); // vuelo terminó pero no pasó el enfriamiento
+    for (let i = 0; i < 30; i++) avanzar(p, 0.02);
+    expect(p.desdeLanzar).toBeGreaterThanOrEqual(ENFRIAMIENTO);
+  });
+  it("un cuchillo sobre otro pierde el intento", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0;
+    p.clavados.push(ENTRADA);
+    lanzar(p);
+    let ev: string | null = null;
+    for (let i = 0; i < 20 && !ev; i++) ev = avanzar(p, 0.02);
+    expect(ev).toBe("choque");
+    expect(p.estado).toBe("choque");
+    expect(avanzar(p, 1)).toBeNull();
+    expect(lanzar(p)).toBe(false);
+  });
+  it("un nivel de 5 cuchillos tarda al menos lo que el servidor exige (1.5 s)", () => {
+    expect((nivelDe(1).cuchillos - 1) * ENFRIAMIENTO + VUELO).toBeGreaterThanOrEqual(1.5);
+  });
+});
+
+describe("se puede pasar cada uno de los 50 niveles", () => {
+  it("un jugador que espera el hueco libre pasa todos", () => {
+    for (let n = 1; n <= NIVEL_MAXIMO; n++) {
+      const p = nuevaPartida(n);
+      let ev: string | null = null;
+      let pasos = 0;
+      while (p.estado === "jugando" && pasos < 60 * 100) {
+        // Dónde caería si lanza ahora: el giro de aquí a que llegue el cuchillo.
+        let futuro = p.rot;
+        for (let k = 0; k < 20; k++) futuro += velocidad(p.nivel, p.t + (k * VUELO) / 20) * (VUELO / 20);
+        const pred = (((ENTRADA - futuro) % TAU) + TAU) % TAU;
+        const libre = !choca(pred, p.clavados, p.nivel.obstaculos) && [...p.clavados].every((c) => distanciaAngular(c, pred) > SEP_CUCHILLO + 0.06) && p.nivel.obstaculos.every((o) => distanciaAngular(o, pred) > SEP_OBSTACULO + 0.06);
+        if (libre) lanzar(p);
+        ev = avanzar(p, 0.01) ?? ev;
+        pasos++;
+      }
+      expect(p.estado, `nivel ${n}`).toBe("superado");
+    }
+  });
+});

@@ -24,6 +24,7 @@ export const MAXIMO_HISTORIAL = 50;
 export const TEXTOS_MOVIMIENTO = {
   revivir: () => "Revivir en partida",
   premioPartida: () => "Moneda en partida",
+  hitItJefe: (jefes: string) => `Hit It: jefe ${jefes}`,
   gloton: (juego: string) => `Glotón: récord en ${juego}`,
   roboLadron: (que: string) => `Robo: ${que}`,
   roboVictima: () => "Alguien intentó robarte",

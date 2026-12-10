@@ -1,0 +1,350 @@
+import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { NIVEL_MAXIMO, avanzar, lanzar, nivelDeInicio, nuevaPartida, type Partida } from "../hitIt";
+import { ALTO, ANCHO, pintarHitIt } from "./hitItEscena";
+import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
+import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
+
+/**
+ * La pantalla de Hit It (lógica en `../hitIt.ts`, dibujo en `hitItEscena.ts`), del Arcade. Como
+ * los otros juegos: toda la pestaña es el juego, vive en su propio contenedor (`#hitit`) fuera
+ * del repintado, y el nivel que se pasa se guarda por detrás (`guardarPartidaHitIt` y
+ * `tablaHitIt` en functions). La puntuación es el nivel más alto: cada quien sigue desde el suyo.
+ */
+
+type Fase = "inicio" | "jugando" | "pausa" | "superado" | "choque";
+type Guardado = "nada" | "error";
+
+/** Cuánto se queda el aviso de nivel superado antes de pasar al siguiente (segundos). */
+const PAUSA_SUPERADO = 1.5;
+
+let caja: HTMLElement | null = null;
+let api: ApiJuego | null = null;
+let fase: Fase = "inicio";
+let partida: Partida = nuevaPartida(1);
+let nivelActual = 1;
+let inicioNivel = 0;
+let duracionNivel = 0;
+let desdeFase = 0;
+let temblor = 0;
+let reloj = 0;
+let tNivel = 0;
+let cuadro = 0;
+let ultimo = 0;
+let tabla: TablaDiscos | null = null;
+let errorTabla = false;
+/** El nivel más alto que el servidor ya confirmó: desde ahí se cuenta cada partida. */
+let mejorConfirmado = 0;
+let guardado: Guardado = "nada";
+let hoja = false;
+let nota = "";
+let pendientes: EnvioPartida[] = [];
+let enviando: Promise<void> = Promise.resolve();
+
+const LLAVE_TABLA = "osfit:hitit-tabla";
+function tablaGuardada(): TablaDiscos | null {
+  try {
+    const t = JSON.parse(globalThis.localStorage?.getItem(LLAVE_TABLA) ?? "null") as TablaDiscos | null;
+    return t && Array.isArray(t.filas) && typeof t.tuMejor === "number" ? t : null;
+  } catch { return null; }
+}
+function recordarTabla(t: TablaDiscos): void {
+  try { globalThis.localStorage?.setItem(LLAVE_TABLA, JSON.stringify(t)); } catch { /* sin almacenamiento */ }
+}
+
+/** El nivel más alto que se sabe: el de la tabla (la del teléfono o la del servidor). */
+function mejorNivel(): number { return Math.min(NIVEL_MAXIMO, tabla?.tuMejor ?? 0); }
+
+// ── HTML ─────────────────────────────────────────────────────────────────────
+
+export function htmlHitIt(): string {
+  return `
+    <div class="jd-pantalla hi-pantalla" id="hi-pantalla">
+      <canvas id="hi-canvas" aria-label="Hit It"></canvas>
+      ${botonesEsquinaJuego("hi")}
+      <div class="jd-capa" id="hi-capa"></div>
+      <section class="jd-hoja" id="hi-hoja" hidden aria-label="Marcador">
+        <div class="jd-hoja-cabeza">
+          <p class="jd-hoja-titulo">Marcador</p>
+          <button type="button" class="jd-cerrar" data-hi="cerrar-hoja" aria-label="Cerrar">✕</button>
+        </div>
+        <p class="jd-hoja-tuyo" id="hi-tuyo"></p>
+        <ol class="jd-lista" id="hi-lista"></ol>
+        <button type="button" class="jd-boton" data-hi="jugar">Jugar</button>
+      </section>
+    </div>`;
+}
+
+export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado): string {
+  if (f === "jugando" || f === "superado") return "";
+  if (f === "pausa") {
+    return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
+      <button type="button" class="jd-boton" data-hi="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-hi="salir">Salir al Arcade</button></div>`;
+  }
+  if (f === "inicio") {
+    return `
+      <div class="jd-capa-caja">
+        <p class="jd-capa-marca">OSFIT · Arcade</p>
+        <p class="jd-capa-titulo">Hit It</p>
+        <p class="jd-capa-texto">Toca para lanzar un cuchillo al blanco que gira. No toques los que ya están clavados. Cada 5 niveles hay un jefe con premio.</p>
+        <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor nivel: ${mejor}. Sigues en el nivel ${nivel}.` : "Empiezas en el nivel 1."}</p>
+        <button type="button" class="jd-boton" data-hi="jugar">${mejor > 0 ? `Jugar nivel ${nivel}` : "Jugar"}</button>
+        <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
+      </div>`;
+  }
+  const nueva = g === "error"
+    ? `<p class="jd-capa-nota error">No se pudo guardar tu avance. <button type="button" class="jd-enlace" data-hi="reintentar-guardar">Intentar de nuevo</button></p>`
+    : "";
+  return `
+    <div class="jd-capa-caja fin">
+      <p class="jd-capa-marca">¡Chocaron!</p>
+      <p class="jd-capa-puntos">${nivel}</p>
+      <p class="jd-capa-texto">Nivel ${nivel}. Tu mejor nivel es ${mejor > 0 ? mejor : "el 1 cuando lo pases"}.</p>
+      ${nueva}
+      <button type="button" class="jd-boton" data-hi="jugar">Intentar otra vez</button>
+      <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
+    </div>`;
+}
+
+function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
+
+function actualizar(): void {
+  if (!caja) return;
+  const capa = q("#hi-capa");
+  if (capa) {
+    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado);
+    if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
+    capa.hidden = fase === "jugando" || fase === "superado" || hoja;
+  }
+  q("#hi-pantalla")?.classList.toggle("en-juego", fase === "jugando" || fase === "superado");
+  const h = q("#hi-hoja"); if (h) h.hidden = !hoja;
+  const lista = q("#hi-lista");
+  if (lista) {
+    const html = htmlLista(tabla, errorTabla);
+    if (lista.dataset.html !== html) { lista.innerHTML = html; lista.dataset.html = html; }
+  }
+  const tuyo = q("#hi-tuyo");
+  if (tuyo) {
+    const mio = tabla?.filas.find((f) => f.esTuyo);
+    tuyo.textContent = mio ? `Vas en el lugar #${mio.puesto} con el nivel ${mio.puntos}.` : tabla ? "Pasa un nivel para entrar al marcador." : "";
+  }
+}
+
+// ── Marcador y guardado ──────────────────────────────────────────────────────
+
+async function cargarTabla(): Promise<void> {
+  if (!api) return;
+  try {
+    const t = await api.tabla();
+    tabla = t;
+    mejorConfirmado = Math.max(mejorConfirmado, t.tuMejor);
+    recordarTabla(tabla);
+    errorTabla = false;
+    if (fase === "inicio") nivelActual = nivelDeInicio(mejorConfirmado);
+  } catch { errorTabla = true; }
+  actualizar();
+}
+
+/** Lo que dio el jefe, en una frase corta para la pantalla. */
+export function textoPremioJefe(p: NonNullable<RespuestaPartida["premiosJefe"]>): string {
+  const partes: string[] = [];
+  if (p.vidas > 0) partes.push(p.vidas === 1 ? "1 vida extra" : `${p.vidas} vidas extra`);
+  if (p.monedas > 0) partes.push(p.monedas === 1 ? "1 moneda" : `${p.monedas} monedas`);
+  if (p.comodines > 0) partes.push(p.comodines === 1 ? "1 comodín" : `${p.comodines} comodines`);
+  if (p.banners.length > 0) partes.push(p.banners.length === 1 ? "un banner nuevo" : `${p.banners.length} banners nuevos`);
+  return partes.length ? `Premio: ${partes.join(" y ")}` : "";
+}
+
+/** Manda lo pendiente de uno en uno y en orden: cada nivel parte del que el servidor ya tiene. */
+function enviar(envio: EnvioPartida): void {
+  pendientes.push(envio);
+  procesar();
+}
+
+function procesar(): void {
+  enviando = enviando.then(async () => {
+    while (pendientes.length > 0 && api) {
+      const envio = pendientes[0]!;
+      try {
+        const r = await api.guardar(envio);
+        pendientes.shift();
+        mejorConfirmado = Math.max(mejorConfirmado, r.tabla.tuMejor);
+        tabla = r.tabla;
+        recordarTabla(tabla);
+        errorTabla = false;
+        guardado = "nada";
+        if (r.premiosJefe) { const t = textoPremioJefe(r.premiosJefe); if (t) nota = t; }
+      } catch {
+        guardado = "error";
+        break;
+      }
+    }
+    actualizar();
+  });
+}
+
+function terminarNivel(): void {
+  const nivel = partida.nivel.n;
+  duracionNivel = performance.now() - inicioNivel;
+  // Solo cuenta (y se guarda) lo que pasa de su mejor nivel confirmado: repetir uno ya pasado no suma.
+  if (nivel > mejorConfirmado && api) {
+    if (tabla) { const local = conPartida(tabla, nivel, api.nombre); tabla = local.tabla; recordarTabla(tabla); }
+    const envio: EnvioPartida = { puntos: nivel, apilados: nivel, duracionMs: Math.round(duracionNivel), revividas: 0, desde: Math.max(0, nivel - 1) };
+    enviar(envio);
+  }
+  alPuntos("hitIt", nivel, mejorConfirmado > 0 ? mejorConfirmado : undefined);
+}
+
+// ── Juego ────────────────────────────────────────────────────────────────────
+
+function empezarNivel(n: number): void {
+  nivelActual = n;
+  partida = nuevaPartida(n);
+  fase = "jugando";
+  desdeFase = 0;
+  temblor = 0;
+  tNivel = 0;
+  nota = "";
+  inicioNivel = performance.now();
+  duracionNivel = 0;
+}
+
+function jugar(): void {
+  hoja = false;
+  guardado = pendientes.length > 0 ? "error" : "nada";
+  // Si aún quedan niveles sin confirmar, se reintentan antes de seguir.
+  if (pendientes.length > 0) procesar();
+  alEmpezarPartida("hitIt");
+  empezarNivel(fase === "choque" ? nivelActual : nivelDeInicio(mejorNivel()));
+  actualizar();
+}
+
+function tocar(): void {
+  if (fase !== "jugando") return;
+  lanzar(partida);
+}
+
+function ciclo(ahora: number): void {
+  registrarCuadro(ahora);
+  const dt = pasoParejo(ahora, ultimo, 0.04);
+  ultimo = ahora;
+  reloj += dt;
+  desdeFase += dt;
+  tNivel += dt;
+  if (fase === "jugando") {
+    const ev = avanzar(partida, dt);
+    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); }
+    if (ev === "choque") {
+      fase = "choque"; desdeFase = 0;
+      navigator.vibrate?.([40, 30, 60]);
+      actualizar();
+    }
+    if (ev === "superado") {
+      fase = "superado"; desdeFase = 0;
+      navigator.vibrate?.(30);
+      terminarNivel();
+      actualizar();
+    }
+  } else if (fase === "superado" && desdeFase >= PAUSA_SUPERADO) {
+    empezarNivel(Math.min(NIVEL_MAXIMO, partida.nivel.n + (partida.nivel.n >= NIVEL_MAXIMO ? 0 : 1)));
+    actualizar();
+  } else if (fase === "inicio") {
+    // En la portada el blanco gira solo, sin lanzar.
+    partida.rot += 0.8 * dt;
+  }
+  temblor = Math.max(0, temblor - dt);
+  cuadro = requestAnimationFrame(ciclo);
+  pintarSeguro(dibujar);
+}
+
+function arrancar(): void {
+  cancelAnimationFrame(cuadro);
+  reiniciarMedicion();
+  ultimo = performance.now();
+  cuadro = requestAnimationFrame(ciclo);
+}
+
+function dibujar(): void {
+  const canvas = q<HTMLCanvasElement>("#hi-canvas");
+  if (!canvas) return;
+  const { w: W, h: H } = medidaLienzo(canvas);
+  if (W === 0 || H === 0) return;
+  const dpr = densidadJuego();
+  if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+  }
+  const c = canvas.getContext("2d");
+  if (!c) return;
+  const e = Math.min(W / ANCHO, H / ALTO);
+  c.setTransform(dpr * e, 0, 0, dpr * e, dpr * (W - ANCHO * e) / 2, dpr * (H - ALTO * e) / 2);
+  pintarHitIt(c, partida, {
+    k: fase === "superado" || fase === "choque" ? desdeFase : 0,
+    temblor,
+    mejor: mejorNivel(),
+    aviso: partida.nivel.jefe ? tNivel : 99,
+    reloj,
+    nota,
+  });
+}
+
+function ajustarMarco(): void { ajustarMarcoJuego(q("#hi-pantalla")); }
+
+/** Muestra u oculta el juego. La primera vez arma su DOM; al salir a media partida la pausa. */
+export function mostrarHitIt(contenedor: HTMLElement, visible: boolean, conexion: ApiJuego): void {
+  const estaba = !contenedor.hidden;
+  if (estaba === visible && caja) return;
+  contenedor.hidden = !visible;
+  if (!visible) {
+    if (fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; }
+    cancelAnimationFrame(cuadro);
+    actualizar();
+    return;
+  }
+  if (caja !== contenedor) {
+    caja = contenedor;
+    api = conexion;
+    contenedor.innerHTML = htmlHitIt();
+    conectar(contenedor);
+    tabla = tabla ?? tablaGuardada();
+    nivelActual = nivelDeInicio(mejorNivel());
+    partida = nuevaPartida(nivelActual);
+  }
+  prepararMarcoJuego(ajustarMarco);
+  actualizar();
+  arrancar();
+  void cargarTabla();
+}
+
+/** El récord de cada quien que guarda el teléfono: el Arcade lo usa para su tarjeta. */
+export function tablaHitItGuardada(): TablaDiscos | null { return tabla ?? tablaGuardada(); }
+
+function conectar(c: HTMLElement): void {
+  const pantalla = c.querySelector<HTMLElement>("#hi-pantalla");
+  pantalla?.addEventListener("pointerdown", (e) => {
+    if ((e.target as HTMLElement).closest("button, .jd-hoja")) return;
+    if (fase !== "jugando") return;
+    e.preventDefault();
+    tocar();
+  });
+  c.addEventListener("click", (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>("[data-hi]");
+    if (!b) return;
+    const que = b.dataset.hi;
+    if (que === "jugar") jugar();
+    if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
+    if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
+    if (que === "salir") salirDelJuego();
+    if (que === "reintentar-guardar") { guardado = "nada"; procesar(); actualizar(); }
+    if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
+    if (que === "cerrar-hoja") { hoja = false; actualizar(); }
+  });
+  document.addEventListener("keydown", (e) => {
+    if (c.hidden || fase !== "jugando" || (e.key !== " " && e.key !== "Enter" && e.key !== "ArrowUp")) return;
+    e.preventDefault();
+    tocar();
+  });
+  vigilarMarcoJuego(() => { if (!c.hidden) ajustarMarco(); });
+}
+
+export { pintarVistaPreviaHitIt } from "./hitItEscena";

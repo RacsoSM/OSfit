@@ -3166,6 +3166,7 @@ body:has(.arcade) :is(.fondo, .fondo-pixel, .fondo-sakura, .fondo-halloween, .pe
 .ar-jugar { color: #ffd45c; font-weight: 800; letter-spacing: 1px; animation: ar-parpadeo 2.4s infinite; }
 .ar-nuevo { position: absolute; right: 16px; top: 16px; z-index: 1; padding: 4px 10px; border-radius: 6px; background: #ffd45c; color: #1a1300; font: 800 11px ui-monospace, monospace; letter-spacing: 1px; }
 .kb-pantalla, .bj-pantalla { background: #160f26; }
+.hi-pantalla { background: #12090c; }
 .pr-pantalla { background: #0d0a14; touch-action: none; }
 .jd-hud-nivel { margin: 4px 0 0; font: 800 12px ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: 1px; color: #7ef3ff; text-shadow: 0 0 8px rgba(126, 243, 255, 0.6); text-transform: uppercase; }
 /* En Kettlebell Bird y Box Jump el nivel va abajo (entrenador, 2026-11-25: "ponlo abajo"). */

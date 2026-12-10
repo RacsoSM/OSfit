@@ -17,7 +17,7 @@ describe("Arcade", () => {
 
   it("los juegos salen del más nuevo al más viejo", () => {
     const orden = [...ventanaArcade().matchAll(/data-arcade="(\w+)"/g)].map((m) => m[1]);
-    expect(orden).toEqual(["turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
+    expect(orden).toEqual(["hitit", "turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
   });
 
   it("con empate en el primer lugar salen los dos campeones, cada uno hasta 18 letras", () => {

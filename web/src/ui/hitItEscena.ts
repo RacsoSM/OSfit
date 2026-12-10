@@ -1,0 +1,197 @@
+import type { Partida } from "../hitIt";
+import { ENTRADA, VUELO } from "../hitIt";
+
+/**
+ * El dibujo de Hit It (estilo plano, sin contorno oscuro; pantalla "Brasa": carbón con rayas). Los
+ * blancos son frutas y objetos redondos; los cuchillos son propios. Todo se pinta en un tablero de
+ * `ANCHO` por `ALTO` unidades que se escala al lienzo.
+ */
+type Ctx = CanvasRenderingContext2D;
+export const ANCHO = 180;
+export const ALTO = 400;
+export const CX = 90;
+export const CY = 188;
+const TAU = Math.PI * 2;
+/** Sin contorno: el trazo es transparente. */
+const TINTA = "rgba(0,0,0,0)";
+/** Dónde está la punta del cuchillo listo para lanzar. */
+const PUNTA_LISTO = 304;
+
+function circ(ctx: Ctx, x: number, y: number, r: number, fill?: string | null, stroke?: string | null, lw?: number): void {
+  ctx.beginPath(); ctx.arc(x, y, r, 0, TAU);
+  if (fill) { ctx.fillStyle = fill; ctx.fill(); }
+  if (stroke) { ctx.lineWidth = lw ?? 3; ctx.strokeStyle = stroke; ctx.stroke(); }
+}
+
+const cit = (fruta: string, pulpa: string, claro: string, oscuro: string) => (ctx: Ctx, r: number, a: number): void => {
+  circ(ctx, 0, 0, r, oscuro, TINTA, 4); circ(ctx, 0, 0, r - 7, pulpa);
+  ctx.save(); ctx.rotate(a); ctx.strokeStyle = claro; ctx.lineWidth = 3;
+  for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(r - 12, 0); ctx.stroke(); }
+  circ(ctx, 0, 0, 7, claro); ctx.restore();
+  void fruta;
+};
+
+export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> = {
+  naranja(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e86a00', TINTA, 4); circ(ctx, 0, 0, r - 7, '#ff8a00'); ctx.save(); ctx.rotate(a); ctx.strokeStyle = '#ffd166'; ctx.lineWidth = 3; for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(7, 0); ctx.lineTo(r - 12, 0); ctx.stroke(); } circ(ctx, 0, 0, 7, '#ffd166'); ctx.restore(); },
+  manzana(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e8284f', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ff4d6d'); ctx.save(); ctx.rotate(a); circ(ctx, -r * 0.4, -r * 0.4, r * 0.16, 'rgba(255,255,255,.7)'); ctx.fillStyle = '#7a3b12'; ctx.fillRect(-2, -r + 2, 5, r * 0.34); ctx.fillStyle = '#2ee6a8'; ctx.beginPath(); ctx.ellipse(r * 0.18, -r * 0.8, r * 0.2, r * 0.1, -0.5, 0, TAU); ctx.fill(); ctx.restore(); },
+  tomate(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#d62828', TINTA, 4); circ(ctx, 0, 0, r - 8, '#f04646'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#2ee6a8'; for (let i = 0; i < 5; i++) { ctx.rotate(TAU / 5); ctx.beginPath(); ctx.ellipse(0, -r * 0.18, r * 0.07, r * 0.22, 0, 0, TAU); ctx.fill(); } circ(ctx, 0, 0, r * 0.08, '#1f7a56'); ctx.restore(); },
+  diana(ctx: Ctx, r: number, a: number): void { const cols = ['#ff3d7f', '#f4f7fb', '#ff3d7f', '#f4f7fb', '#ffd166']; circ(ctx, 0, 0, r, null, TINTA, 4); for (let i = 0; i < 5; i++) circ(ctx, 0, 0, r - 3 - i * (r - 8) / 5, cols[i]); circ(ctx, 0, 0, r, null, TINTA, 4); },
+  sandia(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#1f9d55', TINTA, 4); circ(ctx, 0, 0, r - 8, '#c7f0a8'); circ(ctx, 0, 0, r - 16, '#ff4d6d'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#1a0f3d'; for (let i = 0; i < 7; i++) { ctx.rotate(TAU / 7); ctx.beginPath(); ctx.ellipse(r * 0.5, 0, 3, 5.5, 0, 0, TAU); ctx.fill(); } ctx.restore(); },
+  zombie(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7bd36b', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9be585'); [-1, 1].forEach(s => { circ(ctx, s * r * 0.3, -r * 0.18, r * 0.2, '#fff', TINTA, 3); circ(ctx, s * r * 0.3 + 2, -r * 0.14, r * 0.08, '#c21f5b'); }); ctx.fillStyle = '#5a1030'; ctx.fillRect(-r * 0.4, r * 0.25, r * 0.8, r * 0.28); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(-r * 0.4 + i * r * 0.2 + 2, r * 0.25, r * 0.12, r * 0.1); ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.7); ctx.lineTo(r * 0.7, -r * 0.35); ctx.stroke(); },
+  pizza(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e0a040', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ffd166'); circ(ctx, 0, 0, r - 13, '#ff9a3c'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#d62828'; [[0.45, 0], [0.45, 2.1], [0.45, 4.2], [0.18, 1], [0.18, 3.2], [0.18, 5.3]].forEach(([d, an]) => { ctx.beginPath(); ctx.arc(Math.cos(an) * r * d * 1.25, Math.sin(an) * r * d * 1.25, r * 0.15, 0, TAU); ctx.fill(); }); ctx.restore(); },
+  galleta(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#c98b4a', TINTA, 4); circ(ctx, 0, 0, r - 8, '#e2a860'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#4a2c18'; [[0.5, 0.3], [0.55, 1.6], [0.5, 2.8], [0.55, 4.0], [0.5, 5.2], [0.12, 0]].forEach(([d, an]) => { ctx.beginPath(); ctx.ellipse(Math.cos(an) * r * d, Math.sin(an) * r * d, r * 0.09, r * 0.07, an, 0, TAU); ctx.fill(); }); ctx.restore(); },
+  reloj(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.strokeStyle = TINTA; ctx.lineCap = 'round'; for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate(i * TAU / 12); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -r + 13); ctx.lineTo(0, -r + 20); ctx.stroke(); ctx.restore(); } ctx.rotate(a * 2); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.6); ctx.stroke(); ctx.rotate(a * 0.4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.42); ctx.stroke(); ctx.restore(); circ(ctx, 0, 0, 4, '#ff3d7f'); },
+  calabaza(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e86a00', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ff8a00'); ctx.strokeStyle = '#e86a00'; ctx.lineWidth = 3; [-0.55, 0.55].forEach(x => { ctx.beginPath(); ctx.ellipse(x * r * 0.5, 0, r * 0.28, r * 0.85, 0, 0, TAU); ctx.stroke(); }); ctx.fillStyle = '#1a0f3d'; ctx.beginPath(); ctx.moveTo(-r * 0.45, -r * 0.1); ctx.lineTo(-r * 0.2, -r * 0.42); ctx.lineTo(-r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.1); ctx.lineTo(r * 0.2, -r * 0.42); ctx.lineTo(r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.2); ctx.lineTo(-r * 0.25, r * 0.5); ctx.lineTo(0, r * 0.28); ctx.lineTo(r * 0.25, r * 0.5); ctx.lineTo(r * 0.5, r * 0.2); ctx.lineTo(0, r * 0.1); ctx.fill(); },
+  planeta(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7b4fe0', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9b7bff'); ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, TAU); ctx.clip(); ctx.fillStyle = '#ff6fb1'; ctx.fillRect(-r, -r * 0.35, r * 2, r * 0.22); ctx.fillStyle = '#ffd166'; ctx.fillRect(-r, r * 0.1, r * 2, r * 0.16); ctx.fillStyle = 'rgba(26,15,61,.35)'; circ(ctx, r * 0.4, -r * 0.5, r * 0.12); circ(ctx, -r * 0.45, r * 0.5, r * 0.15); ctx.restore(); },
+  ojo(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.rotate(a * 0.3); ctx.strokeStyle = '#ff7a8a'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(r - 11, 0); ctx.lineTo(r * 0.55, Math.sin(i) * 6); ctx.stroke(); } ctx.restore(); circ(ctx, 0, 0, r * 0.45, '#2e6bff', TINTA, 3); circ(ctx, 0, 0, r * 0.2, '#1a0f3d'); circ(ctx, -r * 0.12, -r * 0.12, r * 0.07, '#fff'); },
+  limon: cit("limon", "#f2e14a", "#fff6a8", "#c9b400"),
+  pomelo: cit("pomelo", "#ff7a8a", "#ffc2c9", "#d94a5c"),
+};
+
+// ── El cuchillo ──────────────────────────────────────────────────────────────
+
+const TEMA = {
+  fondo: ["#3a1417", "#12090c"], raya: "rgba(255, 120, 90, 0.07)",
+  hoja: "#eef2f6", hojaSombra: "#a9b7c6", mango: "#2f7dff", mangoOscuro: "#1a4fb3", raya2: "#7fb2ff",
+  obstaculo: "#ffd166", texto: "#ffffff", acento: "#ff6b4a", barra: "rgba(255, 255, 255, 0.14)", pipOff: "rgba(255, 255, 255, 0.22)", jefe: "#ffb03a",
+};
+
+/** Un cuchillo con la punta en (tx, ty), mirando hacia adentro; `ang` es hacia donde sale el mango. */
+export function cuchillo(c: Ctx, tx: number, ty: number, ang: number, s = 1): void {
+  c.save(); c.translate(tx, ty); c.rotate(ang); c.scale(s, s);
+  c.fillStyle = TEMA.hoja; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(6, -4.4, 14, -4.6); c.lineTo(27, -4.2); c.lineTo(27, 4.2); c.lineTo(14, 4.4); c.quadraticCurveTo(6, 3.6, 0, 0); c.fill();
+  c.fillStyle = TEMA.hojaSombra; c.beginPath(); c.moveTo(2, 0.6); c.quadraticCurveTo(7, 3.4, 14, 3.6); c.lineTo(26, 3.6); c.lineTo(26, 1); c.lineTo(10, 1); c.closePath(); c.fill();
+  c.fillStyle = TEMA.raya2; c.fillRect(26, -6.4, 3.4, 12.8);
+  c.fillStyle = TEMA.mango; c.beginPath(); c.roundRect(29.4, -4, 15, 8, 3); c.fill();
+  c.strokeStyle = TEMA.mangoOscuro; c.lineWidth = 1.6;
+  for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(32.5 + i * 3.4, -3.6); c.lineTo(30.5 + i * 3.4, 3.6); c.stroke(); }
+  c.restore();
+}
+
+function espadas(c: Ctx, x: number, y: number, col: string): void {
+  c.save(); c.translate(x, y); c.strokeStyle = col; c.lineCap = "round"; c.lineWidth = 2.2;
+  for (const sg of [-1, 1]) {
+    c.save(); c.rotate(sg * 0.75);
+    c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 7); c.stroke();
+    c.lineWidth = 3; c.beginPath(); c.moveTo(-3, 3); c.lineTo(3, 3); c.stroke(); c.lineWidth = 2.2;
+    c.restore();
+  }
+  c.restore();
+}
+
+// ── La escena ────────────────────────────────────────────────────────────────
+
+export interface OpcionesEscena {
+  /** Segundos desde que se pasó el nivel o chocó (para los pedazos y el cuchillo que rebota). */
+  k: number;
+  /** Cuánto queda del temblor del último clavado (segundos). */
+  temblor: number;
+  /** El nivel más alto que ha pasado. */
+  mejor: number;
+  /** Segundos desde que empezó el nivel (para el aviso del jefe). */
+  aviso: number;
+  /** Segundos en total, para el temblor. */
+  reloj: number;
+  /** Un renglón debajo del aviso de nivel superado (el premio del jefe), o "". */
+  nota?: string;
+}
+
+function fondo(c: Ctx): void {
+  const g = c.createLinearGradient(0, 0, 0, ALTO);
+  g.addColorStop(0, TEMA.fondo[0]!); g.addColorStop(1, TEMA.fondo[1]!);
+  c.fillStyle = g; c.fillRect(-ANCHO * 3, -ALTO, ANCHO * 7, ALTO * 3);
+  c.strokeStyle = TEMA.raya; c.lineWidth = 14;
+  for (let x = -ALTO; x < ANCHO + ALTO; x += 46) { c.beginPath(); c.moveTo(x, ALTO); c.lineTo(x + ALTO * 0.7, 0); c.stroke(); }
+}
+
+/** Pinta toda la pantalla de Hit It en el tablero de `ANCHO` x `ALTO` (el lienzo ya viene escalado). */
+export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
+  const nv = p.nivel;
+  const R = nv.radio;
+  fondo(c);
+  const superado = p.estado === "superado";
+  const choque = p.estado === "choque";
+
+  if (!superado) {
+    for (const a of nv.obstaculos) {
+      const ang = a + p.rot;
+      const x = CX + Math.cos(ang) * (R + 9), y = CY + Math.sin(ang) * (R + 9);
+      circ(c, x, y, 8.5, TEMA.obstaculo); circ(c, x - 2.2, y - 2.2, 2.4, "rgba(255, 255, 255, 0.55)");
+    }
+    const sh = o.temblor > 0 ? Math.sin(o.reloj * 90) * 1.6 : 0;
+    c.save(); c.translate(CX, CY + sh); BLANCOS[nv.blanco]!(c, R, p.rot); c.restore();
+    for (const a of p.clavados) { const ang = a + p.rot; cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang); }
+    if (choque && p.choqueEn !== null) {
+      // El cuchillo que chocó rebota y cae.
+      const ang = p.choqueEn + p.rot;
+      const x = CX + Math.cos(ang) * (R - 6 + o.k * 60), y = CY + Math.sin(ang) * (R - 6 + o.k * 60) + 220 * o.k * o.k;
+      c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.2); cuchillo(c, x, y, ang + o.k * 5); c.restore();
+    }
+    if (p.vuelo >= 0) {
+      const f = p.vuelo / VUELO;
+      cuchillo(c, CX, PUNTA_LISTO - (PUNTA_LISTO - (CY + R - 6)) * f, ENTRADA, 1 + 0.3 * (1 - f));
+    } else if (p.estado === "jugando" && p.restantes > 0) {
+      cuchillo(c, CX, PUNTA_LISTO, ENTRADA, 1.3);
+    }
+  } else {
+    // El blanco se parte en 8 pedazos y los cuchillos caen.
+    for (let i = 0; i < 8; i++) {
+      const a0 = (i * TAU) / 8, a1 = a0 + TAU / 8, am = (a0 + a1) / 2;
+      const d = o.k * 120 * (1 - Math.exp(-o.k * 2)), al = Math.max(0, 1 - o.k / 1.4);
+      c.save(); c.globalAlpha = al;
+      c.translate(CX + Math.cos(am) * d, CY + Math.sin(am) * d + 60 * o.k * o.k); c.rotate(o.k * (i % 2 ? 1.1 : -1.1));
+      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R + 4, a0, a1); c.closePath(); c.clip();
+      BLANCOS[nv.blanco]!(c, R, p.rot);
+      c.restore();
+    }
+    p.clavados.forEach((a, i) => {
+      const ang = a + p.rot;
+      const x = CX + Math.cos(ang) * (R - 6 + o.k * 40), y = CY + Math.sin(ang) * (R - 6 + o.k * 40) + 160 * o.k * o.k;
+      c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.4); cuchillo(c, x, y, ang + o.k * (i % 2 ? 1.2 : -1.2)); c.restore();
+    });
+  }
+
+  // La barra de arriba: el nivel, el avance hacia el jefe y el mejor nivel.
+  c.textAlign = "center";
+  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(10, 10, 64, 22, 11); c.fill();
+  c.fillStyle = TEMA.texto; c.font = "800 12px system-ui, sans-serif"; c.fillText(`Nivel ${nv.n}`, 42, 25);
+  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(94, 10, 76, 22, 11); c.fill();
+  c.fillStyle = TEMA.texto; c.font = "700 10px system-ui, sans-serif"; c.fillText(`Mejor: ${o.mejor > 0 ? o.mejor : "-"}`, 132, 25);
+  const pos = (nv.n - 1) % 5;
+  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(30, 52, 120, 8, 4); c.fill();
+  c.fillStyle = TEMA.acento; c.beginPath(); c.roundRect(30, 52, 24 * (pos + (superado ? 1 : 0)) + 0.01, 8, 4); c.fill();
+  circ(c, 150, 56, 9, TEMA.jefe); espadas(c, 150, 56, "#ffffff");
+
+  // Los cuchillos que faltan, como puntos abajo.
+  const total = nv.cuchillos, quedan = p.restantes - (p.vuelo >= 0 ? 1 : 0);
+  const x0 = CX - (total * 11) / 2 + 5.5;
+  for (let i = 0; i < total; i++) { c.fillStyle = i < quedan ? TEMA.acento : TEMA.pipOff; c.beginPath(); c.roundRect(x0 + i * 11 - 3, 384, 6, 10, 3); c.fill(); }
+
+  if (superado) {
+    c.globalAlpha = Math.min(1, o.k / 0.3); c.fillStyle = TEMA.texto; c.font = "800 20px system-ui, sans-serif";
+    c.fillText(nv.jefe ? "Jefe vencido" : "Nivel superado", CX, 340);
+    if (o.nota) { c.fillStyle = TEMA.jefe; c.font = "800 12px system-ui, sans-serif"; c.fillText(o.nota, CX, 360); }
+    c.globalAlpha = 1;
+  }
+  if (nv.jefe && p.estado === "jugando" && o.aviso < 1.6) {
+    c.save(); c.globalAlpha = Math.min(1, o.aviso / 0.3, (1.6 - o.aviso) / 0.3);
+    c.fillStyle = TEMA.jefe; c.fillRect(0, 100, ANCHO, 44);
+    c.fillStyle = "#1a0f0c"; c.font = "800 11px system-ui, sans-serif"; c.fillText("JEFE", CX, 115);
+    c.font = "800 18px system-ui, sans-serif"; c.fillText(nv.nombre, CX, 135);
+    c.restore();
+  }
+}
+
+/** Vista previa para el Arcade y la tienda: un blanco girando con cuchillos. */
+export function pintarVistaPreviaHitIt(c: Ctx, W: number, H: number, t: number): void {
+  c.save();
+  const e = Math.min(W / ANCHO, H / ALTO) * 1.5;
+  c.translate(W / 2 - CX * e, H / 2 - 128 * e); c.scale(e, e);
+  const g = c.createLinearGradient(0, 0, 0, ALTO);
+  g.addColorStop(0, TEMA.fondo[0]!); g.addColorStop(1, TEMA.fondo[1]!);
+  c.fillStyle = g; c.fillRect(-ANCHO, -ALTO, ANCHO * 3, ALTO * 3);
+  const rot = t * 1.6;
+  c.save(); c.translate(CX, 128); BLANCOS.naranja!(c, 46, rot); c.restore();
+  [0.4, 2.2, 3.9, 5.2].forEach((a) => { const ang = a + rot; cuchillo(c, CX + Math.cos(ang) * 40, 128 + Math.sin(ang) * 40, ang); });
+  c.restore();
+}
