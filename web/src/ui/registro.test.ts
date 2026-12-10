@@ -254,6 +254,15 @@ describe("capturar", () => {
     expect(html).toContain('class="registro-tira arriba"');
   });
 
+  it("con reloj, el reloj sube al renglón del ☰ y la tira va debajo, sin encimarse", () => {
+    const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.UTC(2026, 9, 12, 17, 32)), press, null, 2);
+    ponerEstadoRegistro({ vista: "capturar", borrador: b, activo: 0 });
+    const html = ventanaRegistro(datos());
+    expect(html).toContain('class="cronometro arriba"');
+    expect(html).toContain('class="registro-tira" id="registro-tira"');
+    expect(html.indexOf("cronometro arriba")).toBeLessThan(html.indexOf("registro-tira"));
+  });
+
   it("la biserie va pegada en la tira y la cuenta es por ejercicio", () => {
     let b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12"), press, null, 2);
     b = agregarBiserie(b, { e: plancha, previas: null, seriesRutina: 2 }, { e: { ...press, id: "otro", nombre: "Otro" }, previas: null, seriesRutina: 2 });

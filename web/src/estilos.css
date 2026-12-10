@@ -1421,7 +1421,8 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
   padding: 8px 6px 18px; margin: 0 -6px 4px;
 }
 .registro-tira::-webkit-scrollbar { display: none; }
-/* En uno en curso la cabecera va vacía: la tira sube al renglón del ☰ y le deja su lugar. */
+/* En uno en curso la cabecera va vacía: el reloj sube al renglón del ☰ (`.cronometro.arriba`) y
+   la tira va debajo; sin reloj, sube la tira y le deja su lugar al ☰. */
 .registro-tira.arriba { margin-top: -50px; margin-right: 40px; }
 .registro-tira-ej {
   flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 58px;
@@ -1922,6 +1923,7 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
   background: var(--primario); color: var(--sobre-primario);
   font-size: 18px; font-weight: 800; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
 }
+.cronometro.arriba { margin-top: -46px; margin-bottom: 8px; }
 .cronometro-tiempo { font-variant-numeric: tabular-nums; }
 /* El descanso desde la última serie (Ajustes › Cronómetro de descanso), en la misma píldora. */
 .cronometro-descanso {

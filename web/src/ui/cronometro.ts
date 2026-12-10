@@ -23,14 +23,14 @@ export function tiempoTranscurrido(ms: number): string {
  * si todavía no completa ninguna serie: va escondido y `mostrarDescanso` lo destapa sin repintar.
  * Sin él (undefined), solo el tiempo entrenando.
  */
-export function cronometro(desde: number, ahora = Date.now(), descanso?: number | null): string {
+export function cronometro(desde: number, ahora = Date.now(), descanso?: number | null, clase = ""): string {
   const extra = descanso === undefined ? "" : `
       <span class="cronometro-descanso"${descanso === null ? " hidden" : ""} role="timer" aria-label="Tiempo descansando">
         <span class="cronometro-descanso-rotulo" aria-hidden="true">Descanso</span>
         <span class="cronometro-tiempo" data-desde="${descanso ?? ahora}">${tiempoTranscurrido(ahora - (descanso ?? ahora))}</span>
       </span>`;
   return `
-    <div class="cronometro" role="timer" aria-label="Tiempo entrenando">
+    <div class="cronometro${clase ? ` ${clase}` : ""}" role="timer" aria-label="Tiempo entrenando">
       <span aria-hidden="true">⏱</span>
       <span class="cronometro-tiempo" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>${extra}
     </div>`;

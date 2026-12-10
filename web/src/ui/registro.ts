@@ -729,10 +729,10 @@ function opcion(e: EjercicioBanco, grupos: readonly string[] = []): string {
  * El cronómetro arriba del entrenamiento en curso, desde que lo inició. No en una corrección
  * (ya terminó) ni en los borradores de antes de guardar la hora de inicio.
  */
-function cronometroDelBorrador(): string {
+function cronometroDelBorrador(clase = ""): string {
   const b = estado.borrador;
   if (!b || b.edicion || typeof b.iniciado !== "number") return "";
-  return cronometro(b.iniciado, Date.now(), descansoActivo() ? b.ultimaSerie ?? null : undefined);
+  return cronometro(b.iniciado, Date.now(), descansoActivo() ? b.ultimaSerie ?? null : undefined, clase);
 }
 
 /** "1:24 de descanso", arriba de la serie, con el cronómetro de descanso prendido. */
@@ -1326,9 +1326,11 @@ function tiraEjercicios(b: Borrador, us: readonly number[][], ua: number, marcab
     if (u.length === 1) return miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable);
     return `<span class="registro-tira-bis">${miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable)}${miniatura(b.ejercicios[u[1]], u[1], u[0], actual, marcable)}</span>`;
   }).join("");
-  // En uno en curso la cabecera va vacía (`cabeceraRegistro`): la tira sube al renglón del ☰.
+  // En uno en curso la cabecera va vacía (`cabeceraRegistro`): el reloj sube al renglón del ☰ y
+  // la tira va debajo; sin reloj (sin hora de inicio), sube la tira.
+  const subir = !b.edicion && typeof b.iniciado !== "number";
   return `
-    <div class="registro-tira${b.edicion ? "" : " arriba"}" id="registro-tira">
+    <div class="registro-tira${subir ? " arriba" : ""}" id="registro-tira">
       ${fichas}
       <button type="button" class="registro-tira-ej registro-tira-mas" data-accion="agregar" ${estado.enVuelo ? "disabled" : ""}>
         <span class="registro-tira-gif" aria-hidden="true">+</span><span class="registro-tira-num">Agregar</span>
@@ -1487,7 +1489,7 @@ function vistaCapturar(d: DatosRegistro): string {
     <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar ejercicio".</p>`;
   const off = estado.enVuelo ? "disabled" : "";
   return `
-    ${cronometroDelBorrador()}
+    ${cronometroDelBorrador("arriba")}
     ${hay ? ejerciciosDelEntrenamiento(b, d.banco) : ""}
     ${vacio}
     ${sinLigar}
