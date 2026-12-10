@@ -229,6 +229,12 @@ main {
 .cd-hoy { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--texto-tenue); }
 .cd-botones { display: flex; gap: 10px; margin-top: 16px; }
 .cd-botones .boton { flex: 1; margin: 0; padding-left: 8px; padding-right: 8px; white-space: nowrap; }
+/* El "¿estás seguro?" de la app (`ui/confirmar.ts`): encima de todo, hasta de otros avisos. */
+.confirmar-velo { z-index: 60; }
+/* Los dos botones a la misma altura: `.logro-aviso .boton` baja uno y `.boton + .boton` el otro. */
+.cd-botones .boton { margin-top: 0 !important; }
+.confirmar-texto { margin-bottom: 4px; line-height: 1.35; }
+.boton.peligro { background: var(--rojo) !important; color: #fff !important; }
 /* La explicación del RPE (`ui/rpe.ts`). */
 .rpe-aviso { text-align: left; }
 .rpe-texto { margin: 0 0 10px; font-size: 14px; line-height: 1.45; }

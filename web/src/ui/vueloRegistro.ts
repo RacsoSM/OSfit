@@ -14,7 +14,7 @@ export interface Caja { left: number; top: number; width: number; height: number
 export interface Punto { x: number; y: number; escala: number; }
 
 /** Cuánto sube el arco sobre la recta, en px. Con tope para que un recorrido largo no salga volando. */
-const ALTURA_ARCO = 60;
+const ALTURA_ARCO = 40;
 
 /**
  * Los desplazamientos (con origen en la esquina superior izquierda del clon) a medio camino y
@@ -77,9 +77,11 @@ export function aterrizar(
 ): void {
   const destino = tarjeta?.querySelector<HTMLElement>(".registro-ej-gif") ?? null;
   // Instantáneo y antes de medir: el clon está fijo en pantalla, así que mover la página no
-  // lo afecta, y el destino tiene que estar ya donde va a quedar. Arriba (con el margen de
-  // `scroll-margin-top`): la tarjeta activa es alta y lo primero que tiene que verse es su GIF.
-  tarjeta?.scrollIntoView({ block: "start" });
+  // lo afecta, y el destino tiene que estar ya donde va a quedar. Lo justo para que se vea el
+  // GIF de la tarjeta, y luego la tira de arriba: antes se llevaba la tarjeta hasta arriba y la
+  // pantalla brincaba, dejando la tira y el reloj cortados (entrenador, 2026-12-10).
+  destino?.scrollIntoView({ block: "nearest" });
+  tarjeta?.closest("#registro")?.querySelector(".registro-tira")?.scrollIntoView({ block: "nearest" });
 
   if (!clon || !tarjeta || !destino) {
     clon?.remove();
@@ -97,16 +99,18 @@ export function aterrizar(
   const radioOrigen = parseFloat(getComputedStyle(clon).borderRadius) || 10;
   destino.style.visibility = "hidden";
 
+  // Una sola cosa en movimiento: el GIF. La pantalla nueva solo aparece (sin que la tarjeta
+  // se deslice a la vez), salvo al deslizar de lado, que sí entra de lado como un carrusel.
   const contenido = tarjeta.closest<HTMLElement>("#registro");
-  contenido?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: "ease-out" });
-  tarjeta.animate(
-    // Entra desde abajo al avanzar en el entrenamiento y desde arriba al volver.
-    // Deslizando de lado entra de lado: desde la derecha al avanzar, como un carrusel.
-    [{
-      opacity: 0,
-      transform: lateral ? `translateX(${desdeAbajo ? 40 : -40}px)` : `translateY(${desdeAbajo ? 18 : -18}px)`,
-    }, { opacity: 1, transform: "none" }],
-    { duration: 380, delay: 160, easing: "cubic-bezier(.2,.8,.2,1)", fill: "backwards" }
+  contenido?.animate([{ opacity: 0.4 }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+  if (lateral) {
+    tarjeta.animate(
+      [{ opacity: 0, transform: `translateX(${desdeAbajo ? 40 : -40}px)` }, { opacity: 1, transform: "none" }],
+      { duration: 320, easing: "cubic-bezier(.2,.8,.2,1)" }
+    );
+  }
+  const miniatura = contenido?.querySelector<HTMLElement>(
+    `.registro-tira-ej[data-activar="${tarjeta.dataset.indice}"] .registro-tira-gif`
   );
 
   const vuelo = clon.animate(
@@ -121,7 +125,7 @@ export function aterrizar(
         borderRadius: `${radioDestino / fin.escala}px`,
       },
     ],
-    { duration: 620, easing: "cubic-bezier(.45,.05,.25,1)", fill: "forwards" }
+    { duration: 480, easing: "cubic-bezier(.4,0,.2,1)", fill: "forwards" }
   );
   const terminar = () => {
     destino.style.visibility = "";
@@ -132,6 +136,11 @@ export function aterrizar(
         { boxShadow: "0 0 0 10px color-mix(in srgb, var(--primario) 0%, transparent)" },
       ],
       { duration: 650, easing: "ease-out" }
+    );
+    // Su miniatura en la tira hace un pequeño "pop": ahí quedó.
+    miniatura?.animate(
+      [{ transform: "scale(1)" }, { transform: "scale(1.18)" }, { transform: "scale(1)" }],
+      { duration: 320, easing: "ease-out" }
     );
   };
   vuelo.onfinish = terminar;

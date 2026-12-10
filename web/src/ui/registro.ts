@@ -58,6 +58,7 @@ import { unidadLibre } from "../unidadPeso";
 import { autollenarActivo } from "../autollenado";
 import type { Unidad } from "../barras";
 import { aterrizar, despegar } from "./vueloRegistro";
+import { confirmar } from "./confirmar";
 import { conectarDeslizar } from "./deslizarRegistro";
 import { cronometro, mostrarDescanso, tiempoTranscurrido } from "./cronometro";
 import { descansoActivo, marcarDescanso } from "../descanso";
@@ -1893,16 +1894,15 @@ export function conectarRegistro(
     if (accion === "volver") { ir(b ? "capturar" : "inicio"); return; }
     if (accion === "descartar") {
       if (b?.edicion) {
-        if (!confirm("¿Salir sin guardar los cambios? El entrenamiento se queda como estaba.")) return;
-        guardarBorrador(null);
-        ir("historial");
+        void confirmar("¿Salir sin guardar los cambios? El entrenamiento se queda como estaba.", { aceptar: "Salir" })
+          .then((si) => { if (!si) return; guardarBorrador(null); ir("historial"); });
         return;
       }
       // Con el bote de basura siempre se pregunta, lleve algo o no, con este texto tal cual
       // (entrenador, 2026-12-10).
-      if (b && !confirm("Este botón ELIMINA TODO el entrenamiento, ¿estás seguro?")) return;
-      guardarBorrador(null);
-      ir("inicio");
+      if (!b) { guardarBorrador(null); ir("inicio"); return; }
+      void confirmar("Este botón ELIMINA TODO el entrenamiento, ¿estás seguro?", { aceptar: "Eliminar", peligro: true })
+        .then((si) => { if (!si) return; guardarBorrador(null); ir("inicio"); });
       return;
     }
     if (accion === "guardar" && b) {
@@ -2022,7 +2022,8 @@ export function conectarRegistro(
       const id = el.dataset.borrar;
       const s = d.sesiones?.find((x) => x.id === id);
       if (!s || estado.borrando) return;
-      if (!confirm(`¿Eliminar tu entrenamiento del ${enPalabras(s.fecha)}? No se puede deshacer.`)) return;
+      void confirmar(`¿Eliminar tu entrenamiento del ${enPalabras(s.fecha)}? No se puede deshacer.`, { aceptar: "Eliminar", peligro: true }).then((si) => {
+      if (!si || estado.borrando) return;
       estado.borrando = id;
       estado.error = null;
       estado.aviso = null;
@@ -2037,6 +2038,7 @@ export function conectarRegistro(
           repintar();
         }
       );
+      });
       return;
     }
 
@@ -2161,12 +2163,15 @@ export function conectarRegistro(
     if (el.dataset.quitarBiserie !== undefined) {
       const iA = Number(el.dataset.quitarBiserie);
       const nombres = [iA, iA + 1].map((i) => b.ejercicios[i]?.nombre).filter(Boolean).join(" y ");
-      if (!confirm(`¿Quitar la biserie de ${nombres} y lo que anotaste en ella?`)) return;
-      guardarBorrador(quitarBloque(b, iA));
-      // Queda abierto lo que estaba debajo (o lo anterior si era lo último).
-      estado.activo = iA;
-      estado.menuSerie = null;
-      repintar();
+      void confirmar(`¿Quitar la biserie de ${nombres} y lo que anotaste en ella?`, { aceptar: "Quitar", peligro: true }).then((si) => {
+        const actual = estado.borrador;
+        if (!si || !actual) return;
+        guardarBorrador(quitarBloque(actual, iA));
+        // Queda abierto lo que estaba debajo (o lo anterior si era lo último).
+        estado.activo = iA;
+        estado.menuSerie = null;
+        repintar();
+      });
       return;
     }
     if (el.dataset.agregarRonda !== undefined) {
