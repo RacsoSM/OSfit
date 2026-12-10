@@ -27,7 +27,8 @@
  * (metros y batidos al doble 10 s), un imán (jala los batidos de 8 m adelante 10 s), un jetpack
  * (8 s volando a 6 m, sin choques, con batidos en el aire) o un resorte (un arco de 4.5 s y 8 m
  * con batidos arriba y otro poder al final). El jetpack baja donde la pista quedó libre, sin
- * quitar nada; el resorte despeja el tramo donde cae.
+ * quitar nada; el resorte decide al despegar dónde cae (piso libre o la tapa de unas colchonetas,
+ * en su carril o el de al lado), sin quitar nada ni quedarse flotando.
  *
  * Siempre hay por dónde pasar: en cada fila de obstáculos al menos un carril no tiene máquina, y
  * entre una fila y la siguiente siempre da tiempo de cambiarse de carril.
@@ -158,17 +159,37 @@ function curvaBajada(t: number): number {
  */
 export const DURACION_RESORTE = 4.5;
 export const ALTO_RESORTE = 8;
-/** La altura del arco del resorte a los `t` segundos, si despegó desde `desde`: una parábola fija. */
-export function alturaResorte(t: number, desde: number): number {
-  const f = Math.min(1, Math.max(0, t / DURACION_RESORTE));
-  return desde + 4 * ALTO_RESORTE * f * (1 - f);
+/**
+ * La altura del arco del resorte a `d` metros de donde despegó (desde la altura `desde`), si sube
+ * en `subida` metros, mide `largo` en total y cae a la altura `hasta` (el piso o la tapa de unas
+ * colchonetas). La subida es siempre la misma; si donde caería no hay dónde, solo la bajada se
+ * alarga o se acorta un poco.
+ */
+export function arcoResorte(d: number, desde: number, subida: number, largo: number, hasta = desde): number {
+  const cima = desde + ALTO_RESORTE;
+  if (d <= subida) {
+    const u = (subida - d) / subida;
+    return cima - ALTO_RESORTE * Math.min(1, u * u);
+  }
+  const u = (d - subida) / Math.max(1e-6, largo - subida);
+  return cima - (cima - hasta) * Math.min(1, u * u);
 }
+/** La altura del arco normal del resorte a los `t` segundos, si despegó desde `desde`. */
+export function alturaResorte(t: number, desde: number): number {
+  return arcoResorte(t, desde, DURACION_RESORTE / 2, DURACION_RESORTE);
+}
+
 
 /** Desde qué metro salen y cuánto hay, al menos, entre uno y otro. */
 export const PRIMER_PODER = 150;
 export const SEPARACION_PODERES = 300;
 /** Tras el jetpack o el resorte: un segundo sin choques al aterrizar. */
 export const GRACIA = 1;
+/**
+ * Al caer del resorte basta medio segundo: cae donde su carril está libre y ya viene viendo lo
+ * que sigue desde arriba. Así no hace falta tanto piso libre y el brinco casi nunca se alarga.
+ */
+export const GRACIA_RESORTE = 0.5;
 
 /**
  * Cuál sale con el azar `r` (de 0 a 1): x2 30%, imán 30%, jetpack 20%, resorte 20%. `sinResorte`
@@ -208,9 +229,17 @@ export interface Carrera {
   iman: number;
   jetpack: number;
   resorte: number;
-  /** De qué altura y de qué metro despegó el arco del resorte. */
+  /**
+   * De qué altura y de qué metro despegó el arco del resorte, en cuántos metros sube y cuántos mide.
+   * El arco va por distancia (no por tiempo): así pasa justo por los batidos que se pusieron al
+   * agarrarlo.
+   */
   resorteDesde: number;
   resorteZ0: number;
+  resorteSubida: number;
+  resorteLargo: number;
+  /** A qué altura cae: el piso o la tapa de unas colchonetas. */
+  resorteHasta: number;
   /** Lo que queda del segundo sin choques al aterrizar. */
   gracia: number;
   /** Dónde salió el último poder en la pista. */
@@ -733,7 +762,7 @@ export function nuevaCarrera(azar: () => number = Math.random): Carrera {
   const c: Carrera = {
     z: 0, vel: VEL_INICIAL, x: 0, carril: 0, y: 0, vy: 0, barrida: 0, barrerAlCaer: false, suelo: 0, despegue: 0,
     obstaculos: [], batidos: [], batidosTomados: 0,
-    poderes: [], bono: 0, x2: 0, iman: 0, jetpack: 0, resorte: 0, resorteDesde: 0, resorteZ0: 0, gracia: 0, ultimoPoder: 0,
+    poderes: [], bono: 0, x2: 0, iman: 0, jetpack: 0, resorte: 0, resorteDesde: 0, resorteZ0: 0, resorteSubida: 0, resorteLargo: 0, resorteHasta: 0, gracia: 0, ultimoPoder: 0,
     huecoDesde: 0, huecoHasta: 0, sobrevuelo: false, vueloDesde: 0, bajada: 0, bajadaDesde: 0,
     proximaFila: 30, ultimoCircuito: 0, ultimoCarro: 0, ultimaRuta: 0, ultimoCombo: 0, terminada: false, choque: null, azar, poderesTomados: [],
   };
@@ -787,9 +816,16 @@ function tramoAterrizaje(vel: number, y: number): number {
   return vel * ((y > 0 ? DURACION_BAJADA : 0) + GRACIA) + 3;
 }
 
-/** ¿No hay nada (en ningún carril) entre esos dos metros? */
-function libreEntre(c: Carrera, desde: number, hasta: number): boolean {
-  return !c.obstaculos.some((o) => o.z < hasta && o.z + largoDe(o) > desde);
+/**
+ * ¿No hay nada (en ningún carril, o solo en `carril`) entre esos dos metros? Lo que rueda hacia
+ * ella cuenta también hasta donde llegaría en `t` segundos.
+ */
+function libreEntre(c: Carrera, desde: number, hasta: number, t = 0, carril?: Carril): boolean {
+  return !c.obstaculos.some((o) => {
+    if (carril !== undefined && o.carril !== carril) return false;
+    const ini = o.vz ? Math.max(o.tope ?? -Infinity, o.z + o.vz * t) : o.z;
+    return ini < hasta && o.z + largoDe(o) > desde;
+  });
 }
 
 /** ¿Puede bajar aquí del jetpack? Nada en lo que recorre al caer y en la gracia. */
@@ -798,11 +834,52 @@ export function aterrizajeSeguro(c: Carrera): boolean {
 }
 
 /**
- * ¿Puede seguir bajando del resorte? Nada en el último tramo del arco (por debajo de ~2.5 m, donde
- * se metería en una máquina o unas colchonetas) ni en lo que dura la gracia al caer.
+ * Dónde cae el arco del resorte que despega aquí: a cuántos metros y a qué altura. Lo normal es a
+ * `DURACION_RESORTE` de su velocidad; si ahí no se puede, un poco más lejos o un poco más cerca.
+ * Cae donde el último tramo bajo del arco y la gracia queden en piso libre, o sobre la tapa de
+ * unas colchonetas sin nada encima (entrenador, 2026-12-09: "que el resorte tampoco quite nada
+ * al caer"): en su carril o, si no, en el de al lado (el arco la lleva para allá). Se decide al
+ * despegar para que el arco no se quede flotando arriba y pase justo por sus batidos.
  */
-export function bajadaResorteSegura(c: Carrera): boolean {
-  return libreEntre(c, c.z + c.vel * Math.max(0, c.resorte - 0.4) - 1, c.z + c.vel * c.resorte + tramoAterrizaje(c.vel, 0));
+export function caidaResorte(c: Carrera): { largo: number; hasta: number; carril: Carril } {
+  const subida = c.vel * DURACION_RESORTE / 2;
+  const enCarril = (largo: number, carril: Carril): number | null => {
+    const fin = c.z + largo;
+    const t = largo / c.vel + GRACIA_RESORTE;
+    const hasta = sueloEn(c.obstaculos, carril, fin) > 0 ? ALTO_COLCHONETA : 0;
+    const desde = c.z + bajoResorte(subida, largo, c.y, hasta) - 1, al = fin + tramoResorte(velocidad(fin));
+    if (hasta === 0) return libreEntre(c, desde, al, t, carril) ? 0 : null;
+    // Sobre la tapa: colchonetas parejas todo el tramo (sin la cuña) y nada encima.
+    for (let z = desde; z <= al; z += 0.5) if (sueloEn(c.obstaculos, carril, z) !== ALTO_COLCHONETA) return null;
+    return c.obstaculos.some((o) => o.carril === carril && o.tipo !== "colchoneta" && o.tipo !== "fosa" && o.z < al && o.z + largoDe(o) > desde - (o.vz ? -o.vz * t : 0)) ? null : ALTO_COLCHONETA;
+  };
+  // Primero su carril, luego el más cercano.
+  const carriles = [...CARRILES].sort((a, b) => Math.abs(a - c.carril) - Math.abs(b - c.carril));
+  const cae = (largo: number) => {
+    for (const carril of carriles) {
+      const hasta = enCarril(largo, carril);
+      if (hasta !== null) return { largo, hasta, carril };
+    }
+    return null;
+  };
+  // Lo más parecido al brinco normal (la bajada no menos del 80%). Lo que se genere después
+  // respeta el hueco del aterrizaje; solo cuenta lo que ya está.
+  const normal = 2 * subida, minimo = 1.8 * subida;
+  for (let d = 0; ; d += 2) {
+    const r = cae(normal + d) ?? (normal - d >= minimo ? cae(normal - d) : null);
+    if (r) return r;
+  }
+}
+
+/** A cuántos metros del despegue el arco ya va a menos de 2.2 m (lo alto de una máquina) de donde cae. */
+function bajoResorte(subida: number, largo: number, desde: number, hasta: number): number {
+  const caida = desde + ALTO_RESORTE - hasta;
+  return subida + (largo - subida) * Math.sqrt(Math.max(0, 1 - 2.2 / caida));
+}
+
+/** Lo que recorre en la gracia al caer del resorte, más un margen. */
+function tramoResorte(vel: number): number {
+  return vel * GRACIA_RESORTE + 3;
 }
 
 /** ¿Va sin choques (volando, en el arco del resorte o en el segundo de gracia)? */
@@ -929,15 +1006,13 @@ export function avanzar(c: Carrera, dt: number): Evento {
     c.vy = 0;
     if (c.bajada === 0) { c.y = c.suelo; aterrizar(c); }
   } else if (c.resorte > 0) {
-    // Resorte: sigue su arco; al acabarse, aterriza como del jetpack.
-    // Pasada la cima, solo baja si donde va a caer está libre; si no, flota arriba hasta que lo
-    // esté (entrenador, 2026-12-09: "que el resorte tampoco quite nada al caer").
-    const pasadaLaCima = c.resorte - dt <= DURACION_RESORTE / 2;
-    c.sobrevuelo = pasadaLaCima && !bajadaResorteSegura(c);
-    if (!c.sobrevuelo) c.resorte = Math.max(0, c.resorte - dt);
-    c.y = alturaResorte(DURACION_RESORTE - c.resorte, c.resorteDesde);
+    // Resorte: sigue su arco por lo que avanza (cae donde se decidió al despegar, ya libre); al
+    // acabarse, aterriza como del jetpack.
+    const falta = c.resorteZ0 + c.resorteLargo - c.z;
+    c.resorte = falta > 0 ? falta / c.vel : 0;
+    c.y = arcoResorte(c.z - c.resorteZ0, c.resorteDesde, c.resorteSubida, c.resorteLargo, c.resorteHasta);
     c.vy = 0;
-    if (c.resorte === 0) aterrizar(c);
+    if (c.resorte === 0) aterrizar(c, GRACIA_RESORTE);
     c.suelo = sueloEn(c.obstaculos, c.x, c.z);
   } else {
     // Salto y caída: sobre el piso, la cuña o la tapa de las colchonetas.
@@ -1019,9 +1094,9 @@ export function avanzar(c: Carrera, dt: number): Evento {
 }
 
 /** Se acabó el vuelo: bajó donde estaba libre (no se quita nada); un segundo sin choques y cae normal. */
-function aterrizar(c: Carrera): void {
+function aterrizar(c: Carrera, gracia = GRACIA): void {
   c.sobrevuelo = false;
-  c.gracia = GRACIA;
+  c.gracia = gracia;
   c.vy = 0;
   c.despegue = c.y;
 }
@@ -1058,21 +1133,27 @@ function activar(c: Carrera, tipo: TipoPoder): void {
     case "resorte": {
       // Con el jetpack encendido no hace nada: ya va volando.
       if (c.jetpack > 0 || c.bajada > 0) break;
-      c.resorte = DURACION_RESORTE;
+      const { largo, hasta, carril } = caidaResorte(c);
+      // El arco la lleva al carril donde cae (casi siempre es el suyo).
+      c.carril = carril;
+      const subida = c.vel * DURACION_RESORTE / 2;
+      c.resorteSubida = subida;
+      c.resorteLargo = largo;
+      c.resorteHasta = hasta;
+      c.resorte = largo / c.vel;
       c.resorteDesde = c.y;
       c.resorteZ0 = c.z;
       c.sobrevuelo = false;
       // Dónde va a caer: ese tramo se deja libre al generar la pista.
-      const velFinR = velocidad(c.z + c.vel * DURACION_RESORTE);
-      c.huecoDesde = c.z + c.vel * (DURACION_RESORTE - 0.4) - 10;
-      c.huecoHasta = c.z + velFinR * DURACION_RESORTE + tramoAterrizaje(velFinR, 0) + 10;
+      const velFinR = velocidad(c.z + largo);
+      c.huecoDesde = c.z + bajoResorte(subida, largo, c.y, hasta) - 10;
+      c.huecoHasta = c.z + largo + tramoResorte(velFinR) + 10;
       c.barrida = 0; c.barrerAlCaer = false;
       // En lo alto del arco, batidos en su carril siguiendo la curva, y al final un poder
       // (entrenador, 2026-12-09: "que en el aire haya poderes al final de tu salto").
-      const largo = c.vel * DURACION_RESORTE;
-      const enArco = (bz: number) => alturaResorte((bz - c.z) / c.vel, c.y) + 0.4;
-      let bz = c.z + largo * 0.2;
-      for (; bz <= c.z + largo * 0.8; bz += 1.6) c.batidos.push({ carril: c.carril, z: bz, alto: enArco(bz), tomado: false });
+      const enArco = (bz: number) => arcoResorte(bz - c.z, c.y, subida, largo, hasta) + 0.4;
+      let bz = c.z + subida * 0.4;
+      for (; bz <= c.z + subida + (largo - subida) * 0.6; bz += 1.6) c.batidos.push({ carril: c.carril, z: bz, alto: enArco(bz), tomado: false });
       c.poderes.push({ carril: c.carril, z: bz, alto: enArco(bz), tipo: elegirPoder(c.azar(), true), tomado: false });
       break;
     }

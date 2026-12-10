@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   ALTO_BANCA, ALTO_COLCHONETA, ALTURA_SALTO, RAMPA, COMBOS, INICIO_NIVEL, SEGUNDOS_RUTA, VEL_CARRO, combo, carro, circuito, enAire, rutaElevada, largoDe, sueloEn, CARRILES, PUNTOS_BATIDO, VEL_INICIAL, VEL_MAXIMA, accion, avanzar, choca, metros, nivel, nuevaCarrera, puntos,
   separacion, velocidad, type Carrera, type Obstaculo,
-  GRACIA, ALCANCE_IMAN, DURACION_IMAN, ALTO_JETPACK, ALTO_RESORTE, DURACION_JETPACK, DURACION_RESORTE, alturaResorte, DURACION_X2, SUBIDA_JETPACK, DURACION_BAJADA, PRIMER_PODER, SEPARACION_PODERES, elegirPoder, revivir, type Evento, type Poder, type TipoPoder,
+  GRACIA, ALCANCE_IMAN, DURACION_IMAN, ALTO_JETPACK, ALTO_RESORTE, DURACION_JETPACK, DURACION_RESORTE, GRACIA_RESORTE, alturaResorte, DURACION_X2, SUBIDA_JETPACK, DURACION_BAJADA, PRIMER_PODER, SEPARACION_PODERES, elegirPoder, revivir, type Evento, type Poder, type TipoPoder,
 } from "./pesaRun";
 
 function semilla(n: number): () => number {
@@ -718,6 +718,29 @@ describe("jetpack", () => {
   });
 });
 
+/**
+ * Sigue el arco del resorte hasta que cae, revisando que nada de adelante desaparezca, y que cae
+ * parada en lo que hay debajo (el piso o la tapa de unas colchonetas) con su carril libre en lo
+ * que dura la gracia, sin chocar.
+ */
+function resorteSinQuitarNada(c: Carrera): void {
+  // Si la carrera de prueba la dejó metida en unas colchonetas (corriendo con gracia), no cuenta.
+  const parada = c.resorteDesde >= sueloEn(c.obstaculos, c.x, c.resorteZ0) - 0.05;
+  for (let i = 0; i < 60 * 40 && c.resorte > 0; i++) {
+    const adelante = c.obstaculos.filter((o) => !o.vz && o.z + largoDe(o) > c.z);
+    expect(avanzar(c, 1 / 60)).not.toBe("choque");
+    if (parada) expect(c.y).toBeGreaterThanOrEqual(sueloEn(c.obstaculos, c.x, c.z) - 0.05);
+    for (const o of adelante) if (o.z + largoDe(o) > c.z - 6) expect(c.obstaculos).toContain(o);
+  }
+  expect(c.resorte).toBe(0);
+  expect(c.jetpack).toBe(0);
+  expect(c.y).toBeCloseTo(sueloEn(c.obstaculos, c.x, c.z), 5);
+  expect(c.gracia).toBeCloseTo(GRACIA_RESORTE, 5);
+  const hasta = c.z + c.vel * c.gracia;
+  expect(c.obstaculos.some((o) => o.carril === c.carril && o.tipo !== "colchoneta" && !(o.tipo === "fosa" && c.y > 1) && o.z < hasta && o.z + largoDe(o) > c.z - 1)).toBe(false);
+  expect(correr(c, c.gracia)).not.toContain("choque");
+}
+
 describe("resorte", () => {
   it("arco de 4.5 s que llega a 8 m sobre donde despegó, sin chocar (entrenador: más alto y 2 s más)", () => {
     expect(DURACION_RESORTE).toBe(4.5);
@@ -770,18 +793,16 @@ describe("resorte", () => {
     expect(c.y).toBeCloseTo(ALTO_JETPACK, 1);
   });
 
-  it("sobre una ruta elevada no quita nada: flota en la cima hasta que haya piso libre y cae ahí", () => {
+  it("sobre una ruta elevada no quita nada: cae en piso libre o sobre la tapa", () => {
     for (let n = 1; n <= 10; n++) {
       const c = vacia();
       c.azar = semilla(n * 17);
       c.z = 1000;
       rutaElevada(c, 1010);
-      const fin = Math.max(...c.obstaculos.map((o) => o.z + largoDe(o)));
       tomar(c, "resorte");
       c.poderes = [];
-      volarSinQuitarNada(c);
+      resorteSinQuitarNada(c);
       expect(c.terminada).toBe(false);
-      expect(c.z).toBeGreaterThan(fin - 5);
     }
   });
 
@@ -794,8 +815,7 @@ describe("resorte", () => {
       c.poderes = [];
       tomar(c, "resorte");
       c.poderes = [];
-      volarSinQuitarNada(c);
-      expect(correr(c, c.gracia)).not.toContain("choque");
+      resorteSinQuitarNada(c);
     }
   });
 });
@@ -855,20 +875,47 @@ describe("revisión final de los poderes", () => {
         c.poderes = [];
         while (c.resorte > 0) {
           avanzar(c, 1 / 60);
-          expect(c.y).toBeGreaterThanOrEqual(sueloEn(c.obstaculos, c.x, c.z) - 0.05);
+    expect(c.y).toBeGreaterThanOrEqual(sueloEn(c.obstaculos, c.x, c.z) - 0.05);
         }
       }
     }
   });
 
-  it("a tope de velocidad, el resorte espera arriba a que la gracia acabe en piso libre, sin quitar nada", () => {
+  it("a tope de velocidad, con máquinas donde caería, cae en otro carril o más lejos sin quitar nada", () => {
     const c = vacia();
     c.z = 5000;
+    for (let d = 40; d < 160; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
     tomar(c, "resorte");
     c.poderes = [];
-    for (let d = 40; d < 160; d += 3) c.obstaculos.push({ carril: c.carril, z: c.z + d, tipo: "maquina" });
-    volarSinQuitarNada(c);
-    expect(c.gracia).toBeGreaterThan(GRACIA - 0.1);
+    resorteSinQuitarNada(c);
+  });
+
+  it("el arco nunca se queda flotando: siempre sube y baja seguido, y pasa por sus batidos y su poder", () => {
+    for (let n = 1; n <= 20; n++) {
+      const c = nuevaCarrera(semilla(n * 397));
+      c.gracia = 1e9;
+      // Sin agarrar poderes antes, para despegar desde el piso.
+      while (c.z < 150 + n * 60) { c.poderes = []; avanzar(c, 1 / 30); }
+      c.gracia = 0.3;
+      c.poderes = [];
+      const previos = new Set(c.batidos);
+      tomar(c, "resorte");
+      const arriba = c.batidos.filter((b) => !previos.has(b));
+      const poder = c.poderes.find((x) => !x.tomado && x.alto > 3)!;
+      poder.tipo = "x2";
+      let antes = c.y, subiendo = true, quieto = 0;
+      while (c.resorte > 0) {
+        avanzar(c, 1 / 60);
+        if (subiendo && c.y < antes) subiendo = false;
+        // Pasada la cima ya no vuelve a subir ni se queda a la misma altura.
+        if (!subiendo) { expect(c.y).toBeLessThanOrEqual(antes + 1e-9); if (c.y === antes) quieto++; }
+        antes = c.y;
+      }
+      expect(quieto).toBeLessThan(3);
+      expect(arriba.length).toBeGreaterThan(4);
+      expect(arriba.every((b) => b.tomado)).toBe(true);
+      expect(poder.tomado).toBe(true);
+    }
   });
 
   it("un carrito no sale de frente a un poder en su carril", () => {
