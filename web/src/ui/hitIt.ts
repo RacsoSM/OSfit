@@ -1,10 +1,11 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, VUELO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, VUELO, avanzar, revivir, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel } from "./hitItEscena";
+import { crearVidas } from "./vidasJuego";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
@@ -32,6 +33,8 @@ let desdeFase = 0;
 let temblor = 0;
 let reloj = 0;
 let tNivel = 0;
+/** Vidas extra para seguir al chocar (con la tienda del Arcade). */
+const vidas = crearVidas(() => actualizar());
 /** Las chispas leves de los impactos (se apagan solas en unos 0.4 s). */
 let chispas: Chispa[] = [];
 const COLORES_CHISPA = ["#fff3c4", "#ffe08a", "#ffffff"];
@@ -103,7 +106,7 @@ export function htmlHitIt(): string {
     </div>`;
 }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado): string {
+export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado, vidasHtml = ""): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -131,6 +134,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
       <p class="jd-capa-puntos">${nivel}</p>
       <p class="jd-capa-texto">Nivel ${nivel}. Tu mejor nivel es ${mejor > 0 ? mejor : "el 1 cuando lo pases"}.</p>
       ${nueva}
+      ${vidasHtml}
       <button type="button" class="jd-boton" data-hi="jugar">Intentar otra vez</button>
       <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
     </div>`;
@@ -163,7 +167,7 @@ function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado);
+    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado, vidas.html("hi"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -269,7 +273,7 @@ function terminarNivel(): void {
   // Solo cuenta (y se guarda) lo que pasa de su mejor nivel confirmado: repetir uno ya pasado no suma.
   if (nivel > mejorConfirmado && api) {
     if (tabla) { const local = conPartida(tabla, nivel, api.nombre); tabla = local.tabla; recordarTabla(tabla); }
-    const envio: EnvioPartida = { puntos: nivel, apilados: nivel, duracionMs: Math.round(duracionNivel), revividas: 0, desde: Math.max(0, nivel - 1) };
+    const envio: EnvioPartida = { puntos: nivel, apilados: nivel, duracionMs: Math.round(duracionNivel), revividas: vidas.estado.usadas, desde: Math.max(0, nivel - 1) };
     enviar(envio);
   }
   // Un jefe vencido se avisa siempre (también si el nivel ya estaba pasado): su cuchillo se gana la primera vez.
@@ -316,6 +320,7 @@ function jugar(): void {
   // Si aún quedan niveles sin confirmar, se reintentan antes de seguir.
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
+  vidas.nuevaPartida();
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -345,6 +350,7 @@ function ciclo(ahora: number): void {
     if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
     if (ev === "choque") {
       sonarChoque();
+      vidas.alMorir();
       fase = "choque"; desdeFase = 0; temblor = 0.35;
       navigator.vibrate?.(45);
       actualizar();
@@ -416,6 +422,7 @@ export function mostrarHitIt(contenedor: HTMLElement, visible: boolean, conexion
     actualizar();
     return;
   }
+  vidas.conectar(conexion.vidas);
   if (caja !== contenedor) {
     caja = contenedor;
     api = conexion;
@@ -446,7 +453,15 @@ function conectar(c: HTMLElement): void {
     const b = (e.target as HTMLElement).closest<HTMLElement>("[data-hi]");
     if (!b) return;
     const que = b.dataset.hi;
-    if (que === "jugar") jugar();
+    if (que === "jugar" && !vidas.estado.ocupado) jugar();
+    if (que === "usar-vida" || que === "comprar-vida") {
+      void vidas.usar(que === "comprar-vida", () => {
+        if (fase !== "choque") return;
+        revivir(partida);
+        duracionNivel = performance.now() - inicioNivel;
+        fase = "pausa"; actualizar();
+      });
+    }
     if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
     if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
     if (que === "sonido") { ponerSonido(!sonidoActivo()); actualizar(); }
