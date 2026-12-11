@@ -104,13 +104,13 @@ export function nivelDe(nivelPedido: number, eleccion?: number): Nivel {
   const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
   const nObst = j ? j.obst : n < 3 ? 0 : Math.min(tarde ? 3 : 2, 1 + Math.floor((n - 3) / 20));
   const ritmo = n <= 50 ? n * 0.015 : 0.75 + (n - 50) * 0.035;
-  const factorJefe = n <= 50 ? 0.85 : 1.1;
-  const base = j ? j.vel * (0.9 + ritmo) * factorJefe : 1.4 + ritmo;
-  // Del 25 al 50 los patrones bruscos (frenazo, tictac, vaivén de sentido) se suavizan a una ola;
-  // del 51 en adelante vuelven con toda su fuerza.
+  // Los jefes hasta el 50 quedan como al principio (entrenador, 2026-12-11: estaban bien); del 51 en adelante pegan más fuerte.
+  const base = j ? (n <= 50 ? j.vel * (0.9 + n * 0.03) : j.vel * (0.9 + ritmo) * 1.1) : 1.4 + ritmo;
+  // En los niveles normales del 25 al 50 los patrones bruscos (frenazo, vaivén de sentido) se
+  // suavizan a una ola; los jefes conservan los suyos.
   const suave = n >= 25 && n <= 50;
   let patron: Patron;
-  if (j) patron = suave && (j.patron === "tictac" || j.patron === "frenazo" || j.patron === "sentido") ? "ola" : j.patron;
+  if (j) patron = j.patron;
   else if (n === 1) patron = "constante";
   else if (n % 4 === 0 && n >= 12) patron = suave ? "ola" : "sentido";
   else if (n % 4 === 2 && n >= (n <= 50 ? 22 : 6)) patron = suave ? "ola" : "frenazo";
