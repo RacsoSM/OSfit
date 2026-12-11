@@ -168,17 +168,13 @@ export function sonarRotura(blanco: string): void {
 }
 
 /**
- * La aparición del blanco al empezar un nivel: un soplido suave y un "pop" pequeño; en los jefes,
- * una subida tensa que termina en un golpe grave.
+ * La aparición del jefe al empezar su nivel: una subida tensa que termina en un golpe grave.
+ * En los niveles normales no suena nada.
  */
 export function sonarAparicion(jefe: boolean): void {
+  if (!jefe) return; // en los niveles normales no suena nada
   const c = contexto(); if (!c) return;
   const t = c.currentTime + 0.01;
-  if (!jefe) {
-    R(c, t, 0.16, { tipo: "highpass", f: 700, f2: 2600, q: 0.3, g: 0.14 });
-    O(c, t + 0.05, 0.09, { f: 380, f2: 760, g: 0.2, tipo: "triangle" });
-    return;
-  }
   const s = ruido(c, 0.7), fl = c.createBiquadFilter(), ga = c.createGain();
   fl.type = "bandpass"; fl.Q.value = 0.8;
   fl.frequency.setValueAtTime(250, t); fl.frequency.exponentialRampToValueAtTime(2800, t + 0.55);

@@ -263,10 +263,22 @@ function terminarNivel(): void {
 
 // ── Juego ────────────────────────────────────────────────────────────────────
 
+/** Los jefes que ya salieron en este intento: no se repiten (el 5 y el 10 comparten banco). */
+let jefesVistos: string[] = [];
+
+/** Un jefe al azar del banco del nivel, sin repetir los que ya salieron en este intento. */
+function elegirJefe(n: number): number {
+  const banco = BANCOS_JEFES[bancoDeNivel(n)]!;
+  const libres = banco.map((j, i) => i).filter((i) => !jefesVistos.includes(banco[i]!.id));
+  const opciones = libres.length > 0 ? libres : banco.map((_, i) => i);
+  return opciones[Math.floor(Math.random() * opciones.length)]!;
+}
+
 function empezarNivel(n: number): void {
   nivelActual = n;
   // En un nivel de jefe sale uno al azar del banco.
-  partida = nuevaPartida(n, esJefe(n) ? Math.floor(Math.random() * BANCOS_JEFES[bancoDeNivel(n)]!.length) : undefined);
+  partida = nuevaPartida(n, esJefe(n) ? elegirJefe(n) : undefined);
+  if (partida.nivel.jefeId) jefesVistos.push(partida.nivel.jefeId);
   fase = "jugando";
   desdeFase = 0;
   temblor = 0;
@@ -287,6 +299,7 @@ function jugar(): void {
   alEmpezarPartida("hitIt");
   ganados = [];
   resueltos = [];
+  jefesVistos = [];
   empezarNivel(1);
   actualizar();
 }
