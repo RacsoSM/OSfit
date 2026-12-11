@@ -66,7 +66,9 @@ export interface ApiJuego {
   vidas?: ApiVidas;
   /** Hit It: avisa que se venció a un jefe; si era la primera vez, el servidor da su cuchillo. */
   /** Hit It: equipa un cuchillo ganado (queda puesto de inmediato en el juego). */
-  ponerCuchillo?: (id: string) => Promise<void>;
+  ponerCuchillo?: (id: string | null) => Promise<void>;
+  /** Hit It: lo que tiene la clienta para la colección: cuchillos ganados, jefes vencidos y el cuchillo puesto. */
+  coleccion?: () => Promise<{ aspectos: string[]; jefes: string[]; puesto: string | null }>;
   /** Hit It: abre los cofres de jefe (se abren al perder la partida) y devuelve lo que traían. */
   abrirCofreJefe?: () => Promise<PremioCofre[]>;
   jefeVencido?: (jefe: string, nivel: number) => Promise<{ nuevo: boolean; cuchillo: string | null; vencidos?: string[] }>;
