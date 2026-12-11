@@ -37,10 +37,12 @@ describe("cuchillos de Hit It", () => {
     expect(textoPremioJefe({ jefes: [2], monedas: 1, vidas: 0, comodines: 0, banners: [], cuchillos: ["ch-dorado"] })).toContain("Daga de torneo");
   });
 
-  it("al perder se avisa del cuchillo ganado y que se equipa en la tienda", () => {
-    const html = htmlCapaHitIt("choque", 7, 7, "nada", ["ch-dorado"]);
+  it("al perder se avisa del cuchillo ganado y se puede equipar ahí mismo", () => {
+    const html = htmlCapaHitIt("choque", 7, 7, "nada", ["ch-dorado"], [], true);
     expect(html).toContain("Daga de torneo");
-    expect(html).toContain("Equípalo en la tienda");
+    expect(html).toContain('data-hi="equipar"');
+    expect(htmlCapaHitIt("choque", 7, 7, "nada", ["ch-dorado"], ["ch-dorado"], true)).toContain("Equipado");
+    expect(htmlCapaHitIt("choque", 7, 7, "nada", ["ch-dorado"])).toContain("Equípalo en la tienda");
     expect(htmlCapaHitIt("choque", 7, 7, "nada")).not.toContain("hi-ganado");
   });
 });

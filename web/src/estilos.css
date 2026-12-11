@@ -3271,13 +3271,19 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .jd-capa-caja { width: 100%; max-width: 300px; text-align: center; display: flex; flex-direction: column; align-items: center; }
 .jd-capa-caja.fin { animation: jd-sube 0.5s 0.35s cubic-bezier(0.2, 0.9, 0.3, 1) both; }
 @keyframes jd-sube { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
-.hi-ganado { margin: 4px 0 12px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(160deg, rgba(255, 176, 58, 0.22), rgba(255, 107, 74, 0.14)); border: 1px solid rgba(255, 176, 58, 0.55); text-align: center; animation: hi-ganado-pop 0.7s 0.5s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
-.hi-ganado-cuchillo { display: block; width: 150px; margin: 0 auto 4px; filter: drop-shadow(0 0 12px rgba(255, 190, 80, 0.85)); animation: hi-ganado-gira 2.4s ease-in-out infinite; }
+.hi-ganado { position: relative; width: 100%; margin: 4px 0 12px; padding: 14px 12px 12px; border-radius: 18px; overflow: hidden; background: linear-gradient(160deg, rgba(255, 176, 58, 0.26), rgba(255, 107, 74, 0.16)); border: 1px solid rgba(255, 176, 58, 0.6); text-align: center; animation: hi-ganado-pop 0.8s 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.hi-ganado > * { position: relative; }
+.hi-ganado-rayos { position: absolute !important; left: 50%; top: 38%; width: 420px; height: 420px; margin: -210px 0 0 -210px; background: repeating-conic-gradient(rgba(255, 212, 92, 0.28) 0 9deg, transparent 9deg 24deg); border-radius: 50%; -webkit-mask-image: radial-gradient(circle, #000 0, transparent 68%); mask-image: radial-gradient(circle, #000 0, transparent 68%); animation: hi-ganado-rayos 9s linear infinite; pointer-events: none; }
+.hi-ganado-ficha { display: flex; flex-direction: column; align-items: center; margin-top: 6px; }
+.hi-ganado-cuchillo { display: block; width: 170px; margin: 0 auto 2px; filter: drop-shadow(0 0 14px rgba(255, 190, 80, 0.9)); animation: hi-ganado-gira 2.4s ease-in-out infinite; }
 .hi-ganado-cuchillo svg { width: 100%; height: auto; display: block; }
-.hi-ganado-titulo { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: 1px; color: #ffd45c; }
-.hi-ganado-texto { margin: 4px 0 0; font-size: 13px; line-height: 1.35; color: #fff; }
-@keyframes hi-ganado-pop { from { opacity: 0; transform: scale(0.6); } to { opacity: 1; transform: scale(1); } }
-@keyframes hi-ganado-gira { 0%, 100% { transform: rotate(-6deg); } 50% { transform: rotate(6deg); } }
+.hi-ganado-titulo { margin: 0; font-size: 16px; font-weight: 900; letter-spacing: 0.5px; color: #ffd45c; }
+.hi-ganado-texto { margin: 2px 0 6px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #fff; }
+.hi-ganado-boton { margin-top: 2px; min-width: 150px; }
+.hi-ganado-puesto { display: inline-block; margin-top: 2px; padding: 8px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #ffd45c; font-weight: 800; font-size: 14px; }
+@keyframes hi-ganado-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+@keyframes hi-ganado-gira { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
+@keyframes hi-ganado-rayos { to { transform: rotate(360deg); } }
 .jd-capa-marca { margin: 0 0 6px; font-size: 12px; font-weight: 900; letter-spacing: 5px; text-transform: uppercase; color: #ffd45c; }
 .jd-capa-titulo { margin: 0 0 10px; font-size: 38px; font-weight: 900; line-height: 1; letter-spacing: -0.5px; color: #fff;
   text-shadow: 0 6px 24px rgba(0, 0, 0, 0.6); }
