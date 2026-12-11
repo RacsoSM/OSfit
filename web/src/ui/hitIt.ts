@@ -7,6 +7,7 @@ import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque,
 import { ALTO, ANCHO, BLANCOS, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
 import { abrirColeccion } from "./hitItColeccion";
+import { mostrarPremiosCofre } from "./hitItPremios";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
 import type { PremioCofre } from "../acciones";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
@@ -404,6 +405,9 @@ async function abrirCofres(): Promise<void> {
     cofreAbierto = await api.abrirCofreJefe();
     if (tabla) { tabla = { ...tabla, cofres: [] }; recordarTabla(tabla); }
     navigator.vibrate?.([20, 40, 20]);
+    // Al abrirse el cofre, enseguida va cada premio con su celebración (monedas, vida, comodín, banner).
+    const abierto = cofreAbierto;
+    setTimeout(() => mostrarPremiosCofre(abierto, api?.nombre ?? ""), 1100);
   } catch { errorCofre = true; }
   abriendoCofre = false;
   actualizar();
