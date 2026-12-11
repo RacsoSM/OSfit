@@ -1658,6 +1658,20 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
   box-shadow: 0 6px 14px rgba(0, 0, 0, 0.45);
   font-size: 18px; font-weight: 800;
 }
+/* Cada grupo es un botón que despliega o pliega su grid (2026-12-11). */
+button.registro-grupo {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  width: 100%; box-sizing: border-box; min-height: 48px; margin: 8px 0 0; text-align: left;
+  font-family: inherit; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer;
+}
+.registro-grupo-flecha {
+  flex: none; width: 9px; height: 9px; margin-right: 4px;
+  border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;
+  transform: rotate(45deg); transition: transform 0.15s ease-out;
+}
+.registro-grupo[aria-expanded="true"] .registro-grupo-flecha { transform: rotate(-135deg); }
+.registro-seccion .registro-grid { margin-top: 10px; }
+.registro-grid[hidden] { display: none; }
 .registro-grupo.del-dia, .registro-barra.del-dia { border-left-color: var(--primario); color: var(--primario-claro); }
 /* La barra de "¿Qué ejercicio hiciste?" (`barraElegir`): ocupa el lugar de la banda del primer
    grupo y se pega arriba a la altura de la flecha fija (`.boton-atras`), con el cronómetro chico

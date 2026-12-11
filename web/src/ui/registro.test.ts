@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { EjercicioBanco, Sesion } from "../datos";
 import { indiceBanco } from "../banco";
 import { agregarBiserie, agregarCaida, agregarEjercicio, borradorDeSesion, marcarCompleto, nuevoBorrador, paraEnviar, type Borrador } from "../registro";
-import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
+import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, ponerGrupoAbierto, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
 
 const press: EjercicioBanco = {
   id: "press-banca", nombre: "Press de banca", alias: ["press banca"], tipo: "peso", grupo: "pecho",
@@ -181,6 +181,30 @@ describe("elegir", () => {
     const barra = html.indexOf('id="registro-barra"');
     expect(barra).toBeGreaterThan(-1);
     expect(barra).toBeLessThan(html.indexOf('class="registro-seccion"'));
+  });
+
+  it("los grupos son menús plegables: todos cerrados al entrar y solo uno abierto", () => {
+    ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
+    ponerGrupoAbierto(null);
+    const cerrados = ventanaRegistro(datos());
+    expect(cerrados).not.toContain('aria-expanded="true"');
+    expect(cerrados).toMatch(/class="registro-grid" hidden/);
+    expect(cerrados).not.toMatch(/class="registro-grid">/);
+    ponerGrupoAbierto("Pecho");
+    const abierto = ventanaRegistro(datos());
+    ponerGrupoAbierto(null);
+    expect(abierto.match(/aria-expanded="true"/g)).toHaveLength(1);
+    expect(abierto.match(/class="registro-grid">/g)).toHaveLength(1);
+  });
+
+  it("al buscar se abren todos los grupos con coincidencias", () => {
+    ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
+    ponerGrupoAbierto(null);
+    ponerBusquedaRegistro("PLANCH");
+    const html = ventanaRegistro(datos());
+    ponerBusquedaRegistro("");
+    expect(html).toContain('aria-expanded="true"');
+    expect(html).toMatch(/class="registro-grid">\s*<button[^>]*data-agregar="plancha"/);
   });
 
   it("la búsqueda deja solo lo que coincide y esconde los grupos que quedan vacíos", () => {

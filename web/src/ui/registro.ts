@@ -205,6 +205,19 @@ let posicionElegir = 0;
 let busqueda = "";
 let buscando = false;
 
+/**
+ * El grupo que está desplegado en "elegir" (entrenador, 2026-12-11): los grupos son menús
+ * plegables, todos cerrados al entrar, y solo uno abierto a la vez (al abrir otro se cierra el
+ * primero). Mientras busca, se abren todos los que tienen coincidencias, sin importar este valor.
+ * Vive aquí por lo mismo que `busqueda`: un repintado no debe cerrarlo.
+ */
+let grupoAbierto: string | null = null;
+
+/** Solo para tests: el grupo desplegado en "elegir". */
+export function ponerGrupoAbierto(titulo: string | null): void {
+  grupoAbierto = titulo;
+}
+
 /** Solo para tests: lo que lleva escrito en la barra de "elegir". */
 export function ponerBusquedaRegistro(texto: string): void {
   busqueda = texto;
@@ -380,6 +393,10 @@ function aplicarBusqueda(raiz: HTMLElement): void {
     }
     seccion.hidden = !hay;
     algo ||= hay;
+    const abierto = busqueda.trim() !== "" || seccion.dataset.grupo === (grupoAbierto ?? undefined);
+    const grid = seccion.querySelector<HTMLElement>(".registro-grid");
+    if (grid) grid.hidden = !abierto;
+    seccion.querySelector(".registro-grupo")?.setAttribute("aria-expanded", String(abierto));
   }
   const sin = raiz.querySelector<HTMLElement>("#registro-sin-resultados");
   if (sin) sin.hidden = algo;
@@ -778,11 +795,10 @@ function conDescanso(b: Borrador, i: number, j: number): Borrador {
  * la banda del grupo se pegaban cada uno a una altura). El nombre lo cambia `seguirGrupo` al
  * pasar por debajo cada banda.
  */
-function barraElegir(titulo: string, delDia: boolean): string {
+function barraElegir(): string {
   return `
-    <div class="registro-barra${delDia ? " del-dia" : ""}" id="registro-barra"
-         data-grupo="${escapar(titulo)}"${delDia ? " data-del-dia" : ""}>
-      <span class="registro-barra-grupo">${escapar(titulo)}</span>
+    <div class="registro-barra" id="registro-barra">
+      <span class="registro-barra-grupo">Ejercicios</span>
       ${cronometroDelBorrador()}
     </div>`;
 }
@@ -798,16 +814,6 @@ function seguirGrupo(): void {
   const caja = barra.getBoundingClientRect();
   const tope = parseFloat(getComputedStyle(barra).top) || 0;
   barra.classList.toggle("pegada", caja.top <= tope + 1);
-  let titulo = barra.dataset.grupo ?? "";
-  let delDia = barra.dataset.delDia !== undefined;
-  for (const banda of document.querySelectorAll<HTMLElement>("#registro .registro-grupo")) {
-    if (banda.getBoundingClientRect().top >= caja.bottom) break;
-    titulo = banda.textContent ?? "";
-    delDia = banda.classList.contains("del-dia");
-  }
-  const nombre = barra.querySelector<HTMLElement>(".registro-barra-grupo");
-  if (nombre && nombre.textContent !== titulo) nombre.textContent = titulo;
-  barra.classList.toggle("del-dia", delDia);
 }
 let siguiendoGrupo = false;
 
@@ -866,18 +872,22 @@ function vistaElegir(d: DatosRegistro): string {
       separado = true;
       antes = `<p class="registro-separador"${busqueda.trim() ? " hidden" : ""}>Más ejercicios</p>`;
     }
-    // El primer grupo no lleva su banda: la barra de arriba ocupa su lugar y ya lo nombra. La
-    // barra va antes y fuera de su `.registro-seccion`: un sticky solo se pega dentro de su padre,
-    // y metida en la sección se iba con ella al pasar el primer grupo.
-    const banda = i === 0 ? ""
-      : `<p class="registro-grupo${x.delDia ? " del-dia" : ""}">${escapar(x.titulo)}</p>`;
-    const barra = i === 0 ? barraElegir(x.titulo, x.delDia) : "";
+    // Cada grupo es un menú plegable: su banda es un botón y el grid se muestra solo si está
+    // abierto (o si la búsqueda lo abre). La barra con el cronómetro va antes y fuera de las
+    // secciones: un sticky solo se pega dentro de su padre.
+    const buscandoAhora = busqueda.trim() !== "";
+    const abierto = buscandoAhora || grupoAbierto === x.titulo;
+    const banda = `<button type="button" class="registro-grupo${x.delDia ? " del-dia" : ""}"
+        data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
+        <span>${escapar(x.titulo)}</span><span class="registro-grupo-flecha" aria-hidden="true"></span>
+      </button>`;
+    const barra = i === 0 ? barraElegir() : "";
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
     return `${antes}${barra}
-      <div class="registro-seccion"${hay ? "" : " hidden"}>
+      <div class="registro-seccion" data-grupo="${escapar(x.titulo)}"${hay ? "" : " hidden"}>
         ${banda}
-        <div class="registro-grid">${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
+        <div class="registro-grid"${abierto ? "" : " hidden"}>${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
       </div>`;
   }).join("");
   const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(texto(e), busqueda)));
@@ -1773,6 +1783,17 @@ export function conectarRegistro(
   // Cada repintado vuelve a poner el primer grupo: se corrige con lo que ya se bajó.
   seguirGrupo();
 
+  // Tocar un grupo lo despliega y cierra el que estaba abierto; tocarlo otra vez lo cierra.
+  for (const banda of raiz.querySelectorAll<HTMLElement>("[data-grupo-abrir]")) {
+    banda.addEventListener("click", () => {
+      if (busqueda.trim() !== "") return;
+      const titulo = banda.dataset.grupoAbrir ?? null;
+      grupoAbierto = grupoAbierto === titulo ? null : titulo;
+      aplicarBusqueda(raiz);
+      seguirGrupo();
+    });
+  }
+
   const buscar = raiz.querySelector<HTMLInputElement>("#registro-buscar");
   if (buscar) {
     buscar.addEventListener("input", () => {
@@ -1917,6 +1938,7 @@ export function conectarRegistro(
       estado.seleccion = [];
       estado.menuSerie = null;
       busqueda = "";
+      grupoAbierto = null;
       buscando = false;
       ir("elegir", "adelante");
       return;
