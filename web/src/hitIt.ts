@@ -140,6 +140,26 @@ export function velocidad(nv: Pick<Nivel, "patron" | "base">, t: number): number
   }
 }
 
+/** Cuánto antes (segundos) de un cambio brusco de giro se avisa en pantalla. */
+export const VENTANA_AVISO = 0.5;
+
+/**
+ * Aviso de un cambio brusco de giro (entrenador, 2026-12-11): de 0 a 1, sube hasta que llega el
+ * cambio y vale 0 si no viene ninguno en los próximos `VENTANA_AVISO` segundos. Cambios que avisan:
+ * el giro que se invierte ("sentido") y el arranque fuerte tras el freno ("frenazo").
+ */
+export function avisoCambio(nv: Pick<Nivel, "patron">, t: number): number {
+  let w: number, fase0 = 0; // el cambio ocurre cuando w * t = fase0 + k * periodo
+  let periodo: number;
+  if (nv.patron === "sentido") { w = 0.6; periodo = Math.PI; }
+  else if (nv.patron === "frenazo") { w = 1.1; periodo = TAU; }
+  else return 0;
+  const x = w * t;
+  const falta = ((fase0 + periodo - (x % periodo)) % periodo) / w; // segundos al próximo cambio
+  if (t < 0.01 || falta > VENTANA_AVISO) return 0;
+  return 1 - falta / VENTANA_AVISO;
+}
+
 /** La distancia angular más corta entre dos ángulos (0 a PI). */
 export function distanciaAngular(a: number, b: number): number {
   let d = Math.abs(((a - b) % TAU + TAU) % TAU);

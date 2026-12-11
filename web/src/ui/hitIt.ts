@@ -1,6 +1,6 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
@@ -541,6 +541,7 @@ function dibujar(): void {
     cofre: cofreEnPantalla,
     cuchilloCae: cuchilloCae ? { id: cuchilloCae.id, t: reloj - cuchilloCae.desde } : undefined,
     recordRoto: recordRotoEn >= 0 ? reloj - recordRotoEn : undefined,
+    alerta: fase === "jugando" && partida.porLanzar > 0 ? avisoCambio(partida.nivel, partida.t) : 0,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
 }
