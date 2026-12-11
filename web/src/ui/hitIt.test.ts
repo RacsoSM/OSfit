@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { htmlCapaHitIt, textoPremioJefe } from "./hitIt";
+import { htmlCapaHitIt, htmlCofreAbierto, htmlCofresPorAbrir, textoPremioJefe } from "./hitIt";
 
 describe("Hit It: la pantalla", () => {
   it("la portada invita a jugar y dice dónde se sigue", () => {
@@ -43,5 +43,28 @@ describe("el premio del jefe", () => {
     expect(textoPremioJefe({ jefes: [7], monedas: 0, vidas: 0, comodines: 1, banners: 0 })).toBe("Premio en tu cofre: 1 comodín");
     expect(textoPremioJefe({ jefes: [5], monedas: 0, vidas: 0, comodines: 0, banners: 1 })).toBe("Premio en tu cofre: un banner");
     expect(textoPremioJefe({ jefes: [], monedas: 0, vidas: 0, comodines: 0, banners: 0 })).toBe("");
+  });
+});
+
+describe("los cofres de jefe al perder", () => {
+  it("la pantalla de choque ofrece abrir los cofres que ganó", () => {
+    expect(htmlCapaHitIt("choque", 6, 30, 20, "nada", "", 0)).not.toContain("abrir-cofre");
+    const uno = htmlCapaHitIt("choque", 6, 30, 20, "nada", "", 1);
+    expect(uno).toContain("Ganaste un cofre de jefe");
+    expect(uno).toContain('data-hi="abrir-cofre"');
+    expect(htmlCapaHitIt("choque", 6, 30, 20, "nada", "", 2)).toContain("Ganaste 2 cofres de jefe");
+    expect(htmlCofresPorAbrir(1, true)).toContain("disabled");
+    expect(htmlCofresPorAbrir(1, false, true)).toContain("No se pudo abrir");
+  });
+  it("al abrirlo muestra cada premio y el total", () => {
+    const html = htmlCofreAbierto([
+      { id: "hitit_jefe_1", tipo: "jefe", texto: "Jefe 1 de Hit It", monedas: 0, vidas: 1 },
+      { id: "hitit_jefe_5", tipo: "jefe", texto: "Jefe 5 de Hit It", monedas: 0, vidas: 0, banners: 1, bannersDados: ["pixel"] },
+    ]);
+    expect(html).toContain("Cofre abierto");
+    expect(html).toContain("Jefe 1 de Hit It");
+    expect(html).toContain("+1 vida");
+    expect(html).toContain("+1 banner nuevo");
+    expect(html).toContain('data-hi="cofre-listo"');
   });
 });

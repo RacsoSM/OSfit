@@ -6,6 +6,8 @@ import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
+import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
+import type { PremioCofre } from "../acciones";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
@@ -21,6 +23,8 @@ type Guardado = "nada" | "error";
 
 /** Cuánto se queda el aviso de nivel superado antes de pasar al siguiente (segundos). */
 const PAUSA_SUPERADO = 1.25;
+/** Si el jefe suelta un cofre, la pausa dura más para verlo. */
+const PAUSA_COFRE = 2.1;
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
@@ -40,6 +44,15 @@ let nivelesPasados = 0;
 let duracionIntento = 0;
 /** Lo último que se mandó en este intento (cuchillos y niveles): no se repite. */
 let enviado = { cuchillos: 0, nivel: 0 };
+/** Se venció a un jefe con premio y su cofre sale en pantalla (segundos de pausa extra). */
+let cofreEnPantalla = false;
+/** Lo que traían los cofres que se abrieron al perder, o null si no se han abierto. */
+let cofreAbierto: PremioCofre[] | null = null;
+let abriendoCofre = false;
+let errorCofre = false;
+
+/** Los cofres de jefe que tiene sin abrir (los manda el servidor con la tabla). */
+function cofresPorAbrir(): PremioCofre[] { return tabla?.cofres ?? []; }
 /** Su mejor marca antes de empezar este intento: para decir si la superó. */
 let marcaPrevia = 0;
 /** El momento (`reloj`) en que superó esa marca en este intento, o -1: el aviso de récord sale una sola vez. */
@@ -122,7 +135,7 @@ export function htmlHitIt(): string {
 /** "1 cuchillo" o "N cuchillos". */
 function textoCuchillos(n: number): string { return n === 1 ? "1 cuchillo" : `${n} cuchillos`; }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: number, g: Guardado, vidasHtml = ""): string {
+export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: number, g: Guardado, vidasHtml = "", cofres = 0, abriendo = false, errorAbrir = false): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -150,10 +163,38 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
       <p class="jd-capa-puntos">${cuchillos}</p>
       <p class="jd-capa-texto">${cuchillos === 1 ? "cuchillo clavado" : "cuchillos clavados"}, hasta el nivel ${nivel}. ${cuchillos > 0 && cuchillos > mejor ? "¡Nueva mejor marca!" : `Tu mejor marca: ${textoCuchillos(mejor)}.`}</p>
       ${nueva}
+      ${cofres > 0 ? htmlCofresPorAbrir(cofres, abriendo, errorAbrir) : ""}
       ${vidasHtml}
       <button type="button" class="jd-boton" data-hi="jugar">Intentar otra vez</button>
       <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
     </div>`;
+}
+
+/** Los cofres de jefe que se ganaron: se abren aquí, al perder. */
+export function htmlCofresPorAbrir(n: number, abriendo = false, error = false): string {
+  return `<div class="hi-cofre-aviso">
+    <span class="hi-cofre-mini">${dibujoCofre(false)}</span>
+    <p class="jd-capa-texto">${n === 1 ? "Ganaste un cofre de jefe" : `Ganaste ${n} cofres de jefe`}.</p>
+    ${error ? `<p class="jd-capa-nota error">No se pudo abrir. Intenta otra vez.</p>` : ""}
+    <button type="button" class="jd-boton" data-hi="abrir-cofre"${abriendo ? " disabled" : ""}>${abriendo ? "Abriendo..." : n === 1 ? "Abrir cofre" : "Abrir cofres"}</button>
+  </div>`;
+}
+
+/** Lo que salió del cofre: cada premio y el total, con el cofre abierto. */
+export function htmlCofreAbierto(premios: readonly PremioCofre[]): string {
+  const lista = renglonesCofre(premios).map((r) =>
+    `<li><span>${escaparHtml(r.texto)}</span><b>${[r.monedas ? `+${r.monedas}` : "", r.vidas ? `+${r.vidas} ${r.vidas === 1 ? "vida" : "vidas"}` : "", r.extra ? escaparHtml(r.extra) : ""].filter(Boolean).join(" ")}</b></li>`).join("");
+  const monedas = Array.from({ length: 12 }, (_, i) => `<i class="ar-cofre-moneda" style="--i:${i}"></i>`).join("");
+  return `<div class="ar-cofre-fondo abierto" role="dialog" aria-modal="true" aria-label="Cofre de jefe">
+    <div class="ar-cofre">
+      <div class="ar-cofre-rayos" aria-hidden="true"></div>
+      ${dibujoCofre(true)}${monedas}
+      <h3>¡Cofre abierto!</h3>
+      <ul class="ar-cofre-lista">${lista}</ul>
+      <p class="ar-cofre-total">Total ${totalCofre(premios)}</p>
+      <button type="button" class="jd-boton" data-hi="cofre-listo">¡Listo!</button>
+    </div>
+  </div>`;
 }
 
 /** El pop-up de un cuchillo ganado al vencer a un jefe por primera vez: se equipa o se deja para después. */
@@ -183,7 +224,7 @@ function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, aciertos, marcaPrevia, guardado, vidas.html("hi"));
+    const html = htmlCapaHitIt(fase, nivelActual, aciertos, marcaPrevia, guardado, vidas.html("hi"), cofresPorAbrir().length, abriendoCofre, errorCofre);
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -191,9 +232,10 @@ function actualizar(): void {
   const pop = q("#hi-popup");
   if (pop) {
     const id = fase === "choque" && !hoja ? ganados.find((x) => !resueltos.includes(x)) : undefined;
-    const html = id ? htmlPopupCuchillo(id, !!api?.ponerCuchillo, equipando === id) : "";
+    const verCofre = fase === "choque" && !hoja && cofreAbierto !== null;
+    const html = verCofre ? htmlCofreAbierto(cofreAbierto!) : id ? htmlPopupCuchillo(id, !!api?.ponerCuchillo, equipando === id) : "";
     if (pop.dataset.html !== html) { pop.innerHTML = html; pop.dataset.html = html; }
-    pop.hidden = !id;
+    pop.hidden = !id && !verCofre;
   }
   q("#hi-pantalla")?.classList.toggle("en-juego", fase === "jugando" || fase === "superado");
   const h = q("#hi-hoja"); if (h) h.hidden = !hoja;
@@ -256,7 +298,6 @@ function procesar(): void {
         recordarTabla(tabla);
         errorTabla = false;
         guardado = "nada";
-        if (r.premiosJefe) { const t = textoPremioJefe(r.premiosJefe); if (t) nota = t; }
       } catch (e) {
         // Si el servidor dice que la partida no es válida, reintentarla no sirve: se descarta.
         if (String((e as { code?: unknown }).code ?? "").includes("invalid-argument")) { pendientes.shift(); continue; }
@@ -279,6 +320,19 @@ function procesar(): void {
 
 /** El cuchillo que se está equipando (el botón dice "Equipando..." mientras el servidor responde). */
 let equipando = "";
+
+async function abrirCofres(): Promise<void> {
+  if (!api?.abrirCofreJefe || abriendoCofre) return;
+  abriendoCofre = true; errorCofre = false;
+  actualizar();
+  try {
+    cofreAbierto = await api.abrirCofreJefe();
+    if (tabla) { tabla = { ...tabla, cofres: [] }; recordarTabla(tabla); }
+    navigator.vibrate?.([20, 40, 20]);
+  } catch { errorCofre = true; }
+  abriendoCofre = false;
+  actualizar();
+}
 
 async function equipar(id: string): Promise<void> {
   if (!api?.ponerCuchillo || resueltos.includes(id) || equipando) return;
@@ -304,7 +358,7 @@ function guardarIntento(): void {
   enviado = { cuchillos: aciertos, nivel: nivelesPasados };
   if (tabla) {
     const local = conPartida(tabla, aciertos, api.nombre, vidas.estado.usadas);
-    tabla = { ...local.tabla, tuNivel: Math.max(tabla.tuNivel ?? 0, nivelesPasados) };
+    tabla = { ...local.tabla, tuNivel: Math.max(tabla.tuNivel ?? 0, nivelesPasados), ...(tabla.cofres ? { cofres: tabla.cofres } : {}) };
     recordarTabla(tabla);
   }
   const duracionMs = Math.round(duracionIntento + duracionNivel);
@@ -344,6 +398,7 @@ function elegirJefe(n: number): number {
 
 function empezarNivel(n: number): void {
   nivelActual = n;
+  cofreEnPantalla = false;
   // En un nivel de jefe sale uno al azar del banco.
   partida = nuevaPartida(n, esJefe(n) ? elegirJefe(n) : undefined);
   if (partida.nivel.jefeId) jefesVistos.push(partida.nivel.jefeId);
@@ -369,7 +424,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
-  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1;
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false;
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -409,10 +464,12 @@ function ciclo(ahora: number): void {
       sonarRotura(partida.nivel.blanco);
       fase = "superado"; desdeFase = 0;
       navigator.vibrate?.(30);
+      // Un jefe que da premio por primera vez suelta su cofre (se abre al perder).
+      cofreEnPantalla = !!api && !!partida.nivel.jefe && partida.nivel.n > nivelConfirmado;
       terminarNivel();
       actualizar();
     }
-  } else if (fase === "superado" && desdeFase >= PAUSA_SUPERADO) {
+  } else if (fase === "superado" && desdeFase >= (cofreEnPantalla ? PAUSA_COFRE : PAUSA_SUPERADO)) {
     empezarNivel(Math.min(NIVEL_MAXIMO, partida.nivel.n + (partida.nivel.n >= NIVEL_MAXIMO ? 0 : 1)));
     actualizar();
   } else if (fase === "inicio") {
@@ -467,6 +524,7 @@ function dibujar(): void {
     aciertos,
     marcas: marcasDelMarcador(),
     tNivel,
+    cofre: cofreEnPantalla,
     recordRoto: recordRotoEn >= 0 ? reloj - recordRotoEn : undefined,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
@@ -531,6 +589,8 @@ function conectar(c: HTMLElement): void {
     if (que === "salir") salirDelJuego();
     if (que === "equipar" && b.dataset.id) void equipar(b.dataset.id);
     if (que === "cancelar-cuchillo" && b.dataset.id) { resueltos.push(b.dataset.id); actualizar(); }
+    if (que === "abrir-cofre") void abrirCofres();
+    if (que === "cofre-listo") { cofreAbierto = null; actualizar(); }
     if (que === "reintentar-guardar") { guardado = "nada"; procesar(); actualizar(); }
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }

@@ -4,7 +4,7 @@ import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { poderActivo, rachaPoderesDe } from "./poderesMascota";
 import { cierreDe, lugares, lunesDe, semanasViejas } from "./semanaArcade";
-import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiendaArcade";
+import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera, type PremioCofre } from "./tiendaArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { contarPartida, hazanasDePartida } from "./misionesArcade";
 import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
@@ -151,7 +151,7 @@ export interface FilaTabla { puesto: number; nombre: string; puntos: number; esT
 export interface TablaSemana { semana: string; cierra: string; filas: FilaTabla[]; tuMejor: number }
 /** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. Y la de la semana. */
 /** `tuNivel`: Hit It, el nivel más alto que pasó (la puntuación son cuchillos). */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number }
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number; /** Hit It: los cofres de jefe que tiene sin abrir. */ cofres?: PremioCofre[] }
 
 /** La tabla de la semana del lunes `semana`: la mejor partida de cada quien en esa semana. */
 export function armarSemana(registros: readonly Registro[], clienteId: string, semana: string, banners: ReadonlyMap<string, string> = new Map()): TablaSemana {
@@ -224,9 +224,15 @@ function tablasDe(juego: Juego, registros: readonly Registro[], clienteId: strin
   return juego.jefes ? { ...t, tuNivel: registros.find((r) => r.clienteId === clienteId)?.nivelMejor ?? 0 } : t;
 }
 
+/** Hit It: los cofres de jefe que la clienta tiene sin abrir (se abren dentro del juego). */
+async function cofresDeJefe(clienteId: string): Promise<PremioCofre[]> {
+  return (carteraDesdeDoc((await refCartera(clienteId).get()).data()).cofre ?? []).filter((p) => p.tipo === "jefe");
+}
+
 async function leerTabla(juego: Juego, clienteId: string): Promise<TablaDiscos> {
-  const [snap, banners] = await Promise.all([db().collection(juego.coleccion).get(), bannersPuestos()]);
-  return tablasDe(juego, snap.docs.map((d) => registroDeJuego(juego, registroDesdeDoc(d.id, d.data()))), clienteId, banners, hoyEnMazatlan());
+  const [snap, banners, cofres] = await Promise.all([db().collection(juego.coleccion).get(), bannersPuestos(), juego.jefes ? cofresDeJefe(clienteId) : Promise.resolve(null)]);
+  const t = tablasDe(juego, snap.docs.map((d) => registroDeJuego(juego, registroDesdeDoc(d.id, d.data()))), clienteId, banners, hoyEnMazatlan());
+  return cofres ? { ...t, cofres } : t;
 }
 
 /**
@@ -313,6 +319,7 @@ function guardarPartida(juego: Juego) {
     const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana, hazanas: hazanasDePartida(juego.clave, partida) }));
     // Hit It: los jefes que acaba de vencer (los niveles que pasó por primera vez) dan su premio.
     const premiosJefe = juego.jefes ? await darPremiosDeJefes(clienteId, jefesNuevos(nivelAntes, partida.nivel ?? 0)) : null;
+    const cofres = juego.jefes ? await cofresDeJefe(clienteId) : null;
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
       record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),
       partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
@@ -320,7 +327,7 @@ function guardarPartida(juego: Juego) {
     ]);
     return {
       record,
-      tabla: tablasDe(juego, registros, clienteId, banners, hoy),
+      tabla: { ...tablasDe(juego, registros, clienteId, banners, hoy), ...(cofres ? { cofres } : {}) },
       ...(monedaGloton ? { monedaGloton } : {}),
       ...(monedaPartida ? { monedaPartida } : {}),
       ...(vidaPartida ? { vidaPartida } : {}),

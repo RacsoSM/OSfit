@@ -81,6 +81,17 @@ describe("el cofre", () => {
     expect(r.abiertos[0]!.bannersDados).toEqual(r.cartera.banners);
     expect(r.cartera.cofre).toEqual([]);
   });
+  it("solo abre los cofres de jefe, o solo los demás, según se pida", () => {
+    const jefe: PremioCofre = { id: "hitit_jefe_1", tipo: "jefe", texto: "Jefe 1", monedas: 0, vidas: 1 };
+    const c = { ...carteraDesdeDoc({ monedas: 0 }), cofre: [jefe, p("x", 10, 0, "arcade")] };
+    const soloJefe = abrirCofreEn(c, () => 0, "jefe");
+    expect(soloJefe.abiertos.map((x) => x.id)).toEqual(["hitit_jefe_1"]);
+    expect(soloJefe.cartera).toMatchObject({ vidas: 1, monedas: 0 });
+    expect(soloJefe.cartera.cofre!.map((x) => x.id)).toEqual(["x"]);
+    const otros = abrirCofreEn(c, () => 0, "otros");
+    expect(otros.abiertos.map((x) => x.id)).toEqual(["x"]);
+    expect(otros.cartera.cofre!.map((x) => x.id)).toEqual(["hitit_jefe_1"]);
+  });
   it("si ya tiene todos los banners, el del jefe da monedas", () => {
     const c = { ...carteraDesdeDoc({ monedas: 0, banners: [...BANNERS] }), cofre: [{ id: "hitit_jefe_5", tipo: "jefe" as const, texto: "Jefe 5", monedas: 0, vidas: 0, banners: 1 }] };
     const r = abrirCofreEn(c, () => 0);

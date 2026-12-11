@@ -3284,6 +3284,10 @@ body.con-juego .jd-pantalla { border-radius: 0; }
 .hi-ganado-texto { margin: 2px 0 6px; font-size: 14px; font-weight: 700; line-height: 1.35; color: #fff; }
 .hi-ganado-boton { margin-top: 2px; min-width: 150px; }
 .hi-ganado-puesto { display: inline-block; margin-top: 2px; padding: 8px 18px; border-radius: 999px; background: rgba(255, 255, 255, 0.16); color: #ffd45c; font-weight: 800; font-size: 14px; }
+/* Hit It: el cofre de jefe por abrir, en la pantalla al perder */
+.hi-cofre-aviso { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0 8px; padding: 8px 12px; border-radius: 14px; background: rgba(255, 212, 92, 0.12); border: 1px solid rgba(255, 212, 92, 0.5); }
+.hi-cofre-aviso .jd-capa-texto { margin: 0; }
+.hi-cofre-mini .ar-cofre-dibujo { width: 76px; height: 66px; animation: ar-cofre-mece 1.8s ease-in-out infinite; }
 @keyframes hi-ganado-pop { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
 @keyframes hi-ganado-gira { 0%, 100% { transform: rotate(-6deg) scale(1); } 50% { transform: rotate(6deg) scale(1.06); } }
 @keyframes hi-ganado-rayos { to { transform: rotate(360deg); } }
