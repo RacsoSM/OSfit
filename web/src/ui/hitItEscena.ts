@@ -46,6 +46,50 @@ export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> =
   calabaza(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e86a00', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ff8a00'); ctx.strokeStyle = '#e86a00'; ctx.lineWidth = 3; [-0.55, 0.55].forEach(x => { ctx.beginPath(); ctx.ellipse(x * r * 0.5, 0, r * 0.28, r * 0.85, 0, 0, TAU); ctx.stroke(); }); ctx.fillStyle = '#1a0f3d'; ctx.beginPath(); ctx.moveTo(-r * 0.45, -r * 0.1); ctx.lineTo(-r * 0.2, -r * 0.42); ctx.lineTo(-r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.1); ctx.lineTo(r * 0.2, -r * 0.42); ctx.lineTo(r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.2); ctx.lineTo(-r * 0.25, r * 0.5); ctx.lineTo(0, r * 0.28); ctx.lineTo(r * 0.25, r * 0.5); ctx.lineTo(r * 0.5, r * 0.2); ctx.lineTo(0, r * 0.1); ctx.fill(); },
   planeta(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7b4fe0', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9b7bff'); ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, TAU); ctx.clip(); ctx.fillStyle = '#ff6fb1'; ctx.fillRect(-r, -r * 0.35, r * 2, r * 0.22); ctx.fillStyle = '#ffd166'; ctx.fillRect(-r, r * 0.1, r * 2, r * 0.16); ctx.fillStyle = 'rgba(26,15,61,.35)'; circ(ctx, r * 0.4, -r * 0.5, r * 0.12); circ(ctx, -r * 0.45, r * 0.5, r * 0.15); ctx.restore(); },
   ojo(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.rotate(a * 0.3); ctx.strokeStyle = '#ff7a8a'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(r - 11, 0); ctx.lineTo(r * 0.55, Math.sin(i) * 6); ctx.stroke(); } ctx.restore(); circ(ctx, 0, 0, r * 0.45, '#2e6bff', TINTA, 3); circ(ctx, 0, 0, r * 0.2, '#1a0f3d'); circ(ctx, -r * 0.12, -r * 0.12, r * 0.07, '#fff'); },
+  tronco(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#6b4423"); circ(ctx, 0, 0, r - 5, "#d9a066");
+    ctx.strokeStyle = "#b97a3d"; ctx.lineWidth = 2; for (const k of [0.78, 0.56, 0.36]) { ctx.beginPath(); ctx.arc(0, 0, (r - 5) * k, 0, TAU); ctx.stroke(); }
+    circ(ctx, 0, 0, 5, "#a8672b"); ctx.strokeStyle = "#8a5420"; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r - 8, -6); ctx.moveTo(0, 0); ctx.lineTo(-(r - 12), 9); ctx.stroke();
+    ctx.strokeStyle = "#4e2f14"; ctx.lineWidth = 2.2; for (let i = 0; i < 12; i++) { const t = (i * TAU) / 12; ctx.beginPath(); ctx.moveTo(Math.cos(t) * (r - 3), Math.sin(t) * (r - 3)); ctx.lineTo(Math.cos(t) * (r - 0.5), Math.sin(t) * (r - 0.5)); ctx.stroke(); }
+    ctx.restore();
+  },
+  dona(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#d9953f"); circ(ctx, 0, 0, r - 5, "#ff9cc4");
+    const col = ["#ffffff", "#5ee6ff", "#ffd166", "#7cf29a", "#b58cff"];
+    for (let i = 0; i < 22; i++) { const t = i * 2.4, d = 14 + ((i * 37) % (r - 22)); ctx.save(); ctx.translate(Math.cos(t) * d, Math.sin(t) * d); ctx.rotate(t * 3); ctx.fillStyle = col[i % 5]!; ctx.fillRect(-3, -1, 6, 2); ctx.restore(); }
+    circ(ctx, 0, 0, 13, "#1a0f0c"); ctx.restore();
+  },
+  balon(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#e8651a"); circ(ctx, 0, 0, r - 3, "#f47b2b");
+    ctx.strokeStyle = "#2a1208"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-r + 2, 0); ctx.lineTo(r - 2, 0); ctx.moveTo(0, -r + 2); ctx.lineTo(0, r - 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(-r * 1.18, 0, r * 0.95, -0.78, 0.78); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 1.18, 0, r * 0.95, Math.PI - 0.78, Math.PI + 0.78); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 0, r - 1.5, 0, TAU); ctx.stroke(); ctx.restore();
+  },
+  queso(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#e0a526"); circ(ctx, 0, 0, r - 4, "#ffd34d"); circ(ctx, 0, 0, r - 9, "#ffdf70");
+    for (const [x, y, q] of [[-14, -16, 6], [16, -10, 5], [2, 14, 7], [-20, 10, 4.5], [22, 16, 3.5], [-3, -30, 3.5], [5, -2, 3], [-28, -4, 3]] as const) {
+      if (Math.hypot(x, y) < r - 10) { circ(ctx, x, y, q, "#e8aa1f"); circ(ctx, x + 0.8, y + 0.8, q * 0.7, "#cf8f10"); }
+    }
+    ctx.restore();
+  },
+  futbol(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#e9eef4"); circ(ctx, 0, 0, r - 3, "#ffffff");
+    const pent = (x: number, y: number, q: number, rot: number): void => { ctx.fillStyle = "#1c2230"; ctx.beginPath(); for (let i = 0; i < 5; i++) { const t = rot + (i * TAU) / 5; ctx.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); } ctx.closePath(); ctx.fill(); };
+    pent(0, 0, r * 0.3, -Math.PI / 2);
+    for (let i = 0; i < 5; i++) { const t = -Math.PI / 2 + (i * TAU) / 5; pent(Math.cos(t) * r * 0.8, Math.sin(t) * r * 0.8, r * 0.2, t + Math.PI); ctx.strokeStyle = "#c3ccd8"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(Math.cos(t) * r * 0.28, Math.sin(t) * r * 0.28); ctx.lineTo(Math.cos(t) * r * 0.62, Math.sin(t) * r * 0.62); ctx.stroke(); }
+    ctx.restore();
+  },
+  vinilo(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#14151c"); ctx.strokeStyle = "#2b2e3b"; ctx.lineWidth = 1.5;
+    for (const k of [0.9, 0.78, 0.66, 0.54]) { ctx.beginPath(); ctx.arc(0, 0, r * k, 0, TAU); ctx.stroke(); }
+    ctx.fillStyle = "rgba(255,255,255,0.12)"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r - 3, -0.9, -0.3); ctx.closePath(); ctx.fill();
+    circ(ctx, 0, 0, r * 0.32, "#ff3d7f"); circ(ctx, 0, 0, r * 0.1, "#12090c"); ctx.restore();
+  },
+  sol(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); ctx.fillStyle = "#ff9f1c";
+    for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate((i * TAU) / 12); ctx.beginPath(); ctx.moveTo(r - 12, -5); ctx.lineTo(r + 1, 0); ctx.lineTo(r - 12, 5); ctx.closePath(); ctx.fill(); ctx.restore(); }
+    circ(ctx, 0, 0, r - 9, "#ffc233"); circ(ctx, 0, 0, r - 16, "#ffe066"); circ(ctx, -r * 0.2, -r * 0.2, r * 0.12, "rgba(255,255,255,0.7)"); ctx.restore();
+  },
   limon: cit("limon", "#f2e14a", "#fff6a8", "#c9b400"),
   pomelo: cit("pomelo", "#ff7a8a", "#ffc2c9", "#d94a5c"),
 };
@@ -205,7 +249,7 @@ export function pintarVistaPreviaHitIt(c: Ctx, W: number, H: number, t: number):
   g.addColorStop(0, TEMA.fondo[0]!); g.addColorStop(1, TEMA.fondo[1]!);
   c.fillStyle = g; c.fillRect(-ANCHO, -ALTO, ANCHO * 3, ALTO * 3);
   const rot = t * 1.6;
-  c.save(); c.translate(CX, 128); BLANCOS.naranja!(c, 46, rot); c.restore();
+  c.save(); c.translate(CX, 128); BLANCOS.tronco!(c, 46, rot); c.restore();
   [0.4, 2.2, 3.9, 5.2].forEach((a) => { const ang = a + rot; cuchillo(c, CX + Math.cos(ang) * 40, 128 + Math.sin(ang) * 40, ang); });
   c.restore();
 }

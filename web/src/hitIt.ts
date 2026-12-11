@@ -1,7 +1,7 @@
 /**
  * Hit It (Arcade, entrenador 2026-12-10; `docs/superpowers/specs/2026-12-10-hit-it-design.md`): un
  * toque lanza un cuchillo al blanco que gira. Si toca otro ya clavado o un obstáculo, se pierde
- * el intento y se repite el nivel. La puntuación es el nivel más alto que se pasó (50 niveles, un
+ * el intento y se repite el nivel. La puntuación es el nivel más alto que se pasó (100 niveles, un
  * jefe cada 5). Aquí solo la lógica; la pantalla es `ui/hitIt.ts`.
  *
  * Ángulos en radianes, en el sistema del lienzo: 0 es a la derecha y `PI / 2` es abajo, de donde
@@ -11,7 +11,7 @@
  * GEMELO: `NIVEL_MAXIMO` y `CADA_JEFE` en `functions/src/hitIt.ts`.
  */
 
-export const NIVEL_MAXIMO = 50;
+export const NIVEL_MAXIMO = 100;
 export const CADA_JEFE = 5;
 /** Por donde entra el cuchillo: abajo. */
 export const ENTRADA = Math.PI / 2;
@@ -32,7 +32,7 @@ export type Patron = "constante" | "ola" | "sentido" | "frenazo" | "tictac";
 
 export interface Nivel {
   n: number;
-  /** Número de jefe (1 a 10), o 0 si es un nivel normal. */
+  /** Número de jefe (1 a 20), o 0 si es un nivel normal. */
   jefe: number;
   /** La clave del dibujo del blanco (`ui/hitItEscena.ts`). */
   blanco: string;
@@ -53,9 +53,9 @@ export interface Nivel {
 
 /** Los blancos de los niveles normales, en orden. */
 /** Un solo blanco para todos los niveles normales (entrenador, 2026-12-10); los jefes traen el suyo. */
-export const BLANCOS_NORMALES = ["naranja"] as const;
+export const BLANCOS_NORMALES = ["tronco"] as const;
 
-/** Los 10 jefes: su blanco, su nombre y cómo se mueve. */
+/** Los 20 jefes: su blanco, su nombre y cómo se mueve. */
 export const JEFES: readonly { blanco: string; nombre: string; patron: Patron; vel: number; obst: number }[] = [
   { blanco: "manzana", nombre: "Manzana", patron: "constante", vel: 1.0, obst: 0 },
   { blanco: "diana", nombre: "Diana", patron: "ola", vel: 1.0, obst: 1 },
@@ -67,6 +67,17 @@ export const JEFES: readonly { blanco: string; nombre: string; patron: Patron; v
   { blanco: "calabaza", nombre: "Calabaza", patron: "ola", vel: 1.2, obst: 3 },
   { blanco: "planeta", nombre: "Planeta", patron: "sentido", vel: 1.3, obst: 3 },
   { blanco: "ojo", nombre: "Ojo gigante", patron: "sentido", vel: 1.45, obst: 3 },
+  // Del 11 al 20 (entrenador, 2026-12-10: el juego pasó a 100 niveles).
+  { blanco: "naranja", nombre: "Naranja", patron: "ola", vel: 1.0, obst: 3 },
+  { blanco: "dona", nombre: "Dona", patron: "frenazo", vel: 1.0, obst: 3 },
+  { blanco: "balon", nombre: "Balón", patron: "sentido", vel: 1.05, obst: 3 },
+  { blanco: "queso", nombre: "Queso", patron: "ola", vel: 1.1, obst: 3 },
+  { blanco: "tomate", nombre: "Tomate", patron: "tictac", vel: 1.1, obst: 3 },
+  { blanco: "limon", nombre: "Limón", patron: "frenazo", vel: 1.15, obst: 3 },
+  { blanco: "pomelo", nombre: "Pomelo", patron: "sentido", vel: 1.15, obst: 3 },
+  { blanco: "futbol", nombre: "Fútbol", patron: "ola", vel: 1.1, obst: 3 },
+  { blanco: "vinilo", nombre: "Vinilo", patron: "ola", vel: 1.0, obst: 3 },
+  { blanco: "sol", nombre: "Sol", patron: "sentido", vel: 1.05, obst: 3 },
 ];
 
 export const esJefe = (n: number): boolean => n >= CADA_JEFE && n % CADA_JEFE === 0;
@@ -79,18 +90,21 @@ function azarFijo(n: number, k: number): number {
 }
 
 /**
- * La definición de un nivel (1 a 50). Sube con el número: más cuchillos por lanzar, más ya
+ * La definición de un nivel (1 a 100). Sube con el número: más cuchillos por lanzar, más ya
  * clavados, obstáculos desde el 3, giro más rápido, y cambios de velocidad y de sentido.
  */
 export function nivelDe(nivelPedido: number): Nivel {
   const n = Math.min(NIVEL_MAXIMO, Math.max(1, Math.floor(nivelPedido)));
   const jefe = esJefe(n) ? n / CADA_JEFE : 0;
   const j = jefe ? JEFES[jefe - 1]! : null;
-  const cuchillosBase = Math.min(9, 6 + Math.floor((n - 1) / 9));
+  // Del 51 al 100 la velocidad crece más despacio, y del 76 en adelante se suma un cuchillo y un obstáculo más.
+  const tarde = n > 75;
+  const cuchillosBase = Math.min(tarde ? 10 : 9, 6 + Math.floor((n - 1) / 9));
   const cuchillos = jefe ? Math.min(10, cuchillosBase + 3) : cuchillosBase;
   const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
-  const nObst = j ? j.obst : n < 3 ? 0 : Math.min(2, 1 + Math.floor((n - 3) / 20));
-  const base = j ? j.vel * (0.9 + n * 0.03) : 1.4 + n * 0.03;
+  const nObst = j ? j.obst : n < 3 ? 0 : Math.min(tarde ? 3 : 2, 1 + Math.floor((n - 3) / 20));
+  const ritmo = n <= 50 ? n * 0.03 : 1.5 + (n - 50) * 0.012;
+  const base = j ? j.vel * (0.9 + ritmo) : 1.4 + ritmo;
   let patron: Patron;
   if (j) patron = j.patron;
   else if (n === 1) patron = "constante";

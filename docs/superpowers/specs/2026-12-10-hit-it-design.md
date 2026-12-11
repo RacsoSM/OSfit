@@ -71,3 +71,10 @@ alto que alcanza cada clienta es su puntuación en el Arcade.
 - Servidor: guardar rechaza saltos de nivel y partidas imposibles; la semanal usa el mejor de la
   semana.
 - Compose o render no se prueban en la nube: se verifican jugando en el teléfono.
+
+## Cambios posteriores (2026-12-10)
+
+- El juego pasó de 50 a 100 niveles: 20 jefes, uno cada 5.
+- Los niveles normales usan un solo blanco (tronco de madera). Los jefes 1 a 10 siguen igual; del 11 al 20 son Naranja, Dona, Balón, Queso, Tomate, Limón, Pomelo, Fútbol, Vinilo y Sol.
+- Premios de los jefes 11 a 20 (supuesto, sin confirmar con Oscar): 2 monedas en 11, 12, 14, 16 y 18; vida extra en el 13; banner al azar en el 15 y el 19; comodín en el 17; 20 monedas en el 20.
+- Cada intento empieza en el nivel 1; los obstáculos se dibujan como cuchillos clavados; 10 cuchillos alternativos (5 de tienda, 5 que suelta un jefe).
