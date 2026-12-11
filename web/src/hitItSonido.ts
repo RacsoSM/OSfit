@@ -114,6 +114,11 @@ export const FAMILIA_DE_JEFE: Readonly<Record<string, string>> = Object.fromEntr
   ...lista("blando", "panda carita mariquita trebol piruleta"),
 ]);
 
+/** El tinte de las chispas del impacto según el material del blanco (las demás son claras). */
+export const TINTE_CHISPA: Readonly<Record<string, string>> = {
+  madera: "#e2b37a", jugoso: "#9ff0a6", crujido: "#f2c27a", hueco: "#ffb15c", hueso: "#f4f1e6", campana: "#ffd166", vidrio: "#9ff3ff", pop: "#bfe9ff",
+  electrico: "#9ad8ff", explosion: "#ffb347", roca: "#c9b7a0", disco: "#ff9fd0", reloj: "#e6ebf0", blando: "#ffd0e2",
+};
 export const familiaDeBlanco = (blanco: string): string => FAMILIA_DE_JEFE[blanco] ?? "madera";
 
 /** El corte de aire breve del cuchillo: un "fsst" de aire sin tono (sin resonancia, para que no silbe ni zumbe) que termina en el impacto. */
