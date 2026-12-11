@@ -2,7 +2,7 @@
  * El banco de jefes de Hit It (entrenador, 2026-12-10). Cada 10 niveles hay un banco de 8 jefes
  * que se comparte entre los dos jefes de esas decenas (niveles 5 y 10, 15 y 20, ...): cada vez que
  * se llega a un nivel de jefe sale uno al azar del banco. Cada jefe suelta su propio cuchillo la
- * primera vez que se le vence. Del nivel 51 en adelante se repiten los 5 bancos.
+ * primera vez que se le vence. Cada 10 niveles hay un banco (niveles 5 y 10, 15 y 20, ...); del 51 al 100 los bancos son de 4 jefes.
  *
  * GEMELO: los ids, nombres y bancos están en `functions/src/jefesHitIt.ts`.
  */
@@ -25,7 +25,7 @@ export interface Jefe {
 
 const j = (id: string, nombre: string, patron: Patron, vel: number, obst: number, distribucion: Distribucion): Jefe => ({ id, nombre, patron, vel, obst, distribucion });
 
-/** Cinco bancos de 8 jefes: niveles 5 y 10, 15 y 20, 25 y 30, 35 y 40, 45 y 50. */
+/** Diez bancos: los cinco primeros de 8 jefes (niveles 5 al 50) y los cinco últimos de 4 (niveles 55 al 100). */
 export const BANCOS_JEFES: readonly (readonly Jefe[])[] = [
   [
     j("manzana", "Manzana", "constante", 1.0, 0, "parejo"),
@@ -77,11 +77,41 @@ export const BANCOS_JEFES: readonly (readonly Jefe[])[] = [
     j("piruleta", "Piruleta", "ola", 1.15, 3, "opuestos"),
     j("mandala", "Mandala", "sentido", 1.15, 3, "parejo"),
   ],
+  [
+    j("hamburguesa", "Hamburguesa", "constante", 1.0, 3, "opuestos"),
+    j("brujula", "Brújula", "sentido", 1.0, 3, "parejo"),
+    j("galaxia", "Galaxia", "ola", 1.0, 3, "trio"),
+    j("panda", "Panda", "frenazo", 1.0, 3, "grupo"),
+  ],
+  [
+    j("carita", "Carita feliz", "tictac", 1.0, 3, "trio"),
+    j("burbuja", "Burbuja", "ola", 1.0, 3, "opuestos"),
+    j("aguacate", "Aguacate", "sentido", 1.0, 3, "grupo"),
+    j("copo", "Copo de nieve", "frenazo", 1.0, 3, "parejo"),
+  ],
+  [
+    j("diamante", "Diamante", "sentido", 1.0, 3, "opuestos"),
+    j("calavera", "Calavera", "tictac", 1.0, 3, "grupo"),
+    j("mariquita", "Mariquita", "ola", 1.0, 3, "trio"),
+    j("trebol", "Trébol", "constante", 1.05, 3, "parejo"),
+  ],
+  [
+    j("rayo", "Rayo", "frenazo", 1.0, 3, "trio"),
+    j("bomba", "Bomba", "tictac", 1.0, 3, "parejo"),
+    j("ovni", "OVNI", "sentido", 1.0, 3, "opuestos"),
+    j("medalla", "Medalla", "ola", 1.0, 3, "grupo"),
+  ],
+  [
+    j("corona", "Corona", "sentido", 1.0, 3, "trio"),
+    j("dragon", "Huevo de dragón", "frenazo", 1.0, 3, "opuestos"),
+    j("reactor", "Reactor", "tictac", 1.0, 3, "grupo"),
+    j("tornado", "Tornado", "ola", 1.0, 3, "parejo"),
+  ],
 ];
 
 export const JEFES: readonly Jefe[] = BANCOS_JEFES.flat();
 
-/** Qué banco toca a un nivel de jefe (0 a 4); del 51 en adelante se repiten. */
-export const bancoDeNivel = (n: number): number => Math.floor((Math.max(1, n) - 1) / 10) % BANCOS_JEFES.length;
+/** Qué banco toca a un nivel de jefe (0 a 9). */
+export const bancoDeNivel = (n: number): number => Math.min(BANCOS_JEFES.length - 1, Math.floor((Math.max(1, n) - 1) / 10));
 
 export const jefeDe = (id: unknown): Jefe | undefined => (typeof id === "string" ? JEFES.find((x) => x.id === id) : undefined);

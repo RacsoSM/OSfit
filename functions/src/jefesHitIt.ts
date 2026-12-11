@@ -1,6 +1,6 @@
 /**
  * El banco de jefes de Hit It (ids, nombres y a qué banco pertenece cada uno): cada 10 niveles hay
- * un banco de 8 jefes y cada jefe suelta su propio cuchillo la primera vez que se le vence.
+ * un banco (8 jefes los primeros cinco, 4 los últimos cinco) y cada jefe suelta su propio cuchillo la primera vez que se le vence.
  * GEMELO: `BANCOS_JEFES` en `web/src/hitItJefes.ts` (aquí solo lo que el servidor necesita).
  */
 export const BANCOS_JEFES: readonly (readonly { id: string; nombre: string }[])[] = [
@@ -54,12 +54,42 @@ export const BANCOS_JEFES: readonly (readonly { id: string; nombre: string }[])[
     { id: "piruleta", nombre: "Piruleta" },
     { id: "mandala", nombre: "Mandala" },
   ],
+  [
+    { id: "hamburguesa", nombre: "Hamburguesa" },
+    { id: "brujula", nombre: "Brújula" },
+    { id: "galaxia", nombre: "Galaxia" },
+    { id: "panda", nombre: "Panda" },
+  ],
+  [
+    { id: "carita", nombre: "Carita feliz" },
+    { id: "burbuja", nombre: "Burbuja" },
+    { id: "aguacate", nombre: "Aguacate" },
+    { id: "copo", nombre: "Copo de nieve" },
+  ],
+  [
+    { id: "diamante", nombre: "Diamante" },
+    { id: "calavera", nombre: "Calavera" },
+    { id: "mariquita", nombre: "Mariquita" },
+    { id: "trebol", nombre: "Trébol" },
+  ],
+  [
+    { id: "rayo", nombre: "Rayo" },
+    { id: "bomba", nombre: "Bomba" },
+    { id: "ovni", nombre: "OVNI" },
+    { id: "medalla", nombre: "Medalla" },
+  ],
+  [
+    { id: "corona", nombre: "Corona" },
+    { id: "dragon", nombre: "Huevo de dragón" },
+    { id: "reactor", nombre: "Reactor" },
+    { id: "tornado", nombre: "Tornado" },
+  ],
 ];
 
 export const JEFES = BANCOS_JEFES.flat();
 
-/** Qué banco toca a un nivel de jefe (0 a 4); del 51 en adelante se repiten. */
-export const bancoDeNivel = (n: number): number => Math.floor((Math.max(1, n) - 1) / 10) % BANCOS_JEFES.length;
+/** Qué banco toca a un nivel de jefe (0 a 9). */
+export const bancoDeNivel = (n: number): number => Math.min(BANCOS_JEFES.length - 1, Math.floor((Math.max(1, n) - 1) / 10));
 
 export const jefeDe = (id: unknown): { id: string; nombre: string } | undefined => (typeof id === "string" ? JEFES.find((x) => x.id === id) : undefined);
 

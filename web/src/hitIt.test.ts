@@ -40,7 +40,7 @@ describe("la tabla de niveles", () => {
     expect(new Set(normales.map((n) => n.blanco)).size).toBe(1);
     const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe);
     expect(jefes.every((n) => n.jefeId === n.blanco)).toBe(true);
-    for (let b = 0; b < BANCOS_JEFES.length; b++) expect(new Set(Array.from({ length: 8 }, (_, i) => nivelDe(b * 10 + 5, i).blanco)).size).toBe(8);
+    for (let b = 0; b < BANCOS_JEFES.length; b++) { const n = BANCOS_JEFES[b]!.length; expect(new Set(Array.from({ length: n }, (_, i) => nivelDe(b * 10 + 5, i).blanco)).size).toBe(n); }
     expect(nivelDe(5, 0).jefeId).not.toBe(nivelDe(5, 1).jefeId);
     expect(nivelDe(5, 3).jefeId).toBe(nivelDe(10, 3).jefeId);
     expect(jefes.every((n) => n.blanco !== normales[0]!.blanco)).toBe(true);
