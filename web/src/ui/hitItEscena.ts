@@ -259,7 +259,7 @@ export interface OpcionesEscena {
   transicion?: { desde: FondoNivel; k: number; mundo: number };
   /** Las chispas leves del último impacto, en coordenadas del tablero. */
   chispas?: readonly Chispa[];
-  /** Los cuchillos clavados en este intento (sale en la esquina con su icono). */
+  /** Los cuchillos clavados en este intento (sale grande al centro). */
   aciertos?: number;
   /** Las marcas de otras personas (y la tuya): hasta qué nivel llegaron. */
   marcas?: readonly MarcaNivel[];
@@ -437,30 +437,31 @@ function estrellaChica(c: Ctx, x: number, y: number, r: number, color: string): 
 }
 const recortar = (t: string, n: number): string => (t.length > n ? t.slice(0, n - 1) + "." : t);
 
+let ultimaCuenta = 0, tCuenta = -9;
+
 /** La barra de arriba: el nivel, el avance en cinco casillas (la quinta es la calavera del jefe), los cuchillos clavados y las marcas de otras personas. */
 function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): void {
   const nv = p.nivel;
   c.textAlign = "center";
-  c.fillStyle = "rgba(255, 255, 255, 0.55)"; c.font = "800 9px system-ui, sans-serif"; c.fillText(nv.jefe ? "JEFE" : "NIVEL", CX, 22);
-  c.fillStyle = nv.jefe ? TEMA.jefe : TEMA.texto; c.font = "900 30px system-ui, sans-serif"; c.fillText(String(nv.n), CX, 50);
+  c.fillStyle = nv.jefe ? TEMA.jefe : "rgba(255, 255, 255, 0.7)"; c.font = "800 11px system-ui, sans-serif"; c.fillText(`${nv.jefe ? "JEFE" : "NIVEL"} ${nv.n}`, CX, 22);
   const pos = (nv.n - 1) % 5;
   for (let i = 0; i < 5; i++) {
     const lleno = i < pos + (superado ? 1 : 0) || (nv.jefe && i <= pos);
     const x = CX - 45 + i * 19;
-    if (i === 4) { calavera(c, x + 8, 59.5, 0.95, lleno ? TEMA.jefe : TEMA.pipOff); continue; }
+    if (i === 4) { calavera(c, x + 8, 35.5, 0.95, lleno ? TEMA.jefe : TEMA.pipOff); continue; }
     c.fillStyle = lleno ? fondoActual.acento : TEMA.pipOff;
-    c.beginPath(); c.roundRect(x, 58, 16, 5, 2.5); c.fill();
+    c.beginPath(); c.roundRect(x, 34, 16, 5, 2.5); c.fill();
   }
   const marcas = o.marcas ?? [];
-  const lanz = String(o.aciertos ?? 0);
-  const contador = (x: number, y: number, e: number, alinear: CanvasTextAlign): void => {
-    c.save(); c.textAlign = alinear; c.fillStyle = "rgba(255,255,255,0.92)"; c.font = `900 ${Math.round(14 * e)}px system-ui, sans-serif`;
-    const w = c.measureText(lanz).width, gap = 5 * e, icono = 22 * e;
-    const xIcono = alinear === "right" ? x - w - gap - icono : alinear === "center" ? x - (w + gap + icono) / 2 : x;
-    c.fillText(lanz, alinear === "right" ? x : xIcono + icono + gap + (alinear === "center" ? w / 2 : 0), y + 5 * e);
-    cuchillo(c, xIcono, y, 0, 0.46 * e); c.restore();
-  };
-  contador(ANCHO - 12, 22, 1, "right");
+  // Los cuchillos clavados, grandes y al centro: dan un saltito cada vez que sube la cuenta.
+  const cuenta = o.aciertos ?? 0;
+  if (cuenta !== ultimaCuenta) { if (cuenta > ultimaCuenta) tCuenta = o.reloj; ultimaCuenta = cuenta; }
+  const salto = Math.max(0, 1 - (o.reloj - tCuenta) / 0.22);
+  const e = 1 + 0.28 * salto * salto;
+  c.save(); c.translate(CX, 118); c.scale(e, e); c.textAlign = "center";
+  c.font = "900 40px system-ui, sans-serif"; c.fillStyle = "rgba(0,0,0,0.28)"; c.fillText(String(cuenta), 1.5, 2.5);
+  c.fillStyle = "#ffffff"; c.fillText(String(cuenta), 0, 0);
+  c.restore();
   // Si alguien llegó hasta este nivel (o es tu propio récord), un aviso breve debajo de las casillas.
   const aqui = marcas.filter((m) => m.nivel === nv.n);
   const otros = aqui.filter((m) => !m.tuyo), tuyo = aqui.some((m) => m.tuyo);
@@ -471,9 +472,9 @@ function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): 
       : otros.length === 1 ? `${recortar(otros[0]!.nombre, 12)} llegó hasta aquí`
         : `${recortar(otros[0]!.nombre, 10)} y ${otros.length - 1} más llegaron hasta aquí`;
     c.save(); c.globalAlpha = al; c.font = "800 11px system-ui, sans-serif"; const w = c.measureText(txt).width + 34;
-    c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 74, w, 22, 11); c.fill();
-    if (otros.length === 0 && tuyo) estrellaChica(c, CX - w / 2 + 13, 85, 6, "#ffd166"); else calavera(c, CX - w / 2 + 13, 85, 0.9, "#ffffff");
-    c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 89); c.restore();
+    c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 46, w, 22, 11); c.fill();
+    if (otros.length === 0 && tuyo) estrellaChica(c, CX - w / 2 + 13, 57, 6, "#ffd166"); else calavera(c, CX - w / 2 + 13, 57, 0.9, "#ffffff");
+    c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 61); c.restore();
   }
   c.textAlign = "center";
 }
