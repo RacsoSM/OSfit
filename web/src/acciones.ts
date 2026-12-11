@@ -176,6 +176,12 @@ export const guardarPartidaTurboShake = llamable<EnvioPartida, RespuestaPartida>
 /** La tabla de puntuaciones de Turbo Shake. */
 export const tablaTurboShake = llamable<Record<string, never>, TablaDiscos>("tablaTurboShake");
 
+/** Hit It: guarda el nivel que pasó (el servidor revisa que sea posible y paga los jefes). */
+export const guardarPartidaHitIt = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaHitIt");
+
+/** La tabla de puntuaciones de Hit It (nivel más alto). */
+export const tablaHitIt = llamable<Record<string, never>, TablaDiscos>("tablaHitIt");
+
 /** Reclama al instante una moneda o vida extra encontrada en una partida del Arcade. */
 export const reclamarPremioPartida = llamable<{ tipo: "moneda" | "vida" }, { ok: boolean }>("reclamarPremioPartida");
 

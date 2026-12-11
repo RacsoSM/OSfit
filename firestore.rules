@@ -233,6 +233,8 @@ service cloud.firestore {
     match /juegoBoxJump/{doc} { allow read, write: if esEntrenador(); }
     // Pesa Run (Arcade): igual, solo guardarPartidaPesaRun y tablaPesaRun.
     match /juegoPesaRun/{doc} { allow read, write: if esEntrenador(); }
+    // Hit It (Arcade): igual, solo guardarPartidaHitIt y tablaHitIt.
+    match /juegoHitIt/{doc} { allow read, write: if esEntrenador(); }
     // Mi espacio y sus monedas (tienda, inventario y acomodo): solo las funciones
     // miEspacio, comprarEspacio y guardarEspacio, que validan saldo y precios.
     match /monedas/{doc} { allow read, write: if esEntrenador(); }

@@ -19,6 +19,11 @@ describe("Arcade", () => {
     const orden = [...ventanaArcade().matchAll(/data-arcade="(\w+)"/g)].map((m) => m[1]);
     expect(orden).toEqual(["turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
   });
+  it("Hit It, en pruebas, solo sale para quien es administrador", () => {
+    expect(ventanaArcade({}, null, false)).not.toContain('data-arcade="hitit"');
+    const orden = [...ventanaArcade({}, null, true).matchAll(/data-arcade="(\w+)"/g)].map((m) => m[1]);
+    expect(orden).toEqual(["hitit", "turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
+  });
 
   it("con empate en el primer lugar salen los dos campeones, cada uno hasta 18 letras", () => {
     expect(hiScore(tabla([[1, "Said", 31], [1, "Ana Soto", 31], [3, "Bogue", 20]]))).toEqual({ quien: ["👑 Said", "👑 Ana Soto"], puntos: "31" });

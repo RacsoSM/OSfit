@@ -19,7 +19,7 @@ export { misionesDesactualizadas } from "./misionesArcade";
 
 export interface JuegoArcade {
   /** La ventana del juego. */
-  ventana: "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake";
+  ventana: "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake" | "hitit";
   nombre: string;
   imagen: string;
   /** Dónde guarda el teléfono su tabla. */
@@ -27,10 +27,13 @@ export interface JuegoArcade {
   /** El color del neón de su marco. */
   neon: "cian" | "rosa" | "lima" | "naranja" | "morado";
   nuevo?: boolean;
+  /** En pruebas: solo la ve quien tiene `esAdministrador` (Hit It, 2026-12-11). */
+  soloAdministrador?: boolean;
 }
 
 /** Del más nuevo al más viejo (entrenador, 2026-12-10): el juego recién salido va hasta arriba. */
 export const JUEGOS_ARCADE: readonly JuegoArcade[] = [
+  { ventana: "hitit", nombre: "Hit It", imagen: "/arcade/hitit.svg", llave: "osfit:hitit-tabla", neon: "rosa", soloAdministrador: true },
   { ventana: "turboshake", nombre: "Turbo Shake", imagen: "/arcade/turboshake.svg", llave: "osfit:turboshake-tabla", neon: "morado", nuevo: true },
   { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja" },
   { ventana: "boxjump", nombre: "Jumper", imagen: "/arcade/boxjump.webp?v=3", llave: "osfit:boxjump-tabla", neon: "lima" },
@@ -91,8 +94,8 @@ export function hiSemana(t: TablaDiscos | null): { quien: string[]; puntos: stri
  * `tienda`: el nombre de quien ve la tienda (por ahora solo el administrador), o null sin
  * tienda. Con ella, el ☰ no sale en el Arcade y en su lugar van las monedas.
  */
-export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null>> = {}, tienda: string | null = null): string {
-  const tarjetas = JUEGOS_ARCADE.map((j) => {
+export function ventanaArcade(tablas: Readonly<Record<string, TablaDiscos | null>> = {}, tienda: string | null = null, esAdministrador = false): string {
+  const tarjetas = JUEGOS_ARCADE.filter((j) => !j.soloAdministrador || esAdministrador).map((j) => {
     const t = tablas[j.llave] ?? tablaDe(j.llave);
     const hi = hiScore(t);
     const sem = hiSemana(t);
