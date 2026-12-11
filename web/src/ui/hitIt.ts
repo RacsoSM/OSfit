@@ -42,6 +42,8 @@ let duracionIntento = 0;
 let enviado = { cuchillos: 0, nivel: 0 };
 /** Su mejor marca antes de empezar este intento: para decir si la superó. */
 let marcaPrevia = 0;
+/** El momento (`reloj`) en que superó esa marca en este intento, o -1: el aviso de récord sale una sola vez. */
+let recordRotoEn = -1;
 /** Vidas extra para seguir al chocar (con la tienda del Arcade). */
 const vidas = crearVidas(() => actualizar());
 /** Las chispas leves de los impactos (se apagan solas en unos 0.4 s). */
@@ -255,7 +257,9 @@ function procesar(): void {
         errorTabla = false;
         guardado = "nada";
         if (r.premiosJefe) { const t = textoPremioJefe(r.premiosJefe); if (t) nota = t; }
-      } catch {
+      } catch (e) {
+        // Si el servidor dice que la partida no es válida, reintentarla no sirve: se descarta.
+        if (String((e as { code?: unknown }).code ?? "").includes("invalid-argument")) { pendientes.shift(); continue; }
         guardado = "error";
         break;
       }
@@ -303,7 +307,7 @@ function guardarIntento(): void {
     tabla = { ...local.tabla, tuNivel: Math.max(tabla.tuNivel ?? 0, nivelesPasados) };
     recordarTabla(tabla);
   }
-  const duracionMs = Math.round(duracionIntento + (fase === "superado" ? 0 : duracionNivel));
+  const duracionMs = Math.round(duracionIntento + duracionNivel);
   enviar({ puntos: aciertos, apilados: aciertos, nivel: nivelesPasados, duracionMs, revividas: vidas.estado.usadas });
 }
 
@@ -365,7 +369,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
-  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca();
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1;
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -392,7 +396,7 @@ function ciclo(ahora: number): void {
   if (fase === "jugando") {
     if (pendiente && lanzar(partida)) { pendiente = false; sonarLanzamiento(VUELO); }
     const ev = avanzar(partida, dt);
-    if (ev === "clavado" || ev === "superado") { aciertos++; temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
+    if (ev === "clavado" || ev === "superado") { aciertos++; if (marcaPrevia > 0 && aciertos > marcaPrevia && recordRotoEn < 0) recordRotoEn = reloj; temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
     if (ev === "choque") {
       sonarChoque();
       vidas.alMorir();
@@ -432,8 +436,9 @@ function arrancar(): void {
 /** En qué nivel se quedaron las demás personas del marcador (por sus cuchillos), y tú con tu mejor marca. */
 function marcasDelMarcador(): MarcaNivel[] {
   const lista: MarcaNivel[] = (tabla?.filas ?? []).filter((f) => !f.esTuyo && f.puntos > 0).map((f) => ({ nivel: nivelDeCuchillos(f.puntos), nombre: f.nombre }));
-  const mio = mejorMarca();
-  if (mio > 0) lista.push({ nivel: nivelDeCuchillos(mio), nombre: "", tuyo: true });
+  // Tu marca es la de antes de este intento: no se mueve contigo mientras la superas.
+  const mio = marcaPrevia > 0 || fase === "inicio" ? marcaPrevia : 0;
+  if (mio > 0 && aciertos <= mio) lista.push({ nivel: nivelDeCuchillos(mio), nombre: "", tuyo: true });
   return lista;
 }
 
@@ -462,6 +467,7 @@ function dibujar(): void {
     aciertos,
     marcas: marcasDelMarcador(),
     tNivel,
+    recordRoto: recordRotoEn >= 0 ? reloj - recordRotoEn : undefined,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
 }
