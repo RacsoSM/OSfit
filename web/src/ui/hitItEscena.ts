@@ -149,7 +149,8 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
       cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang);
     }
     const sh = o.temblor > 0 ? Math.sin(o.reloj * 90) * 1.6 : 0;
-    c.save(); c.translate(CX, CY + sh); BLANCOS[nv.blanco]!(c, R, p.rot); c.restore();
+    const zoom = nv.jefe && o.aviso < 0.4 ? 0.55 + 0.45 * (1 - Math.pow(1 - o.aviso / 0.4, 3)) : 1;
+    c.save(); c.translate(CX, CY + sh); c.scale(zoom, zoom); BLANCOS[nv.blanco]!(c, R, p.rot); c.restore();
     for (const a of p.clavados) { const ang = a + p.rot; cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang); }
     if (choque && p.choqueEn !== null) {
       // El cuchillo que chocó rebota y cae.
@@ -221,23 +222,48 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     if (o.nota) { c.fillStyle = TEMA.jefe; c.font = "800 12px system-ui, sans-serif"; c.fillText(o.nota, CX, 360); }
     c.globalAlpha = 1;
   }
-  if (nv.jefe && p.estado === "jugando" && o.aviso < 2.2) {
-    const t = o.aviso;
-    const entra = Math.min(1, t / 0.35), sale = Math.min(1, (2.2 - t) / 0.4);
-    const al = Math.min(entra, sale);
-    // Tinte oscuro y destello rojo al entrar.
-    c.save(); c.globalAlpha = 0.45 * al; c.fillStyle = "#000"; c.fillRect(0, 0, ANCHO, ALTO); c.restore();
-    if (t < 0.25) { c.save(); c.globalAlpha = 0.5 * (1 - t / 0.25); c.fillStyle = "#ff3b30"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
-    // Franja que cruza de lado a lado y se queda.
-    const x = (1 - (1 - Math.pow(1 - entra, 3))) * -ANCHO;
-    c.save(); c.globalAlpha = al; c.translate(x, 0);
-    c.fillStyle = TEMA.jefe; c.beginPath(); c.moveTo(0, 126); c.lineTo(ANCHO, 112); c.lineTo(ANCHO, 168); c.lineTo(0, 182); c.closePath(); c.fill();
-    c.fillStyle = "#1a0f0c"; c.font = "900 12px system-ui, sans-serif"; c.fillText("NIVEL DIFICIL", CX, 136);
-    const pop = 1 + 0.25 * Math.max(0, 1 - (t - 0.3) / 0.25) * (t > 0.3 ? 1 : 0);
-    c.save(); c.translate(CX, 160); c.scale(pop, pop);
-    c.font = "900 24px system-ui, sans-serif"; c.fillText(nv.nombre.toUpperCase(), 0, 0); c.restore();
-    c.restore();
+  if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
+}
+
+/** Cuánto dura la presentación del jefe (segundos); en ese tiempo no se puede lanzar. */
+export const DURACION_AVISO_JEFE = 1.5;
+
+/** La presentación del jefe: destello, rayas que salen del centro, "JEFE" que cae con fuerza y su nombre. */
+function presentarJefe(c: Ctx, nombre: string, t: number): void {
+  const D = DURACION_AVISO_JEFE;
+  const sale = Math.min(1, (D - t) / 0.3);
+  const entra = Math.min(1, t / 0.12);
+  const al = Math.min(entra, sale);
+  c.save();
+  // Oscurece y destello blanco al inicio.
+  c.globalAlpha = 0.62 * al; c.fillStyle = "#0a0305"; c.fillRect(0, 0, ANCHO, ALTO);
+  if (t < 0.14) { c.globalAlpha = 0.85 * (1 - t / 0.14); c.fillStyle = "#ffffff"; c.fillRect(0, 0, ANCHO, ALTO); }
+  // Rayas que salen del blanco.
+  c.globalAlpha = 0.5 * al; c.fillStyle = TEMA.acento;
+  for (let i = 0; i < 18; i++) {
+    const a = (i * TAU) / 18 + 0.1, r0 = 40 + t * 120, r1 = r0 + 90;
+    c.beginPath(); c.moveTo(CX + Math.cos(a - 0.05) * r0, CY + Math.sin(a - 0.05) * r0); c.lineTo(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1); c.lineTo(CX + Math.cos(a + 0.05) * r0, CY + Math.sin(a + 0.05) * r0); c.closePath(); c.fill();
   }
+  c.globalAlpha = al;
+  // Dos franjas que entran de lados opuestos.
+  const ef = 1 - Math.pow(1 - Math.min(1, t / 0.22), 3);
+  c.fillStyle = TEMA.jefe;
+  c.save(); c.translate((1 - ef) * -ANCHO, 0); c.beginPath(); c.moveTo(0, 96); c.lineTo(ANCHO, 88); c.lineTo(ANCHO, 100); c.lineTo(0, 108); c.closePath(); c.fill(); c.restore();
+  c.save(); c.translate((1 - ef) * ANCHO, 0); c.beginPath(); c.moveTo(0, 206); c.lineTo(ANCHO, 198); c.lineTo(ANCHO, 210); c.lineTo(0, 218); c.closePath(); c.fill(); c.restore();
+  // "JEFE": cae desde grande y rebota.
+  const k = Math.min(1, t / 0.28);
+  const escala = k < 1 ? 3.4 - 2.4 * (1 - Math.pow(1 - k, 3)) : 1 + 0.12 * Math.max(0, 1 - (t - 0.28) / 0.2);
+  const temblor = t < 0.45 ? Math.sin(t * 150) * (1 - t / 0.45) * 3 : 0;
+  c.save(); c.translate(CX + temblor, 152); c.scale(escala, escala);
+  c.font = "900 54px system-ui, sans-serif"; c.textAlign = "center";
+  c.fillStyle = "#3a0a05"; c.fillText("JEFE", 2.5, 3.5);
+  c.fillStyle = TEMA.jefe; c.fillText("JEFE", 0, 0);
+  c.restore();
+  // El nombre sube debajo.
+  const n = Math.min(1, Math.max(0, (t - 0.25) / 0.2));
+  c.globalAlpha = al * n; c.fillStyle = "#ffffff"; c.font = "900 20px system-ui, sans-serif"; c.textAlign = "center";
+  c.fillText(nombre.toUpperCase(), CX, 184 + (1 - n) * 14);
+  c.restore();
 }
 
 /** Vista previa para el Arcade y la tienda: un blanco girando con cuchillos. */

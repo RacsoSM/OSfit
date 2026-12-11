@@ -1,7 +1,7 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, avanzar, lanzar, nuevaPartida, type Partida } from "../hitIt";
-import { ALTO, ANCHO, pintarHitIt } from "./hitItEscena";
+import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
@@ -225,6 +225,7 @@ function jugar(): void {
 
 function tocar(): void {
   if (fase !== "jugando") return;
+  if (partida.nivel.jefe && tNivel < DURACION_AVISO_JEFE) return;
   lanzar(partida);
 }
 
