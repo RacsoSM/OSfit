@@ -1664,13 +1664,13 @@ button.registro-grupo {
   width: 100%; box-sizing: border-box; min-height: 48px; margin: 8px 0 0; text-align: left;
   font-family: inherit; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer;
 }
-button.registro-grupo { border-left-color: var(--gc, var(--texto-tenue)); }
-button.registro-grupo.del-dia { border-left-color: var(--gc); color: var(--texto); background: color-mix(in srgb, var(--gc) 14%, var(--superficie-alta)); }
-.registro-grupo-letra {
-  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
-  font-size: 15px; font-weight: 800; color: var(--gc);
-  background: color-mix(in srgb, var(--gc) 20%, transparent);
+/* Banda en degradado: el color del grupo nace a la izquierda y se desvanece hacia el gris. Sin
+   raya lateral (2026-12-11). */
+button.registro-grupo {
+  border-left: 0; padding-left: 16px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--gc, var(--texto-tenue)) 38%, var(--superficie-alta)), var(--superficie-alta) 85%);
 }
+button.registro-grupo.del-dia { color: var(--texto); }
 .registro-grupo-nombre { flex: 1; min-width: 0; }
 .registro-grupo-hoy {
   flex: none; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;

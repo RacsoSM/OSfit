@@ -861,7 +861,6 @@ function vistaElegir(d: DatosRegistro): string {
     const color = COLOR_GRUPO[x.grupo ?? ""] ?? "#8A8A8A";
     const banda = `<button type="button" class="registro-grupo${x.delDia ? " del-dia" : ""}"
         style="--gc:${color}" data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
-        <span class="registro-grupo-letra" aria-hidden="true">${escapar(x.titulo.charAt(0))}</span>
         <span class="registro-grupo-nombre">${escapar(x.titulo)}</span>
         ${x.delDia ? `<span class="registro-grupo-hoy">Hoy</span>` : ""}
         <span class="registro-grupo-flecha" aria-hidden="true"></span>
