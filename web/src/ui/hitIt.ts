@@ -342,6 +342,9 @@ function mostrarDescubierto(jefeId: string, nivel: number, vencidos?: string[]):
   const banco = BANCOS_JEFES[bancoDeNivel(nivel)]!;
   const conocidos = new Set([...(vencidos ?? []), jefeId]);
   const total = banco.length, hechos = banco.filter((x) => conocidos.has(x.id)).length;
+  // Los colores del mundo en que se está: el mismo fondo que tiene ese mundo en los niveles normales.
+  const fondo = fondoDeNivel(nivel);
+  cont.style.setProperty("--hd-a", fondo.fondo[0]); cont.style.setProperty("--hd-b", fondo.fondo[1]); cont.style.setProperty("--hd-acento", fondo.acento);
   cont.innerHTML = `
     <div class="hi-desc-rayos"></div>
     <p class="hi-desc-titulo">JEFE DESCUBIERTO</p>
