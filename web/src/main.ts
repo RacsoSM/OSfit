@@ -79,6 +79,7 @@ import { conectarAutollenado, conectarDescanso, conectarUnidadPeso } from "./ui/
 import { conectarSinDatos } from "./ui/tarjetaSinDatos";
 import { avisoResumenActivo } from "./lanzamiento";
 import { abrirDelMensaje, abrirDeLaDireccion, direccionSinAbrir, type Abrir } from "./abrirDesdeAviso";
+import { avisarAhorroEnergia } from "./ui/ahorroEnergia";
 import { mostrarAvisoSinDatos, quitarAvisoSinDatos } from "./ui/avisoSinDatos";
 import { almacenesDelNavegador, saludDeLosAlmacenes } from "./sesion";
 import type { MotivoSinAcceso, ResultadoSesion } from "./sesion";
@@ -1214,6 +1215,7 @@ async function arrancar(): Promise<void> {
         repintarArcade: () => { if (activa.id === "arcade") pintar(); },
       };
       parteArcade.listo()?.conectarArcade((v) => abrirVentana(v), () => abrirVentana("inicio"), tienda, robos, misiones);
+      void avisarAhorroEnergia();
       return;
     }
     if (activa.id === "ranking") {
