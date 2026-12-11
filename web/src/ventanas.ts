@@ -404,7 +404,7 @@ export const VENTANAS: readonly Ventana[] = [
   // Solo para el administrador (entrenador, 2026-12-03): uso del Arcade y de Mi rutina.
   { id: "administrador", titulo: "Administrador", icono: "🛡️", grupo: "principal", soloCon: "esAdministrador", pintar: () => ventanaAdministrador() },
   // El Arcade (entrenador, 2026-11-24), debajo de Quejas y sugerencias: reúne los minijuegos.
-  { id: "arcade", titulo: "Arcade", icono: "🕹️", grupo: "principal", pintar: (d) => parteArcade.ya()?.ventanaArcade(undefined, d.cliente.nombre ?? "") ?? cargando() },
+  { id: "arcade", titulo: "Arcade", icono: "🕹️", grupo: "principal", pintar: (d) => parteArcade.ya()?.ventanaArcade(undefined, d.cliente.nombre ?? "", d.cliente.esAdministrador === true) ?? cargando() },
   // Mi espacio (entrenador, 2026-11-25; backlog 2, punto 29): por ahora solo para probarlo.
   { id: "espacio", titulo: "Mi espacio", icono: "🏠", grupo: "principal", soloCon: "pruebasEspacio", pintar: (d) => parteEspacio.ya()?.ventanaEspacio(d.cliente.nombre ?? "", d.cliente.sexo) ?? cargando() },
   // Los juegos, subventanas del Arcade (`PADRE` en `navegacion.ts`). En su propio contenedor: un
@@ -414,7 +414,7 @@ export const VENTANAS: readonly Ventana[] = [
   { id: "boxjump", titulo: "Jumper", icono: "🏋️", grupo: "sub", contenedorPropio: "boxjump" },
   { id: "pesarun", titulo: "Correle pa", icono: "🏋️", grupo: "sub", contenedorPropio: "pesarun" },
   { id: "turboshake", titulo: "Turbo Shake", icono: "🚀", grupo: "sub", contenedorPropio: "turboshake" },
-  { id: "hitit", titulo: "Hit It", icono: "🎯", grupo: "sub", contenedorPropio: "hitit" },
+  { id: "hitit", titulo: "Hit It", icono: "🎯", grupo: "sub", contenedorPropio: "hitit", soloCon: "esAdministrador" },
   // Medallas y Logros personales, ocultas del menú (decisión del entrenador, 2026-10-21). Las
   // ventanas siguen existiendo: volver a mostrarlas es quitar `oculta`.
   {

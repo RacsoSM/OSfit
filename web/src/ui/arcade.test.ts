@@ -17,6 +17,11 @@ describe("Arcade", () => {
 
   it("los juegos salen del más nuevo al más viejo", () => {
     const orden = [...ventanaArcade().matchAll(/data-arcade="(\w+)"/g)].map((m) => m[1]);
+    expect(orden).toEqual(["turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
+  });
+  it("Hit It, en pruebas, solo sale para quien es administrador", () => {
+    expect(ventanaArcade({}, null, false)).not.toContain('data-arcade="hitit"');
+    const orden = [...ventanaArcade({}, null, true).matchAll(/data-arcade="(\w+)"/g)].map((m) => m[1]);
     expect(orden).toEqual(["hitit", "turboshake", "pesarun", "boxjump", "kettlebell", "juego"]);
   });
 

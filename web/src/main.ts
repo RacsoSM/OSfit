@@ -907,7 +907,7 @@ async function arrancar(): Promise<void> {
         "osfit:boxjump-tabla": async () => (await tablaBoxJump({})).data,
         "osfit:pesarun-tabla": async () => (await tablaPesaRun({})).data,
         "osfit:turboshake-tabla": async () => (await tablaTurboShake({})).data,
-        "osfit:hitit-tabla": async () => (await tablaHitIt({})).data,
+        ...(cliente?.esAdministrador === true ? { "osfit:hitit-tabla": async () => (await tablaHitIt({})).data } : {}),
       }, () => { if (ventanaActiva() === "arcade") pintar(); })).catch(() => {});
     }
     // Cada vez y no solo al entrar: si el entrenador le pone el sexo con la ventana abierta,

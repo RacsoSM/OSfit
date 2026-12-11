@@ -45,6 +45,8 @@ export interface Juego {
    * nuevos; además, al pasar un jefe se le pagan sus premios (`hitIt.ts`).
    */
   jefes?: boolean;
+  /** Mientras se prueba (Hit It, 2026-12-11): solo lo juega quien tiene `esAdministrador` en su perfil. */
+  soloAdministrador?: boolean;
 }
 
 export const TORRE_DISCOS: Juego = {
@@ -82,7 +84,7 @@ export const KETTLEBELL_BIRD: Juego = {
  * rápido posible es de 0.3 s (entrenador, 2026-12-10): menos de 1.5 s por nivel nuevo es imposible.
  */
 export const HIT_IT: Juego = {
-  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 1500, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true,
+  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 1500, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true, soloAdministrador: true,
 };
 
 export const MAXIMO_DISCOS = 2000;
@@ -248,6 +250,7 @@ export function revividasDelRecord(antes: Registro, p: Partida): number | undefi
 function guardarPartida(juego: Juego) {
   return onCall({ region: REGION }, async (request) => {
     const clienteId = await clienteDeLaSesion(request);
+    await exigirAdministradorSiHaceFalta(juego, clienteId);
     const partida = partidaValida(request.data, juego);
     if (!partida) throw new HttpsError("invalid-argument", "partida_invalida");
 
@@ -418,8 +421,19 @@ async function avisarSuperadas(juego: Juego, registros: readonly Registro[], jug
   }
 }
 
+/** Un juego en pruebas solo lo abre quien tiene `esAdministrador`; a las demás se les niega. */
+async function exigirAdministradorSiHaceFalta(juego: Juego, clienteId: string): Promise<void> {
+  if (!juego.soloAdministrador) return;
+  const admin = (await db().collection("clientes").doc(clienteId).get()).get("esAdministrador") === true;
+  if (!admin) throw new HttpsError("permission-denied", "juego_en_pruebas");
+}
+
 function tabla(juego: Juego) {
-  return onCall({ region: REGION }, async (request) => leerTabla(juego, await clienteDeLaSesion(request)));
+  return onCall({ region: REGION }, async (request) => {
+    const clienteId = await clienteDeLaSesion(request);
+    await exigirAdministradorSiHaceFalta(juego, clienteId);
+    return leerTabla(juego, clienteId);
+  });
 }
 
 export const guardarPartidaDiscos = guardarPartida(TORRE_DISCOS);
