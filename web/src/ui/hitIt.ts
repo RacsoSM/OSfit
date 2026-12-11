@@ -37,6 +37,8 @@ let pendiente = false;
 const reclamos: { jefe: string; nivel: number }[] = [];
 /** Los cuchillos que ganó en este intento, para decírselo al perder. */
 let ganados: string[] = [];
+/** De los ganados, los que ya equipó desde la pantalla de fin. */
+let puestos: string[] = [];
 let cuadro = 0;
 let ultimo = 0;
 let tabla: TablaDiscos | null = null;
@@ -83,7 +85,7 @@ export function htmlHitIt(): string {
     </div>`;
 }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado, ganadosEnEsteIntento: readonly string[] = []): string {
+export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado, ganadosEnEsteIntento: readonly string[] = [], puestos: readonly string[] = [], puedeEquipar = false): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -104,7 +106,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
   const nueva = g === "error"
     ? `<p class="jd-capa-nota error">No se pudo guardar tu avance. <button type="button" class="jd-enlace" data-hi="reintentar-guardar">Intentar de nuevo</button></p>`
     : "";
-  const premio = ganadosEnEsteIntento.length > 0 ? htmlCuchilloGanado(ganadosEnEsteIntento) : "";
+  const premio = ganadosEnEsteIntento.length > 0 ? htmlCuchilloGanado(ganadosEnEsteIntento, puestos, puedeEquipar) : "";
   return `
     <div class="jd-capa-caja fin">
       <p class="jd-capa-marca">¡Chocaron!</p>
@@ -117,14 +119,26 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
     </div>`;
 }
 
-/** El aviso de los cuchillos nuevos que ganó al vencer jefes por primera vez. */
-export function htmlCuchilloGanado(ids: readonly string[]): string {
-  const f = aspectoDe(ids[0]);
-  const resto = ids.length - 1;
+/** El aviso de los cuchillos nuevos que ganó al vencer jefes por primera vez, con el botón para equiparlos. */
+export function htmlCuchilloGanado(ids: readonly string[], puestos: readonly string[] = [], puedeEquipar = false): string {
+  const unico = ids.length === 1;
+  const tarjetas = ids.map((id) => {
+    const f = aspectoDe(id);
+    const puesto = puestos.includes(id);
+    const boton = !puedeEquipar ? "" : puesto
+      ? `<span class="hi-ganado-puesto">Equipado</span>`
+      : `<button type="button" class="jd-boton hi-ganado-boton" data-hi="equipar" data-id="${escaparHtml(id)}">Equipar</button>`;
+    return `<div class="hi-ganado-ficha">
+      <span class="hi-ganado-cuchillo">${svgCuchillo(id)}</span>
+      <p class="hi-ganado-texto">${escaparHtml(f?.nombre ?? "Cuchillo")}</p>
+      ${boton}
+    </div>`;
+  }).join("");
   return `<div class="hi-ganado">
-    <span class="hi-ganado-cuchillo">${svgCuchillo(ids[0]!)}</span>
-    <p class="hi-ganado-titulo">${ids.length === 1 ? "¡Cuchillo nuevo!" : `¡${ids.length} cuchillos nuevos!`}</p>
-    <p class="hi-ganado-texto">Ganaste ${escaparHtml(f?.nombre ?? "un cuchillo")}${resto > 0 ? ` y ${resto === 1 ? "otro más" : `${resto} más`}` : ""}. Equípalo en la tienda.</p>
+    <span class="hi-ganado-rayos" aria-hidden="true"></span>
+    <p class="hi-ganado-titulo">${unico ? "¡El jefe te dio su cuchillo!" : `¡${ids.length} jefes te dieron su cuchillo!`}</p>
+    ${tarjetas}
+    ${puedeEquipar ? "" : `<p class="hi-ganado-texto">Equípalo en la tienda.</p>`}
   </div>`;
 }
 
@@ -136,7 +150,7 @@ function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado, ganados);
+    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado, ganados, puestos, !!api?.ponerCuchillo);
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -218,6 +232,17 @@ function procesar(): void {
   });
 }
 
+async function equipar(id: string): Promise<void> {
+  if (!api?.ponerCuchillo || puestos.includes(id)) return;
+  try {
+    await api.ponerCuchillo(id);
+    // Los demás ganados en este intento quedan sin marcar: solo uno puede estar puesto.
+    puestos = [id];
+    navigator.vibrate?.(20);
+  } catch { nota = "No se pudo equipar. Inténtalo en la tienda."; }
+  actualizar();
+}
+
 function terminarNivel(): void {
   const nivel = partida.nivel.n;
   duracionNivel = performance.now() - inicioNivel;
@@ -256,6 +281,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   ganados = [];
+  puestos = [];
   empezarNivel(1);
   actualizar();
 }
@@ -379,6 +405,7 @@ function conectar(c: HTMLElement): void {
     if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
     if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
     if (que === "salir") salirDelJuego();
+    if (que === "equipar" && b.dataset.id) void equipar(b.dataset.id);
     if (que === "reintentar-guardar") { guardado = "nada"; procesar(); actualizar(); }
     if (que === "marcador") { hoja = true; actualizar(); void cargarTabla(); }
     if (que === "cerrar-hoja") { hoja = false; actualizar(); }

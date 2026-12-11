@@ -37,6 +37,7 @@ import type {
 } from "./datos";
 import { horaEnMazatlan, hoyEnMazatlan } from "./fecha";
 import { mesAnterior, type Tirada } from "./tirada";
+import { guardarAspectosLocal } from "./ui/aspectosJuego";
 import {
   batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo, guardarEstadoDia,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
@@ -1037,7 +1038,7 @@ async function arrancar(): Promise<void> {
     if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaHitIt = document.querySelector<HTMLElement>("#hitit");
     const mHitIt = juego(parteHitIt, "hitit");
-    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, nombre: cliente.nombre ?? "" });
+    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, nombre: cliente.nombre ?? "", ponerCuchillo: async (id) => { guardarAspectosLocal((await ponerAspecto({ ranura: "cuchillo", aspecto: id })).data.aspectoPuesto); } });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);
