@@ -246,10 +246,11 @@ describe("aviso de cambio brusco", () => {
     expect(avisoCambio({ patron: "ola" }, alIrse - 0.25)).toBe(0);
     expect(avisoCambio({ patron: "constante" }, 3)).toBe(0);
   });
-  it("en el frenazo avisa antes del arranque fuerte", async () => {
+  it("en el frenazo avisa antes de que se frene en seco, no antes del arranque", async () => {
     const { avisoCambio } = await import("./hitIt");
-    const arranque = (2 * Math.PI) / 1.1;
-    expect(avisoCambio({ patron: "frenazo" }, arranque - 0.1)).toBeGreaterThan(0.7);
-    expect(avisoCambio({ patron: "frenazo" }, arranque - 2)).toBe(0);
+    const freno = Math.PI / 1.1;
+    expect(avisoCambio({ patron: "frenazo" }, freno - 0.1)).toBeGreaterThan(0.7);
+    expect(avisoCambio({ patron: "frenazo" }, freno - 1)).toBe(0);
+    expect(avisoCambio({ patron: "frenazo" }, (2 * Math.PI) / 1.1 - 0.1)).toBe(0);
   });
 });
