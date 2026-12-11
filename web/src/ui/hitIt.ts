@@ -3,8 +3,8 @@ import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
-import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
-import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, type FondoNivel } from "./hitItEscena";
+import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
+import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
@@ -32,6 +32,20 @@ let desdeFase = 0;
 let temblor = 0;
 let reloj = 0;
 let tNivel = 0;
+/** Las chispas leves de los impactos (se apagan solas en unos 0.4 s). */
+let chispas: Chispa[] = [];
+const COLORES_CHISPA = ["#fff3c4", "#ffe08a", "#ffffff"];
+
+/** Al clavarse un cuchillo: unas pocas chispas pequeñas que salen del punto de choque. */
+function sacarChispas(blanco: string): void {
+  const { x, y } = puntoDeImpacto(partida.nivel.radio);
+  const tinte = TINTE_CHISPA[familiaDeBlanco(blanco)];
+  for (let i = 0; i < 8; i++) {
+    const lado = i % 2 ? 1 : -1;
+    chispas.push({ x: x + lado * (2 + Math.random() * 4), y: y - 1, vx: lado * (30 + Math.random() * 60), vy: -35 + Math.random() * 55, t: 0, vida: 0.3 + Math.random() * 0.22, r: 1.3 + Math.random() * 1.2, color: tinte && i % 3 === 0 ? tinte : COLORES_CHISPA[i % 3]! });
+  }
+  if (chispas.length > 60) chispas = chispas.slice(-60);
+}
 /** El fondo del mundo anterior, mientras dura el cambio al mundo nuevo (cada 10 niveles). */
 let fondoAnterior: FondoNivel | null = null;
 /** Un toque que llegó mientras el cuchillo nuevo aún no estaba listo. */
@@ -303,6 +317,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   ganados = [];
+  chispas = [];
   resueltos = [];
   jefesVistos = [];
   empezarNivel(1);
@@ -327,7 +342,7 @@ function ciclo(ahora: number): void {
   if (fase === "jugando") {
     if (pendiente && lanzar(partida)) { pendiente = false; sonarLanzamiento(VUELO); }
     const ev = avanzar(partida, dt);
-    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); }
+    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
     if (ev === "choque") {
       sonarChoque();
       fase = "choque"; desdeFase = 0; temblor = 0.35;
@@ -349,6 +364,8 @@ function ciclo(ahora: number): void {
     partida.rot += 0.8 * dt;
   }
   temblor = Math.max(0, temblor - dt);
+  for (const q of chispas) q.t += dt;
+  if (chispas.length > 0 && chispas.every((q) => q.t >= q.vida)) chispas = [];
   cuadro = requestAnimationFrame(ciclo);
   pintarSeguro(dibujar);
 }
@@ -381,6 +398,7 @@ function dibujar(): void {
     aviso: partida.nivel.jefe ? tNivel : 99,
     reloj,
     nota,
+    chispas,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
 }

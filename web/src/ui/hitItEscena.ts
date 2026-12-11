@@ -257,6 +257,23 @@ export interface OpcionesEscena {
   nota?: string;
   /** Al pasar a un mundo nuevo (cada 10 niveles): el fondo de antes y los segundos desde que empezó el nivel. */
   transicion?: { desde: FondoNivel; k: number; mundo: number };
+  /** Las chispas leves del último impacto, en coordenadas del tablero. */
+  chispas?: readonly Chispa[];
+}
+
+/** Una chispa del impacto de un cuchillo: sale del punto de choque y se apaga rápido. */
+export interface Chispa { x: number; y: number; vx: number; vy: number; t: number; vida: number; r: number; color: string }
+/** Dónde se clava el cuchillo: abajo del blanco, de donde viene. */
+export const puntoDeImpacto = (radio: number): { x: number; y: number } => ({ x: CX, y: CY + radio - 2 });
+
+function pintarChispas(c: Ctx, lista: readonly Chispa[]): void {
+  c.save();
+  for (const q of lista) {
+    const f = q.t / q.vida; if (f >= 1) continue;
+    c.globalAlpha = (1 - f) * 0.9; c.fillStyle = q.color;
+    c.beginPath(); c.arc(q.x + q.vx * q.t, q.y + q.vy * q.t + 60 * q.t * q.t, q.r * (1 - f * 0.5), 0, TAU); c.fill();
+  }
+  c.restore();
 }
 
 /** Lo que dura el barrido del fondo nuevo y el cartel con el nombre del mundo. */
@@ -487,6 +504,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     c.globalAlpha = 1;
   }
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
+  if (o.chispas && o.chispas.length > 0) pintarChispas(c, o.chispas);
   if (tr && tr.k < DURACION_CARTEL_MUNDO) cartelMundo(c, fondoActual, tr.mundo, tr.k);
 }
 
