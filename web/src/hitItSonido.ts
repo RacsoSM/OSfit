@@ -30,9 +30,43 @@ function contexto(): Ctx | null {
     const Clase = globalThis.AudioContext ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Clase) return null;
     if (!audio) { audio = new Clase(); master = audio.createGain(); master.gain.value = VOLUMEN; master.connect(audio.destination); }
-    if (audio.state === "suspended") void audio.resume();
+    if (audio.state !== "running") void audio.resume();
     return audio;
   } catch { return null; }
+}
+
+/** WAV de silencio: reproducirlo con un elemento audio hace que iPhone use el canal de reproducción
+ *  (si no, el interruptor de silencio del teléfono mutea Web Audio). */
+const SILENCIO_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=";
+let elementoSilencio: HTMLAudioElement | null = null;
+let desbloqueoPuesto = false;
+
+/** iPhone solo da sonido si el audio se inicia dentro de un toque terminado (touchend o click). */
+export function desbloquearAudio(): void {
+  const c = contexto();
+  if (!c) return;
+  try {
+    const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
+    s.buffer = b; s.connect(c.destination); s.start(0);
+  } catch { /* nada */ }
+  try {
+    if (!elementoSilencio && typeof Audio !== "undefined") {
+      elementoSilencio = new Audio(SILENCIO_WAV);
+      elementoSilencio.loop = true;
+      (elementoSilencio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
+    }
+    void elementoSilencio?.play().catch(() => { /* sin permiso */ });
+  } catch { /* nada */ }
+}
+
+/** Escucha los toques de la página para desbloquear el audio en iPhone. */
+export function prepararAudio(): void {
+  if (desbloqueoPuesto || typeof document === "undefined") return;
+  desbloqueoPuesto = true;
+  const f = (): void => { desbloquearAudio(); };
+  document.addEventListener("touchend", f, { passive: true });
+  document.addEventListener("click", f, { passive: true });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && audio && audio.state !== "running") void audio.resume(); });
 }
 
 interface OpcionesR { tipo?: BiquadFilterType; f?: number; f2?: number; q?: number; g?: number }
