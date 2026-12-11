@@ -9,7 +9,7 @@ describe("Hit It: la pantalla", () => {
     expect(sin).toContain('data-hi="jugar"');
     const con = htmlCapaHitIt("inicio", 18, 17, "nada");
     expect(con).toContain("Tu mejor nivel: 17");
-    expect(con).toContain("Jugar nivel 18");
+    expect(con).toContain("Cada intento empieza en el nivel 1");
   });
   it("jugando y al pasar de nivel no hay capa; el choque deja intentar otra vez", () => {
     expect(htmlCapaHitIt("jugando", 3, 2, "nada")).toBe("");
