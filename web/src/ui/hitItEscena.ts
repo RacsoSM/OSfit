@@ -68,16 +68,6 @@ export function cuchillo(c: Ctx, tx: number, ty: number, ang: number, s = 1): vo
   c.restore();
 }
 
-function espadas(c: Ctx, x: number, y: number, col: string): void {
-  c.save(); c.translate(x, y); c.strokeStyle = col; c.lineCap = "round"; c.lineWidth = 2.2;
-  for (const sg of [-1, 1]) {
-    c.save(); c.rotate(sg * 0.75);
-    c.beginPath(); c.moveTo(0, -8); c.lineTo(0, 7); c.stroke();
-    c.lineWidth = 3; c.beginPath(); c.moveTo(-3, 3); c.lineTo(3, 3); c.stroke(); c.lineWidth = 2.2;
-    c.restore();
-  }
-  c.restore();
-}
 
 // ── La escena ────────────────────────────────────────────────────────────────
 
@@ -166,14 +156,18 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
 
   // La barra de arriba: el nivel, el avance hacia el jefe y el mejor nivel.
   c.textAlign = "center";
-  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(10, 10, 64, 22, 11); c.fill();
-  c.fillStyle = TEMA.texto; c.font = "800 12px system-ui, sans-serif"; c.fillText(`Nivel ${nv.n}`, 42, 25);
-  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(94, 10, 76, 22, 11); c.fill();
-  c.fillStyle = TEMA.texto; c.font = "700 10px system-ui, sans-serif"; c.fillText(`Mejor: ${o.mejor > 0 ? o.mejor : "-"}`, 132, 25);
+  // Arriba: el nivel grande al centro, el avance hacia el jefe en cinco segmentos y el mejor nivel chico.
+  c.fillStyle = "rgba(255, 255, 255, 0.55)"; c.font = "800 9px system-ui, sans-serif"; c.fillText(nv.jefe ? "JEFE" : "NIVEL", CX, 22);
+  c.fillStyle = nv.jefe ? TEMA.jefe : TEMA.texto; c.font = "900 30px system-ui, sans-serif"; c.fillText(String(nv.n), CX, 50);
   const pos = (nv.n - 1) % 5;
-  c.fillStyle = TEMA.barra; c.beginPath(); c.roundRect(30, 52, 120, 8, 4); c.fill();
-  c.fillStyle = TEMA.acento; c.beginPath(); c.roundRect(30, 52, 24 * (pos + (superado ? 1 : 0)) + 0.01, 8, 4); c.fill();
-  circ(c, 150, 56, 9, TEMA.jefe); espadas(c, 150, 56, "#ffffff");
+  for (let i = 0; i < 5; i++) {
+    const lleno = i < pos + (superado ? 1 : 0) || (nv.jefe && i <= pos);
+    c.fillStyle = lleno ? (i === 4 ? TEMA.jefe : TEMA.acento) : TEMA.pipOff;
+    c.beginPath(); c.roundRect(CX - 45 + i * 19, 58, 16, 5, 2.5); c.fill();
+  }
+  c.textAlign = "right"; c.fillStyle = "rgba(255, 255, 255, 0.6)"; c.font = "700 10px system-ui, sans-serif";
+  c.fillText(`Mejor ${o.mejor > 0 ? o.mejor : "-"}`, ANCHO - 12, 22);
+  c.textAlign = "center";
 
   // Los cuchillos que faltan, como puntos abajo.
   const total = nv.cuchillos, quedan = p.porLanzar;
@@ -186,11 +180,21 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     if (o.nota) { c.fillStyle = TEMA.jefe; c.font = "800 12px system-ui, sans-serif"; c.fillText(o.nota, CX, 360); }
     c.globalAlpha = 1;
   }
-  if (nv.jefe && p.estado === "jugando" && o.aviso < 1.6) {
-    c.save(); c.globalAlpha = Math.min(1, o.aviso / 0.3, (1.6 - o.aviso) / 0.3);
-    c.fillStyle = TEMA.jefe; c.fillRect(0, 100, ANCHO, 44);
-    c.fillStyle = "#1a0f0c"; c.font = "800 11px system-ui, sans-serif"; c.fillText("JEFE", CX, 115);
-    c.font = "800 18px system-ui, sans-serif"; c.fillText(nv.nombre, CX, 135);
+  if (nv.jefe && p.estado === "jugando" && o.aviso < 2.2) {
+    const t = o.aviso;
+    const entra = Math.min(1, t / 0.35), sale = Math.min(1, (2.2 - t) / 0.4);
+    const al = Math.min(entra, sale);
+    // Tinte oscuro y destello rojo al entrar.
+    c.save(); c.globalAlpha = 0.45 * al; c.fillStyle = "#000"; c.fillRect(0, 0, ANCHO, ALTO); c.restore();
+    if (t < 0.25) { c.save(); c.globalAlpha = 0.5 * (1 - t / 0.25); c.fillStyle = "#ff3b30"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
+    // Franja que cruza de lado a lado y se queda.
+    const x = (1 - (1 - Math.pow(1 - entra, 3))) * -ANCHO;
+    c.save(); c.globalAlpha = al; c.translate(x, 0);
+    c.fillStyle = TEMA.jefe; c.beginPath(); c.moveTo(0, 126); c.lineTo(ANCHO, 112); c.lineTo(ANCHO, 168); c.lineTo(0, 182); c.closePath(); c.fill();
+    c.fillStyle = "#1a0f0c"; c.font = "900 12px system-ui, sans-serif"; c.fillText("NIVEL DIFICIL", CX, 136);
+    const pop = 1 + 0.25 * Math.max(0, 1 - (t - 0.3) / 0.25) * (t > 0.3 ? 1 : 0);
+    c.save(); c.translate(CX, 160); c.scale(pop, pop);
+    c.font = "900 24px system-ui, sans-serif"; c.fillText(nv.nombre.toUpperCase(), 0, 0); c.restore();
     c.restore();
   }
 }
