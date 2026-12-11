@@ -116,15 +116,15 @@ export const FAMILIA_DE_JEFE: Readonly<Record<string, string>> = Object.fromEntr
 
 export const familiaDeBlanco = (blanco: string): string => FAMILIA_DE_JEFE[blanco] ?? "madera";
 
-/** El silbido corto del cuchillo cortando el aire: sube de tono y termina justo en el impacto. */
+/** El corte de aire breve del cuchillo: un "fsst" de aire sin tono (sin resonancia, para que no silbe ni zumbe) que termina en el impacto. */
 export function sonarLanzamiento(vuelo: number): void {
   const c = contexto(); if (!c) return;
   const t = c.currentTime;
   const d = Math.max(0.05, vuelo);
   const s = ruido(c, d + 0.05), fl = c.createBiquadFilter(), ga = c.createGain();
-  fl.type = "bandpass"; fl.Q.value = 1.6;
-  fl.frequency.setValueAtTime(500, t); fl.frequency.exponentialRampToValueAtTime(3600, t + d);
-  ga.gain.setValueAtTime(0.02, t); ga.gain.linearRampToValueAtTime(0.32, t + d * 0.85); ga.gain.linearRampToValueAtTime(0.0, t + d + 0.015);
+  fl.type = "highpass"; fl.Q.value = 0.3;
+  fl.frequency.setValueAtTime(1800, t); fl.frequency.exponentialRampToValueAtTime(5200, t + d);
+  ga.gain.setValueAtTime(0.01, t); ga.gain.linearRampToValueAtTime(0.28, t + d * 0.7); ga.gain.linearRampToValueAtTime(0.0, t + d + 0.01);
   s.connect(fl).connect(ga).connect(salida(c)); s.start(t); s.stop(t + d + 0.05);
 }
 
