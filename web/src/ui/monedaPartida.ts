@@ -9,7 +9,7 @@ import type { EstadoVidas } from "./vidasJuego";
  * transición hacia tu cuenta al recogerlos.
  */
 
-export const DURACION_AVISO_MONEDA = 3.0;
+export const DURACION_AVISO_MONEDA = 2.5;
 export const DURACION_ANIM_MONEDA = 0.9;
 
 /** Reclama el premio de inmediato en el servidor y actualiza la bolsa/tienda local. */
@@ -229,57 +229,70 @@ export function pintarAnimacionPremio(
 export const pintarAnimacionMoneda = (c: CanvasRenderingContext2D, x: number, y: number, r: number, progreso: number): void =>
   pintarAnimacionPremio(c, x, y, r, progreso, "moneda");
 
-/** Aviso grande y muy llamativo en el centro de la pantalla al inicio de la partida. */
+/** La moneda (o el corazón) que da vueltas sobre su eje dentro de la pastilla del aviso. */
+function iconoGiratorio(c: CanvasRenderingContext2D, x: number, y: number, r: number, t: number, esVida: boolean): void {
+  const giro = Math.cos(t * 5);
+  const ancho = Math.max(0.12, Math.abs(giro));
+  c.save();
+  c.translate(x, y);
+  c.scale(ancho, 1);
+  if (esVida) {
+    c.fillStyle = "#ff2d55"; c.strokeStyle = "#fff0f5"; c.lineWidth = 1.6;
+    c.beginPath();
+    c.moveTo(0, r * 0.85);
+    c.bezierCurveTo(-r * 1.2, r * 0.1, -r * 1.05, -r * 0.9, -r * 0.45, -r * 0.9);
+    c.bezierCurveTo(-r * 0.1, -r * 0.9, 0, -r * 0.55, 0, -r * 0.45);
+    c.bezierCurveTo(0, -r * 0.55, r * 0.1, -r * 0.9, r * 0.45, -r * 0.9);
+    c.bezierCurveTo(r * 1.05, -r * 0.9, r * 1.2, r * 0.1, 0, r * 0.85);
+    c.closePath(); c.fill(); c.stroke();
+  } else {
+    c.fillStyle = "#f5b400"; c.strokeStyle = "#fff3a0"; c.lineWidth = 2;
+    c.beginPath(); c.arc(0, 0, r, 0, Math.PI * 2); c.fill(); c.stroke();
+    // El relieve solo se ve de frente.
+    if (Math.abs(giro) > 0.35) {
+      c.strokeStyle = "#b07a00"; c.lineWidth = 1.5;
+      c.beginPath(); c.arc(0, 0, r * 0.62, 0, Math.PI * 2); c.stroke();
+      c.fillStyle = "#fff3a0"; c.beginPath(); c.arc(-r * 0.25, -r * 0.3, r * 0.14, 0, Math.PI * 2); c.fill();
+    }
+  }
+  c.restore();
+}
+
+/**
+ * Aviso de que hay una moneda o vida extra escondida en la partida: una pastilla chica arriba que
+ * baja, se queda un momento y sube (entrenador, 2026-12-11), para no tapar el juego.
+ */
 export function pintarAvisoPremio(
   c: CanvasRenderingContext2D,
   ancho: number,
   alto: number,
   t: number,
   tipo: TipoPremioPartida = "moneda",
+  y: number = alto * 0.15,
 ): void {
   if (t < 0 || t >= DURACION_AVISO_MONEDA) return;
-  const p = t / DURACION_AVISO_MONEDA;
-  const alpha = p < 0.12 ? p / 0.12 : p > 0.8 ? (1 - p) / 0.2 : 1;
-  const escala = p < 0.14 ? 0.85 + (p / 0.14) * 0.15 : 1;
-  const cy = alto * 0.46;
+  const entra = Math.min(1, t / 0.3), sale = Math.min(1, (DURACION_AVISO_MONEDA - t) / 0.3);
+  const k = Math.min(entra, sale);
   const esVida = tipo === "vida";
-
+  const texto = esVida ? "Vida extra escondida en la partida" : "Moneda escondida en la partida";
   c.save();
-  c.globalAlpha = Math.max(0, Math.min(1, alpha));
+  c.globalAlpha = Math.max(0, k);
+  c.font = "800 14px system-ui";
+  const w = Math.min(ancho - 16, c.measureText(texto).width + 58), h = 34;
+  const cy = y - (1 - k) * 18;
   c.translate(ancho / 2, cy);
-  c.scale(escala, escala);
-
-  const w = Math.min(ancho - 24, 340);
-  const h = 76;
-
-  // Resplandor exterior
-  const grad = c.createRadialGradient(0, 0, w * 0.1, 0, 0, w * 0.72);
-  grad.addColorStop(0, esVida ? "rgba(255, 77, 125, 0.36)" : "rgba(255, 212, 59, 0.36)");
-  grad.addColorStop(1, "rgba(0, 0, 0, 0)");
-  c.fillStyle = grad;
-  c.beginPath();
-  c.arc(0, 0, w * 0.72, 0, Math.PI * 2);
-  c.fill();
-
-  c.fillStyle = esVida ? "rgba(38, 6, 20, 0.94)" : "rgba(28, 18, 4, 0.94)";
+  c.fillStyle = esVida ? "rgba(38, 6, 28, 0.94)" : "rgba(28, 18, 4, 0.94)";
   c.strokeStyle = esVida ? "#ff4d7d" : "#ffd43b";
-  c.lineWidth = 3.2;
+  c.lineWidth = 2.5;
   c.beginPath();
-  c.roundRect(-w / 2, -h / 2, w, h, 20);
+  c.roundRect(-w / 2, -h / 2, w, h, h / 2);
   c.fill();
   c.stroke();
-
-  c.textAlign = "center";
+  iconoGiratorio(c, -w / 2 + 19, 0, 9, t, esVida);
+  c.textAlign = "left";
   c.textBaseline = "middle";
   c.fillStyle = "#ffffff";
-  c.font = `800 ${ancho < 380 ? 13 : 14}px system-ui`;
-  c.fillText(
-    esVida ? "💖 Hay una vida extra tirada en algún lado" : "Hay una moneda tirada en algún lado",
-    0,
-    -11,
-  );
-  c.fillStyle = esVida ? "#ff8aa8" : "#ffd43b";
-  c.fillText(esVida ? "de esta partida 💖" : "de esta partida ✨", 0, 13);
+  c.fillText(texto, -w / 2 + 36, 1);
   c.restore();
 }
 
