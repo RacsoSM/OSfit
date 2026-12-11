@@ -142,3 +142,30 @@ export function sonarChoque(): void {
   for (const [m, g] of [[1, 0.3], [2.4, 0.2], [4.1, 0.1]] as const) O(c, t, 0.28, { f: 1100 * m, g });
   O(c, t, 0.08, { f: 160, f2: 80, g: 0.4 });
 }
+
+/**
+ * Cuando el blanco se rompe al pasar el nivel: un crujido grande, muchos pedazos cayendo y los
+ * cuchillos que salen disparados y tintinean al caer. Los pedazos suenan más agudos en vidrio y
+ * metal y más sordos en madera y fruta.
+ */
+export function sonarRotura(blanco: string): void {
+  const c = contexto(); if (!c) return;
+  const t = c.currentTime + 0.03;
+  const fam = familiaDeBlanco(blanco);
+  const duro = ["vidrio", "pop", "campana", "reloj", "bola", "electrico"].includes(fam);
+  const mojado = fam === "jugoso";
+  R(c, t, 0.22, { tipo: "lowpass", f: 3200, f2: 200, g: 0.8 });
+  O(c, t, 0.25, { f: 140, f2: 50, g: 0.8 });
+  for (let i = 0; i < 16; i++) {
+    const ti = t + 0.02 + Math.pow(Math.random(), 1.6) * 0.55;
+    const f = (duro ? 3500 : mojado ? 700 : 1400) + Math.random() * (duro ? 4500 : 2200);
+    R(c, ti, 0.02 + Math.random() * 0.025, { f, q: 3, g: 0.14 + Math.random() * 0.12 });
+    if (mojado && i % 3 === 0) O(c, ti, 0.06, { f: 400 + Math.random() * 300, f2: 1100, g: 0.1 });
+  }
+  for (let i = 0; i < 4; i++) {
+    const ti = t + 0.12 + i * 0.11 + Math.random() * 0.06;
+    const f = 1700 + Math.random() * 1300;
+    R(c, ti, 0.012, { f: 5500, q: 4, g: 0.25 });
+    O(c, ti, 0.22, { f, g: 0.12 }); O(c, ti, 0.16, { f: f * 2.4, g: 0.06 });
+  }
+}
