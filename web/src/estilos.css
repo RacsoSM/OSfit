@@ -199,12 +199,15 @@ main {
 /* Las dos acciones como renglón partido, discretas: el día se lee primero. Son `.dh-accion` y
    no `.boton` a propósito: así ningún estilo les pone relleno ni borde de botón grande. Las
    notas y avisos de las acciones bajan a su propio renglón, a todo lo ancho. */
-.dh-acciones { display: flex; flex-wrap: wrap; margin-top: 14px; border-top: 1px solid var(--dh-linea); }
+.dh-acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 12px; }
+/* Dos botones con contorno (2026-12-11): "Cambiar el día" con el color del estilo y "Hoy no voy a
+   poder ir" en ámbar, sin relleno para no competir con "Empezar". */
 .dh-accion {
-  flex: 1 1 0; min-width: 0; margin: 0; padding: 14px 6px 2px;
-  border: 0; background: none; font: inherit; font-size: 13px; color: var(--texto-tenue); cursor: pointer;
+  flex: 1 1 0; min-width: 0; margin: 0; padding: 12px 8px;
+  border: 1.5px solid var(--dh-acento); border-radius: 12px; background: none;
+  font: inherit; font-size: 15px; font-weight: 700; color: var(--primario-claro); cursor: pointer;
 }
-.dh-accion + .dh-accion { border-left: 1px solid var(--dh-linea); }
+#falta-hoy.dh-accion { border-color: var(--ambar); color: #E8B04A; }
 .dh-accion:disabled { opacity: 0.5; cursor: default; }
 .dh-accion:focus-visible { outline: 2px solid var(--dh-acento); outline-offset: 2px; border-radius: 6px; }
 .dh-acciones > :not(.dh-accion) { flex: 1 0 100%; order: 2; margin: 12px 0 0; }
