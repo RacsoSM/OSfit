@@ -187,6 +187,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
       ${vidasHtml}
       <button type="button" class="jd-boton" data-hi="jugar">Intentar otra vez</button>
       <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
+      ${conColeccion ? `<button type="button" class="jd-boton coleccion" data-hi="coleccion">Colección</button>` : ""}
     </div>`;
 }
 
