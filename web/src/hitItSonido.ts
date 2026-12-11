@@ -184,3 +184,12 @@ export function sonarAparicion(jefe: boolean): void {
   R(c, t + 0.55, 0.2, { tipo: "lowpass", f: 1800, f2: 200, g: 0.6 });
   O(c, t + 0.55, 0.35, { f: 190, f2: 95, g: 0.25, tipo: "triangle" });
 }
+
+/** Al entrar a un mundo nuevo: una subida brillante que se abre (como el barrido del fondo) y un acorde suave. */
+export function sonarMundoNuevo(): void {
+  const c = contexto(); if (!c) return;
+  const t = c.currentTime + 0.01;
+  R(c, t, 0.9, { f: 500, f2: 5200, q: 0.8, g: 0.22 });
+  O(c, t, 0.8, { f: 220, f2: 880, g: 0.14, tipo: "triangle" });
+  for (const [f, d] of [[523, 0.35], [659, 0.5], [784, 0.65]] as const) O(c, t + 0.6 + (d - 0.35) * 0.3, 0.9, { f, g: 0.12, tipo: "triangle" });
+}

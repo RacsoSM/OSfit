@@ -3,8 +3,8 @@ import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
-import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarRotura, sonidoActivo } from "../hitItSonido";
-import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
+import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
+import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, type FondoNivel } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
@@ -32,6 +32,8 @@ let desdeFase = 0;
 let temblor = 0;
 let reloj = 0;
 let tNivel = 0;
+/** El fondo del mundo anterior, mientras dura el cambio al mundo nuevo (cada 10 niveles). */
+let fondoAnterior: FondoNivel | null = null;
 /** Un toque que llegó mientras el cuchillo nuevo aún no estaba listo. */
 let pendiente = false;
 /** Jefes vencidos que faltan por avisar al servidor (da su cuchillo la primera vez). */
@@ -288,6 +290,9 @@ function empezarNivel(n: number): void {
   inicioNivel = performance.now();
   if (partida.nivel.jefe) navigator.vibrate?.([30, 50, 30]);
   sonarAparicion(!!partida.nivel.jefe);
+  // Cada 10 niveles cambia el mundo: barrido del fondo nuevo y cartel con su nombre.
+  fondoAnterior = n > 1 && fondoDeNivel(n) !== fondoDeNivel(n - 1) ? fondoDeNivel(n - 1) : null;
+  if (fondoAnterior) sonarMundoNuevo();
   duracionNivel = 0;
 }
 
@@ -376,6 +381,7 @@ function dibujar(): void {
     aviso: partida.nivel.jefe ? tNivel : 99,
     reloj,
     nota,
+    transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
 }
 

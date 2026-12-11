@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { JEFES } from "./hitItJefes";
-import { FAMILIAS, FAMILIA_DE_JEFE, familiaDeBlanco, sonarChoque, sonarImpacto, sonarLanzamiento, sonarRotura, sonarAparicion } from "./hitItSonido";
+import { FAMILIAS, FAMILIA_DE_JEFE, familiaDeBlanco, sonarChoque, sonarImpacto, sonarLanzamiento, sonarRotura, sonarAparicion, sonarMundoNuevo } from "./hitItSonido";
 
 describe("sonido de Hit It", () => {
   it("cada jefe tiene una familia de sonido que existe", () => {
@@ -11,6 +11,6 @@ describe("sonido de Hit It", () => {
     expect(familiaDeBlanco("tronco")).toBe("madera");
   });
   it("sin audio disponible no truena", () => {
-    expect(() => { sonarLanzamiento(0.1); sonarImpacto("tronco"); sonarChoque(); sonarRotura("tronco"); sonarAparicion(true); sonarAparicion(false); }).not.toThrow();
+    expect(() => { sonarLanzamiento(0.1); sonarImpacto("tronco"); sonarChoque(); sonarRotura("tronco"); sonarAparicion(true); sonarAparicion(false); sonarMundoNuevo(); }).not.toThrow();
   });
 });
