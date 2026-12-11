@@ -442,10 +442,37 @@ function calavera(c: Ctx, x: number, y: number, e: number, color: string, ojos =
   c.fillRect(-0.6, 2, 1.2, 2);
   c.restore();
 }
-function estrellaChica(c: Ctx, x: number, y: number, r: number, color: string): void {
-  c.fillStyle = color; c.beginPath();
-  for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); }
-  c.closePath(); c.fill();
+/** La copa de "tu récord": dibujo plano de dos tonos, centrado en (x, y), de unos 16 de alto. */
+function copaChica(c: Ctx, x: number, y: number, e = 0.46): void {
+  c.save(); c.translate(x - 17 * e, y - 17 * e); c.scale(e, e);
+  c.strokeStyle = "#f29a00"; c.lineWidth = 3; c.lineCap = "round";
+  c.beginPath(); c.moveTo(8.5, 8); c.bezierCurveTo(1, 7, 1, 17, 10, 17); c.stroke();
+  c.beginPath(); c.moveTo(25.5, 8); c.bezierCurveTo(33, 7, 33, 17, 24, 17); c.stroke();
+  const vaso = (): void => { c.moveTo(26, 4); c.lineTo(26, 12); c.bezierCurveTo(26, 19, 21, 22, 17, 22); };
+  c.fillStyle = "#ffc233"; c.beginPath(); c.moveTo(8, 4); c.lineTo(26, 4); c.lineTo(26, 12); c.bezierCurveTo(26, 19, 21, 22, 17, 22); c.bezierCurveTo(13, 22, 8, 19, 8, 12); c.closePath(); c.fill();
+  c.fillStyle = "#f29a00"; c.beginPath(); c.moveTo(17, 4); vaso(); c.closePath(); c.fill();
+  c.fillStyle = "#ffe27a"; c.beginPath(); c.roundRect(10.5, 6, 2.6, 9, 1.3); c.fill();
+  c.fillStyle = "#f29a00"; c.fillRect(15, 22, 4, 5);
+  c.fillStyle = "#ff7a2f"; c.beginPath(); c.roundRect(9, 27, 16, 4.5, 2); c.fill();
+  c.fillStyle = "#ffc233"; c.beginPath(); c.roundRect(9, 27, 16, 2.2, 1.1); c.fill();
+  c.restore();
+}
+/** Los colores del banderín de cada persona (según su nombre): vivos y de dos tonos. */
+const BANDERINES: readonly (readonly [string, string])[] = [["#ff4757", "#d6293a"], ["#3aa6ff", "#1f6fd1"], ["#2ed573", "#1b9d52"], ["#a66bff", "#7442d6"], ["#ff7ac8", "#d94a9d"], ["#ff9f1a", "#d9780a"]];
+export const colorBanderin = (nombre: string): readonly [string, string] => {
+  let h = 0;
+  for (const ch of nombre) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return BANDERINES[h % BANDERINES.length]!;
+};
+/** El banderín de "aquí llegó alguien": mástil blanco, bandera de dos tonos y una bolita dorada. */
+function banderaChica(c: Ctx, x: number, y: number, nombre: string, e = 0.46): void {
+  const [c1, c2] = colorBanderin(nombre);
+  c.save(); c.translate(x - 17 * e, y - 17 * e); c.scale(e, e);
+  c.fillStyle = "#ffffff"; c.beginPath(); c.roundRect(8, 3, 3, 29, 1.5); c.fill();
+  c.fillStyle = c1; c.beginPath(); c.moveTo(11, 4); c.lineTo(30, 10); c.lineTo(11, 17); c.closePath(); c.fill();
+  c.fillStyle = c2; c.beginPath(); c.moveTo(11, 10.5); c.lineTo(30, 10); c.lineTo(11, 17); c.closePath(); c.fill();
+  c.fillStyle = "#ffd166"; c.beginPath(); c.arc(9.5, 3.5, 3, 0, TAU); c.fill();
+  c.restore();
 }
 const recortar = (t: string, n: number): string => (t.length > n ? t.slice(0, n - 1) + "." : t);
 
@@ -483,7 +510,7 @@ function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): 
     const al = Math.min(1, rr / 0.25) * Math.min(1, (3 - rr) / 0.4), txt = "¡Superaste tu récord!";
     c.save(); c.globalAlpha = al; c.font = "800 11px system-ui, sans-serif"; const w = c.measureText(txt).width + 34;
     c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 46, w, 22, 11); c.fill();
-    estrellaChica(c, CX - w / 2 + 13, 57, 6, "#ffd166");
+    copaChica(c, CX - w / 2 + 13, 57);
     c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 61); c.restore();
   } else if (aqui.length > 0 && t < 3) {
     const al = Math.min(1, t / 0.25) * Math.min(1, (3 - t) / 0.4);
@@ -492,7 +519,7 @@ function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): 
         : `${recortar(otros[0]!.nombre, 10)} y ${otros.length - 1} más llegaron hasta aquí`;
     c.save(); c.globalAlpha = al; c.font = "800 11px system-ui, sans-serif"; const w = c.measureText(txt).width + 34;
     c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 46, w, 22, 11); c.fill();
-    if (otros.length === 0 && tuyo) estrellaChica(c, CX - w / 2 + 13, 57, 6, "#ffd166"); else calavera(c, CX - w / 2 + 13, 57, 0.9, "#ffffff");
+    if (otros.length === 0 && tuyo) copaChica(c, CX - w / 2 + 13, 57); else banderaChica(c, CX - w / 2 + 13, 57, otros[0]?.nombre ?? "");
     c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 61); c.restore();
   }
   c.textAlign = "center";
