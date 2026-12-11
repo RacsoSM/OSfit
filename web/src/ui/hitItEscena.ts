@@ -127,12 +127,11 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
       const x = CX + Math.cos(ang) * (R - 6 + o.k * 60), y = CY + Math.sin(ang) * (R - 6 + o.k * 60) + 220 * o.k * o.k;
       c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.2); cuchillo(c, x, y, ang + o.k * 5); c.restore();
     }
-    if (p.vuelo >= 0) {
-      const f = p.vuelo / VUELO;
+    for (const v of p.vuelos) {
+      const f = Math.min(1, v / VUELO);
       cuchillo(c, CX, PUNTA_LISTO - (PUNTA_LISTO - (CY + R - 6)) * f, ENTRADA, 1 + 0.3 * (1 - f));
-    } else if (p.estado === "jugando" && p.restantes > 0) {
-      cuchillo(c, CX, PUNTA_LISTO, ENTRADA, 1.3);
     }
+    if (p.estado === "jugando" && p.porLanzar > 0) cuchillo(c, CX, PUNTA_LISTO, ENTRADA, 1.3);
   } else {
     // El blanco se parte en 8 pedazos y los cuchillos caen.
     for (let i = 0; i < 8; i++) {
@@ -163,7 +162,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   circ(c, 150, 56, 9, TEMA.jefe); espadas(c, 150, 56, "#ffffff");
 
   // Los cuchillos que faltan, como puntos abajo.
-  const total = nv.cuchillos, quedan = p.restantes - (p.vuelo >= 0 ? 1 : 0);
+  const total = nv.cuchillos, quedan = p.porLanzar;
   const x0 = CX - (total * 11) / 2 + 5.5;
   for (let i = 0; i < total; i++) { c.fillStyle = i < quedan ? TEMA.acento : TEMA.pipOff; c.beginPath(); c.roundRect(x0 + i * 11 - 3, 384, 6, 10, 3); c.fill(); }
 

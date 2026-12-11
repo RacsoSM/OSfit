@@ -51,8 +51,7 @@ alto que alcanza cada clienta es su puntuación en el Arcade.
   el historial de monedas. Los jefes 6 y 8 (niveles 30 y 40) no tenían premio dicho: pongo 1
   moneda cada uno, como los jefes 2 a 4 (corregible). El banner sale al azar entre los que la
   clienta aún no tiene; si ya los tiene todos, 5 monedas (corregible).
-- Tiempo mínimo para validar una partida: 0.3 segundos por cuchillo que hay que lanzar en cada
-  nivel (el toque más rápido posible). El servidor rechaza un nivel que llegue antes.
+- Lanzar: sin espera entre cuchillos (entrenador, 2026-12-10); puede haber varios en el aire y, si se tira muy pegado, chocan entre ellos. Tiempo mínimo para validar una partida: 0.3 segundos por nivel nuevo. El servidor rechaza un nivel que llegue antes.
 - Misiones: se registran como las demás, desde la partida ya validada.
 - Las pantallas: mapa de niveles, nivel normal, aviso de jefe, nivel superado (el blanco se
   rompe), y choque (repite el nivel).
