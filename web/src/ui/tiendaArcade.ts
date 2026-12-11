@@ -487,7 +487,7 @@ export function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
 
 function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake" | "cuchillos"): string {
   if (sec === "cuchillos") {
-    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie y 5 se compran. Los demás son de los jefes: se desbloquean al derrotarlos por primera vez.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
+    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie. Los demás son de los jefes: se desbloquean al derrotarlos por primera vez.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo" && !(a.retirado && !(c.aspectos ?? []).includes(a.id))).map((a) => tarjetaAspecto(c, a)).join("")}`;
   }
   if (sec === "turboshake") {
     const pers = ASPECTOS.filter((a) => a.ranura === "turboshake" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");

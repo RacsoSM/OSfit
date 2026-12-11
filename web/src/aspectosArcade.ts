@@ -15,6 +15,8 @@ export interface FichaAspecto {
   temporada?: "navidad";
   /** Solo lo suelta ese jefe de Hit It (su id): no se vende. */
   soloJefe?: string;
+  /** Ya no se vende (entrenador, 2026-12-11: los cuchillos son solo de jefes): lo conserva quien ya lo compró. */
+  retirado?: boolean;
 }
 
 import { JEFES } from "./hitItJefes";
@@ -67,11 +69,11 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "es-rayo", ranura: "estela", nombre: "Estela Eléctrica", desc: "Descargas en zigzag cian y blanco.", precio: 22 },
   { id: "es-galaxia", ranura: "estela", nombre: "Estela Galaxia", desc: "Polvo espacial morado con estrellitas blancas.", precio: 22 },
   // Hit It (cuchillos)
-  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", desc: "Hoja ancha con lomo curvo y mango de madera con remaches.", precio: 12 },
-  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", desc: "Hoja de laurel con guarda corta y anillo al final del mango.", precio: 15 },
-  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", desc: "Hoja de cristal celeste con mango blanco y azul.", precio: 18 },
-  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", desc: "Hoja negra con filo rojo y mango envuelto en tela.", precio: 20 },
-  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", desc: "Hoja cian brillante y mango magenta con luz.", precio: 22 },
+  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", desc: "Hoja ancha con lomo curvo y mango de madera con remaches.", precio: 12, retirado: true },
+  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", desc: "Hoja de laurel con guarda corta y anillo al final del mango.", precio: 15, retirado: true },
+  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", desc: "Hoja de cristal celeste con mango blanco y azul.", precio: 18, retirado: true },
+  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", desc: "Hoja negra con filo rojo y mango envuelto en tela.", precio: 20, retirado: true },
+  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", desc: "Hoja cian brillante y mango magenta con luz.", precio: 22, retirado: true },
   ...CUCHILLOS_DE_JEFE,
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", desc: "El Grinch con traje navideño corriendo por la pista.", precio: 25, temporada: "navidad" },

@@ -14,6 +14,8 @@ export interface FichaAspecto {
   temporada?: "navidad";
   /** Solo lo suelta ese jefe de Hit It (su id): no se vende. */
   soloJefe?: string;
+  /** Ya no se vende (entrenador, 2026-12-11: los cuchillos son solo de jefes): lo conserva quien ya lo compró. */
+  retirado?: boolean;
 }
 
 import { JEFES, cuchilloDelJefe } from "./jefesHitIt";
@@ -64,11 +66,11 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "es-rayo", ranura: "estela", nombre: "Estela Eléctrica", precio: 22 },
   { id: "es-galaxia", ranura: "estela", nombre: "Estela Galaxia", precio: 22 },
   // Hit It (cuchillos)
-  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", precio: 12 },
-  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", precio: 15 },
-  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", precio: 18 },
-  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", precio: 20 },
-  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", precio: 22 },
+  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", precio: 12, retirado: true },
+  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", precio: 15, retirado: true },
+  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", precio: 18, retirado: true },
+  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", precio: 20, retirado: true },
+  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", precio: 22, retirado: true },
   ...CUCHILLOS_DE_JEFE,
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", precio: 25, temporada: "navidad" },
