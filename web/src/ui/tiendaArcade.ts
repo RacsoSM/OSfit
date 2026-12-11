@@ -481,7 +481,7 @@ export function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
   return `<div class="ar-asp-card">
     <span class="ar-asp-preview">${svgAspecto(a.id)}</span>
     <span class="ar-asp-info"><b>${escapar(a.nombre)}</b><small>${escapar(a.desc)}</small></span>
-    <div class="ar-asp-acciones">${accion}<button type="button" class="ar-asp-ver" data-tienda-ar="ver-aspecto" data-aspecto="${a.id}">👁️ Ver</button></div>
+    <div class="ar-asp-acciones">${accion}${a.ranura === "cuchillo" ? "" : `<button type="button" class="ar-asp-ver" data-tienda-ar="ver-aspecto" data-aspecto="${a.id}">👁️ Ver</button>`}</div>
   </div>`;
 }
 
