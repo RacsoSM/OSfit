@@ -155,7 +155,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
 }
 
 /** El pop-up de un cuchillo ganado al vencer a un jefe por primera vez: se equipa o se deja para después. */
-export function htmlPopupCuchillo(id: string, puedeEquipar = true): string {
+export function htmlPopupCuchillo(id: string, puedeEquipar = true, equipando = false): string {
   const f = aspectoDe(id);
   const nombre = escaparHtml(f?.nombre ?? "un cuchillo");
   return `<div class="hi-popup-caja">
@@ -165,8 +165,8 @@ export function htmlPopupCuchillo(id: string, puedeEquipar = true): string {
       <span class="hi-ganado-cuchillo">${svgCuchillo(id)}</span>
       <p class="hi-ganado-texto">${nombre}</p>
       ${puedeEquipar
-        ? `<button type="button" class="jd-boton hi-ganado-boton" data-hi="equipar" data-id="${escaparHtml(id)}">Equipar</button>
-      <button type="button" class="jd-boton secundario hi-ganado-boton" data-hi="cancelar-cuchillo" data-id="${escaparHtml(id)}">Cancelar</button>`
+        ? `<button type="button" class="jd-boton hi-ganado-boton" data-hi="equipar" data-id="${escaparHtml(id)}"${equipando ? " disabled" : ""}>${equipando ? "Equipando..." : "Equipar"}</button>
+      <button type="button" class="jd-boton secundario hi-ganado-boton" data-hi="cancelar-cuchillo" data-id="${escaparHtml(id)}"${equipando ? " disabled" : ""}>Cancelar</button>`
         : `<p class="hi-ganado-texto">Equípalo en la tienda.</p>
       <button type="button" class="jd-boton hi-ganado-boton" data-hi="cancelar-cuchillo" data-id="${escaparHtml(id)}">Entendido</button>`}
     </div>
@@ -189,7 +189,7 @@ function actualizar(): void {
   const pop = q("#hi-popup");
   if (pop) {
     const id = fase === "choque" && !hoja ? ganados.find((x) => !resueltos.includes(x)) : undefined;
-    const html = id ? htmlPopupCuchillo(id, !!api?.ponerCuchillo) : "";
+    const html = id ? htmlPopupCuchillo(id, !!api?.ponerCuchillo, equipando === id) : "";
     if (pop.dataset.html !== html) { pop.innerHTML = html; pop.dataset.html = html; }
     pop.hidden = !id;
   }
@@ -273,12 +273,18 @@ function procesar(): void {
   });
 }
 
+/** El cuchillo que se está equipando (el botón dice "Equipando..." mientras el servidor responde). */
+let equipando = "";
+
 async function equipar(id: string): Promise<void> {
-  if (!api?.ponerCuchillo || resueltos.includes(id)) return;
+  if (!api?.ponerCuchillo || resueltos.includes(id) || equipando) return;
+  equipando = id;
+  actualizar();
   try {
     await api.ponerCuchillo(id);
     navigator.vibrate?.(20);
   } catch { nota = "No se pudo equipar. Inténtalo en la tienda."; }
+  equipando = "";
   resueltos.push(id);
   actualizar();
 }

@@ -457,9 +457,9 @@ function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): 
   const cuenta = o.aciertos ?? 0;
   if (cuenta !== ultimaCuenta) { if (cuenta > ultimaCuenta) tCuenta = o.reloj; ultimaCuenta = cuenta; }
   const salto = Math.max(0, 1 - (o.reloj - tCuenta) / 0.22);
-  const e = 1 + 0.28 * salto * salto;
-  c.save(); c.translate(CX, 118); c.scale(e, e); c.textAlign = "center";
-  c.font = "900 40px system-ui, sans-serif"; c.fillStyle = "rgba(0,0,0,0.28)"; c.fillText(String(cuenta), 1.5, 2.5);
+  const e = 1 + 0.25 * salto * salto;
+  c.save(); c.translate(CX, 108); c.scale(e, e); c.textAlign = "center";
+  c.font = "900 24px system-ui, sans-serif"; c.fillStyle = "rgba(0,0,0,0.28)"; c.fillText(String(cuenta), 1, 1.5);
   c.fillStyle = "#ffffff"; c.fillText(String(cuenta), 0, 0);
   c.restore();
   // Si alguien llegó hasta este nivel (o es tu propio récord), un aviso breve debajo de las casillas.
