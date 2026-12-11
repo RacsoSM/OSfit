@@ -83,7 +83,7 @@ describe("tienda del Arcade", () => {
   it("los comodines extra: se leen del doc y se compran con monedas", () => {
     expect(carteraDesdeDoc({ comodines: 3 }).comodines).toBe(3);
     expect(carteraDesdeDoc({ comodines: "x" }).comodines).toBe(0);
-    const c = { monedas: 10, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
+    const c = { monedas: 8, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     expect(comprarComodinEn(c)).toMatchObject({ monedas: 0, comodines: 1 });
     expect(comprarComodinEn({ ...c, monedas: 0 })).toBe("sin_monedas");
   });

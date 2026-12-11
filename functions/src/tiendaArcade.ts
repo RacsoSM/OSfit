@@ -99,7 +99,7 @@ export const PRECIO_VIDA = 3;
  * gastan en `revivirRacha` solo cuando ya no le quedan comodines del mes. GEMELO: `PRECIO_COMODIN`
  * en `web/src/ui/tiendaArcade.ts`.
  */
-export const PRECIO_COMODIN = 10;
+export const PRECIO_COMODIN = 8;
 
 export interface Cartera {
   /** `mascota`: el id de la que acompaña. */
