@@ -3,7 +3,7 @@ import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
-import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarRotura, sonidoActivo } from "../hitItSonido";
+import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
@@ -275,6 +275,7 @@ function empezarNivel(n: number): void {
   nota = "";
   inicioNivel = performance.now();
   if (partida.nivel.jefe) navigator.vibrate?.([30, 50, 30]);
+  sonarAparicion(!!partida.nivel.jefe);
   duracionNivel = 0;
 }
 
