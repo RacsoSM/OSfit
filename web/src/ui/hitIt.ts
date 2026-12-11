@@ -674,7 +674,7 @@ function pintarPremioEncima(c: CanvasRenderingContext2D): void {
   // Esos dibujos están pensados para pantallas más anchas: se achican para que los textos quepan.
   const z = 0.6;
   c.save(); c.scale(z, z);
-  if (premioTipo && !premioListo && fase !== "inicio") pintarAvisoPremio(c, ANCHO / z, ALTO / z, reloj - premioAvisoDesde, premioTipo);
+  if (premioTipo && !premioListo && fase !== "inicio") pintarAvisoPremio(c, ANCHO / z, ALTO / z, reloj - premioAvisoDesde, premioTipo, 60 / z);
   if (premioAnim && premioTipo) {
     const k = (reloj - premioAnim.desde) / DURACION_ANIM_MONEDA;
     if (k < 1) pintarAnimacionPremio(c, premioAnim.x / z, premioAnim.y / z, 11, k, premioTipo, ANCHO / z, ALTO / z);
