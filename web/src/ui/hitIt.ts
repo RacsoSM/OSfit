@@ -129,6 +129,7 @@ export function htmlHitIt(): string {
     <div class="jd-pantalla hi-pantalla" id="hi-pantalla">
       <canvas id="hi-canvas" aria-label="Hit It"></canvas>
       ${botonesEsquinaJuego("hi")}
+      <button type="button" class="jd-esquina hi-sonido" id="hi-sonido" data-hi="sonido"></button>
       <div class="jd-capa" id="hi-capa"></div>
       <div class="jd-capa hi-popup" id="hi-popup" hidden></div>
       <div class="hi-descubre" id="hi-descubre" hidden></div>
@@ -153,7 +154,6 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-hi="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-hi="sonido">Sonido: ${sonidoActivo() ? "sí" : "no"}</button>
       <button type="button" class="jd-boton secundario" data-hi="salir">Salir al Arcade</button></div>`;
   }
   if (f === "inicio") {
@@ -232,6 +232,9 @@ export function htmlPopupCuchillo(id: string, puedeEquipar = true, equipando = f
 
 const escaparHtml = (t: string): string => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+const ICONO_SONIDO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="ond" d="M15.5 8.6a4.8 4.8 0 0 1 0 6.8M18 6a8.3 8.3 0 0 1 0 12"/></svg>`;
+const ICONO_MUDO = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.6L12.5 19V5L7.6 9.5z"/><path class="ond" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>`;
+
 function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
 
 function actualizar(): void {
@@ -250,6 +253,14 @@ function actualizar(): void {
     const html = verCofre ? htmlCofreAbierto(cofreAbierto!) : id ? htmlPopupCuchillo(id, !!api?.ponerCuchillo, equipando === id) : "";
     if (pop.dataset.html !== html) { pop.innerHTML = html; pop.dataset.html = html; }
     pop.hidden = !id && !verCofre;
+  }
+  const bs = q("#hi-sonido");
+  if (bs) {
+    const con = sonidoActivo();
+    const html = con ? ICONO_SONIDO : ICONO_MUDO;
+    if (bs.dataset.html !== html) { bs.innerHTML = html; bs.dataset.html = html; }
+    bs.setAttribute("aria-label", con ? "Silenciar el sonido" : "Activar el sonido");
+    bs.setAttribute("aria-pressed", String(!con));
   }
   q("#hi-pantalla")?.classList.toggle("en-juego", fase === "jugando" || fase === "superado");
   const h = q("#hi-hoja"); if (h) h.hidden = !hoja;
