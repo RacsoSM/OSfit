@@ -1,8 +1,9 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, VUELO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
+import { ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
@@ -91,6 +92,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-hi="seguir">Reanudar</button>
+      <button type="button" class="jd-boton secundario" data-hi="sonido">Sonido: ${sonidoActivo() ? "sí" : "no"}</button>
       <button type="button" class="jd-boton secundario" data-hi="salir">Salir al Arcade</button></div>`;
   }
   if (f === "inicio") {
@@ -292,7 +294,8 @@ function tocar(): void {
   if (fase !== "jugando") return;
   if (partida.nivel.jefe && tNivel < DURACION_AVISO_JEFE) return;
   // Si el cuchillo aún no vuelve a la mano, el toque se guarda y sale en cuanto esté listo.
-  if (!lanzar(partida)) pendiente = partida.estado === "jugando" && partida.porLanzar > 0;
+  if (lanzar(partida)) sonarLanzamiento(VUELO);
+  else pendiente = partida.estado === "jugando" && partida.porLanzar > 0;
 }
 
 function ciclo(ahora: number): void {
@@ -303,10 +306,11 @@ function ciclo(ahora: number): void {
   desdeFase += dt;
   tNivel += dt;
   if (fase === "jugando") {
-    if (pendiente && lanzar(partida)) pendiente = false;
+    if (pendiente && lanzar(partida)) { pendiente = false; sonarLanzamiento(VUELO); }
     const ev = avanzar(partida, dt);
-    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); }
+    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); }
     if (ev === "choque") {
+      sonarChoque();
       fase = "choque"; desdeFase = 0; temblor = 0.35;
       navigator.vibrate?.(45);
       actualizar();
@@ -406,6 +410,7 @@ function conectar(c: HTMLElement): void {
     if (que === "jugar") jugar();
     if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
     if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
+    if (que === "sonido") { ponerSonido(!sonidoActivo()); actualizar(); }
     if (que === "salir") salirDelJuego();
     if (que === "equipar" && b.dataset.id) void equipar(b.dataset.id);
     if (que === "cancelar-cuchillo" && b.dataset.id) { resueltos.push(b.dataset.id); actualizar(); }
