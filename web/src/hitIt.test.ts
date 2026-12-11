@@ -5,9 +5,9 @@ import {
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
-  it("son 50 y un jefe cada 5, con los 10 jefes en orden", () => {
+  it("son 100 y un jefe cada 5, con los 20 jefes en orden", () => {
     const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe > 0);
-    expect(jefes.map((n) => n.n)).toEqual([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+    expect(jefes.map((n) => n.n)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) * 5));
     expect(jefes.map((n) => n.nombre)).toEqual(JEFES.map((j) => j.nombre));
     expect(esJefe(5)).toBe(true);
     expect(esJefe(0)).toBe(false);
@@ -39,7 +39,7 @@ describe("la tabla de niveles", () => {
     const normales = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => !n.jefe);
     expect(new Set(normales.map((n) => n.blanco)).size).toBe(1);
     const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe);
-    expect(new Set(jefes.map((n) => n.blanco)).size).toBe(10);
+    expect(new Set(jefes.map((n) => n.blanco)).size).toBe(20);
     expect(jefes.every((n) => n.blanco !== normales[0]!.blanco)).toBe(true);
   });
   it("lo clavado al inicio nunca se pisa", () => {
@@ -53,13 +53,13 @@ describe("la tabla de niveles", () => {
   });
   it("un nivel fuera de rango se acomoda", () => {
     expect(nivelDe(0).n).toBe(1);
-    expect(nivelDe(99).n).toBe(50);
+    expect(nivelDe(999).n).toBe(100);
     expect(nivelDe(3.9).n).toBe(3);
   });
-  it("el nivel de inicio es el siguiente al mejor, sin pasar del 50", () => {
+  it("el nivel de inicio es el siguiente al mejor, sin pasar del 100", () => {
     expect(nivelDeInicio(0)).toBe(1);
     expect(nivelDeInicio(17)).toBe(18);
-    expect(nivelDeInicio(50)).toBe(50);
+    expect(nivelDeInicio(100)).toBe(100);
     expect(nivelDeInicio(NaN)).toBe(1);
   });
 });
@@ -164,7 +164,7 @@ describe("la partida", () => {
   });
 });
 
-describe("se puede pasar cada uno de los 50 niveles", () => {
+describe("se puede pasar cada uno de los 100 niveles", () => {
   it("un jugador que espera el hueco libre pasa todos", () => {
     for (let n = 1; n <= NIVEL_MAXIMO; n++) {
       const p = nuevaPartida(n);

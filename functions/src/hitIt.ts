@@ -11,8 +11,8 @@ import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, 
  *
  * GEMELO: `NIVELES`, `CADA_JEFE` y `NIVEL_MAXIMO` en `web/src/hitIt.ts`.
  */
-export const NIVEL_MAXIMO = 50;
-/** Un jefe cada 5 niveles: 10 jefes. */
+export const NIVEL_MAXIMO = 100;
+/** Un jefe cada 5 niveles: 20 jefes. */
 export const CADA_JEFE = 5;
 
 export interface PremioJefe { monedas: number; vidas: number; comodines: number; banners: number }
@@ -35,6 +35,17 @@ export const PREMIOS_JEFE: readonly PremioJefe[] = [
   { ...VACIO, monedas: 1 },
   { ...VACIO, banners: 1 },
   { ...VACIO, monedas: 10 },
+  // Del 11 al 20 (supuesto, 2026-12-10: el juego pasó a 100 niveles y no se dijo el premio).
+  { ...VACIO, monedas: 2 },
+  { ...VACIO, monedas: 2 },
+  { ...VACIO, vidas: 1 },
+  { ...VACIO, monedas: 2 },
+  { ...VACIO, banners: 1 },
+  { ...VACIO, monedas: 2 },
+  { ...VACIO, comodines: 1 },
+  { ...VACIO, monedas: 2 },
+  { ...VACIO, banners: 1 },
+  { ...VACIO, monedas: 20 },
 ];
 
 /** El cuchillo que suelta cada jefe (del 1 al 10), si suelta alguno; sale de `soloJefe` del catálogo de aspectos. */
@@ -48,7 +59,7 @@ export const MONEDAS_SI_TIENE_TODOS = 5;
 
 /**
  * Los jefes que se vencen al pasar de `antes` a `ahora` niveles superados: los números de jefe
- * (1 a 10) cuyos niveles (5, 10, … 50) quedan después de `antes` y hasta `ahora`.
+ * (1 a 20) cuyos niveles (5, 10, … 100) quedan después de `antes` y hasta `ahora`.
  */
 export function jefesNuevos(antes: number, ahora: number): number[] {
   const tope = Math.min(Math.max(0, Math.floor(ahora)), NIVEL_MAXIMO);
