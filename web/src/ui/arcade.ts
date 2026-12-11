@@ -33,7 +33,7 @@ export interface JuegoArcade {
 
 /** Del más nuevo al más viejo (entrenador, 2026-12-10): el juego recién salido va hasta arriba. */
 export const JUEGOS_ARCADE: readonly JuegoArcade[] = [
-  { ventana: "hitit", nombre: "Hit It", imagen: "/arcade/hitit.svg", llave: "osfit:hitit-tabla", neon: "rosa", soloAdministrador: true },
+  { ventana: "hitit", nombre: "Hit It", imagen: "/arcade/hitit.svg", llave: "osfit:hitit-tabla", neon: "rosa" },
   { ventana: "turboshake", nombre: "Turbo Shake", imagen: "/arcade/turboshake.svg", llave: "osfit:turboshake-tabla", neon: "morado", nuevo: true },
   { ventana: "pesarun", nombre: "Correle pa", imagen: "/arcade/pesarun.webp", llave: "osfit:pesarun-tabla", neon: "naranja" },
   { ventana: "boxjump", nombre: "Jumper", imagen: "/arcade/boxjump.webp?v=3", llave: "osfit:boxjump-tabla", neon: "lima" },

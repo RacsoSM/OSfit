@@ -414,7 +414,7 @@ export const VENTANAS: readonly Ventana[] = [
   { id: "boxjump", titulo: "Jumper", icono: "🏋️", grupo: "sub", contenedorPropio: "boxjump" },
   { id: "pesarun", titulo: "Correle pa", icono: "🏋️", grupo: "sub", contenedorPropio: "pesarun" },
   { id: "turboshake", titulo: "Turbo Shake", icono: "🚀", grupo: "sub", contenedorPropio: "turboshake" },
-  { id: "hitit", titulo: "Hit It", icono: "🎯", grupo: "sub", contenedorPropio: "hitit", soloCon: "esAdministrador" },
+  { id: "hitit", titulo: "Hit It", icono: "🎯", grupo: "sub", contenedorPropio: "hitit" },
   // Medallas y Logros personales, ocultas del menú (decisión del entrenador, 2026-10-21). Las
   // ventanas siguen existiendo: volver a mostrarlas es quitar `oculta`.
   {
