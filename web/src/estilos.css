@@ -1664,6 +1664,22 @@ button.registro-grupo {
   width: 100%; box-sizing: border-box; min-height: 48px; margin: 8px 0 0; text-align: left;
   font-family: inherit; border-top: 0; border-right: 0; border-bottom: 0; cursor: pointer;
 }
+button.registro-grupo { border-left-color: var(--gc, var(--texto-tenue)); }
+button.registro-grupo.del-dia { border-left-color: var(--gc); color: var(--texto); background: color-mix(in srgb, var(--gc) 14%, var(--superficie-alta)); }
+.registro-grupo-letra {
+  flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center;
+  font-size: 15px; font-weight: 800; color: var(--gc);
+  background: color-mix(in srgb, var(--gc) 20%, transparent);
+}
+.registro-grupo-nombre { flex: 1; min-width: 0; }
+.registro-grupo-hoy {
+  flex: none; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
+  color: #1a1a1a; background: var(--gc);
+}
+.registro-grupo-cuenta {
+  flex: none; min-width: 26px; padding: 2px 8px; border-radius: 999px; text-align: center;
+  font-size: 13px; font-weight: 700; color: var(--texto-tenue); background: rgba(255, 255, 255, 0.08);
+}
 .registro-grupo-flecha {
   flex: none; width: 9px; height: 9px; margin-right: 4px;
   border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;

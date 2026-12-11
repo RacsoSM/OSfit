@@ -789,6 +789,17 @@ function conDescanso(b: Borrador, i: number, j: number): Borrador {
 }
 
 /**
+ * El color de cada grupo muscular en "elegir" (entrenador, 2026-12-11): la raya de la banda y su
+ * insignia. "Otros" y lo que no esté aquí usa el gris de siempre.
+ */
+const COLOR_GRUPO: Readonly<Record<string, string>> = {
+  pecho: "#FF7A6B", espalda: "#5BB8FF", hombro: "#FFB454", trapecio: "#C79BFF",
+  biceps: "#5EE0A0", triceps: "#F28BC8", antebrazo: "#B5C96B", cuadriceps: "#4FD6D0",
+  gluteo: "#FF9A5C", femoral: "#9AA8FF", pantorrilla: "#7FD66B", abdomen: "#FFD84F",
+  cardio: "#FF6B93",
+};
+
+/**
  * Abajo, en modo biserie: lo elegido (A y B) y "Agregar biserie", que se habilita con los dos.
  * Fija sobre la barra de abajo, para no tener que bajar hasta el final del grid.
  */
@@ -847,9 +858,14 @@ function vistaElegir(d: DatosRegistro): string {
     // secciones: un sticky solo se pega dentro de su padre.
     const buscandoAhora = busqueda.trim() !== "";
     const abierto = buscandoAhora || grupoAbierto === x.titulo;
+    const color = COLOR_GRUPO[x.grupo ?? ""] ?? "#8A8A8A";
     const banda = `<button type="button" class="registro-grupo${x.delDia ? " del-dia" : ""}"
-        data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
-        <span>${escapar(x.titulo)}</span><span class="registro-grupo-flecha" aria-hidden="true"></span>
+        style="--gc:${color}" data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
+        <span class="registro-grupo-letra" aria-hidden="true">${escapar(x.titulo.charAt(0))}</span>
+        <span class="registro-grupo-nombre">${escapar(x.titulo)}</span>
+        ${x.delDia ? `<span class="registro-grupo-hoy">Hoy</span>` : ""}
+        <span class="registro-grupo-cuenta" aria-label="${x.ejercicios.length} ejercicios">${x.ejercicios.length}</span>
+        <span class="registro-grupo-flecha" aria-hidden="true"></span>
       </button>`;
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
