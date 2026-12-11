@@ -3,6 +3,7 @@ import { ENFRIAMIENTO, ENTRADA, VUELO, bancoDeNivel } from "../hitIt";
 import { pintarCuchillo } from "../hitItCuchillos";
 import { aspectoActual } from "./aspectosJuego";
 import { BLANCOS_BANCOS_ALTOS } from "./hitItBlancos2";
+import { BLANCOS_REALISTAS } from "./hitItBlancos3";
 
 /**
  * El dibujo de Hit It (estilo plano, sin contorno oscuro; pantalla "Brasa": carbón con rayas). Los
@@ -220,6 +221,7 @@ export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> =
     ctx.restore();
   },
   ...BLANCOS_BANCOS_ALTOS,
+  ...BLANCOS_REALISTAS,
   limon: cit("limon", "#f2e14a", "#fff6a8", "#c9b400"),
   pomelo: cit("pomelo", "#ff7a8a", "#ffc2c9", "#d94a5c"),
 };
