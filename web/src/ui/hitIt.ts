@@ -8,7 +8,7 @@ import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque,
 import { ALTO, ANCHO, BLANCOS, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
-import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio } from "./monedaPartida";
+import { DURACION_ANIM_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio } from "./monedaPartida";
 import { abrirColeccion } from "./hitItColeccion";
 import { mostrarPremiosCofre } from "./hitItPremios";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
