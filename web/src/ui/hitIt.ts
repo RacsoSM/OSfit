@@ -235,8 +235,8 @@ function ciclo(ahora: number): void {
     const ev = avanzar(partida, dt);
     if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); }
     if (ev === "choque") {
-      fase = "choque"; desdeFase = 0;
-      navigator.vibrate?.([40, 30, 60]);
+      fase = "choque"; desdeFase = 0; temblor = 0.35;
+      navigator.vibrate?.(45);
       actualizar();
     }
     if (ev === "superado") {

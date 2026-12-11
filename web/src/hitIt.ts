@@ -52,7 +52,8 @@ export interface Nivel {
 }
 
 /** Los blancos de los niveles normales, en orden. */
-export const BLANCOS_NORMALES = ["naranja", "tomate", "limon", "pomelo"] as const;
+/** Un solo blanco para todos los niveles normales (entrenador, 2026-12-10); los jefes traen el suyo. */
+export const BLANCOS_NORMALES = ["naranja"] as const;
 
 /** Los 10 jefes: su blanco, su nombre y cómo se mueve. */
 export const JEFES: readonly { blanco: string; nombre: string; patron: Patron; vel: number; obst: number }[] = [
@@ -79,21 +80,22 @@ function azarFijo(n: number, k: number): number {
 
 /**
  * La definición de un nivel (1 a 50). Sube con el número: más cuchillos por lanzar, más ya
- * clavados, obstáculos desde el 8, giro más rápido, y cambios de velocidad y de sentido.
+ * clavados, obstáculos desde el 3, giro más rápido, y cambios de velocidad y de sentido.
  */
 export function nivelDe(nivelPedido: number): Nivel {
   const n = Math.min(NIVEL_MAXIMO, Math.max(1, Math.floor(nivelPedido)));
   const jefe = esJefe(n) ? n / CADA_JEFE : 0;
   const j = jefe ? JEFES[jefe - 1]! : null;
-  const cuchillos = Math.min(9, 5 + Math.floor((n - 1) / 10)) + (jefe ? 1 : 0);
-  const nPrevios = Math.min(3, Math.floor(n / 10));
-  const nObst = j ? j.obst : n < 8 ? 0 : Math.min(2, 1 + Math.floor((n - 8) / 20));
-  const base = j ? j.vel * (0.9 + n * 0.03) : 1.2 + n * 0.032;
+  const cuchillos = Math.min(9, 6 + Math.floor((n - 1) / 9)) + (jefe ? 1 : 0);
+  const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
+  const nObst = j ? j.obst : n < 3 ? 0 : Math.min(2, 1 + Math.floor((n - 3) / 20));
+  const base = j ? j.vel * (0.9 + n * 0.03) : 1.4 + n * 0.03;
   let patron: Patron;
   if (j) patron = j.patron;
-  else if (n <= 3) patron = "constante";
-  else if (n <= 20) patron = "ola";
-  else patron = n % 3 === 0 ? "sentido" : n % 3 === 1 ? "ola" : "frenazo";
+  else if (n === 1) patron = "constante";
+  else if (n % 4 === 0) patron = "sentido";
+  else if (n % 4 === 2 && n >= 6) patron = "frenazo";
+  else patron = "ola";
   // Los lugares de lo clavado: se reparten parejo y se mueven un poco con el número de nivel.
   const lugares = nPrevios + nObst;
   const inicio = azarFijo(n, 1) * TAU;

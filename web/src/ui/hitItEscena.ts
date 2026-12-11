@@ -126,6 +126,18 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
       const ang = p.choqueEn + p.rot;
       const x = CX + Math.cos(ang) * (R - 6 + o.k * 60), y = CY + Math.sin(ang) * (R - 6 + o.k * 60) + 220 * o.k * o.k;
       c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.2); cuchillo(c, x, y, ang + o.k * 5); c.restore();
+      // Destello en el punto del choque.
+      if (o.k < 0.3) {
+        const f = o.k / 0.3, ix = CX + Math.cos(ang) * (R + 2), iy = CY + Math.sin(ang) * (R + 2);
+        c.save(); c.globalAlpha = 1 - f;
+        circ(c, ix, iy, 8 + 26 * f, "rgba(255, 255, 255, 0.85)");
+        c.strokeStyle = "#ffd23f"; c.lineWidth = 3;
+        for (let i = 0; i < 8; i++) {
+          const a = (i * TAU) / 8, r0 = 10 + 10 * f, r1 = r0 + 12;
+          c.beginPath(); c.moveTo(ix + Math.cos(a) * r0, iy + Math.sin(a) * r0); c.lineTo(ix + Math.cos(a) * r1, iy + Math.sin(a) * r1); c.stroke();
+        }
+        c.restore();
+      }
     }
     for (const v of p.vuelos) {
       const f = Math.min(1, v / VUELO);
@@ -149,6 +161,9 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
       c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.4); cuchillo(c, x, y, ang + o.k * (i % 2 ? 1.2 : -1.2)); c.restore();
     });
   }
+
+  // Tinte rojo breve al perder.
+  if (choque && o.k < 0.4) { c.save(); c.globalAlpha = 0.28 * (1 - o.k / 0.4); c.fillStyle = "#ff3b30"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
 
   // La barra de arriba: el nivel, el avance hacia el jefe y el mejor nivel.
   c.textAlign = "center";
