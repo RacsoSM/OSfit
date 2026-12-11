@@ -27,6 +27,8 @@ type Guardado = "nada" | "error";
 const PAUSA_SUPERADO = 1.25;
 /** Si el jefe suelta un cofre, la pausa dura más para verlo. */
 const PAUSA_COFRE = 2.1;
+/** Lo más que espera el cofre a que el servidor diga si el cuchillo del jefe es nuevo. */
+const ESPERA_COFRE = 1.8;
 /** Lo que dura la pantalla de jefe descubierto (entrenador, 2026-12-11), si no la omite. */
 const DURACION_DESCUBRE = 4;
 /** Lo que dura la animación del cuchillo que suelta el jefe. */
@@ -52,6 +54,8 @@ let duracionIntento = 0;
 let enviado = { cuchillos: 0, nivel: 0 };
 /** Se venció a un jefe con premio y su cofre sale en pantalla (segundos de pausa extra). */
 let cofreEnPantalla = false;
+/** El momento (`reloj`) en que arranca la animación del cofre: a la vez que cae el cuchillo del jefe. */
+let cofreInicio: number | null = null;
 /** Lo que traían los cofres que se abrieron al perder, o null si no se han abierto. */
 let cofreAbierto: PremioCofre[] | null = null;
 let abriendoCofre = false;
@@ -340,6 +344,7 @@ function procesar(): void {
         const nuevoCuchillo = r.nuevo && r.cuchillo && !ganados.includes(r.cuchillo) ? r.cuchillo : null;
         if (nuevoCuchillo) ganados.push(nuevoCuchillo);
         // El cuchillo cae junto con el cofre; la pantalla de jefe descubierto sale cuando termina esa animación.
+        if (fase === "superado" && cofreEnPantalla && cofreInicio === null) cofreInicio = reloj;
         if (nuevoCuchillo && fase === "superado") cuchilloCae = { id: nuevoCuchillo, desde: reloj };
         if (r.nuevo && fase === "superado" && !descubierto) descubrirPendiente = { jefe: r0.jefe, nivel: r0.nivel, vencidos: r.vencidos, desde: reloj, conCuchillo: !!nuevoCuchillo };
       } catch { break; }
@@ -478,7 +483,7 @@ function elegirJefe(n: number): number {
 function empezarNivel(n: number): void {
   nivelActual = n;
   descubierto = null; descubrirPendiente = null; const dd = q("#hi-descubre"); if (dd) dd.hidden = true;
-  cofreEnPantalla = false;
+  cofreEnPantalla = false; cofreInicio = null;
   cuchilloCae = null;
   // En un nivel de jefe sale uno al azar del banco.
   partida = nuevaPartida(n, esJefe(n) ? elegirJefe(n) : undefined);
@@ -505,7 +510,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
-  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false; cuchilloCae = null; descubierto = null; descubrirPendiente = null;
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; cofreInicio = null; errorCofre = false; cuchilloCae = null; descubierto = null; descubrirPendiente = null;
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -557,6 +562,8 @@ function ciclo(ahora: number): void {
       navigator.vibrate?.(30);
       // Un jefe que da premio por primera vez suelta su cofre (se abre al perder).
       cofreEnPantalla = !!api && !!partida.nivel.jefe && partida.nivel.n > nivelConfirmado;
+      // El cofre y el cuchillo del jefe salen en el mismo instante: el cofre espera a que el servidor conteste (o un tope corto).
+      cofreInicio = cofreEnPantalla && api?.jefeVencido ? null : reloj;
       terminarNivel();
       actualizar();
     }
@@ -565,7 +572,9 @@ function ciclo(ahora: number): void {
     mostrarDescubierto(d.jefe, d.nivel, d.vencidos);
   } else if (fase === "superado" && descubierto && reloj - descubierto.desde >= DURACION_DESCUBRE) {
     cerrarDescubierto();
-  } else if (fase === "superado" && desdeFase >= (cofreEnPantalla ? PAUSA_COFRE : PAUSA_SUPERADO) && !esperaCuchillo()) {
+  } else if (fase === "superado" && cofreEnPantalla && cofreInicio === null && desdeFase >= ESPERA_COFRE) {
+    cofreInicio = reloj;
+  } else if (fase === "superado" && (cofreEnPantalla ? cofreInicio !== null && reloj - cofreInicio >= PAUSA_COFRE : desdeFase >= PAUSA_SUPERADO) && !esperaCuchillo()) {
     empezarNivel(Math.min(NIVEL_MAXIMO, partida.nivel.n + (partida.nivel.n >= NIVEL_MAXIMO ? 0 : 1)));
     actualizar();
   } else if (fase === "inicio") {
@@ -620,7 +629,8 @@ function dibujar(): void {
     aciertos,
     marcas: marcasDelMarcador(),
     tNivel,
-    cofre: cofreEnPantalla,
+    cofre: cofreEnPantalla && cofreInicio !== null,
+    kCofre: cofreInicio !== null ? reloj - cofreInicio : 0,
     cuchilloCae: cuchilloCae ? { id: cuchilloCae.id, t: reloj - cuchilloCae.desde } : undefined,
     recordRoto: recordRotoEn >= 0 ? reloj - recordRotoEn : undefined,
     alerta: fase === "jugando" && partida.porLanzar > 0 ? avisoCambio(partida.nivel, partida.t) : 0,
