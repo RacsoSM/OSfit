@@ -267,6 +267,8 @@ export interface OpcionesEscena {
   marcas?: readonly MarcaNivel[];
   /** Segundos desde que empezó el nivel (para el aviso de la marca). */
   tNivel?: number;
+  /** Segundos desde que superó su récord en este intento (sale un aviso de 3 s, una sola vez). */
+  recordRoto?: number;
 }
 
 /** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
@@ -468,7 +470,14 @@ function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): 
   const aqui = marcas.filter((m) => m.nivel === nv.n);
   const otros = aqui.filter((m) => !m.tuyo), tuyo = aqui.some((m) => m.tuyo);
   const t = o.tNivel ?? 99;
-  if (aqui.length > 0 && t < 3) {
+  const rr = o.recordRoto ?? 99;
+  if (rr < 3) {
+    const al = Math.min(1, rr / 0.25) * Math.min(1, (3 - rr) / 0.4), txt = "¡Superaste tu récord!";
+    c.save(); c.globalAlpha = al; c.font = "800 11px system-ui, sans-serif"; const w = c.measureText(txt).width + 34;
+    c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 46, w, 22, 11); c.fill();
+    estrellaChica(c, CX - w / 2 + 13, 57, 6, "#ffd166");
+    c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 61); c.restore();
+  } else if (aqui.length > 0 && t < 3) {
     const al = Math.min(1, t / 0.25) * Math.min(1, (3 - t) / 0.4);
     const txt = otros.length === 0 ? "Tu récord está aquí"
       : otros.length === 1 ? `${recortar(otros[0]!.nombre, 12)} llegó hasta aquí`
