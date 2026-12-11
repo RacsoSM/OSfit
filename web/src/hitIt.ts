@@ -181,6 +181,13 @@ export function lanzar(p: Partida): boolean {
   return true;
 }
 
+/** Revivir tras un choque (con una vida): el mismo nivel sigue como estaba y el cuchillo que chocó se devuelve. */
+export function revivir(p: Partida): void {
+  if (p.estado !== "choque") return;
+  p.estado = "jugando"; p.choqueEn = null; p.vuelos = [];
+  p.porLanzar += 1; p.desdeLanzar = ENFRIAMIENTO;
+}
+
 /** Avanza `dt` segundos. Devuelve lo que pasó en este paso (el último de los que llegaron). */
 export function avanzar(p: Partida, dt: number): Evento | null {
   if (p.estado !== "jugando") return null;

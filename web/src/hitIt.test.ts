@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BANCOS_JEFES, CADA_JEFE, ENFRIAMIENTO, ENTRADA, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
-  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
+  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
@@ -150,6 +150,22 @@ describe("la partida", () => {
     }
     expect(p.estado).toBe("superado");
     expect(vistos[vistos.length - 1]).toBe("superado");
+  });
+  it("revivir tras un choque sigue el mismo nivel y devuelve el cuchillo", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0;
+    p.clavados.push(ENTRADA);
+    lanzar(p);
+    const antes = p.porLanzar;
+    let ev: string | null = null;
+    for (let i = 0; i < 20 && !ev; i++) ev = avanzar(p, 0.02);
+    expect(ev).toBe("choque");
+    revivir(p);
+    expect(p.estado).toBe("jugando");
+    expect(p.porLanzar).toBe(antes + 1);
+    expect(p.clavados).toContain(ENTRADA);
+    revivir(p);
+    expect(p.porLanzar).toBe(antes + 1);
   });
   it("un cuchillo sobre otro pierde el intento", () => {
     const p = nuevaPartida(1);
