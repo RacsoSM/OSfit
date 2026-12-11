@@ -99,17 +99,21 @@ export function nivelDe(nivelPedido: number, eleccion?: number): Nivel {
   const cuchillos = j ? (j.llena ? Math.min(11, cuchillosBase + 4) : Math.min(10, cuchillosBase + 3)) : cuchillosBase;
   // Dificultad (entrenador, 2026-12-11: el 26 era el tope con todo el esfuerzo): hasta el 50 sube
   // suave; del 51 al 100 se complica bastante más, sobre todo con los jefes.
-  const nPrevios = n === 1 ? 0 : n <= 50 ? Math.min(2, 1 + Math.floor((n - 1) / 25)) : Math.min(3, 2 + Math.floor((n - 51) / 25));
-  const nObstNormal = n < 5 ? 0 : n < 30 ? 1 : n <= 50 ? 2 : Math.min(3, 2 + Math.floor((n - 51) / 25));
-  const nObst = j ? (n <= 50 ? Math.min(j.obst, n < 25 ? 1 : 2) : j.obst) : nObstNormal;
+  // Cuántos cuchillos y obstáculos van clavados: como al inicio (entrenador, 2026-12-11: las
+  // cantidades se quedan; lo difícil eran los patrones de giro después del nivel 25).
+  const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
+  const nObst = j ? j.obst : n < 3 ? 0 : Math.min(tarde ? 3 : 2, 1 + Math.floor((n - 3) / 20));
   const ritmo = n <= 50 ? n * 0.015 : 0.75 + (n - 50) * 0.035;
   const factorJefe = n <= 50 ? 0.85 : 1.1;
   const base = j ? j.vel * (0.9 + ritmo) * factorJefe : 1.4 + ritmo;
+  // Del 25 al 50 los patrones bruscos (frenazo, tictac, vaivén de sentido) se suavizan a una ola;
+  // del 51 en adelante vuelven con toda su fuerza.
+  const suave = n >= 25 && n <= 50;
   let patron: Patron;
-  if (j) patron = j.patron;
+  if (j) patron = suave && (j.patron === "tictac" || j.patron === "frenazo" || j.patron === "sentido") ? "ola" : j.patron;
   else if (n === 1) patron = "constante";
-  else if (n % 4 === 0 && n >= 12) patron = "sentido";
-  else if (n % 4 === 2 && n >= (n <= 50 ? 22 : 6)) patron = "frenazo";
+  else if (n % 4 === 0 && n >= 12) patron = suave ? "ola" : "sentido";
+  else if (n % 4 === 2 && n >= (n <= 50 ? 22 : 6)) patron = suave ? "ola" : "frenazo";
   else patron = "ola";
   const lugares = nPrevios + nObst;
   const inicio = azarFijo(n, 1) * TAU;
