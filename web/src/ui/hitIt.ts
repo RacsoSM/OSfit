@@ -1,12 +1,14 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { estaEnCola } from "../colaArcade";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, VUELO, ponerPremio, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel, jefeDe } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, BLANCOS, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
+import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
+import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio } from "./monedaPartida";
 import { abrirColeccion } from "./hitItColeccion";
 import { mostrarPremiosCofre } from "./hitItPremios";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
@@ -78,6 +80,11 @@ let recordRotoEn = -1;
 const vidas = crearVidas(() => actualizar());
 /** Las chispas leves de los impactos (se apagan solas en unos 0.4 s). */
 let chispas: Chispa[] = [];
+/** Moneda o vida extra del intento (si salió el sorteo): en qué nivel sale y la animación al llevársela. */
+let premioTipo: TipoPremioPartida | null = null;
+let premioNivel = 0;
+let premioAnim: { x: number; y: number; desde: number } | null = null;
+let premioListo = false;
 const COLORES_CHISPA = ["#fff3c4", "#ffe08a", "#ffffff"];
 
 /** Al clavarse un cuchillo: unas pocas chispas pequeñas que salen del punto de choque. */
@@ -496,6 +503,7 @@ function empezarNivel(n: number): void {
   // En un nivel de jefe sale uno al azar del banco.
   partida = nuevaPartida(n, esJefe(n) ? elegirJefe(n) : undefined);
   if (partida.nivel.jefeId) jefesVistos.push(partida.nivel.jefeId);
+  if (premioTipo && !premioListo && n === premioNivel) ponerPremio(partida, premioTipo);
   fase = "jugando";
   desdeFase = 0;
   temblor = 0;
@@ -523,6 +531,11 @@ function jugar(): void {
   chispas = [];
   resueltos = [];
   jefesVistos = [];
+  // Moneda o vida extra del arcade (mismas probabilidades y topes por día que los demás juegos):
+  // sale pegada al borde del blanco en uno de los primeros 20 niveles que no sea de jefe.
+  premioTipo = sortearPremioPartida();
+  premioNivel = 0; premioAnim = null; premioListo = false;
+  if (premioTipo) { premioNivel = metaPremio("discos"); if (esJefe(premioNivel)) premioNivel -= 1; }
   empezarNivel(1);
   actualizar();
 }
@@ -556,6 +569,13 @@ function ciclo(ahora: number): void {
     if (pendiente && lanzar(partida)) { pendiente = false; sonarLanzamiento(VUELO); }
     const ev = avanzar(partida, dt);
     if (ev === "clavado" || ev === "superado") { aciertos++; if (marcaPrevia > 0 && aciertos > marcaPrevia && recordRotoEn < 0) recordRotoEn = reloj; temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
+    if (partida.premio?.recogido && !premioListo && premioTipo) {
+      premioListo = true;
+      const ang = partida.premio.ang + partida.rot, rr = partida.nivel.radio + 11;
+      premioAnim = { x: 90 + Math.cos(ang) * rr, y: 188 + Math.sin(ang) * rr, desde: reloj };
+      cobrarPremioPartida(premioTipo, vidas);
+      navigator.vibrate?.([20, 40, 20]);
+    }
     if (ev === "choque") {
       sonarChoque();
       vidas.alMorir();
@@ -642,8 +662,23 @@ function dibujar(): void {
     cuchilloCae: cuchilloCae ? { id: cuchilloCae.id, t: reloj - cuchilloCae.desde } : undefined,
     recordRoto: recordRotoEn >= 0 ? reloj - recordRotoEn : undefined,
     alerta: fase === "jugando" && partida.porLanzar > 0 ? avisoCambio(partida.nivel, partida.t) : 0,
+    tPremio: reloj,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
+  pintarPremioEncima(c);
+}
+
+/** Aviso al llegar al nivel con premio y animación al llevárselo, encima de la escena. */
+function pintarPremioEncima(c: CanvasRenderingContext2D): void {
+  // Esos dibujos están pensados para pantallas más anchas: se achican para que los textos quepan.
+  const z = 0.6;
+  c.save(); c.scale(z, z);
+  if (premioTipo && !premioListo && fase === "jugando" && premioNivel === nivelActual && tNivel < DURACION_AVISO_MONEDA) pintarAvisoPremio(c, ANCHO / z, ALTO / z, tNivel, premioTipo);
+  if (premioAnim && premioTipo) {
+    const k = (reloj - premioAnim.desde) / DURACION_ANIM_MONEDA;
+    if (k < 1) pintarAnimacionPremio(c, premioAnim.x / z, premioAnim.y / z, 11, k, premioTipo, ANCHO / z, ALTO / z);
+  }
+  c.restore();
 }
 
 function ajustarMarco(): void { ajustarMarcoJuego(q("#hi-pantalla")); }

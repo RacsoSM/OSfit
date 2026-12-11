@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BANCOS_JEFES, CADA_JEFE, ENFRIAMIENTO, ENTRADA, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
-  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, cuchillosDeNivel, cuchillosHasta, nivelDeCuchillos, velocidad,
+  avanzar, ponerPremio, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, cuchillosDeNivel, cuchillosHasta, nivelDeCuchillos, velocidad,
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
@@ -252,5 +252,32 @@ describe("aviso de cambio brusco", () => {
     expect(avisoCambio({ patron: "frenazo" }, freno - 0.1)).toBeGreaterThan(0.7);
     expect(avisoCambio({ patron: "frenazo" }, freno - 1)).toBe(0);
     expect(avisoCambio({ patron: "frenazo" }, (2 * Math.PI) / 1.1 - 0.1)).toBe(0);
+  });
+});
+
+describe("el premio pegado al borde del blanco", () => {
+  it("se pone lejos de lo clavado y de los obstáculos", () => {
+    const p = nuevaPartida(20);
+    ponerPremio(p, "moneda");
+    expect(p.premio?.recogido).toBe(false);
+    for (const a of [...p.clavados, ...p.nivel.obstaculos]) expect(distanciaAngular(a, p.premio!.ang)).toBeGreaterThan(0.4);
+  });
+
+  it("se recoge al clavar un cuchillo encima y no estorba si se clava en otro lado", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0; // sin giro, para apuntar exacto
+    ponerPremio(p, "vida");
+    p.rot = ENTRADA - p.premio!.ang; // el premio queda justo donde entra el cuchillo
+    lanzar(p);
+    for (let i = 0; i < 40; i++) avanzar(p, 0.05);
+    expect(p.premio!.recogido).toBe(true);
+    const q = nuevaPartida(1);
+    q.nivel.base = 0;
+    ponerPremio(q, "moneda");
+    q.rot = ENTRADA - q.premio!.ang + Math.PI;
+    lanzar(q);
+    for (let i = 0; i < 40; i++) avanzar(q, 0.05);
+    expect(q.premio!.recogido).toBe(false);
+    expect(q.clavados.length).toBe(1);
   });
 });
