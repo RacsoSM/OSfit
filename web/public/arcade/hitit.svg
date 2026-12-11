@@ -19,18 +19,14 @@
   <g clip-path="url(#marco)">
     <rect width="320" height="180" fill="url(#bg)"/>
     <!-- rayos que salen del punto de impacto -->
-    <g transform="translate(112 132)" fill="#ffd166" opacity="0.22">
+    <g transform="translate(78 150)" fill="#ffd166" opacity="0.22">
       <path d="M0 0 L420 -40 L420 -10 Z"/><path d="M0 0 L380 -150 L400 -110 Z"/><path d="M0 0 L240 -260 L290 -240 Z"/>
       <path d="M0 0 L60 -280 L110 -280 Z"/><path d="M0 0 L-140 -260 L-100 -270 Z"/><path d="M0 0 L-300 -170 L-280 -210 Z"/>
       <path d="M0 0 L-330 -20 L-330 20 Z"/><path d="M0 0 L420 60 L420 100 Z"/><path d="M0 0 L300 220 L350 190 Z"/>
     </g>
-    <!-- diana vista de lado, donde se clava -->
-    <g transform="translate(112 132) scale(1 0.42)">
-      <circle r="62" fill="#4a0a17"/>
-      <circle r="56" fill="#f4ecdf"/>
-      <circle r="44" fill="#e0243c"/>
-      <circle r="31" fill="#f4ecdf"/>
-      <circle r="18" fill="#e0243c"/>
+    <!-- aro de impacto detrás de la punta -->
+    <g transform="translate(78 150)" fill="none" stroke="#ffe29a">
+      <ellipse rx="56" ry="20" stroke-width="5" opacity="0.9"/><ellipse rx="82" ry="30" stroke-width="3" opacity="0.5"/><ellipse rx="108" ry="40" stroke-width="2" opacity="0.3"/>
     </g>
     <!-- trozos que saltan -->
     <g fill="#ffe29a">
@@ -38,15 +34,16 @@
       <path d="M40 126 l8 -6 l3 9 z"/><path d="M142 78 l6 -10 l5 8 z"/>
     </g>
     <g fill="#ffffff"><circle cx="84" cy="70" r="2.2"/><circle cx="214" cy="62" r="2"/><circle cx="244" cy="110" r="2.4"/><circle cx="30" cy="60" r="1.8"/><circle cx="270" cy="40" r="1.6"/></g>
-    <!-- cuchillo en diagonal, la punta clavada abajo a la izquierda -->
-    <g transform="translate(112 138) rotate(35) scale(1.08)">
-      <path d="M0 0 Q9 -14 9 -30 L9 -78 L-9 -78 L-9 -30 Q-9 -14 0 0 Z" fill="url(#hoja)"/>
-      <path d="M-1 -8 V-74" stroke="#ffffff" stroke-width="2" opacity="0.9"/>
-      <rect x="-21" y="-90" width="42" height="12" rx="6" fill="#ffd166"/>
-      <rect x="-21" y="-90" width="42" height="4" rx="2" fill="#fff3bf" opacity="0.8"/>
-      <rect x="-10" y="-130" width="20" height="40" rx="4" fill="url(#mango)"/>
-      <g stroke="#9cc4ff" stroke-width="3"><path d="M-10 -100 H10"/><path d="M-10 -110 H10"/><path d="M-10 -120 H10"/></g>
-      <circle cx="0" cy="-135" r="8" fill="#ffd166"/>
+    <!-- cuchillo grande a 45 grados, la punta abajo a la izquierda -->
+    <g transform="translate(78 150) rotate(42) scale(1.12)">
+      <path d="M0 0 Q14 -16 15 -34 L15 -80 L-15 -80 L-15 -34 Q-14 -16 0 0 Z" fill="url(#hoja)"/>
+      <path d="M-2 -10 V-76" stroke="#ffffff" stroke-width="3" opacity="0.9"/>
+      <path d="M6 -14 Q10 -30 10 -76" stroke="#8ea0b6" stroke-width="2" fill="none" opacity="0.7"/>
+      <rect x="-32" y="-96" width="64" height="17" rx="8" fill="#ffd166"/>
+      <rect x="-32" y="-96" width="64" height="6" rx="3" fill="#fff3bf" opacity="0.85"/>
+      <rect x="-15" y="-146" width="30" height="52" rx="6" fill="url(#mango)"/>
+      <g stroke="#9cc4ff" stroke-width="4"><path d="M-15 -108 H15"/><path d="M-15 -121 H15"/><path d="M-15 -134 H15"/></g>
+      <rect x="-19" y="-158" width="38" height="16" rx="8" fill="#ffd166"/>
     </g>
   </g>
 </svg>
