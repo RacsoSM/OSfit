@@ -34,7 +34,7 @@ describe("cuchillos de Hit It", () => {
   });
 
   it("el premio del jefe nombra el cuchillo que dio", () => {
-    expect(textoPremioJefe({ jefes: [2], monedas: 1, vidas: 0, comodines: 0, banners: [], cuchillos: ["ch-dorado"] })).toContain("Daga de torneo");
+    expect(textoPremioJefe({ jefes: [2], monedas: 1, vidas: 0, comodines: 0, banners: 0, cuchillos: ["ch-dorado"] })).toContain("Daga de torneo");
   });
 
   it("cada cuchillo ganado sale en su propio pop-up con Equipar y Cancelar", () => {

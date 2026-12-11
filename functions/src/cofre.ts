@@ -10,6 +10,7 @@ import { mesAnterior } from "./reglasRuleta";
 import { PRIMERA_SEMANA, premiosDeLaSemana, semanaAnterior } from "./semanaArcade";
 import { carteraDesdeDoc, exclusivosDe, refCartera, type Cartera, type PremioCofre } from "./tiendaArcade";
 import { anotarMovimiento, movimientosDelCofre } from "./movimientosMonedas";
+import { MONEDAS_SI_TIENE_TODOS, elegirBanner } from "./hitIt";
 
 /**
  * El cofre de premios (entrenador, 2026-12-06: "me gusta la idea del cofre y que se entregue la
@@ -130,12 +131,27 @@ export function agregarAlCofre(c: Cartera, premios: readonly PremioCofre[]): { c
   return { cartera: { ...c, cofre }, nuevos };
 }
 
-/** Abre el cofre: suma todo a la cartera y lo recuerda como cobrado. */
-export function abrirCofreEn(c: Cartera): { cartera: Cartera; abiertos: PremioCofre[] } {
-  const abiertos = c.cofre ?? [];
-  const monedas = abiertos.reduce((s, p) => s + p.monedas, 0), vidas = abiertos.reduce((s, p) => s + p.vidas, 0);
+/**
+ * Abre el cofre: suma todo a la cartera y lo recuerda como cobrado. Los banners de los premios de
+ * jefe se sortean aquí (uno al azar de los que no tiene); si ya los tiene todos, dan monedas.
+ */
+export function abrirCofreEn(c: Cartera, azar: () => number = Math.random): { cartera: Cartera; abiertos: PremioCofre[] } {
+  const tiene: string[] = [...c.banners];
+  let extraMonedas = 0;
+  const abiertos = (c.cofre ?? []).map((p) => {
+    if (!p.banners) return p;
+    const dados: string[] = [];
+    for (let i = 0; i < p.banners; i++) {
+      const b = elegirBanner(tiene, azar);
+      if (b) { dados.push(b); tiene.push(b); } else extraMonedas += MONEDAS_SI_TIENE_TODOS;
+    }
+    return { ...p, bannersDados: dados };
+  });
+  const monedas = abiertos.reduce((s, p) => s + p.monedas, 0) + extraMonedas, vidas = abiertos.reduce((s, p) => s + p.vidas, 0);
+  const comodines = abiertos.reduce((s, p) => s + (p.comodines ?? 0), 0);
   const cobrados = [...(c.cobrados ?? []), ...abiertos.map((p) => p.id)].slice(-COBRADOS_GUARDADOS);
-  return { cartera: { ...c, monedas: c.monedas + monedas, vidas: c.vidas + vidas, cofre: [], cobrados }, abiertos };
+  const banners = tiene.length !== c.banners.length ? { banners: tiene as Cartera["banners"] } : {};
+  return { cartera: { ...c, ...banners, monedas: c.monedas + monedas, vidas: c.vidas + vidas, comodines: c.comodines + comodines, cofre: [], cobrados }, abiertos };
 }
 
 /** El aviso de que hay premios en su cofre (solo por los de la semana o el mes, no por cada entrenamiento). */
@@ -230,7 +246,7 @@ export const abrirCofre = onCall({ region: REGION }, async (request) => {
   return db().runTransaction(async (tx) => {
     const r = abrirCofreEn(carteraDesdeDoc((await tx.get(refCartera(clienteId))).data()));
     if (!r.abiertos.length) throw new HttpsError("failed-precondition", "cofre_vacio");
-    tx.set(refCartera(clienteId), { monedas: r.cartera.monedas, vidas: r.cartera.vidas, cofre: [], cobrados: r.cartera.cobrados }, { merge: true });
+    tx.set(refCartera(clienteId), { monedas: r.cartera.monedas, vidas: r.cartera.vidas, comodines: r.cartera.comodines, banners: r.cartera.banners, cofre: [], cobrados: r.cartera.cobrados }, { merge: true });
     for (const m of movimientosDelCofre(r.abiertos)) anotarMovimiento(tx, clienteId, m.monedas, m.texto);
     return { ...r.cartera, abiertos: r.abiertos, exclusivos: exclusivosDe(admin), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });

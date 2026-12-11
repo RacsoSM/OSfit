@@ -54,7 +54,7 @@ export interface RespuestaPartida {
   /** Vida extra rara recogida durante la partida (tope 1 por día). */
   vidaPartida?: boolean;
   /** Hit It: lo que dieron los jefes recién vencidos. */
-  premiosJefe?: { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: string[]; cuchillos?: string[] };
+  premiosJefe?: { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: number; cuchillos?: string[] };
 }
 
 export interface ApiJuego {

@@ -231,8 +231,8 @@ export function textoPremioJefe(p: NonNullable<RespuestaPartida["premiosJefe"]>)
   if (p.comodines > 0) partes.push(p.comodines === 1 ? "1 comodín" : `${p.comodines} comodines`);
   const cuchillos = p.cuchillos ?? [];
   if (cuchillos.length > 0) partes.push(cuchillos.length === 1 ? `el cuchillo ${aspectoDe(cuchillos[0])?.nombre ?? ""}`.trim() : `${cuchillos.length} cuchillos nuevos`);
-  if (p.banners.length > 0) partes.push(p.banners.length === 1 ? "un banner nuevo" : `${p.banners.length} banners nuevos`);
-  return partes.length ? `Premio: ${partes.join(" y ")}` : "";
+  if (p.banners > 0) partes.push(p.banners === 1 ? "un banner" : `${p.banners} banners`);
+  return partes.length ? `Premio en tu cofre: ${partes.join(" y ")}` : "";
 }
 
 /** Manda lo pendiente de uno en uno y en orden: cada nivel parte del que el servidor ya tiene. */

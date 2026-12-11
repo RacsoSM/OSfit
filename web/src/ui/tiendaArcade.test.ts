@@ -175,12 +175,17 @@ describe("el cofre de premios", () => {
     { id: "semana_2026-12-07", tipo: "semana" as const, texto: "Semana sin faltas", monedas: 3, vidas: 0 },
   ];
 
+  it("un premio de jefe muestra sus comodines y banners", () => {
+    const jefe = { id: "hitit_jefe_7", tipo: "jefe" as const, texto: "Jefe 7 de Hit It", monedas: 0, vidas: 0, comodines: 1, banners: 1 };
+    expect(renglonesCofre([jefe])).toEqual([{ texto: "Jefe 7 de Hit It", monedas: 0, vidas: 0, extra: "+1 comodín +1 banner" }]);
+    expect(renglonesCofre([{ ...jefe, bannersDados: ["pixel"] }])[0]!.extra).toBe("+1 comodín +1 banner nuevo");
+  });
   it("los entrenamientos van juntos en un renglón", () => {
     expect(renglonesCofre(cofre)).toEqual([
-      { texto: "1º en Correle pa", monedas: 10, vidas: 0 },
-      { texto: "4º en Fit Bird", monedas: 0, vidas: 1 },
-      { texto: "Semana sin faltas", monedas: 3, vidas: 0 },
-      { texto: "2 entrenamientos", monedas: 2, vidas: 0 },
+      { texto: "1º en Correle pa", monedas: 10, vidas: 0, extra: "" },
+      { texto: "4º en Fit Bird", monedas: 0, vidas: 1, extra: "" },
+      { texto: "Semana sin faltas", monedas: 3, vidas: 0, extra: "" },
+      { texto: "2 entrenamientos", monedas: 2, vidas: 0, extra: "" },
     ]);
   });
 

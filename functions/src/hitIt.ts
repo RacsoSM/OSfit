@@ -2,7 +2,7 @@ import { logger } from "firebase-functions";
 import { db } from "./comun";
 import { BANCOS_JEFES, bancoDeNivel, cuchilloDelJefe } from "./jefesHitIt";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
-import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, temporadaNavidadActiva, type Banner } from "./tiendaArcade";
+import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, temporadaNavidadActiva, type Banner, type PremioCofre } from "./tiendaArcade";
 
 /**
  * Hit It, el juego del Arcade de lanzar cuchillos a un blanco que gira (entrenador, 2026-12-10;
@@ -113,38 +113,36 @@ export function elegirBanner(tiene: readonly string[], azar: () => number = Math
   return faltan[Math.min(faltan.length - 1, Math.floor(azar() * faltan.length))]!;
 }
 
-/** Lo que se le dio, para decírselo en la pantalla. */
-export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: Banner[] }
+/** Lo que se mandó a su cofre, para decírselo en la pantalla (`banners`: cuántos; el cuál se sortea al abrir el cofre). */
+export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: number }
 
 /**
- * Paga los premios de los jefes recién vencidos en la cartera del Arcade. Si falla, la partida ya
- * quedó guardada: se avisa en el registro y no se tira la respuesta.
+ * Manda los premios de los jefes recién vencidos al cofre del Arcade (entrenador, 2026-12-11: que
+ * lleguen en un cofre y no directo). Cada jefe es un premio con id propio: si ya está en el cofre
+ * o ya se cobró, no se repite. Si falla, la partida ya quedó guardada: se avisa en el registro.
  */
 export async function darPremiosDeJefes(clienteId: string, jefes: readonly number[]): Promise<PremiosJefe | null> {
   if (jefes.length === 0) return null;
-  const premio = sumarPremios(jefes);
   try {
     return await db().runTransaction(async (tx) => {
       const ref = refCartera(clienteId);
       const c = carteraDesdeDoc((await tx.get(ref)).data());
-      const banners: Banner[] = [];
-      const tiene: string[] = [...c.banners];
-      let monedas = premio.monedas;
-      for (let i = 0; i < premio.banners; i++) {
-        const b = elegirBanner(tiene);
-        if (b) { banners.push(b); tiene.push(b); } else monedas += MONEDAS_SI_TIENE_TODOS;
-      }
-      tx.set(ref, {
-        monedas: c.monedas + monedas,
-        vidas: c.vidas + premio.vidas,
-        comodines: c.comodines + premio.comodines,
-        ...(banners.length ? { banners: [...c.banners, ...banners] } : {}),
-      }, { merge: true });
-      anotarMovimiento(tx, clienteId, monedas, TEXTOS_MOVIMIENTO.hitItJefe(jefes.join(", ")));
-      return { jefes: [...jefes], monedas, vidas: premio.vidas, comodines: premio.comodines, banners };
+      const ya = new Set([...(c.cofre ?? []).map((p) => p.id), ...(c.cobrados ?? [])]);
+      const nuevos = jefes.filter((j) => !ya.has(`hitit_jefe_${j}`));
+      if (nuevos.length === 0) return null;
+      const premios: PremioCofre[] = nuevos.map((j) => {
+        const p = PREMIOS_JEFE[j - 1] ?? VACIO;
+        return {
+          id: `hitit_jefe_${j}`, tipo: "jefe" as const, texto: `Jefe ${j} de Hit It`, monedas: p.monedas, vidas: p.vidas,
+          ...(p.comodines ? { comodines: p.comodines } : {}), ...(p.banners ? { banners: p.banners } : {}),
+        };
+      });
+      tx.set(ref, { cofre: [...(c.cofre ?? []), ...premios] }, { merge: true });
+      const t = sumarPremios(nuevos);
+      return { jefes: nuevos, monedas: t.monedas, vidas: t.vidas, comodines: t.comodines, banners: t.banners };
     });
   } catch (error) {
-    logger.error("No se pudieron dar los premios de los jefes de Hit It", { clienteId, jefes, error });
+    logger.error("No se pudieron mandar al cofre los premios de los jefes de Hit It", { clienteId, jefes, error });
     return null;
   }
 }

@@ -741,16 +741,25 @@ function dibujoCofre(abierto: boolean): string {
 }
 
 /** Los renglones del cofre: los entrenamientos van juntos en uno. */
-export function renglonesCofre(premios: readonly PremioCofre[]): { texto: string; monedas: number; vidas: number }[] {
+export function renglonesCofre(premios: readonly PremioCofre[]): { texto: string; monedas: number; vidas: number; extra: string }[] {
   const entrenos = premios.filter((p) => p.tipo === "entreno");
-  const otros = premios.filter((p) => p.tipo !== "entreno").map((p) => ({ texto: p.texto, monedas: p.monedas, vidas: p.vidas }));
-  if (entrenos.length) otros.push({ texto: entrenos.length === 1 ? "1 entrenamiento" : `${entrenos.length} entrenamientos`, monedas: entrenos.reduce((s, p) => s + p.monedas, 0), vidas: 0 });
+  const otros = premios.filter((p) => p.tipo !== "entreno").map((p) => ({ texto: p.texto, monedas: p.monedas, vidas: p.vidas, extra: extrasDe(p) }));
+  if (entrenos.length) otros.push({ texto: entrenos.length === 1 ? "1 entrenamiento" : `${entrenos.length} entrenamientos`, monedas: entrenos.reduce((s, p) => s + p.monedas, 0), vidas: 0, extra: "" });
   return otros;
+}
+
+/** Los comodines y banners de un premio de jefe, en una frase corta. */
+function extrasDe(p: PremioCofre): string {
+  const partes: string[] = [];
+  if (p.comodines) partes.push(p.comodines === 1 ? "+1 comodín" : `+${p.comodines} comodines`);
+  if (p.banners) partes.push(p.bannersDados ? (p.bannersDados.length ? (p.bannersDados.length === 1 ? "+1 banner nuevo" : `+${p.bannersDados.length} banners nuevos`) : "") : (p.banners === 1 ? "+1 banner" : `+${p.banners} banners`));
+  return partes.join(" ");
 }
 
 function totalCofre(premios: readonly PremioCofre[]): string {
   const m = premios.reduce((s, p) => s + p.monedas, 0), v = premios.reduce((s, p) => s + p.vidas, 0);
-  const partes = [m ? `<b>+${m} ${m === 1 ? "moneda" : "monedas"}</b>` : "", v ? `<b class="vida">+${v} ${v === 1 ? "vida" : "vidas"}</b>` : ""].filter(Boolean);
+  const c = premios.reduce((s, p) => s + (p.comodines ?? 0), 0), b = premios.reduce((s, p) => s + (p.bannersDados ? p.bannersDados.length : p.banners ?? 0), 0);
+  const partes = [m ? `<b>+${m} ${m === 1 ? "moneda" : "monedas"}</b>` : "", v ? `<b class="vida">+${v} ${v === 1 ? "vida" : "vidas"}</b>` : "", c ? `<b>+${c} ${c === 1 ? "comodín" : "comodines"}</b>` : "", b ? `<b>+${b} ${b === 1 ? "banner" : "banners"}</b>` : ""].filter(Boolean);
   return partes.join(" y ");
 }
 
@@ -760,7 +769,7 @@ export function htmlCofre(): string {
   if (!premios.length) return "";
   const abierto = faseCofre === "abierto";
   const lista = renglonesCofre(premios).map((r) =>
-    `<li><span>${escapar(r.texto)}</span><b class="${r.vidas && !r.monedas ? "vida" : ""}">${r.monedas ? `+${r.monedas}` : ""}${r.vidas ? `${r.monedas ? " " : ""}+${r.vidas} ${r.vidas === 1 ? "vida" : "vidas"}` : ""}</b></li>`).join("");
+    `<li><span>${escapar(r.texto)}</span><b class="${r.vidas && !r.monedas ? "vida" : ""}">${r.monedas ? `+${r.monedas}` : ""}${r.vidas ? `${r.monedas ? " " : ""}+${r.vidas} ${r.vidas === 1 ? "vida" : "vidas"}` : ""}${r.extra ? `${r.monedas || r.vidas ? " " : ""}${escapar(r.extra)}` : ""}</b></li>`).join("");
   const monedas = abierto ? Array.from({ length: 12 }, (_, i) => `<i class="ar-cofre-moneda" style="--i:${i}"></i>`).join("") : "";
   return `
     <div class="ar-cofre-fondo${abierto ? " abierto" : ""}" role="dialog" aria-modal="true" aria-label="Premios">

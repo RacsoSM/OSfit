@@ -149,7 +149,11 @@ function botinDesdeDoc(x: unknown, c: Pick<Cartera, "mascotas" | "banners" | "vi
 }
 
 /** Un premio del cofre. `id` único: `arcade_<lunes>_<juego>`, `entreno_<fecha>`, `semana_<lunes>`, `mes_<AAAA-MM>`. */
-export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes" | "regalo"; texto: string; monedas: number; vidas: number }
+/**
+ * Un premio del cofre. Los de los jefes de Hit It (2026-12-11) también pueden traer comodines y
+ * banners: el banner se elige al azar al abrir el cofre y `bannersDados` dice cuáles le tocaron.
+ */
+export interface PremioCofre { id: string; tipo: "arcade" | "entreno" | "semana" | "mes" | "regalo" | "jefe"; texto: string; monedas: number; vidas: number; comodines?: number; banners?: number; bannersDados?: string[] }
 
 /**
  * El regalo de bienvenida (entrenador, 2026-12-06: "le daremos a todos 10 monedas solo por
@@ -168,9 +172,9 @@ export function cofreConBienvenida(c: Cartera, yaSeDio: boolean): PremioCofre[] 
 function premioDesdeDoc(x: unknown): PremioCofre | null {
   const p = x as Partial<PremioCofre> | null;
   if (!p || typeof p.id !== "string" || !p.id || typeof p.texto !== "string") return null;
-  if (p.tipo !== "arcade" && p.tipo !== "entreno" && p.tipo !== "semana" && p.tipo !== "mes" && p.tipo !== "regalo") return null;
+  if (p.tipo !== "arcade" && p.tipo !== "entreno" && p.tipo !== "semana" && p.tipo !== "mes" && p.tipo !== "regalo" && p.tipo !== "jefe") return null;
   const n = (v: unknown): number => (typeof v === "number" && Number.isInteger(v) && v > 0 ? v : 0);
-  return { id: p.id, tipo: p.tipo, texto: p.texto, monedas: n(p.monedas), vidas: n(p.vidas) };
+  return { id: p.id, tipo: p.tipo, texto: p.texto, monedas: n(p.monedas), vidas: n(p.vidas), ...(n(p.comodines) ? { comodines: n(p.comodines) } : {}), ...(n(p.banners) ? { banners: n(p.banners) } : {}) };
 }
 
 /** Cuántas lo acompañan a la vez. GEMELO: `MAX_MANADA` en `web/src/poderesMascota.ts`. */
