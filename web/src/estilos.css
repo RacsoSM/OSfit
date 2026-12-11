@@ -4944,17 +4944,17 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .jd-boton.coleccion { background: linear-gradient(#8ff0dc, #2fb59c); color: #04211c; border-color: transparent; }
 .hi-coleccion { position: absolute; inset: 0; z-index: 8; display: flex; flex-direction: column; background: linear-gradient(var(--hc-a, #3a1417), var(--hc-b, #12090c)); color: #fff; overflow: hidden; touch-action: pan-y; }
 .hi-coleccion[hidden] { display: none; }
-.hc-cab { display: flex; align-items: center; gap: 8px; padding: 10px 10px 6px; }
-.hc-volver { flex: none; border: 0; background: rgba(0, 0, 0, 0.35); color: #fff; font: 800 13px system-ui, sans-serif; padding: 8px 12px; border-radius: 12px; cursor: pointer; }
-.hc-tabs { flex: 1; display: flex; gap: 4px; padding: 3px; border-radius: 14px; background: rgba(0, 0, 0, 0.35); }
-.hc-tabs button { flex: 1; border: 0; padding: 8px 4px; border-radius: 11px; background: transparent; color: rgba(255, 255, 255, 0.75); font: 800 14px system-ui, sans-serif; cursor: pointer; }
+.hc-cab { display: flex; align-items: center; padding: 10px 10px 0; }
+.hc-volver { flex: none; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(255, 255, 255, 0.18); background: rgba(0, 0, 0, 0.35); color: #fff; border-radius: 12px; cursor: pointer; }
+.hc-volver svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.hc-tabs { display: flex; gap: 4px; margin: 14px 24px 10px; padding: 4px; border-radius: 16px; background: rgba(0, 0, 0, 0.4); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.1); }
+.hc-tabs button { flex: 1; border: 0; padding: 10px 4px; border-radius: 12px; transition: background 0.2s, color 0.2s; background: transparent; color: rgba(255, 255, 255, 0.75); font: 800 14px system-ui, sans-serif; cursor: pointer; }
 .hc-tabs button.act { background: var(--hc-acento, #ffd166); color: #1d1200; }
 .hc-cuerpo { flex: 1; overflow-y: auto; padding: 4px 12px 16px; text-align: center; }
 .hc-aviso { margin-top: 40px; font: 700 14px system-ui, sans-serif; opacity: 0.85; }
 .hc-total, .hc-titulo-mundo { margin: 6px 0 4px; font: 800 15px system-ui, sans-serif; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.5); }
 .hc-chip { display: inline-block; margin-left: 6px; padding: 3px 10px; border-radius: 12px; background: rgba(0, 0, 0, 0.32); font-size: 12px; }
 .hc-subtitulo { margin: 12px 0 6px; text-align: left; font: 800 12px system-ui, sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--hc-acento, #ffd166); }
-.hc-nombre-mundo { margin: 0 0 8px; font: 700 12px system-ui, sans-serif; opacity: 0.8; }
 .hc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
 .hc-grid.jefes { flex: 1; gap: 10px 6px; }
 .hc-cuchillo { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 1; padding: 6px 2px; border: 0; border-radius: 14px; background: rgba(255, 255, 255, 0.09); cursor: pointer; }
