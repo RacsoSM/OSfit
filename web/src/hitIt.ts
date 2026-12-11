@@ -22,7 +22,7 @@ export const VUELO = 0.1;
  * seguido, y si se tira demasiado pegado los cuchillos chocan, que es parte de la dificultad). Solo
  * evita que un mismo toque cuente dos veces.
  */
-export const ENFRIAMIENTO = 0.07;
+export const ENFRIAMIENTO = 0.16;
 /** Qué tan cerca (en radianes) puede quedar un cuchillo de otro, o de un obstáculo, sin chocar. */
 export const SEP_CUCHILLO = 0.22;
 export const SEP_OBSTACULO = 0.26;
