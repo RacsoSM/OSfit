@@ -1,4 +1,5 @@
 import type { RanuraAspecto } from "../aspectosArcade";
+import { svgCuchillo } from "../hitItCuchillos";
 
 /**
  * Dibujos SVG para las tarjetas de la tienda, Robos y la vista previa en partida, más el
@@ -91,7 +92,7 @@ const SVG_ASPECTOS: Readonly<Record<string, string>> = {
   "es-copos": `<svg viewBox="0 0 68 68" aria-hidden="true"><g stroke="#bae6fd" stroke-width="2.5" stroke-linecap="round"><line x1="34" y1="12" x2="34" y2="30"/><line x1="26" y1="16" x2="42" y2="26"/><line x1="42" y1="16" x2="26" y2="26"/><line x1="26" y1="36" x2="26" y2="54"/><line x1="18" y1="40" x2="34" y2="50"/><line x1="34" y1="40" x2="18" y2="50"/><line x1="44" y1="32" x2="44" y2="48"/><line x1="37" y1="36" x2="51" y2="44"/><line x1="51" y1="36" x2="37" y2="44"/></g></svg>`,
 };
 
-export const svgAspecto = (id: string): string => SVG_ASPECTOS[id] ?? "";
+export const svgAspecto = (id: string): string => SVG_ASPECTOS[id] ?? svgCuchillo(id);
 
 export function arrancarCanvasVistaPrevia(canvas: HTMLCanvasElement, ranura: RanuraAspecto, id: string): () => void {
   ponerPreviewAspecto(ranura, id);
@@ -104,6 +105,7 @@ export function arrancarCanvasVistaPrevia(canvas: HTMLCanvasElement, ranura: Ran
     else if (ranura === "fitbird") { const m = await import("./kettlebellBird"); pintar = m.pintarVistaPreviaKettlebell; }
     else if (ranura === "jumper") { const m = await import("./boxJump"); pintar = m.pintarVistaPreviaBoxJump; }
     else if (ranura === "correle") { const m = await import("./pesaRun"); pintar = m.pintarVistaPreviaPesaRun; }
+    else if (ranura === "cuchillo") { const m = await import("./hitItEscena"); pintar = m.pintarVistaPreviaHitIt; }
     else { const m = await import("./turboShakeEscena"); pintar = m.pintarVistaPreviaTurboShake; }
   };
   void cargar();

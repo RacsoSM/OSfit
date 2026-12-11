@@ -1,5 +1,6 @@
+import { ASPECTOS } from "./aspectosArcade";
 import { describe, expect, it } from "vitest";
-import { MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, elegirBanner, jefesNuevos, sumarPremios } from "./hitIt";
+import { cuchilloDeJefe, MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, elegirBanner, jefesNuevos, sumarPremios } from "./hitIt";
 import { BANNERS } from "./tiendaArcade";
 import { HIT_IT, partidaValida } from "./juegoDiscos";
 
@@ -72,5 +73,21 @@ describe("Hit It: partidas", () => {
   });
   it("los otros juegos ignoran desde", () => {
     expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000, desde: 5 })).not.toHaveProperty("desde");
+  });
+});
+
+describe("cuchillos de Hit It", () => {
+  it("hay 10 cuchillos: 5 los suelta un jefe distinto y 5 se compran", () => {
+    const cuchillos = ASPECTOS.filter((a) => a.ranura === "cuchillo");
+    expect(cuchillos).toHaveLength(10);
+    expect(cuchillos.filter((a) => a.soloJefe)).toHaveLength(5);
+    expect(new Set(cuchillos.map((a) => a.soloJefe).filter(Boolean)).size).toBe(5);
+  });
+
+  it("cada jefe suelta el cuchillo que dice el catalogo", () => {
+    expect(cuchilloDeJefe(2)).toBe("ch-dorado");
+    expect(cuchilloDeJefe(10)).toBe("ch-cristal");
+    expect(cuchilloDeJefe(1)).toBeNull();
+    expect(cuchilloDeJefe(3)).toBeNull();
   });
 });

@@ -1,5 +1,6 @@
 import { logger } from "firebase-functions";
 import { db } from "./comun";
+import { ASPECTOS } from "./aspectosArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, temporadaNavidadActiva, type Banner } from "./tiendaArcade";
 
@@ -36,6 +37,12 @@ export const PREMIOS_JEFE: readonly PremioJefe[] = [
   { ...VACIO, monedas: 10 },
 ];
 
+/** El cuchillo que suelta cada jefe (del 1 al 10), si suelta alguno; sale de `soloJefe` del catálogo de aspectos. */
+export const cuchilloDeJefe = (jefe: number): string | null => ASPECTOS.find((a) => a.ranura === "cuchillo" && a.soloJefe === jefe)?.id ?? null;
+
+/** Lo que se paga si ya tenía el cuchillo que suelta el jefe. */
+export const MONEDAS_SI_TIENE_CUCHILLO = 3;
+
 /** Lo que se paga si el banner del premio ya no se puede dar porque tiene todos. */
 export const MONEDAS_SI_TIENE_TODOS = 5;
 
@@ -70,7 +77,7 @@ export function elegirBanner(tiene: readonly string[], azar: () => number = Math
 }
 
 /** Lo que se le dio, para decírselo en la pantalla. */
-export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: Banner[] }
+export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: Banner[]; cuchillos: string[] }
 
 /**
  * Paga los premios de los jefes recién vencidos en la cartera del Arcade. Si falla, la partida ya
@@ -90,14 +97,23 @@ export async function darPremiosDeJefes(clienteId: string, jefes: readonly numbe
         const b = elegirBanner(tiene);
         if (b) { banners.push(b); tiene.push(b); } else monedas += MONEDAS_SI_TIENE_TODOS;
       }
+      const cuchillos: string[] = [];
+      const aspectos = [...(c.aspectos ?? [])];
+      for (const j of jefes) {
+        const id = cuchilloDeJefe(j);
+        if (!id) continue;
+        if (aspectos.includes(id)) monedas += MONEDAS_SI_TIENE_CUCHILLO;
+        else { aspectos.push(id); cuchillos.push(id); }
+      }
       tx.set(ref, {
         monedas: c.monedas + monedas,
+        ...(cuchillos.length ? { aspectos } : {}),
         vidas: c.vidas + premio.vidas,
         comodines: c.comodines + premio.comodines,
         ...(banners.length ? { banners: [...c.banners, ...banners] } : {}),
       }, { merge: true });
       anotarMovimiento(tx, clienteId, monedas, TEXTOS_MOVIMIENTO.hitItJefe(jefes.join(", ")));
-      return { jefes: [...jefes], monedas, vidas: premio.vidas, comodines: premio.comodines, banners };
+      return { jefes: [...jefes], monedas, vidas: premio.vidas, comodines: premio.comodines, banners, cuchillos };
     });
   } catch (error) {
     logger.error("No se pudieron dar los premios de los jefes de Hit It", { clienteId, jefes, error });

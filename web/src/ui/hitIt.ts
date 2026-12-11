@@ -1,4 +1,5 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, avanzar, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { ALTO, ANCHO, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
@@ -151,6 +152,8 @@ export function textoPremioJefe(p: NonNullable<RespuestaPartida["premiosJefe"]>)
   if (p.vidas > 0) partes.push(p.vidas === 1 ? "1 vida extra" : `${p.vidas} vidas extra`);
   if (p.monedas > 0) partes.push(p.monedas === 1 ? "1 moneda" : `${p.monedas} monedas`);
   if (p.comodines > 0) partes.push(p.comodines === 1 ? "1 comodín" : `${p.comodines} comodines`);
+  const cuchillos = p.cuchillos ?? [];
+  if (cuchillos.length > 0) partes.push(cuchillos.length === 1 ? `el cuchillo ${aspectoDe(cuchillos[0])?.nombre ?? ""}`.trim() : `${cuchillos.length} cuchillos nuevos`);
   if (p.banners.length > 0) partes.push(p.banners.length === 1 ? "un banner nuevo" : `${p.banners.length} banners nuevos`);
   return partes.length ? `Premio: ${partes.join(" y ")}` : "";
 }
