@@ -4982,3 +4982,33 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .jd-esquina.hi-sonido { left: auto; right: 12px; width: 36px; height: 36px; border-radius: 10px; }
 .jd-esquina.hi-sonido svg { width: 20px; height: 20px; }
 .jd-esquina.hi-sonido svg .ond { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
+
+/* Celebraciones de lo que sale del cofre de jefe de Hit It. */
+.pc-fondo { position: fixed; inset: 0; z-index: 72; display: flex; align-items: center; justify-content: center; padding: 24px; background: rgba(8, 6, 14, 0.82); color: #fff; animation: pc-entra 0.25s ease-out both; cursor: pointer; }
+.pc-escena { position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; max-width: 340px; text-align: center; }
+.pc-aura { position: absolute; top: 40px; width: 280px; height: 280px; margin-left: 0; border-radius: 50%; background: radial-gradient(circle, rgba(255, 212, 92, 0.45), transparent 68%); animation: pc-late 1.2s ease-in-out infinite; pointer-events: none; }
+.pc-vida .pc-aura { background: radial-gradient(circle, rgba(255, 77, 125, 0.5), transparent 68%); }
+.pc-grande { position: relative; display: block; width: 120px; height: 120px; animation: pc-pop 0.7s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.pc-grande svg { width: 100%; height: 100%; filter: drop-shadow(0 0 16px rgba(255, 255, 255, 0.35)); }
+.pc-corazon svg { fill: #ff4d7d; stroke: #8a0f33; stroke-width: 1.2; animation: pc-latido 0.9s 0.7s ease-in-out infinite; }
+.pc-carta { width: 96px; height: 120px; animation: pc-gira 0.8s cubic-bezier(0.2, 1.3, 0.4, 1) both; }
+.pc-mini { position: absolute; top: 80px; left: 50%; width: 22px; height: 22px; margin-left: -11px; opacity: 0; animation: pc-sube 1.6s calc(0.3s + var(--i) * 0.12s) ease-out infinite; }
+.pc-mini svg { width: 100%; height: 100%; fill: #ff7aa2; }
+.pc-mini:nth-child(odd) { --dx: -70px; }
+.pc-mini:nth-child(even) { --dx: 70px; }
+.pc-cifra { position: relative; margin: 6px 0 0; font: 900 56px ui-monospace, "SF Mono", Menlo, monospace; line-height: 1; color: #ffd45c; text-shadow: 0 0 18px rgba(255, 212, 92, 0.6); animation: pc-pop 0.6s 0.25s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.pc-vida .pc-cifra { color: #ff7aa2; text-shadow: 0 0 18px rgba(255, 77, 125, 0.6); }
+.pc-titulo { position: relative; margin: 4px 0 0; font: 900 24px system-ui, sans-serif; animation: pc-sube-texto 0.5s 0.3s ease-out both; }
+.pc-sub { position: relative; margin: 0; font: 600 15px system-ui, sans-serif; color: rgba(255, 255, 255, 0.75); animation: pc-sube-texto 0.5s 0.45s ease-out both; }
+.pc-muestra { position: relative; width: 300px; margin: 14px 0 8px; animation: pc-pop 0.7s 0.2s cubic-bezier(0.2, 1.4, 0.4, 1) both; }
+.pc-muestra::after { content: ""; position: absolute; inset: 0; border-radius: 14px; background: linear-gradient(105deg, transparent 35%, rgba(255, 255, 255, 0.55) 50%, transparent 65%); background-size: 250% 100%; animation: pc-brillo 1.3s 0.8s ease-in-out 2; pointer-events: none; }
+@keyframes pc-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes pc-pop { from { opacity: 0; transform: scale(0.2); } to { opacity: 1; transform: none; } }
+@keyframes pc-latido { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.14); } }
+@keyframes pc-late { 0%, 100% { transform: scale(0.92); opacity: 0.8; } 50% { transform: scale(1.08); opacity: 1; } }
+@keyframes pc-gira { from { opacity: 0; transform: rotateY(-180deg) scale(0.3); } to { opacity: 1; transform: none; } }
+@keyframes pc-sube { 0% { opacity: 0; transform: translate(0, 0) scale(0.5); } 20% { opacity: 1; } 100% { opacity: 0; transform: translate(var(--dx, 0), -120px) scale(1.1); } }
+@keyframes pc-sube-texto { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@keyframes pc-brillo { from { background-position: 150% 0; } to { background-position: -50% 0; } }
+@media (prefers-reduced-motion: reduce) { .pc-fondo, .pc-grande, .pc-mini, .pc-aura, .pc-cifra, .pc-titulo, .pc-sub, .pc-muestra, .pc-muestra::after, .pc-corazon svg { animation: none !important; } }
+.pc-banner .pc-aura { top: 30px; width: 340px; height: 200px; }
