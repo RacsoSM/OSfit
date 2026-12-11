@@ -156,7 +156,7 @@ export function jefeValido(jefe: unknown, nivel: unknown): string | null {
   return BANCOS_JEFES[bancoDeNivel(nivel)]!.some((j) => j.id === jefe) ? jefe : null;
 }
 
-export interface CuchilloDeJefe { nuevo: boolean; cuchillo: string | null }
+export interface CuchilloDeJefe { nuevo: boolean; cuchillo: string | null; /** Todos los jefes que ya venció (con este si es nuevo): para la pantalla de jefe descubierto. */ vencidos: string[] }
 
 /**
  * La primera vez que vence a un jefe gana su cuchillo (entrenador, 2026-12-10). Se anota el jefe
@@ -167,12 +167,12 @@ export async function darCuchilloDeJefe(clienteId: string, jefe: string): Promis
     const ref = refCartera(clienteId);
     const snap = await tx.get(ref);
     const vencidos = Array.isArray(snap.get("hitItJefes")) ? (snap.get("hitItJefes") as unknown[]).filter((x): x is string => typeof x === "string") : [];
-    if (vencidos.includes(jefe)) return { nuevo: false, cuchillo: null };
+    if (vencidos.includes(jefe)) return { nuevo: false, cuchillo: null, vencidos };
     const c = carteraDesdeDoc(snap.data());
     const id = cuchilloDelJefe(jefe);
     const aspectos = c.aspectos ?? [];
     const gana = !aspectos.includes(id);
     tx.set(ref, { hitItJefes: [...vencidos, jefe], ...(gana ? { aspectos: [...aspectos, id] } : {}) }, { merge: true });
-    return { nuevo: true, cuchillo: gana ? id : null };
+    return { nuevo: true, cuchillo: gana ? id : null, vencidos: [...vencidos, jefe] };
   });
 }

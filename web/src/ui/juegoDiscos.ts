@@ -69,7 +69,7 @@ export interface ApiJuego {
   ponerCuchillo?: (id: string) => Promise<void>;
   /** Hit It: abre los cofres de jefe (se abren al perder la partida) y devuelve lo que traían. */
   abrirCofreJefe?: () => Promise<PremioCofre[]>;
-  jefeVencido?: (jefe: string, nivel: number) => Promise<{ nuevo: boolean; cuchillo: string | null }>;
+  jefeVencido?: (jefe: string, nivel: number) => Promise<{ nuevo: boolean; cuchillo: string | null; vencidos?: string[] }>;
 }
 
 type Estado = "inicio" | "jugando" | "pausa" | "fin";

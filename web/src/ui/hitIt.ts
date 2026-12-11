@@ -1,10 +1,10 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
-import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
+import { BANCOS_JEFES, bancoDeNivel, jefeDe } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
-import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
+import { ALTO, ANCHO, BLANCOS, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
 import type { PremioCofre } from "../acciones";
@@ -25,6 +25,8 @@ type Guardado = "nada" | "error";
 const PAUSA_SUPERADO = 1.25;
 /** Si el jefe suelta un cofre, la pausa dura más para verlo. */
 const PAUSA_COFRE = 2.1;
+/** Lo que dura la pantalla de jefe descubierto (entrenador, 2026-12-11), si no la omite. */
+const DURACION_DESCUBRE = 4;
 /** Lo que dura la animación del cuchillo que suelta el jefe. */
 const DURACION_CAIDA = 2.4;
 
@@ -54,6 +56,10 @@ let abriendoCofre = false;
 let errorCofre = false;
 /** El cuchillo que suelta el jefe recién vencido (solo si es nuevo) y el momento en que empieza a caer. */
 let cuchilloCae: { id: string; desde: number } | null = null;
+/** La pantalla de jefe descubierto que está a la vista (al vencer por primera vez a un jefe). */
+let descubierto: { desde: number } | null = null;
+/** El cuchillo que cae cuando termina esa pantalla. */
+let cuchilloPendiente: string | null = null;
 
 /** Los cofres de jefe que tiene sin abrir (los manda el servidor con la tabla). */
 function cofresPorAbrir(): PremioCofre[] { return tabla?.cofres ?? []; }
@@ -124,6 +130,7 @@ export function htmlHitIt(): string {
       ${botonesEsquinaJuego("hi")}
       <div class="jd-capa" id="hi-capa"></div>
       <div class="jd-capa hi-popup" id="hi-popup" hidden></div>
+      <div class="hi-descubre" id="hi-descubre" hidden></div>
       <section class="jd-hoja" id="hi-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
           <p class="jd-hoja-titulo">Marcador</p>
@@ -315,11 +322,60 @@ function procesar(): void {
       try {
         const r = await api.jefeVencido(r0.jefe, r0.nivel);
         reclamos.shift();
-        if (r.nuevo && r.cuchillo && !ganados.includes(r.cuchillo)) { ganados.push(r.cuchillo); if (fase === "superado") cuchilloCae = { id: r.cuchillo, desde: reloj }; }
+        const nuevoCuchillo = r.nuevo && r.cuchillo && !ganados.includes(r.cuchillo) ? r.cuchillo : null;
+        if (nuevoCuchillo) ganados.push(nuevoCuchillo);
+        if (r.nuevo && fase === "superado" && !descubierto && mostrarDescubierto(r0.jefe, r0.nivel, r.vencidos)) {
+          // Primero la pantalla de jefe descubierto; el cuchillo cae al terminar.
+          cuchilloPendiente = nuevoCuchillo;
+        } else if (nuevoCuchillo && fase === "superado") cuchilloCae = { id: nuevoCuchillo, desde: reloj };
       } catch { break; }
     }
     actualizar();
   });
+}
+
+/** Pantalla de jefe descubierto: el jefe nuevo a color, y los demás de su banco en negro hasta que los venza. */
+function mostrarDescubierto(jefeId: string, nivel: number, vencidos?: string[]): boolean {
+  const cont = q("#hi-descubre");
+  const jefe = jefeDe(jefeId);
+  if (!cont || !jefe) return false;
+  const banco = BANCOS_JEFES[bancoDeNivel(nivel)]!;
+  const conocidos = new Set([...(vencidos ?? []), jefeId]);
+  const total = banco.length, hechos = banco.filter((x) => conocidos.has(x.id)).length;
+  cont.innerHTML = `
+    <div class="hi-desc-rayos"></div>
+    <p class="hi-desc-titulo">JEFE DESCUBIERTO</p>
+    <p class="hi-desc-mundo">Jefes del mundo ${bancoDeNivel(nivel) + 1} <span class="hi-desc-chip">${hechos} / ${total}</span></p>
+    <canvas class="hi-desc-grande" width="380" height="380"></canvas>
+    <p class="hi-desc-nombre">${jefe.nombre}</p>
+    <p class="hi-desc-nivel">Nivel ${nivel}</p>
+    <div class="hi-desc-fila"></div>
+    <button type="button" class="jd-boton hi-desc-omitir" data-hi="omitir-descubre">Omitir</button>`;
+  const dibujar = (c: HTMLCanvasElement, id: string, radio: number): void => {
+    const x = c.getContext("2d"); const f = BLANCOS[id];
+    if (!x || !f) return;
+    x.translate(c.width / 2, c.height / 2); f(x, radio, 0.5);
+  };
+  dibujar(cont.querySelector<HTMLCanvasElement>(".hi-desc-grande")!, jefeId, 140);
+  const fila = cont.querySelector<HTMLElement>(".hi-desc-fila")!;
+  banco.forEach((x, i) => {
+    const c = document.createElement("canvas"); c.width = 80; c.height = 80;
+    c.className = "hi-desc-mini" + (x.id === jefeId ? " nuevo" : conocidos.has(x.id) ? "" : " oculto");
+    c.style.animationDelay = `${0.5 + i * 0.07}s`;
+    dibujar(c, x.id, 34);
+    fila.appendChild(c);
+  });
+  cont.hidden = false;
+  descubierto = { desde: reloj };
+  navigator.vibrate?.([30, 40, 30]);
+  sonarMundoNuevo();
+  return true;
+}
+
+function cerrarDescubierto(): void {
+  descubierto = null;
+  const cont = q("#hi-descubre"); if (cont) { cont.hidden = true; cont.innerHTML = ""; }
+  if (cuchilloPendiente) { cuchilloCae = { id: cuchilloPendiente, desde: reloj }; cuchilloPendiente = null; }
 }
 
 /** El cuchillo que se está equipando (el botón dice "Equipando..." mientras el servidor responde). */
@@ -402,6 +458,7 @@ function elegirJefe(n: number): number {
 
 function empezarNivel(n: number): void {
   nivelActual = n;
+  descubierto = null; cuchilloPendiente = null; const dd = q("#hi-descubre"); if (dd) dd.hidden = true;
   cofreEnPantalla = false;
   cuchilloCae = null;
   // En un nivel de jefe sale uno al azar del banco.
@@ -429,7 +486,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
-  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false; cuchilloCae = null;
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false; cuchilloCae = null; descubierto = null; cuchilloPendiente = null;
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -451,6 +508,7 @@ function tocar(): void {
  * es nuevo, y mientras cae no se pasa al siguiente nivel.
  */
 function esperaCuchillo(): boolean {
+  if (descubierto) return true;
   if (cuchilloCae) return reloj - cuchilloCae.desde < DURACION_CAIDA;
   return !!api && !!partida.nivel.jefeId && (reclamos.length > 0 || pendientes.length > 0) && desdeFase < 4;
 }
@@ -483,6 +541,8 @@ function ciclo(ahora: number): void {
       terminarNivel();
       actualizar();
     }
+  } else if (fase === "superado" && descubierto && reloj - descubierto.desde >= DURACION_DESCUBRE) {
+    cerrarDescubierto();
   } else if (fase === "superado" && desdeFase >= (cofreEnPantalla ? PAUSA_COFRE : PAUSA_SUPERADO) && !esperaCuchillo()) {
     empezarNivel(Math.min(NIVEL_MAXIMO, partida.nivel.n + (partida.nivel.n >= NIVEL_MAXIMO ? 0 : 1)));
     actualizar();
@@ -602,6 +662,7 @@ function conectar(c: HTMLElement): void {
     }
     if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
     if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
+    if (que === "omitir-descubre") { cerrarDescubierto(); actualizar(); return; }
     if (que === "sonido") { ponerSonido(!sonidoActivo()); actualizar(); }
     if (que === "salir") salirDelJuego();
     if (que === "equipar" && b.dataset.id) void equipar(b.dataset.id);
