@@ -29,6 +29,8 @@ let desdeFase = 0;
 let temblor = 0;
 let reloj = 0;
 let tNivel = 0;
+/** Un toque que llegó mientras el cuchillo nuevo aún no estaba listo. */
+let pendiente = false;
 let cuadro = 0;
 let ultimo = 0;
 let tabla: TablaDiscos | null = null;
@@ -207,6 +209,7 @@ function empezarNivel(n: number): void {
   desdeFase = 0;
   temblor = 0;
   tNivel = 0;
+  pendiente = false;
   nota = "";
   inicioNivel = performance.now();
   if (partida.nivel.jefe) navigator.vibrate?.([30, 50, 30]);
@@ -226,7 +229,8 @@ function jugar(): void {
 function tocar(): void {
   if (fase !== "jugando") return;
   if (partida.nivel.jefe && tNivel < DURACION_AVISO_JEFE) return;
-  lanzar(partida);
+  // Si el cuchillo aún no vuelve a la mano, el toque se guarda y sale en cuanto esté listo.
+  if (!lanzar(partida)) pendiente = partida.estado === "jugando" && partida.porLanzar > 0;
 }
 
 function ciclo(ahora: number): void {
@@ -237,6 +241,7 @@ function ciclo(ahora: number): void {
   desdeFase += dt;
   tNivel += dt;
   if (fase === "jugando") {
+    if (pendiente && lanzar(partida)) pendiente = false;
     const ev = avanzar(partida, dt);
     if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); }
     if (ev === "choque") {

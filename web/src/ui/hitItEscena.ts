@@ -1,5 +1,5 @@
 import type { Partida } from "../hitIt";
-import { ENTRADA, VUELO } from "../hitIt";
+import { ENFRIAMIENTO, ENTRADA, VUELO } from "../hitIt";
 import { pintarCuchillo } from "../hitItCuchillos";
 import { aspectoActual } from "./aspectosJuego";
 
@@ -171,10 +171,14 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
       }
     }
     for (const v of p.vuelos) {
-      const f = Math.min(1, v / VUELO);
-      cuchillo(c, CX, PUNTA_LISTO - (PUNTA_LISTO - (CY + R - 6)) * f, ENTRADA, 1 + 0.3 * (1 - f));
+      const f = Math.min(1, v / VUELO), e = f * (0.45 + 0.55 * f);
+      cuchillo(c, CX, PUNTA_LISTO - (PUNTA_LISTO - (CY + R - 6)) * e, ENTRADA, 1 + 0.3 * (1 - e));
     }
-    if (p.estado === "jugando" && p.porLanzar > 0) cuchillo(c, CX, PUNTA_LISTO, ENTRADA, 1.3);
+    // El cuchillo listo: tras lanzar, el lugar queda vacío un instante y el nuevo sube y aparece.
+    if (p.estado === "jugando" && p.porLanzar > 0) {
+      const ini = ENFRIAMIENTO - 0.08, a = Math.min(1, Math.max(0, (p.desdeLanzar - ini) / 0.08));
+      if (a > 0) { c.save(); c.globalAlpha = a; cuchillo(c, CX, PUNTA_LISTO + (1 - a) * 26, ENTRADA, 1.3); c.restore(); }
+    }
   } else {
     romperBlanco(c, p, o.k);
   }
@@ -197,10 +201,13 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   c.fillText(`Mejor ${o.mejor > 0 ? o.mejor : "-"}`, ANCHO - 12, 22);
   c.textAlign = "center";
 
-  // Los cuchillos que faltan, como puntos abajo.
-  const total = nv.cuchillos, quedan = p.porLanzar;
-  const x0 = CX - (total * 11) / 2 + 5.5;
-  for (let i = 0; i < total; i++) { c.fillStyle = i < quedan ? TEMA.acento : TEMA.pipOff; c.beginPath(); c.roundRect(x0 + i * 11 - 3, 384, 6, 10, 3); c.fill(); }
+  // Los cuchillos que faltan, en fila a la izquierda: los que ya tiraste quedan apagados.
+  const total = nv.cuchillos, quedan = p.porLanzar, usados = total - quedan;
+  for (let i = 0; i < total; i++) {
+    c.save(); c.globalAlpha = i < usados ? 0.2 : 1;
+    cuchillo(c, 24, 380 - (total - 1 - i) * 19, -Math.PI * 0.75, 0.5);
+    c.restore();
+  }
 
   // Solo el premio del jefe, si lo hay (sin rótulo de nivel superado).
   if (superado && o.nota) {
