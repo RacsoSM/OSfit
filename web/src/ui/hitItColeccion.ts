@@ -67,11 +67,11 @@ export function abrirColeccion(
     cont.style.setProperty("--hc-acento", pestana === "jefes" ? f.acento : "#ffd166");
     cont.innerHTML = `
       <div class="hc-cab">
-        <button type="button" class="hc-volver" data-hc="cerrar">‹ Volver</button>
-        <div class="hc-tabs" role="tablist">
-          <button type="button" role="tab" class="${pestana === "cuchillos" ? "act" : ""}" data-hc="tab" data-tab="cuchillos">Cuchillos</button>
-          <button type="button" role="tab" class="${pestana === "jefes" ? "act" : ""}" data-hc="tab" data-tab="jefes">Jefes</button>
-        </div>
+        <button type="button" class="hc-volver" data-hc="cerrar" aria-label="Volver"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5"/><path d="M11 5l-7 7 7 7"/></svg></button>
+      </div>
+      <div class="hc-tabs" role="tablist">
+        <button type="button" role="tab" class="${pestana === "cuchillos" ? "act" : ""}" data-hc="tab" data-tab="cuchillos" aria-selected="${pestana === "cuchillos"}">Cuchillos</button>
+        <button type="button" role="tab" class="${pestana === "jefes" ? "act" : ""}" data-hc="tab" data-tab="jefes" aria-selected="${pestana === "jefes"}">Jefes</button>
       </div>
       <div class="hc-cuerpo">${cuerpo}</div>`;
     dibujarBlancos();
@@ -97,7 +97,6 @@ export function abrirColeccion(
   function htmlJefes(): string {
     const banco = BANCOS_JEFES[mundo]!;
     const vistos = banco.filter((j) => datos!.jefes.includes(j.id)).length;
-    const f = FONDOS[mundo]!;
     const tarjetas = banco.map((j) => {
       const visto = datos!.jefes.includes(j.id);
       const idC = cuchilloDelJefe(j.id);
@@ -109,15 +108,13 @@ export function abrirColeccion(
     }).join("");
     const puntos = FONDOS.map((_, i) => `<button type="button" class="hc-punto${i === mundo ? " act" : ""}" data-hc="mundo" data-m="${i}" aria-label="Mundo ${i + 1}"></button>`).join("");
     return `
-      <p class="hc-titulo-mundo">Jefes del mundo ${mundo + 1} <span class="hc-chip">${vistos} / ${banco.length}</span></p>
-      <p class="hc-nombre-mundo">${f.nombre}</p>
+      <p class="hc-titulo-mundo">Mundo ${mundo + 1} <span class="hc-chip">${vistos} / ${banco.length}</span></p>
       <div class="hc-pagina">
         <button type="button" class="hc-flecha" data-hc="mundo" data-m="${mundo - 1}" aria-label="Mundo anterior" ${mundo === 0 ? "disabled" : ""}>‹</button>
         <div class="hc-grid jefes">${tarjetas}</div>
         <button type="button" class="hc-flecha" data-hc="mundo" data-m="${mundo + 1}" aria-label="Mundo siguiente" ${mundo === BANCOS_JEFES.length - 1 ? "disabled" : ""}>›</button>
       </div>
-      <div class="hc-puntos">${puntos}</div>
-      <p class="hc-pista">Desliza para cambiar de mundo. Toca el cuchillo de un jefe para ponértelo.</p>`;
+      <div class="hc-puntos">${puntos}</div>`;
   }
 
   async function alternar(id: string | null): Promise<void> {
