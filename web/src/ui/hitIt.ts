@@ -3,7 +3,7 @@ import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
-import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
+import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
@@ -578,6 +578,7 @@ export function mostrarHitIt(contenedor: HTMLElement, visible: boolean, conexion
 export function tablaHitItGuardada(): TablaDiscos | null { return tabla ?? tablaGuardada(); }
 
 function conectar(c: HTMLElement): void {
+  prepararAudio();
   const pantalla = c.querySelector<HTMLElement>("#hi-pantalla");
   pantalla?.addEventListener("pointerdown", (e) => {
     if ((e.target as HTMLElement).closest("button, .jd-hoja")) return;
