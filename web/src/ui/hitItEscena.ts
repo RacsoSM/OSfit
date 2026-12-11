@@ -2,6 +2,7 @@ import type { Partida } from "../hitIt";
 import { ENFRIAMIENTO, ENTRADA, VUELO, bancoDeNivel } from "../hitIt";
 import { pintarCuchillo } from "../hitItCuchillos";
 import { aspectoActual } from "./aspectosJuego";
+import { pintarPremioBrillante } from "./monedaPartida";
 import { BLANCOS_BANCOS_ALTOS } from "./hitItBlancos2";
 import { BLANCOS_REALISTAS } from "./hitItBlancos3";
 
@@ -277,6 +278,8 @@ export interface OpcionesEscena {
   cuchilloCae?: { id: string; t: number };
   /** De 0 a 1: se acerca un cambio brusco de giro (destello ámbar en el borde y aro en el blanco). */
   alerta?: number;
+  /** Segundos desde que arrancó el nivel con premio, para el brillo del premio pegado al borde. */
+  tPremio?: number;
 }
 
 /** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
@@ -550,6 +553,10 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     const sh = o.temblor > 0 ? Math.sin(o.reloj * 90) * 1.6 : 0;
     const zoom = nv.jefe && o.aviso < 0.4 ? 0.55 + 0.45 * (1 - Math.pow(1 - o.aviso / 0.4, 3)) : 1;
     c.save(); c.translate(CX, CY + sh); c.scale(zoom, zoom); BLANCOS[nv.blanco]!(c, R, p.rot); c.restore();
+    if (p.premio && !p.premio.recogido) {
+      const ang = p.premio.ang + p.rot, rr = R + 11;
+      pintarPremioBrillante(c, CX + Math.cos(ang) * rr, CY + Math.sin(ang) * rr, 6.5, o.tPremio ?? o.reloj, p.premio.tipo);
+    }
     for (const a of p.clavados) { const ang = a + p.rot; cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang); }
     if (choque && p.choqueEn !== null) {
       // El cuchillo que chocó rebota y cae.

@@ -192,6 +192,26 @@ export interface Partida {
   desdeLanzar: number;
   /** El ángulo relativo del cuchillo que chocó, para dibujarlo. */
   choqueEn: number | null;
+  /** Moneda o vida extra pegada al borde del blanco: se obtiene al clavar un cuchillo sobre ella. */
+  premio?: { tipo: "moneda" | "vida"; ang: number; recogido: boolean };
+}
+
+/** Qué tan cerca (en radianes) tiene que caer el cuchillo para llevarse el premio del borde. */
+export const TOLERANCIA_PREMIO = 0.2;
+
+/**
+ * Pega un premio (moneda o vida extra) en el borde del blanco, en el lugar más libre: lo más
+ * lejos posible de lo clavado y de los obstáculos. No bloquea nada: es solo un objetivo.
+ */
+export function ponerPremio(p: Partida, tipo: "moneda" | "vida"): void {
+  const ocupados = [...p.clavados, ...p.nivel.obstaculos];
+  let mejor = 0, mejorD = -1;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * TAU) / 24;
+    const d = ocupados.length === 0 ? Math.PI : Math.min(...ocupados.map((o) => distanciaAngular(o, a)));
+    if (d > mejorD) { mejorD = d; mejor = a; }
+  }
+  p.premio = { tipo, ang: mejor, recogido: false };
 }
 
 export function nuevaPartida(nivel: number, eleccion?: number): Partida {
@@ -235,6 +255,7 @@ export function avanzar(p: Partida, dt: number): Evento | null {
       return "choque";
     }
     p.clavados.push(rel);
+    if (p.premio && !p.premio.recogido && distanciaAngular(rel, p.premio.ang) < TOLERANCIA_PREMIO) p.premio.recogido = true;
     evento = "clavado";
     if (p.porLanzar === 0 && p.vuelos.length === 0) { p.estado = "superado"; return "superado"; }
   }
