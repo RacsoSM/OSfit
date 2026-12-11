@@ -271,6 +271,8 @@ export interface OpcionesEscena {
   recordRoto?: number;
   /** Al vencer a un jefe con premio: el cofre que aparece (se abre al perder la partida). */
   cofre?: boolean;
+  /** Segundos desde que arrancó la animación del cofre. */
+  kCofre?: number;
   /** Un jefe vencido por primera vez suelta su cuchillo: su id y los segundos desde que cae. */
   cuchilloCae?: { id: string; t: number };
   /** De 0 a 1: se acerca un cambio brusco de giro (destello ámbar en el borde y aro en el blanco). */
@@ -572,7 +574,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     c.fillText(o.nota, CX, 340);
     c.globalAlpha = 1;
   }
-  if (superado && o.cofre) pintarCofreJefe(c, o.k);
+  if (superado && o.cofre) pintarCofreJefe(c, o.kCofre ?? o.k);
   if (superado && o.cuchilloCae) pintarCuchilloCaido(c, o.cuchilloCae.id, o.cuchilloCae.t);
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
   if (o.chispas && o.chispas.length > 0) pintarChispas(c, o.chispas);
@@ -614,12 +616,11 @@ function pintarCuchilloCaido(c: Ctx, id: string, t: number): void {
   }
 }
 
-/** El cofre que sale al vencer a un jefe: rebota al aparecer, brilla, y sube un poco al irse. */
+/** El cofre que sale al vencer a un jefe: rebota al aparecer y brilla; al irse desaparece en su lugar, igual que el cuchillo. */
 function pintarCofreJefe(c: Ctx, k: number): void {
   const entra = Math.min(1, k / 0.4);
   const e = entra < 1 ? 1 - Math.pow(1 - entra, 3) * Math.cos(entra * 9) : 1;
-  const sale = Math.max(0, (k - 1.5) / 0.5);
-  const y = CY - 6 - sale * 40, a = 1 - sale;
+  const y = CY - 6, a = 1;
   c.save(); c.globalAlpha = a;
   // Rayos de luz detrás.
   c.save(); c.translate(CX, y); c.rotate(k * 0.8); c.fillStyle = "rgba(255, 224, 138, 0.28)";
