@@ -144,28 +144,47 @@ export function sonarChoque(): void {
 }
 
 /**
- * Cuando el blanco se rompe al pasar el nivel: un crujido grande, muchos pedazos cayendo y los
- * cuchillos que salen disparados y tintinean al caer. Los pedazos suenan más agudos en vidrio y
- * metal y más sordos en madera y fruta.
+ * Cuando el blanco se rompe al pasar el nivel: un estallido grave y una cascada suave de escombro
+ * que se va apagando, y un soplido de los cuchillos saliendo disparados. Sin tintineos ni chasquidos
+ * agudos (a Oscar no le gustaron). Más sordo en madera y fruta, un poco más brillante en vidrio y metal.
  */
 export function sonarRotura(blanco: string): void {
   const c = contexto(); if (!c) return;
   const t = c.currentTime + 0.03;
   const fam = familiaDeBlanco(blanco);
   const duro = ["vidrio", "pop", "campana", "reloj", "bola", "electrico"].includes(fam);
-  const mojado = fam === "jugoso";
-  R(c, t, 0.22, { tipo: "lowpass", f: 3200, f2: 200, g: 0.8 });
-  O(c, t, 0.25, { f: 140, f2: 50, g: 0.8 });
-  for (let i = 0; i < 16; i++) {
-    const ti = t + 0.02 + Math.pow(Math.random(), 1.6) * 0.55;
-    const f = (duro ? 3500 : mojado ? 700 : 1400) + Math.random() * (duro ? 4500 : 2200);
-    R(c, ti, 0.02 + Math.random() * 0.025, { f, q: 3, g: 0.14 + Math.random() * 0.12 });
-    if (mojado && i % 3 === 0) O(c, ti, 0.06, { f: 400 + Math.random() * 300, f2: 1100, g: 0.1 });
+  O(c, t, 0.3, { f: 130, f2: 42, g: 0.9 });
+  R(c, t, 0.14, { tipo: "lowpass", f: 2400, f2: 250, g: 0.7 });
+  // Cascada de escombro: ruido grave que tiembla y se apaga.
+  const s = ruido(c, 0.7), fl = c.createBiquadFilter(), ga = c.createGain(), tr = c.createGain(), lfo = c.createOscillator(), lg = c.createGain();
+  fl.type = "bandpass"; fl.Q.value = 0.7;
+  fl.frequency.setValueAtTime(duro ? 1600 : 1000, t + 0.03); fl.frequency.exponentialRampToValueAtTime(duro ? 500 : 260, t + 0.6);
+  ga.gain.setValueAtTime(0.5, t + 0.03); ga.gain.exponentialRampToValueAtTime(0.001, t + 0.62);
+  tr.gain.value = 0.55; lfo.frequency.value = 22; lg.gain.value = 0.45; lfo.connect(lg).connect(tr.gain);
+  s.connect(fl).connect(ga).connect(tr).connect(salida(c));
+  s.start(t + 0.03); s.stop(t + 0.75); lfo.start(t + 0.03); lfo.stop(t + 0.75);
+  // Los cuchillos salen disparados: un soplido corto que baja.
+  R(c, t + 0.05, 0.22, { f: 3000, f2: 700, q: 0.5, g: 0.25 });
+}
+
+/**
+ * La aparición del blanco al empezar un nivel: un soplido suave y un "pop" pequeño; en los jefes,
+ * una subida tensa que termina en un golpe grave.
+ */
+export function sonarAparicion(jefe: boolean): void {
+  const c = contexto(); if (!c) return;
+  const t = c.currentTime + 0.01;
+  if (!jefe) {
+    R(c, t, 0.16, { tipo: "highpass", f: 700, f2: 2600, q: 0.3, g: 0.14 });
+    O(c, t + 0.05, 0.09, { f: 380, f2: 760, g: 0.2, tipo: "triangle" });
+    return;
   }
-  for (let i = 0; i < 4; i++) {
-    const ti = t + 0.12 + i * 0.11 + Math.random() * 0.06;
-    const f = 1700 + Math.random() * 1300;
-    R(c, ti, 0.012, { f: 5500, q: 4, g: 0.25 });
-    O(c, ti, 0.22, { f, g: 0.12 }); O(c, ti, 0.16, { f: f * 2.4, g: 0.06 });
-  }
+  const s = ruido(c, 0.7), fl = c.createBiquadFilter(), ga = c.createGain();
+  fl.type = "bandpass"; fl.Q.value = 0.8;
+  fl.frequency.setValueAtTime(250, t); fl.frequency.exponentialRampToValueAtTime(2800, t + 0.55);
+  ga.gain.setValueAtTime(0.02, t); ga.gain.linearRampToValueAtTime(0.4, t + 0.54); ga.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+  s.connect(fl).connect(ga).connect(salida(c)); s.start(t); s.stop(t + 0.7);
+  O(c, t + 0.55, 0.5, { f: 85, f2: 38, g: 1 });
+  R(c, t + 0.55, 0.2, { tipo: "lowpass", f: 1800, f2: 200, g: 0.6 });
+  O(c, t + 0.55, 0.35, { f: 190, f2: 95, g: 0.25, tipo: "triangle" });
 }
