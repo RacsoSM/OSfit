@@ -9,7 +9,7 @@ import type { EstadoVidas } from "./vidasJuego";
  * transición hacia tu cuenta al recogerlos.
  */
 
-export const DURACION_AVISO_MONEDA = 2.5;
+export const DURACION_AVISO_MONEDA = 5;
 export const DURACION_ANIM_MONEDA = 0.9;
 
 /** Reclama el premio de inmediato en el servidor y actualiza la bolsa/tienda local. */
