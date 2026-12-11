@@ -24,15 +24,15 @@ describe("la tabla de niveles", () => {
     expect(nivelDe(49).base).toBeGreaterThan(nivelDe(2).base);
     expect(nivelDe(49).previos.length).toBeGreaterThanOrEqual(nivelDe(12).previos.length);
   });
-  it("los primeros 10 niveles ya traen cambios de velocidad, de sentido y obstáculos", () => {
+  it("los primeros niveles son suaves: ola al inicio, sentido desde el 12 y obstáculos desde el 5", () => {
     const primeros = Array.from({ length: 10 }, (_, i) => nivelDe(i + 1)).filter((n) => !n.jefe);
     expect(nivelDe(1).patron).toBe("constante");
     expect(nivelDe(1).obstaculos).toHaveLength(0);
     expect(primeros.slice(1).every((n) => n.patron !== "constante")).toBe(true);
-    expect(primeros.some((n) => n.patron === "sentido")).toBe(true);
-    expect(primeros.some((n) => n.patron === "frenazo")).toBe(true);
-    expect(nivelDe(2).obstaculos).toHaveLength(0);
-    expect(primeros.filter((n) => n.n >= 3).every((n) => n.obstaculos.length >= 1)).toBe(true);
+    expect(nivelDe(12).patron).toBe("sentido");
+    expect(nivelDe(22).patron).toBe("frenazo");
+    expect(nivelDe(4).obstaculos).toHaveLength(0);
+    expect(primeros.filter((n) => n.n >= 5).every((n) => n.obstaculos.length >= 1)).toBe(true);
     expect(primeros.filter((n) => n.n >= 2).every((n) => n.previos.length >= 1)).toBe(true);
   });
   it("todos los niveles normales usan el mismo blanco y los jefes el suyo", () => {
