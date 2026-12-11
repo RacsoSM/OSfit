@@ -6,6 +6,7 @@ import { escapar } from "./tarjetaDia";
 import { monedasParaMostrar } from "../monedasGuardadas";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
+import { jefeDe } from "../hitItJefes";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
 import { MONEDA } from "../semanaArcade";
 import { arrancarCanvasVistaPrevia, guardarAspectosLocal, svgAspecto } from "./aspectosJuego";
@@ -467,7 +468,7 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
     : tiene
       ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.id}` ? "…" : "Usar"}</button>`
       : a.soloJefe
-        ? `<span class="ar-tienda-accion" aria-disabled="true">Jefe ${a.soloJefe} de Hit It</span>`
+        ? `<span class="ar-tienda-accion" aria-disabled="true">Jefe: ${escapar(jefeDe(a.soloJefe)?.nombre ?? "Hit It")}</span>`
         : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, a.precio)}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
   return `<div class="ar-asp-card">
     <span class="ar-asp-preview">${svgAspecto(a.id)}</span>
@@ -478,7 +479,7 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
 
 function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake" | "cuchillos"): string {
   if (sec === "cuchillos") {
-    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie; unos se compran y otros los suelta un jefe. Toca 👁️ Ver para probarlos.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
+    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie; 5 se compran y cada jefe suelta el suyo la primera vez que lo vences. Toca 👁️ Ver para probarlos.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
   }
   if (sec === "turboshake") {
     const pers = ASPECTOS.filter((a) => a.ranura === "turboshake" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");

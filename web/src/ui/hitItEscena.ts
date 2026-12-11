@@ -39,10 +39,10 @@ export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> =
   tomate(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#d62828', TINTA, 4); circ(ctx, 0, 0, r - 8, '#f04646'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#2ee6a8'; for (let i = 0; i < 5; i++) { ctx.rotate(TAU / 5); ctx.beginPath(); ctx.ellipse(0, -r * 0.18, r * 0.07, r * 0.22, 0, 0, TAU); ctx.fill(); } circ(ctx, 0, 0, r * 0.08, '#1f7a56'); ctx.restore(); },
   diana(ctx: Ctx, r: number, a: number): void { const cols = ['#ff3d7f', '#f4f7fb', '#ff3d7f', '#f4f7fb', '#ffd166']; circ(ctx, 0, 0, r, null, TINTA, 4); for (let i = 0; i < 5; i++) circ(ctx, 0, 0, r - 3 - i * (r - 8) / 5, cols[i]); circ(ctx, 0, 0, r, null, TINTA, 4); },
   sandia(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#1f9d55', TINTA, 4); circ(ctx, 0, 0, r - 8, '#c7f0a8'); circ(ctx, 0, 0, r - 16, '#ff4d6d'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#1a0f3d'; for (let i = 0; i < 7; i++) { ctx.rotate(TAU / 7); ctx.beginPath(); ctx.ellipse(r * 0.5, 0, 3, 5.5, 0, 0, TAU); ctx.fill(); } ctx.restore(); },
-  zombie(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7bd36b', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9be585'); [-1, 1].forEach(s => { circ(ctx, s * r * 0.3, -r * 0.18, r * 0.2, '#fff', TINTA, 3); circ(ctx, s * r * 0.3 + 2, -r * 0.14, r * 0.08, '#c21f5b'); }); ctx.fillStyle = '#5a1030'; ctx.fillRect(-r * 0.4, r * 0.25, r * 0.8, r * 0.28); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(-r * 0.4 + i * r * 0.2 + 2, r * 0.25, r * 0.12, r * 0.1); ctx.strokeStyle = TINTA; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.7); ctx.lineTo(r * 0.7, -r * 0.35); ctx.stroke(); },
+  zombie(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7bd36b', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9be585'); [-1, 1].forEach(s => { circ(ctx, s * r * 0.3, -r * 0.18, r * 0.2, '#fff', TINTA, 3); circ(ctx, s * r * 0.3 + 2, -r * 0.14, r * 0.08, '#c21f5b'); }); ctx.fillStyle = '#5a1030'; ctx.fillRect(-r * 0.4, r * 0.25, r * 0.8, r * 0.28); ctx.fillStyle = '#fff'; for (let i = 0; i < 4; i++) ctx.fillRect(-r * 0.4 + i * r * 0.2 + 2, r * 0.25, r * 0.12, r * 0.1); ctx.strokeStyle = '#2a6a22'; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.7); ctx.lineTo(r * 0.7, -r * 0.35); ctx.stroke(); },
   pizza(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e0a040', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ffd166'); circ(ctx, 0, 0, r - 13, '#ff9a3c'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#d62828'; [[0.45, 0], [0.45, 2.1], [0.45, 4.2], [0.18, 1], [0.18, 3.2], [0.18, 5.3]].forEach(([d, an]) => { ctx.beginPath(); ctx.arc(Math.cos(an) * r * d * 1.25, Math.sin(an) * r * d * 1.25, r * 0.15, 0, TAU); ctx.fill(); }); ctx.restore(); },
   galleta(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#c98b4a', TINTA, 4); circ(ctx, 0, 0, r - 8, '#e2a860'); ctx.save(); ctx.rotate(a); ctx.fillStyle = '#4a2c18'; [[0.5, 0.3], [0.55, 1.6], [0.5, 2.8], [0.55, 4.0], [0.5, 5.2], [0.12, 0]].forEach(([d, an]) => { ctx.beginPath(); ctx.ellipse(Math.cos(an) * r * d, Math.sin(an) * r * d, r * 0.09, r * 0.07, an, 0, TAU); ctx.fill(); }); ctx.restore(); },
-  reloj(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.strokeStyle = TINTA; ctx.lineCap = 'round'; for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate(i * TAU / 12); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -r + 13); ctx.lineTo(0, -r + 20); ctx.stroke(); ctx.restore(); } ctx.rotate(a * 2); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.6); ctx.stroke(); ctx.rotate(a * 0.4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.42); ctx.stroke(); ctx.restore(); circ(ctx, 0, 0, 4, '#ff3d7f'); },
+  reloj(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.strokeStyle = '#1a0f3d'; ctx.lineCap = 'round'; for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate(i * TAU / 12); ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(0, -r + 13); ctx.lineTo(0, -r + 20); ctx.stroke(); ctx.restore(); } ctx.rotate(a * 2); ctx.lineWidth = 4; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.6); ctx.stroke(); ctx.rotate(a * 0.4); ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -r * 0.42); ctx.stroke(); ctx.restore(); circ(ctx, 0, 0, 4, '#ff3d7f'); },
   calabaza(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#e86a00', TINTA, 4); circ(ctx, 0, 0, r - 8, '#ff8a00'); ctx.strokeStyle = '#e86a00'; ctx.lineWidth = 3; [-0.55, 0.55].forEach(x => { ctx.beginPath(); ctx.ellipse(x * r * 0.5, 0, r * 0.28, r * 0.85, 0, 0, TAU); ctx.stroke(); }); ctx.fillStyle = '#1a0f3d'; ctx.beginPath(); ctx.moveTo(-r * 0.45, -r * 0.1); ctx.lineTo(-r * 0.2, -r * 0.42); ctx.lineTo(-r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(r * 0.45, -r * 0.1); ctx.lineTo(r * 0.2, -r * 0.42); ctx.lineTo(r * 0.08, -r * 0.1); ctx.fill(); ctx.beginPath(); ctx.moveTo(-r * 0.5, r * 0.2); ctx.lineTo(-r * 0.25, r * 0.5); ctx.lineTo(0, r * 0.28); ctx.lineTo(r * 0.25, r * 0.5); ctx.lineTo(r * 0.5, r * 0.2); ctx.lineTo(0, r * 0.1); ctx.fill(); },
   planeta(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#7b4fe0', TINTA, 4); circ(ctx, 0, 0, r - 8, '#9b7bff'); ctx.save(); ctx.rotate(a); ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, TAU); ctx.clip(); ctx.fillStyle = '#ff6fb1'; ctx.fillRect(-r, -r * 0.35, r * 2, r * 0.22); ctx.fillStyle = '#ffd166'; ctx.fillRect(-r, r * 0.1, r * 2, r * 0.16); ctx.fillStyle = 'rgba(26,15,61,.35)'; circ(ctx, r * 0.4, -r * 0.5, r * 0.12); circ(ctx, -r * 0.45, r * 0.5, r * 0.15); ctx.restore(); },
   ojo(ctx: Ctx, r: number, a: number): void { circ(ctx, 0, 0, r, '#ffd166', TINTA, 4); circ(ctx, 0, 0, r - 9, '#f4f7fb'); ctx.save(); ctx.rotate(a * 0.3); ctx.strokeStyle = '#ff7a8a'; ctx.lineWidth = 2; for (let i = 0; i < 8; i++) { ctx.rotate(TAU / 8); ctx.beginPath(); ctx.moveTo(r - 11, 0); ctx.lineTo(r * 0.55, Math.sin(i) * 6); ctx.stroke(); } ctx.restore(); circ(ctx, 0, 0, r * 0.45, '#2e6bff', TINTA, 3); circ(ctx, 0, 0, r * 0.2, '#1a0f3d'); circ(ctx, -r * 0.12, -r * 0.12, r * 0.07, '#fff'); },
@@ -89,6 +89,134 @@ export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> =
     ctx.save(); ctx.rotate(a); ctx.fillStyle = "#ff9f1c";
     for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate((i * TAU) / 12); ctx.beginPath(); ctx.moveTo(r - 12, -5); ctx.lineTo(r + 1, 0); ctx.lineTo(r - 12, 5); ctx.closePath(); ctx.fill(); ctx.restore(); }
     circ(ctx, 0, 0, r - 9, "#ffc233"); circ(ctx, 0, 0, r - 16, "#ffe066"); circ(ctx, -r * 0.2, -r * 0.2, r * 0.12, "rgba(255,255,255,0.7)"); ctx.restore();
+  },
+  kiwi(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#7a5a2e"); circ(ctx, 0, 0, r - 5, "#a6d94a"); circ(ctx, 0, 0, r - 14, "#c4ea6a");
+    ctx.fillStyle = "#f4f7d2"; ctx.beginPath(); ctx.ellipse(0, 0, r * 0.22, r * 0.16, 0, 0, TAU); ctx.fill();
+    ctx.fillStyle = "#1a1a12"; for (let i = 0; i < 20; i++) { ctx.save(); ctx.rotate((i * TAU) / 20); ctx.beginPath(); ctx.ellipse(r * 0.42, 0, 3, 1.5, 0, 0, TAU); ctx.fill(); ctx.restore(); }
+    ctx.restore();
+  },
+  huevo(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#eeeeee"); circ(ctx, 0, 0, r - 3, "#ffffff");
+    circ(ctx, r * 0.08, r * 0.05, r * 0.38, "#ffb703"); circ(ctx, r * 0.08, r * 0.05, r * 0.3, "#ffc933"); circ(ctx, -r * 0.05, -r * 0.08, r * 0.09, "rgba(255,255,255,0.75)");
+    ctx.restore();
+  },
+  tenis(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#b6d82a"); circ(ctx, 0, 0, r - 3, "#d7ef3a");
+    ctx.strokeStyle = "#ffffff"; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(-r * 1.15, 0, r * 0.95, -0.85, 0.85); ctx.stroke(); ctx.beginPath(); ctx.arc(r * 1.15, 0, r * 0.95, Math.PI - 0.85, Math.PI + 0.85); ctx.stroke();
+    ctx.restore();
+  },
+  moneda(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#c98f12"); circ(ctx, 0, 0, r - 4, "#ffd166"); circ(ctx, 0, 0, r - 11, "#e0a526");
+    ctx.fillStyle = "#ffe9a0"; ctx.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + (i * TAU) / 10, q = i % 2 ? r * 0.22 : r * 0.5; ctx.lineTo(Math.cos(t) * q, Math.sin(t) * q); } ctx.closePath(); ctx.fill();
+    ctx.fillStyle = "#c98f12"; for (let i = 0; i < 16; i++) circ(ctx, Math.cos((i * TAU) / 16) * (r - 7), Math.sin((i * TAU) / 16) * (r - 7), 1.2, "#c98f12");
+    ctx.restore();
+  },
+  sushi(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#1a2a22"); circ(ctx, 0, 0, r - 7, "#f4f1e6");
+    for (let i = 0; i < 26; i++) { const t = i * 2.4, d = r * 0.38 + ((i * 29) % (r * 0.45)); ctx.fillStyle = "#e3dfcf"; ctx.beginPath(); ctx.ellipse(Math.cos(t) * d, Math.sin(t) * d, 3, 1.5, t, 0, TAU); ctx.fill(); }
+    circ(ctx, 0, 0, r * 0.4, "#ff8a6a"); circ(ctx, 0, 0, r * 0.3, "#ffa58a"); circ(ctx, 0, 0, r * 0.12, "#7cf29a");
+    ctx.restore();
+  },
+  pastel(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#7a3b12"); circ(ctx, 0, 0, r - 5, "#fff3f8");
+    for (let i = 0; i < 14; i++) circ(ctx, Math.cos((i * TAU) / 14) * (r - 11), Math.sin((i * TAU) / 14) * (r - 11), 5, "#ff9cc4");
+    ctx.fillStyle = "#5ee6ff"; for (let i = 0; i < 16; i++) { const t = i * 1.9, d = r * 0.25 + ((i * 23) % (r * 0.4)); ctx.save(); ctx.translate(Math.cos(t) * d, Math.sin(t) * d); ctx.rotate(t * 2); ctx.fillRect(-3, -1, 6, 2); ctx.restore(); }
+    circ(ctx, 0, 0, r * 0.2, "#e8284f"); circ(ctx, -r * 0.06, -r * 0.06, r * 0.05, "rgba(255,255,255,0.8)");
+    ctx.restore();
+  },
+  escudo(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#2e4a78"); circ(ctx, 0, 0, r - 6, "#3a6ea8");
+    ctx.fillStyle = "#ffffff"; ctx.fillRect(-4, -r + 9, 8, 2 * (r - 9)); ctx.fillRect(-r + 9, -4, 2 * (r - 9), 8);
+    circ(ctx, 0, 0, r * 0.26, "#ffd166"); circ(ctx, 0, 0, r * 0.14, "#e0a526");
+    ctx.restore();
+  },
+  luna(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#2a2f4a"); circ(ctx, 0, 0, r - 6, "#f3f1e0");
+    for (const [x, y, q] of [[-0.3, -0.25, 0.2], [0.3, 0.1, 0.15], [-0.05, 0.4, 0.12], [0.35, -0.4, 0.09], [-0.45, 0.2, 0.08]] as const) { circ(ctx, x * r, y * r, q * r, "#d6d3b8"); circ(ctx, x * r + 1, y * r + 1, q * r * 0.7, "#c4c0a0"); }
+    ctx.restore();
+  },
+  bola8(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#14151c"); circ(ctx, 0, 0, r * 0.46, "#ffffff");
+    ctx.fillStyle = "#14151c"; ctx.font = "900 26px system-ui, sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillText("8", 0, 1); ctx.textBaseline = "alphabetic";
+    circ(ctx, -r * 0.5, -r * 0.5, r * 0.1, "rgba(255,255,255,0.35)");
+    ctx.restore();
+  },
+  tierra(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#7ec8ff"); circ(ctx, 0, 0, r - 4, "#2e6bff");
+    ctx.fillStyle = "#3fbf5a"; for (const [x, y, w, h, t] of [[-0.3, -0.2, 0.34, 0.22, 0.4], [0.35, 0.25, 0.28, 0.2, -0.3], [0.05, 0.55, 0.2, 0.1, 0], [0.4, -0.45, 0.14, 0.1, 0.5]] as const) { ctx.beginPath(); ctx.ellipse(x * r, y * r, w * r, h * r, t, 0, TAU); ctx.fill(); }
+    ctx.restore();
+  },
+  ruleta(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#ffd166");
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = i % 2 ? "#14151c" : "#c21f2b"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r - 6, (i * TAU) / 12, ((i + 1) * TAU) / 12); ctx.closePath(); ctx.fill(); }
+    circ(ctx, 0, 0, r * 0.3, "#ffd166"); circ(ctx, 0, 0, r * 0.18, "#e0a526");
+    ctx.restore();
+  },
+  radar(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); circ(ctx, 0, 0, r, "#0f2a1a"); ctx.strokeStyle = "#1f5f3a"; ctx.lineWidth = 1.6;
+    for (const k of [0.8, 0.55, 0.3]) { ctx.beginPath(); ctx.arc(0, 0, r * k, 0, TAU); ctx.stroke(); }
+    ctx.beginPath(); ctx.moveTo(-r + 4, 0); ctx.lineTo(r - 4, 0); ctx.moveTo(0, -r + 4); ctx.lineTo(0, r - 4); ctx.stroke();
+    ctx.rotate(a * 1.5); ctx.fillStyle = "rgba(93,255,138,0.45)"; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r - 3, -0.7, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = "#5dff8a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(r - 3, 0); ctx.stroke();
+    ctx.restore(); circ(ctx, r * 0.3, -r * 0.25, 2.5, "#5dff8a"); circ(ctx, -r * 0.4, r * 0.35, 2.5, "#5dff8a");
+  },
+  golf(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#dfe5ea"); circ(ctx, 0, 0, r - 3, "#ffffff");
+    for (let y = -r + 8; y < r - 4; y += 10) for (let x = -r + 8 + ((Math.round(y / 10) % 2) * 5); x < r - 4; x += 10) if (Math.hypot(x, y) < r - 7) circ(ctx, x, y, 2.6, "#e3e8ee");
+    ctx.restore();
+  },
+  espejos(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#6a3fc4"); circ(ctx, 0, 0, r - 3, "#8d5cf0");
+    ctx.strokeStyle = "#d7c4ff"; ctx.lineWidth = 1.4;
+    for (const k of [0.25, 0.5, 0.75]) { ctx.beginPath(); ctx.ellipse(0, 0, r * 0.92, r * k, 0, 0, TAU); ctx.stroke(); }
+    for (let i = 0; i < 6; i++) { ctx.save(); ctx.rotate((i * Math.PI) / 6); ctx.beginPath(); ctx.ellipse(0, 0, r * 0.25 + (i % 3) * r * 0.2, r * 0.92, 0, 0, TAU); ctx.stroke(); ctx.restore(); }
+    for (let i = 0; i < 8; i++) { const t = i * 2.2, d = r * 0.6 * ((i % 3) + 1) / 3; circ(ctx, Math.cos(t) * d, Math.sin(t) * d, 2.4, i % 2 ? "#35d0ff" : "#ffffff"); }
+    ctx.restore();
+  },
+  boton(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#1d4fb3"); circ(ctx, 0, 0, r - 4, "#2f7dff"); circ(ctx, 0, 0, r - 11, "#3d8bff");
+    ctx.strokeStyle = "#5ee6ff"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, 0, r - 8, 0, TAU); ctx.stroke();
+    for (const [x, y] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) circ(ctx, x * r * 0.22, y * r * 0.22, 5, "#0e1c3d");
+    ctx.strokeStyle = "#ffd166"; ctx.lineWidth = 2.4; ctx.beginPath(); ctx.moveTo(-r * 0.22, -r * 0.22); ctx.lineTo(r * 0.22, r * 0.22); ctx.moveTo(r * 0.22, -r * 0.22); ctx.lineTo(-r * 0.22, r * 0.22); ctx.stroke();
+    ctx.restore();
+  },
+  engranaje(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); ctx.fillStyle = "#3a4150";
+    for (let i = 0; i < 12; i++) { ctx.save(); ctx.rotate((i * TAU) / 12); ctx.fillRect(-5, -r, 10, 14); ctx.restore(); }
+    circ(ctx, 0, 0, r - 8, "#555d6e"); circ(ctx, 0, 0, r - 14, "#6b7488");
+    circ(ctx, 0, 0, r * 0.28, "#12090c"); circ(ctx, 0, 0, r * 0.18, "#2a2f3a");
+    ctx.fillStyle = "#12090c"; for (let i = 0; i < 6; i++) circ(ctx, Math.cos((i * TAU) / 6) * r * 0.55, Math.sin((i * TAU) / 6) * r * 0.55, 4.5, "#12090c");
+    ctx.restore();
+  },
+  neumatico(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#14151c"); ctx.fillStyle = "#2a2f3a";
+    for (let i = 0; i < 24; i++) { ctx.save(); ctx.rotate((i * TAU) / 24); ctx.fillRect(r - 9, -2.5, 7, 5); ctx.restore(); }
+    circ(ctx, 0, 0, r * 0.6, "#cfd6de"); circ(ctx, 0, 0, r * 0.5, "#8a97a6"); circ(ctx, 0, 0, r * 0.14, "#555d6e");
+    for (let i = 0; i < 5; i++) circ(ctx, Math.cos((i * TAU) / 5) * r * 0.32, Math.sin((i * TAU) / 5) * r * 0.32, 3, "#3a4150");
+    ctx.restore();
+  },
+  playa(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); const cols = ["#ff3d7f", "#ffffff", "#35d0ff", "#ffd166", "#ffffff", "#7cf29a"];
+    for (let i = 0; i < 6; i++) { ctx.fillStyle = cols[i]!; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, r, (i * TAU) / 6, ((i + 1) * TAU) / 6); ctx.closePath(); ctx.fill(); }
+    circ(ctx, 0, 0, r * 0.14, "#ffffff"); circ(ctx, 0, 0, r * 0.08, "#e3e8ee");
+    ctx.restore();
+  },
+  piruleta(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#ffd0e8");
+    for (const [fase, col] of [[0, "#ff3d7f"], [Math.PI, "#b58cff"]] as const) {
+      ctx.strokeStyle = col; ctx.lineWidth = 7; ctx.lineCap = "round"; ctx.beginPath();
+      for (let t = 0; t <= 4.2 * TAU; t += 0.12) { const d = 5 + (t / (4.2 * TAU)) * (r - 11); const x = Math.cos(t + fase) * d, y = Math.sin(t + fase) * d; if (t === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y); }
+      ctx.stroke();
+    }
+    ctx.restore();
+  },
+  mandala(ctx: Ctx, r: number, a: number): void {
+    ctx.save(); ctx.rotate(a); circ(ctx, 0, 0, r, "#5a2a8a");
+    const caps: [number, string, number][] = [[0.9, "#b58cff", 12], [0.66, "#ff7fb0", 12], [0.42, "#ffd166", 8]];
+    for (const [k, col, n] of caps) { ctx.fillStyle = col; for (let i = 0; i < n; i++) { ctx.save(); ctx.rotate((i * TAU) / n + k); ctx.beginPath(); ctx.ellipse(0, -r * k * 0.62, r * 0.1, r * k * 0.34, 0, 0, TAU); ctx.fill(); ctx.restore(); } }
+    circ(ctx, 0, 0, r * 0.14, "#ffd166"); circ(ctx, 0, 0, r * 0.07, "#e0a526");
+    ctx.restore();
   },
   limon: cit("limon", "#f2e14a", "#fff6a8", "#c9b400"),
   pomelo: cit("pomelo", "#ff7a8a", "#ffc2c9", "#d94a5c"),

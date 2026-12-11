@@ -12,9 +12,20 @@ export interface FichaAspecto {
   nombre: string;
   precio: number;
   temporada?: "navidad";
-  /** Solo lo suelta ese jefe de Hit It (1 a 10): no se vende. */
-  soloJefe?: number;
+  /** Solo lo suelta ese jefe de Hit It (su id): no se vende. */
+  soloJefe?: string;
 }
+
+import { JEFES, cuchilloDelJefe } from "./jefesHitIt";
+
+/** Los 5 cuchillos de jefe hechos a mano tienen nombre propio; los demás se llaman "Cuchillo <jefe>". */
+const NOMBRE_ESPECIAL: Readonly<Record<string, string>> = { "ch-dorado": "Daga de torneo", "ch-lava": "Daga de magma", "ch-jade": "Daga de jade", "ch-pirata": "Machete pirata", "ch-cristal": "Daga de cristal" };
+
+/** Un cuchillo por jefe de Hit It: solo se gana al vencerlo la primera vez. */
+const CUCHILLOS_DE_JEFE: readonly FichaAspecto[] = JEFES.map((j) => {
+  const id = cuchilloDelJefe(j.id);
+  return { id, ranura: "cuchillo", nombre: NOMBRE_ESPECIAL[id] ?? `Cuchillo ${j.nombre}`, precio: 25, soloJefe: j.id };
+});
 
 export const ASPECTOS: readonly FichaAspecto[] = [
   // Torre de discos
@@ -58,11 +69,7 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", precio: 18 },
   { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", precio: 20 },
   { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", precio: 22 },
-  { id: "ch-dorado", ranura: "cuchillo", nombre: "Daga de torneo", precio: 25, soloJefe: 2 },
-  { id: "ch-lava", ranura: "cuchillo", nombre: "Daga de magma", precio: 25, soloJefe: 4 },
-  { id: "ch-jade", ranura: "cuchillo", nombre: "Daga de jade", precio: 25, soloJefe: 6 },
-  { id: "ch-pirata", ranura: "cuchillo", nombre: "Machete pirata", precio: 28, soloJefe: 8 },
-  { id: "ch-cristal", ranura: "cuchillo", nombre: "Daga de cristal", precio: 30, soloJefe: 10 },
+  ...CUCHILLOS_DE_JEFE,
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", precio: 25, temporada: "navidad" },
   { id: "ts-trineo", ranura: "turboshake", nombre: "Trineo de Santa", precio: 28, temporada: "navidad" },

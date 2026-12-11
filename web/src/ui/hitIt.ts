@@ -1,6 +1,8 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, avanzar, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { BANCOS_JEFES } from "../hitItJefes";
+import { svgCuchillo } from "../hitItCuchillos";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
@@ -31,6 +33,10 @@ let reloj = 0;
 let tNivel = 0;
 /** Un toque que llegó mientras el cuchillo nuevo aún no estaba listo. */
 let pendiente = false;
+/** Jefes vencidos que faltan por avisar al servidor (da su cuchillo la primera vez). */
+const reclamos: { jefe: string; nivel: number }[] = [];
+/** Los cuchillos que ganó en este intento, para decírselo al perder. */
+let ganados: string[] = [];
 let cuadro = 0;
 let ultimo = 0;
 let tabla: TablaDiscos | null = null;
@@ -77,7 +83,7 @@ export function htmlHitIt(): string {
     </div>`;
 }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado): string {
+export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado, ganadosEnEsteIntento: readonly string[] = []): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -98,9 +104,11 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
   const nueva = g === "error"
     ? `<p class="jd-capa-nota error">No se pudo guardar tu avance. <button type="button" class="jd-enlace" data-hi="reintentar-guardar">Intentar de nuevo</button></p>`
     : "";
+  const premio = ganadosEnEsteIntento.length > 0 ? htmlCuchilloGanado(ganadosEnEsteIntento) : "";
   return `
     <div class="jd-capa-caja fin">
       <p class="jd-capa-marca">¡Chocaron!</p>
+      ${premio}
       <p class="jd-capa-puntos">${nivel}</p>
       <p class="jd-capa-texto">Nivel ${nivel}. Tu mejor nivel es ${mejor > 0 ? mejor : "el 1 cuando lo pases"}.</p>
       ${nueva}
@@ -109,13 +117,26 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
     </div>`;
 }
 
+/** El aviso de los cuchillos nuevos que ganó al vencer jefes por primera vez. */
+export function htmlCuchilloGanado(ids: readonly string[]): string {
+  const f = aspectoDe(ids[0]);
+  const resto = ids.length - 1;
+  return `<div class="hi-ganado">
+    <span class="hi-ganado-cuchillo">${svgCuchillo(ids[0]!)}</span>
+    <p class="hi-ganado-titulo">${ids.length === 1 ? "¡Cuchillo nuevo!" : `¡${ids.length} cuchillos nuevos!`}</p>
+    <p class="hi-ganado-texto">Ganaste ${escaparHtml(f?.nombre ?? "un cuchillo")}${resto > 0 ? ` y ${resto === 1 ? "otro más" : `${resto} más`}` : ""}. Equípalo en la tienda.</p>
+  </div>`;
+}
+
+const escaparHtml = (t: string): string => t.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
 function q<T extends HTMLElement>(s: string): T | null { return caja?.querySelector<T>(s) ?? null; }
 
 function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado);
+    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado, ganados);
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -184,6 +205,15 @@ function procesar(): void {
         break;
       }
     }
+    // Los jefes vencidos se avisan cuando ya quedó guardado el nivel.
+    while (pendientes.length === 0 && reclamos.length > 0 && api?.jefeVencido) {
+      const r0 = reclamos[0]!;
+      try {
+        const r = await api.jefeVencido(r0.jefe, r0.nivel);
+        reclamos.shift();
+        if (r.nuevo && r.cuchillo && !ganados.includes(r.cuchillo)) ganados.push(r.cuchillo);
+      } catch { break; }
+    }
     actualizar();
   });
 }
@@ -197,6 +227,8 @@ function terminarNivel(): void {
     const envio: EnvioPartida = { puntos: nivel, apilados: nivel, duracionMs: Math.round(duracionNivel), revividas: 0, desde: Math.max(0, nivel - 1) };
     enviar(envio);
   }
+  // Un jefe vencido se avisa siempre (también si el nivel ya estaba pasado): su cuchillo se gana la primera vez.
+  if (partida.nivel.jefeId && api) { reclamos.push({ jefe: partida.nivel.jefeId, nivel }); procesar(); }
   alPuntos("hitIt", nivel, mejorConfirmado > 0 ? mejorConfirmado : undefined);
 }
 
@@ -204,7 +236,8 @@ function terminarNivel(): void {
 
 function empezarNivel(n: number): void {
   nivelActual = n;
-  partida = nuevaPartida(n);
+  // En un nivel de jefe sale uno al azar del banco.
+  partida = nuevaPartida(n, esJefe(n) ? Math.floor(Math.random() * BANCOS_JEFES[0]!.length) : undefined);
   fase = "jugando";
   desdeFase = 0;
   temblor = 0;
@@ -222,6 +255,7 @@ function jugar(): void {
   // Si aún quedan niveles sin confirmar, se reintentan antes de seguir.
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
+  ganados = [];
   empezarNivel(1);
   actualizar();
 }

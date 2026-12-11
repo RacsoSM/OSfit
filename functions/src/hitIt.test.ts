@@ -1,6 +1,7 @@
 import { ASPECTOS } from "./aspectosArcade";
+import { BANCOS_JEFES, JEFES, bancoDeNivel, cuchilloDelJefe } from "./jefesHitIt";
 import { describe, expect, it } from "vitest";
-import { cuchilloDeJefe, MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, elegirBanner, jefesNuevos, sumarPremios } from "./hitIt";
+import { MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, elegirBanner, jefeValido, jefesNuevos, sumarPremios } from "./hitIt";
 import { BANNERS } from "./tiendaArcade";
 import { HIT_IT, partidaValida } from "./juegoDiscos";
 
@@ -76,18 +77,39 @@ describe("Hit It: partidas", () => {
   });
 });
 
-describe("cuchillos de Hit It", () => {
-  it("hay 10 cuchillos: 5 los suelta un jefe distinto y 5 se compran", () => {
-    const cuchillos = ASPECTOS.filter((a) => a.ranura === "cuchillo");
-    expect(cuchillos).toHaveLength(10);
-    expect(cuchillos.filter((a) => a.soloJefe)).toHaveLength(5);
-    expect(new Set(cuchillos.map((a) => a.soloJefe).filter(Boolean)).size).toBe(5);
+describe("el banco de jefes y sus cuchillos", () => {
+  it("hay 5 bancos de 8 jefes sin repetir", () => {
+    expect(BANCOS_JEFES).toHaveLength(5);
+    expect(BANCOS_JEFES.every((b) => b.length === 8)).toBe(true);
+    expect(new Set(JEFES.map((j) => j.id)).size).toBe(40);
   });
 
-  it("cada jefe suelta el cuchillo que dice el catalogo", () => {
-    expect(cuchilloDeJefe(2)).toBe("ch-dorado");
-    expect(cuchilloDeJefe(10)).toBe("ch-cristal");
-    expect(cuchilloDeJefe(1)).toBeNull();
-    expect(cuchilloDeJefe(3)).toBeNull();
+  it("cada jefe tiene su cuchillo propio, que no se vende, y hay 5 de tienda", () => {
+    const cuchillos = ASPECTOS.filter((a) => a.ranura === "cuchillo");
+    expect(cuchillos.filter((a) => a.soloJefe)).toHaveLength(40);
+    expect(cuchillos.filter((a) => !a.soloJefe)).toHaveLength(5);
+    expect(new Set(cuchillos.map((a) => a.id)).size).toBe(45);
+    for (const j of JEFES) expect(cuchillos.find((a) => a.soloJefe === j.id)?.id).toBe(cuchilloDelJefe(j.id));
+  });
+
+  it("los dos niveles de jefe de cada decena comparten banco y del 51 en adelante se repiten", () => {
+    expect(bancoDeNivel(5)).toBe(0);
+    expect(bancoDeNivel(10)).toBe(0);
+    expect(bancoDeNivel(15)).toBe(1);
+    expect(bancoDeNivel(50)).toBe(4);
+    expect(bancoDeNivel(55)).toBe(0);
+    expect(bancoDeNivel(100)).toBe(4);
+  });
+
+  it("solo vale un jefe del banco de ese nivel", () => {
+    expect(jefeValido("manzana", 5)).toBe("manzana");
+    expect(jefeValido("manzana", 10)).toBe("manzana");
+    expect(jefeValido("manzana", 15)).toBeNull();
+    expect(jefeValido("manzana", 55)).toBe("manzana");
+    expect(jefeValido("manzana", 7)).toBeNull();
+    expect(jefeValido("reloj", 15)).toBe("reloj");
+    expect(jefeValido("nada", 5)).toBeNull();
+    expect(jefeValido("manzana", "5")).toBeNull();
+    expect(jefeValido("manzana", 105)).toBeNull();
   });
 });

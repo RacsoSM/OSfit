@@ -11,6 +11,10 @@
  * GEMELO: `NIVEL_MAXIMO` y `CADA_JEFE` en `functions/src/hitIt.ts`.
  */
 
+import { BANCOS_JEFES, JEFES, bancoDeNivel, type Distribucion, type Patron } from "./hitItJefes";
+export { BANCOS_JEFES, JEFES, bancoDeNivel };
+export type { Patron };
+
 export const NIVEL_MAXIMO = 100;
 export const CADA_JEFE = 5;
 /** Por donde entra el cuchillo: abajo. */
@@ -28,7 +32,6 @@ export const SEP_CUCHILLO = 0.22;
 export const SEP_OBSTACULO = 0.26;
 export const TAU = Math.PI * 2;
 
-export type Patron = "constante" | "ola" | "sentido" | "frenazo" | "tictac";
 
 export interface Nivel {
   n: number;
@@ -36,6 +39,8 @@ export interface Nivel {
   jefe: number;
   /** La clave del dibujo del blanco (`ui/hitItEscena.ts`). */
   blanco: string;
+  /** El id del jefe (`hitItJefes.ts`), o "" si es un nivel normal. */
+  jefeId: string;
   /** Nombre del jefe, o "" si es un nivel normal. */
   nombre: string;
   /** Cuántos cuchillos hay que lanzar. */
@@ -55,31 +60,6 @@ export interface Nivel {
 /** Un solo blanco para todos los niveles normales (entrenador, 2026-12-10); los jefes traen el suyo. */
 export const BLANCOS_NORMALES = ["tronco"] as const;
 
-/** Los 20 jefes: su blanco, su nombre y cómo se mueve. */
-export const JEFES: readonly { blanco: string; nombre: string; patron: Patron; vel: number; obst: number }[] = [
-  { blanco: "manzana", nombre: "Manzana", patron: "constante", vel: 1.0, obst: 0 },
-  { blanco: "diana", nombre: "Diana", patron: "ola", vel: 1.0, obst: 1 },
-  { blanco: "sandia", nombre: "Sandía", patron: "constante", vel: 1.1, obst: 3 },
-  { blanco: "zombie", nombre: "Zombie", patron: "sentido", vel: 1.0, obst: 2 },
-  { blanco: "pizza", nombre: "Pizza", patron: "constante", vel: 1.35, obst: 2 },
-  { blanco: "galleta", nombre: "Galleta", patron: "frenazo", vel: 1.2, obst: 2 },
-  { blanco: "reloj", nombre: "Reloj", patron: "tictac", vel: 1.1, obst: 2 },
-  { blanco: "calabaza", nombre: "Calabaza", patron: "ola", vel: 1.2, obst: 3 },
-  { blanco: "planeta", nombre: "Planeta", patron: "sentido", vel: 1.3, obst: 3 },
-  { blanco: "ojo", nombre: "Ojo gigante", patron: "sentido", vel: 1.45, obst: 3 },
-  // Del 11 al 20 (entrenador, 2026-12-10: el juego pasó a 100 niveles).
-  { blanco: "naranja", nombre: "Naranja", patron: "ola", vel: 1.0, obst: 3 },
-  { blanco: "dona", nombre: "Dona", patron: "frenazo", vel: 1.0, obst: 3 },
-  { blanco: "balon", nombre: "Balón", patron: "sentido", vel: 1.05, obst: 3 },
-  { blanco: "queso", nombre: "Queso", patron: "ola", vel: 1.1, obst: 3 },
-  { blanco: "tomate", nombre: "Tomate", patron: "tictac", vel: 1.1, obst: 3 },
-  { blanco: "limon", nombre: "Limón", patron: "frenazo", vel: 1.15, obst: 3 },
-  { blanco: "pomelo", nombre: "Pomelo", patron: "sentido", vel: 1.15, obst: 3 },
-  { blanco: "futbol", nombre: "Fútbol", patron: "ola", vel: 1.1, obst: 3 },
-  { blanco: "vinilo", nombre: "Vinilo", patron: "ola", vel: 1.0, obst: 3 },
-  { blanco: "sol", nombre: "Sol", patron: "sentido", vel: 1.05, obst: 3 },
-];
-
 export const esJefe = (n: number): boolean => n >= CADA_JEFE && n % CADA_JEFE === 0;
 
 /** Un decimal estable a partir de un entero (para repartir ángulos siempre igual en cada nivel). */
@@ -89,14 +69,30 @@ function azarFijo(n: number, k: number): number {
   return (h & 0xffff) / 0x10000;
 }
 
+/** Los ángulos de lo que viene clavado al empezar el nivel, según cómo se reparte. */
+function lugaresDe(n: number, total: number, dist: Distribucion, inicio: number): number[] {
+  const paso = 0.36;
+  const r: number[] = [];
+  for (let i = 0; i < total; i++) {
+    let a: number;
+    if (dist === "grupo") a = inicio + i * paso;
+    else if (dist === "opuestos") { const m = Math.ceil(total / 2); a = i < m ? inicio + i * paso : inicio + Math.PI + (i - m) * paso; }
+    else if (dist === "trio") a = inicio + ((i % 3) * TAU) / 3 + Math.floor(i / 3) * paso;
+    else a = inicio + (i * TAU) / Math.max(1, total) + (azarFijo(n, i + 2) - 0.5) * 0.35;
+    r.push(((a % TAU) + TAU) % TAU);
+  }
+  return r;
+}
+
 /**
  * La definición de un nivel (1 a 100). Sube con el número: más cuchillos por lanzar, más ya
  * clavados, obstáculos desde el 3, giro más rápido, y cambios de velocidad y de sentido.
  */
-export function nivelDe(nivelPedido: number): Nivel {
+export function nivelDe(nivelPedido: number, eleccion?: number): Nivel {
   const n = Math.min(NIVEL_MAXIMO, Math.max(1, Math.floor(nivelPedido)));
   const jefe = esJefe(n) ? n / CADA_JEFE : 0;
-  const j = jefe ? JEFES[jefe - 1]! : null;
+  const banco = BANCOS_JEFES[bancoDeNivel(n)]!;
+  const j = jefe ? banco[eleccion === undefined ? Math.floor(azarFijo(n, 99) * banco.length) : ((Math.floor(eleccion) % banco.length) + banco.length) % banco.length]! : null;
   // Del 51 al 100 la velocidad crece más despacio, y del 76 en adelante se suma un cuchillo y un obstáculo más.
   const tarde = n > 75;
   const cuchillosBase = Math.min(tarde ? 10 : 9, 6 + Math.floor((n - 1) / 9));
@@ -111,18 +107,17 @@ export function nivelDe(nivelPedido: number): Nivel {
   else if (n % 4 === 0) patron = "sentido";
   else if (n % 4 === 2 && n >= 6) patron = "frenazo";
   else patron = "ola";
-  // Los lugares de lo clavado: se reparten parejo y se mueven un poco con el número de nivel.
+  // Los lugares de lo clavado, según la distribución del jefe (los niveles normales van parejos).
   const lugares = nPrevios + nObst;
   const inicio = azarFijo(n, 1) * TAU;
-  const rel: number[] = [];
-  for (let i = 0; i < lugares; i++) rel.push((inicio + (i * TAU) / Math.max(1, lugares) + (azarFijo(n, i + 2) - 0.5) * 0.35) % TAU);
+  const rel = lugaresDe(n, lugares, j ? j.distribucion : "parejo", inicio);
   // Los obstáculos van en lugares alternados entre los cuchillos.
   const obstaculos: number[] = [];
   const previos: number[] = [];
   rel.forEach((a, i) => { if (nObst > 0 && i % Math.max(1, Math.floor(lugares / nObst)) === 1 && obstaculos.length < nObst) obstaculos.push(a); else previos.push(a); });
   while (obstaculos.length < nObst && previos.length > 0) obstaculos.push(previos.pop()!);
   return {
-    n, jefe, blanco: j ? j.blanco : BLANCOS_NORMALES[(n - 1) % BLANCOS_NORMALES.length]!, nombre: j ? j.nombre : "",
+    n, jefe, jefeId: j ? j.id : "", blanco: j ? j.id : BLANCOS_NORMALES[(n - 1) % BLANCOS_NORMALES.length]!, nombre: j ? j.nombre : "",
     cuchillos, previos, obstaculos, patron, base, radio: jefe ? 52 : 49,
   };
 }
@@ -172,8 +167,8 @@ export interface Partida {
   choqueEn: number | null;
 }
 
-export function nuevaPartida(nivel: number): Partida {
-  const nv = nivelDe(nivel);
+export function nuevaPartida(nivel: number, eleccion?: number): Partida {
+  const nv = nivelDe(nivel, eleccion);
   return { nivel: nv, estado: "jugando", t: 0, rot: 0, clavados: [...nv.previos], porLanzar: nv.cuchillos, vuelos: [], desdeLanzar: ENFRIAMIENTO, choqueEn: null };
 }
 

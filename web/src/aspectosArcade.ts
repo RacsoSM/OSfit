@@ -13,9 +13,22 @@ export interface FichaAspecto {
   desc: string;
   precio: number;
   temporada?: "navidad";
-  /** Solo lo suelta ese jefe de Hit It (1 a 10): no se vende. */
-  soloJefe?: number;
+  /** Solo lo suelta ese jefe de Hit It (su id): no se vende. */
+  soloJefe?: string;
 }
+
+import { JEFES } from "./hitItJefes";
+
+/** El id del cuchillo de cada jefe: 5 diseños a mano tienen id propio. GEMELO: `cuchilloDelJefe` en `functions/src/jefesHitIt.ts`. */
+export const CUCHILLO_ESPECIAL: Readonly<Record<string, string>> = { diana: "ch-dorado", calabaza: "ch-lava", kiwi: "ch-jade", zombie: "ch-pirata", planeta: "ch-cristal" };
+export const cuchilloDelJefe = (id: string): string => CUCHILLO_ESPECIAL[id] ?? `ch-${id}`;
+const NOMBRE_ESPECIAL: Readonly<Record<string, string>> = { "ch-dorado": "Daga de torneo", "ch-lava": "Daga de magma", "ch-jade": "Daga de jade", "ch-pirata": "Machete pirata", "ch-cristal": "Daga de cristal" };
+
+/** Un cuchillo por jefe de Hit It: solo se gana al vencerlo la primera vez. */
+const CUCHILLOS_DE_JEFE: readonly FichaAspecto[] = JEFES.map((j) => {
+  const id = cuchilloDelJefe(j.id);
+  return { id, ranura: "cuchillo", nombre: NOMBRE_ESPECIAL[id] ?? `Cuchillo ${j.nombre}`, desc: `Lo suelta el jefe ${j.nombre} la primera vez que lo vences.`, precio: 25, soloJefe: j.id };
+});
 
 export const ASPECTOS: readonly FichaAspecto[] = [
   // Torre de discos
@@ -59,11 +72,7 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", desc: "Hoja de cristal celeste con mango blanco y azul.", precio: 18 },
   { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", desc: "Hoja negra con filo rojo y mango envuelto en tela.", precio: 20 },
   { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", desc: "Hoja cian brillante y mango magenta con luz.", precio: 22 },
-  { id: "ch-dorado", ranura: "cuchillo", nombre: "Daga de torneo", desc: "Hoja dorada, guarda en cruz y mango rojo con gema. Premio del jefe 2.", precio: 25, soloJefe: 2 },
-  { id: "ch-lava", ranura: "cuchillo", nombre: "Daga de magma", desc: "Hoja negra con vetas de lava y mango de brasa. Premio del jefe 4.", precio: 25, soloJefe: 4 },
-  { id: "ch-jade", ranura: "cuchillo", nombre: "Daga de jade", desc: "Hoja verde translúcida con empuñadura dorada. Premio del jefe 6.", precio: 25, soloJefe: 6 },
-  { id: "ch-pirata", ranura: "cuchillo", nombre: "Machete pirata", desc: "Hoja curva ancha, guarda de oro y mango de cuero. Premio del jefe 8.", precio: 28, soloJefe: 8 },
-  { id: "ch-cristal", ranura: "cuchillo", nombre: "Daga de cristal", desc: "Hoja facetada violeta y cian con gema en el pomo. Premio del jefe 10.", precio: 30, soloJefe: 10 },
+  ...CUCHILLOS_DE_JEFE,
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", desc: "El Grinch con traje navideño corriendo por la pista.", precio: 25, temporada: "navidad" },
   { id: "ts-trineo", ranura: "turboshake", nombre: "Trineo de Santa", desc: "Trineo rojo y dorado con bolsa de regalos.", precio: 28, temporada: "navidad" },
