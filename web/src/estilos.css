@@ -4977,3 +4977,8 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .hc-punto { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: rgba(255, 255, 255, 0.35); cursor: pointer; }
 .hc-punto.act { background: var(--hc-acento, #ffd166); transform: scale(1.3); }
 .hc-pista { margin: 12px 0 0; font: 600 11px system-ui, sans-serif; opacity: 0.7; }
+
+/* Sonido de Hit It: botón chico arriba a la derecha, siempre a la vista. */
+.jd-esquina.hi-sonido { left: auto; right: 12px; width: 36px; height: 36px; border-radius: 10px; }
+.jd-esquina.hi-sonido svg { width: 20px; height: 20px; }
+.jd-esquina.hi-sonido svg .ond { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
