@@ -206,6 +206,7 @@ function empezarNivel(n: number): void {
   tNivel = 0;
   nota = "";
   inicioNivel = performance.now();
+  if (partida.nivel.jefe) navigator.vibrate?.([30, 50, 30]);
   duracionNivel = 0;
 }
 
