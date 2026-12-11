@@ -285,7 +285,9 @@ export interface CarteraArcade { monedas: number; banners: string[]; banner: str
   /** La revivida fue la gratis del Pug. */ siesta?: boolean;
   /** Aspectos estéticos comprados/robados y puestos por ranura. */
   aspectos?: string[];
-  aspectoPuesto?: Partial<Record<RanuraAspecto, string>>; }
+  aspectoPuesto?: Partial<Record<RanuraAspecto, string>>;
+  /** Hit It: los jefes que ya venció (solo lo trae `miTiendaArcade`). */
+  hitItJefes?: string[]; }
 export const miTiendaArcade = llamable<Record<string, never>, CarteraArcade>("miTiendaArcade", true);
 export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("comprarBanner");
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");

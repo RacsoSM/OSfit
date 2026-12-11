@@ -6,6 +6,7 @@ import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
 import { ALTO, ANCHO, BLANCOS, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
+import { abrirColeccion } from "./hitItColeccion";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
 import type { PremioCofre } from "../acciones";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
@@ -131,6 +132,7 @@ export function htmlHitIt(): string {
       <div class="jd-capa" id="hi-capa"></div>
       <div class="jd-capa hi-popup" id="hi-popup" hidden></div>
       <div class="hi-descubre" id="hi-descubre" hidden></div>
+      <div class="hi-coleccion" id="hi-coleccion" hidden></div>
       <section class="jd-hoja" id="hi-hoja" hidden aria-label="Marcador">
         <div class="jd-hoja-cabeza">
           <p class="jd-hoja-titulo">Marcador</p>
@@ -146,7 +148,7 @@ export function htmlHitIt(): string {
 /** "1 cuchillo" o "N cuchillos". */
 function textoCuchillos(n: number): string { return n === 1 ? "1 cuchillo" : `${n} cuchillos`; }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: number, g: Guardado, vidasHtml = "", cofres = 0, abriendo = false, errorAbrir = false): string {
+export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: number, g: Guardado, vidasHtml = "", cofres = 0, abriendo = false, errorAbrir = false, conColeccion = false): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -163,6 +165,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
         <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor marca: ${textoCuchillos(mejor)}. Cada intento empieza en el nivel 1.` : "Cada cuchillo que claves suma un punto. Empiezas en el nivel 1."}</p>
         <button type="button" class="jd-boton" data-hi="jugar">${mejor > 0 ? "Jugar" : "Jugar"}</button>
         <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
+        ${conColeccion ? `<button type="button" class="jd-boton coleccion" data-hi="coleccion">Colección</button>` : ""}
       </div>`;
   }
   const nueva = g === "error"
@@ -235,7 +238,7 @@ function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, aciertos, marcaPrevia, guardado, vidas.html("hi"), cofresPorAbrir().length, abriendoCofre, errorCofre);
+    const html = htmlCapaHitIt(fase, nivelActual, aciertos, marcaPrevia, guardado, vidas.html("hi"), cofresPorAbrir().length, abriendoCofre, errorCofre, !!api?.coleccion);
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -666,6 +669,11 @@ function conectar(c: HTMLElement): void {
     }
     if (que === "seguir") { fase = "jugando"; inicioNivel = performance.now() - duracionNivel; actualizar(); }
     if (que === "pausar" && fase === "jugando") { fase = "pausa"; duracionNivel = performance.now() - inicioNivel; actualizar(); }
+    if (que === "coleccion") {
+      const cont = q("#hi-coleccion");
+      if (cont && api?.coleccion && api.ponerCuchillo) abrirColeccion(cont, api.coleccion, api.ponerCuchillo, () => actualizar());
+      return;
+    }
     if (que === "omitir-descubre") { cerrarDescubierto(); actualizar(); return; }
     if (que === "sonido") { ponerSonido(!sonidoActivo()); actualizar(); }
     if (que === "salir") salirDelJuego();

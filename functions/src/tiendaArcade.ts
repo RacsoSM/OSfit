@@ -346,7 +346,9 @@ export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
     });
   }
   const c: CarteraConExclusivos = { ...cartera, exclusivos: exclusivosDe(admin) };
-  return { ...c, rachaPoderes: racha, hoy: hoyEnMazatlan() };
+  // Los jefes de Hit It que ya venció (para la colección del juego).
+  const hitItJefes = Array.isArray(doc.get("hitItJefes")) ? (doc.get("hitItJefes") as unknown[]).filter((x): x is string => typeof x === "string") : [];
+  return { ...c, rachaPoderes: racha, hoy: hoyEnMazatlan(), hitItJefes };
 });
 
 export const comprarBanner = onCall({ region: REGION }, async (request) => {
