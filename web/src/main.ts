@@ -1038,7 +1038,7 @@ async function arrancar(): Promise<void> {
     if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaHitIt = document.querySelector<HTMLElement>("#hitit");
     const mHitIt = juego(parteHitIt, "hitit");
-    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, vidas, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, nombre: cliente.nombre ?? "", ponerCuchillo: async (id) => { guardarAspectosLocal((await ponerAspecto({ ranura: "cuchillo", aspecto: id })).data.aspectoPuesto); } });
+    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, vidas, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, abrirCofreJefe: async () => { const c = (await abrirCofre({ solo: "jefe" })).data; ponerComodinesTienda(c.comodines ?? 0); return c.abiertos ?? []; }, nombre: cliente.nombre ?? "", ponerCuchillo: async (id) => { guardarAspectosLocal((await ponerAspecto({ ranura: "cuchillo", aspecto: id })).data.aspectoPuesto); } });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);
@@ -1173,7 +1173,7 @@ async function arrancar(): Promise<void> {
         ponerMascota: async (mascota: string | null) => (await ponerMascota({ mascota })).data,
         acompanarMascota: async (mascota: string, si: boolean) => (await acompanarMascota({ mascota, si })).data,
         abrirCofre: async () => {
-          const c = (await abrirCofre({})).data;
+          const c = (await abrirCofre({ solo: "otros" })).data;
           ponerComodinesTienda(c.comodines ?? 0);
           return c;
         },

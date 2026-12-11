@@ -5,7 +5,7 @@ import {
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
 import type { ApiVidas } from "./vidasJuego";
-import type { AvanceMision } from "../acciones";
+import type { AvanceMision, PremioCofre } from "../acciones";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
 import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
@@ -35,7 +35,7 @@ import { aspectoActual } from "./aspectosJuego";
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. Y la tabla de la semana. */
 /** `tuNivel`: Hit It, el nivel más alto que pasó (la puntuación son cuchillos). */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number }
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number; /** Hit It: los cofres de jefe que tiene sin abrir. */ cofres?: PremioCofre[] }
 export interface EnvioPartida {
   puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
   /** Para las misiones de una sola partida: poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
@@ -67,6 +67,8 @@ export interface ApiJuego {
   /** Hit It: avisa que se venció a un jefe; si era la primera vez, el servidor da su cuchillo. */
   /** Hit It: equipa un cuchillo ganado (queda puesto de inmediato en el juego). */
   ponerCuchillo?: (id: string) => Promise<void>;
+  /** Hit It: abre los cofres de jefe (se abren al perder la partida) y devuelve lo que traían. */
+  abrirCofreJefe?: () => Promise<PremioCofre[]>;
   jefeVencido?: (jefe: string, nivel: number) => Promise<{ nuevo: boolean; cuchillo: string | null }>;
 }
 

@@ -291,7 +291,8 @@ export const comprarBanner = llamable<{ banner: string }, CarteraArcade>("compra
 export const ponerBanner = llamable<{ banner: string | null }, CarteraArcade>("ponerBanner");
 export const comprarMascota = llamable<{ especie: string }, CarteraArcade>("comprarMascota");
 export const ponerMascota = llamable<{ mascota: string | null }, CarteraArcade>("ponerMascota");
-export const abrirCofre = llamable<Record<string, never>, CarteraArcade>("abrirCofre");
+/** `solo`: "jefe" abre los cofres de Hit It; "otros" abre los demás premios (el Arcade). */
+export const abrirCofre = llamable<{ solo?: "jefe" | "otros" }, CarteraArcade>("abrirCofre");
 export const acompanarMascota = llamable<{ mascota: string; si: boolean }, CarteraArcade>("acompanarMascota");
 export const nombrarMascotaArcade = llamable<{ mascota: string; nombre: string }, CarteraArcade>("nombrarMascotaArcade");
 export const comprarVida = llamable<Record<string, never>, CarteraArcade>("comprarVida");

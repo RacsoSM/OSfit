@@ -729,7 +729,7 @@ export function htmlHojaMonedas(): string {
 }
 
 /** El cofre dibujado (sin emoji): cerrado o abierto. */
-function dibujoCofre(abierto: boolean): string {
+export function dibujoCofre(abierto: boolean): string {
   const tapa = abierto
     ? `<path d="M22 54 Q30 4 82 10 Q128 18 132 50 Z" fill="#a85a22" stroke="#3a1c06" stroke-width="4" transform="rotate(-24 22 54)"/><ellipse cx="75" cy="60" rx="50" ry="10" fill="#ffe58a"/>`
     : `<path d="M18 58 Q18 20 75 20 Q132 20 132 58 Z" fill="#a85a22" stroke="#3a1c06" stroke-width="4"/>`;
@@ -756,7 +756,7 @@ function extrasDe(p: PremioCofre): string {
   return partes.join(" ");
 }
 
-function totalCofre(premios: readonly PremioCofre[]): string {
+export function totalCofre(premios: readonly PremioCofre[]): string {
   const m = premios.reduce((s, p) => s + p.monedas, 0), v = premios.reduce((s, p) => s + p.vidas, 0);
   const c = premios.reduce((s, p) => s + (p.comodines ?? 0), 0), b = premios.reduce((s, p) => s + (p.bannersDados ? p.bannersDados.length : p.banners ?? 0), 0);
   const partes = [m ? `<b>+${m} ${m === 1 ? "moneda" : "monedas"}</b>` : "", v ? `<b class="vida">+${v} ${v === 1 ? "vida" : "vidas"}</b>` : "", c ? `<b>+${c} ${c === 1 ? "comodín" : "comodines"}</b>` : "", b ? `<b>+${b} ${b === 1 ? "banner" : "banners"}</b>` : ""].filter(Boolean);
@@ -765,7 +765,8 @@ function totalCofre(premios: readonly PremioCofre[]): string {
 
 /** La ventana del cofre, si hay premios por abrir (o se acaba de abrir). */
 export function htmlCofre(): string {
-  const premios = faseCofre === "abierto" ? cofreAbierto : cartera?.cofre ?? [];
+  // Los cofres de jefe de Hit It se abren dentro del juego, no aquí.
+  const premios = faseCofre === "abierto" ? cofreAbierto : (cartera?.cofre ?? []).filter((p) => p.tipo !== "jefe");
   if (!premios.length) return "";
   const abierto = faseCofre === "abierto";
   const lista = renglonesCofre(premios).map((r) =>

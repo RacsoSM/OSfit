@@ -135,10 +135,12 @@ export function agregarAlCofre(c: Cartera, premios: readonly PremioCofre[]): { c
  * Abre el cofre: suma todo a la cartera y lo recuerda como cobrado. Los banners de los premios de
  * jefe se sortean aquí (uno al azar de los que no tiene); si ya los tiene todos, dan monedas.
  */
-export function abrirCofreEn(c: Cartera, azar: () => number = Math.random): { cartera: Cartera; abiertos: PremioCofre[] } {
+export function abrirCofreEn(c: Cartera, azar: () => number = Math.random, solo?: "jefe" | "otros"): { cartera: Cartera; abiertos: PremioCofre[] } {
   const tiene: string[] = [...c.banners];
   let extraMonedas = 0;
-  const abiertos = (c.cofre ?? []).map((p) => {
+  // `solo`: los cofres de jefe de Hit It se abren dentro del juego; los demás premios, en el Arcade.
+  const sigue = (c.cofre ?? []).filter((p) => solo !== undefined && (solo === "jefe") !== (p.tipo === "jefe"));
+  const abiertos = (c.cofre ?? []).filter((p) => !sigue.includes(p)).map((p) => {
     if (!p.banners) return p;
     const dados: string[] = [];
     for (let i = 0; i < p.banners; i++) {
@@ -151,7 +153,7 @@ export function abrirCofreEn(c: Cartera, azar: () => number = Math.random): { ca
   const comodines = abiertos.reduce((s, p) => s + (p.comodines ?? 0), 0);
   const cobrados = [...(c.cobrados ?? []), ...abiertos.map((p) => p.id)].slice(-COBRADOS_GUARDADOS);
   const banners = tiene.length !== c.banners.length ? { banners: tiene as Cartera["banners"] } : {};
-  return { cartera: { ...c, ...banners, monedas: c.monedas + monedas, vidas: c.vidas + vidas, comodines: c.comodines + comodines, cofre: [], cobrados }, abiertos };
+  return { cartera: { ...c, ...banners, monedas: c.monedas + monedas, vidas: c.vidas + vidas, comodines: c.comodines + comodines, cofre: sigue, cobrados }, abiertos };
 }
 
 /** El aviso de que hay premios en su cofre (solo por los de la semana o el mes, no por cada entrenamiento). */
@@ -243,10 +245,12 @@ export const abrirCofre = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const racha = rachaPoderesDe(clienteId);
   const admin = (await db().collection("clientes").doc(clienteId).get()).get("esAdministrador") === true;
+  const pedido = (request.data as { solo?: unknown } | null)?.solo;
+  const solo = pedido === "jefe" || pedido === "otros" ? pedido : undefined;
   return db().runTransaction(async (tx) => {
-    const r = abrirCofreEn(carteraDesdeDoc((await tx.get(refCartera(clienteId))).data()));
+    const r = abrirCofreEn(carteraDesdeDoc((await tx.get(refCartera(clienteId))).data()), Math.random, solo);
     if (!r.abiertos.length) throw new HttpsError("failed-precondition", "cofre_vacio");
-    tx.set(refCartera(clienteId), { monedas: r.cartera.monedas, vidas: r.cartera.vidas, comodines: r.cartera.comodines, banners: r.cartera.banners, cofre: [], cobrados: r.cartera.cobrados }, { merge: true });
+    tx.set(refCartera(clienteId), { monedas: r.cartera.monedas, vidas: r.cartera.vidas, comodines: r.cartera.comodines, banners: r.cartera.banners, cofre: r.cartera.cofre ?? [], cobrados: r.cartera.cobrados }, { merge: true });
     for (const m of movimientosDelCofre(r.abiertos)) anotarMovimiento(tx, clienteId, m.monedas, m.texto);
     return { ...r.cartera, abiertos: r.abiertos, exclusivos: exclusivosDe(admin), rachaPoderes: await racha, hoy: hoyEnMazatlan() };
   });

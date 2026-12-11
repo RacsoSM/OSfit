@@ -269,6 +269,8 @@ export interface OpcionesEscena {
   tNivel?: number;
   /** Segundos desde que superó su récord en este intento (sale un aviso de 3 s, una sola vez). */
   recordRoto?: number;
+  /** Al vencer a un jefe con premio: el cofre que aparece (se abre al perder la partida). */
+  cofre?: boolean;
 }
 
 /** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
@@ -566,9 +568,35 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     c.fillText(o.nota, CX, 340);
     c.globalAlpha = 1;
   }
+  if (superado && o.cofre) pintarCofreJefe(c, o.k);
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
   if (o.chispas && o.chispas.length > 0) pintarChispas(c, o.chispas);
   if (tr && tr.k < DURACION_CARTEL_MUNDO) cartelMundo(c, fondoActual, tr.mundo, tr.k);
+}
+
+/** El cofre que sale al vencer a un jefe: rebota al aparecer, brilla, y sube un poco al irse. */
+function pintarCofreJefe(c: Ctx, k: number): void {
+  const entra = Math.min(1, k / 0.4);
+  const e = entra < 1 ? 1 - Math.pow(1 - entra, 3) * Math.cos(entra * 9) : 1;
+  const sale = Math.max(0, (k - 1.5) / 0.5);
+  const y = CY - 6 - sale * 40, a = 1 - sale;
+  c.save(); c.globalAlpha = a;
+  // Rayos de luz detrás.
+  c.save(); c.translate(CX, y); c.rotate(k * 0.8); c.fillStyle = "rgba(255, 224, 138, 0.28)";
+  for (let i = 0; i < 10; i++) { c.rotate(TAU / 10); c.beginPath(); c.moveTo(0, 0); c.lineTo(-9, -(70 + 10 * Math.sin(k * 6 + i))); c.lineTo(9, -(70 + 10 * Math.sin(k * 6 + i))); c.closePath(); c.fill(); }
+  c.restore();
+  c.translate(CX, y); c.scale(e, e);
+  // El cofre.
+  c.fillStyle = "#8a4a1c"; c.strokeStyle = "#3a1c06"; c.lineWidth = 3;
+  c.beginPath(); c.roundRect(-34, -4, 68, 38, 5); c.fill(); c.stroke();
+  c.fillStyle = "#a85a22"; c.beginPath(); c.moveTo(-34, -4); c.quadraticCurveTo(-34, -36, 0, -36); c.quadraticCurveTo(34, -36, 34, -4); c.closePath(); c.fill(); c.stroke();
+  c.fillStyle = "#ffd45c"; c.beginPath(); c.roundRect(-37, -8, 74, 9, 3); c.fill(); c.stroke();
+  c.fillRect(-23, -34, 7, 66); c.fillRect(16, -34, 7, 66);
+  c.beginPath(); c.roundRect(-8, -12, 16, 22, 4); c.fill(); c.stroke();
+  c.fillStyle = "#3a1c06"; c.beginPath(); c.arc(0, -1, 2.6, 0, TAU); c.fill();
+  c.restore();
+  c.save(); c.globalAlpha = a * Math.min(1, Math.max(0, (k - 0.3) / 0.25)); c.fillStyle = TEMA.jefe; c.font = "800 13px system-ui, sans-serif"; c.textAlign = "center";
+  c.fillText("¡Cofre ganado!", CX, y + 58); c.restore();
 }
 
 /** Un decimal estable por pieza, para que cada rotura se vea igual de desordenada. */
