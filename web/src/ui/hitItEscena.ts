@@ -176,21 +176,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     }
     if (p.estado === "jugando" && p.porLanzar > 0) cuchillo(c, CX, PUNTA_LISTO, ENTRADA, 1.3);
   } else {
-    // El blanco se parte en 8 pedazos y los cuchillos caen.
-    for (let i = 0; i < 8; i++) {
-      const a0 = (i * TAU) / 8, a1 = a0 + TAU / 8, am = (a0 + a1) / 2;
-      const d = o.k * 120 * (1 - Math.exp(-o.k * 2)), al = Math.max(0, 1 - o.k / 1.4);
-      c.save(); c.globalAlpha = al;
-      c.translate(CX + Math.cos(am) * d, CY + Math.sin(am) * d + 60 * o.k * o.k); c.rotate(o.k * (i % 2 ? 1.1 : -1.1));
-      c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, R + 4, a0, a1); c.closePath(); c.clip();
-      BLANCOS[nv.blanco]!(c, R, p.rot);
-      c.restore();
-    }
-    p.clavados.forEach((a, i) => {
-      const ang = a + p.rot;
-      const x = CX + Math.cos(ang) * (R - 6 + o.k * 40), y = CY + Math.sin(ang) * (R - 6 + o.k * 40) + 160 * o.k * o.k;
-      c.save(); c.globalAlpha = Math.max(0, 1 - o.k / 1.4); cuchillo(c, x, y, ang + o.k * (i % 2 ? 1.2 : -1.2)); c.restore();
-    });
+    romperBlanco(c, p, o.k);
   }
 
   // Tinte rojo breve al perder.
@@ -216,13 +202,82 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   const x0 = CX - (total * 11) / 2 + 5.5;
   for (let i = 0; i < total; i++) { c.fillStyle = i < quedan ? TEMA.acento : TEMA.pipOff; c.beginPath(); c.roundRect(x0 + i * 11 - 3, 384, 6, 10, 3); c.fill(); }
 
-  if (superado) {
-    c.globalAlpha = Math.min(1, o.k / 0.3); c.fillStyle = TEMA.texto; c.font = "800 20px system-ui, sans-serif";
-    c.fillText(nv.jefe ? "Jefe vencido" : "Nivel superado", CX, 340);
-    if (o.nota) { c.fillStyle = TEMA.jefe; c.font = "800 12px system-ui, sans-serif"; c.fillText(o.nota, CX, 360); }
+  // Solo el premio del jefe, si lo hay (sin rótulo de nivel superado).
+  if (superado && o.nota) {
+    c.globalAlpha = Math.min(1, Math.max(0, (o.k - 0.15) / 0.25)); c.fillStyle = TEMA.jefe; c.font = "800 13px system-ui, sans-serif";
+    c.fillText(o.nota, CX, 340);
     c.globalAlpha = 1;
   }
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
+}
+
+/** Un decimal estable por pieza, para que cada rotura se vea igual de desordenada. */
+function azarPieza(i: number, k: number): number {
+  let h = Math.imul(i * 7919 + k * 104729 + 777, 0x45d9f3b) >>> 0;
+  h = Math.imul(h ^ (h >>> 16), 0x45d9f3b) >>> 0;
+  return (h & 0xffff) / 0x10000;
+}
+
+/**
+ * La rotura del blanco al pasar el nivel: se agrieta un instante, estalla con un destello y una
+ * onda, los pedazos salen girando, saltan chispas y los cuchillos clavados salen disparados.
+ */
+function romperBlanco(c: Ctx, p: Partida, k: number): void {
+  const nv = p.nivel, R = nv.radio, jefe = nv.jefe > 0;
+  const T0 = 0.1;
+  const tt = Math.max(0, k - T0);
+  // Sacudida de la pantalla al reventar.
+  const amp = k > T0 && k < T0 + 0.3 ? (jefe ? 5 : 3.2) * (1 - (k - T0) / 0.3) : 0;
+  c.save();
+  if (amp > 0) c.translate(Math.sin(k * 130) * amp, Math.cos(k * 110) * amp);
+  if (k < T0) {
+    // Se agrieta: el blanco entero, tembloroso, con rayas blancas.
+    const f = k / T0;
+    c.save(); c.translate(CX + Math.sin(k * 300) * 1.4, CY); c.scale(1 + 0.06 * f, 1 + 0.06 * f); BLANCOS[nv.blanco]!(c, R, p.rot);
+    c.strokeStyle = "rgba(255,255,255,0.9)"; c.lineWidth = 1.8; c.lineCap = "round";
+    for (let i = 0; i < 7; i++) { const a = azarPieza(i, 1) * TAU, l = R * f; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(a + 0.2) * l * 0.5, Math.sin(a - 0.1) * l * 0.5); c.lineTo(Math.cos(a) * l, Math.sin(a) * l); c.stroke(); }
+    c.restore();
+    p.clavados.forEach((a) => { const ang = a + p.rot; cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang); });
+  } else {
+    // Pedazos: anillo de dentro (6) y de fuera (10), cada uno sale por su lado.
+    const anillos = [{ r0: 0, r1: R * 0.5 + 1, n: 6 }, { r0: R * 0.5, r1: R + 4, n: 10 }];
+    let idx = 0;
+    for (const an of anillos) {
+      for (let i = 0; i < an.n; i++, idx++) {
+        const a0 = (i * TAU) / an.n + azarPieza(idx, 2) * 0.2, a1 = a0 + TAU / an.n, am = (a0 + a1) / 2;
+        const v = 0.75 + azarPieza(idx, 3) * 0.7;
+        const d = 170 * v * (1 - Math.exp(-tt * 3.2)), al = Math.max(0, 1 - tt / 0.95);
+        c.save(); c.globalAlpha = al;
+        const cx = Math.cos(am) * (an.r0 + an.r1) / 2, cy = Math.sin(am) * (an.r0 + an.r1) / 2;
+        c.translate(CX + cx + Math.cos(am) * d, CY + cy + Math.sin(am) * d + 230 * tt * tt);
+        c.rotate(tt * (azarPieza(idx, 4) - 0.5) * 9); c.translate(-cx, -cy);
+        c.beginPath(); c.arc(0, 0, an.r1, a0, a1); if (an.r0 > 0) c.arc(0, 0, an.r0, a1, a0, true); else c.lineTo(0, 0); c.closePath(); c.clip();
+        BLANCOS[nv.blanco]!(c, R, p.rot);
+        c.restore();
+      }
+    }
+    // Onda de choque y destello.
+    if (tt < 0.4) {
+      c.save(); c.globalAlpha = 0.9 * (1 - tt / 0.4); c.strokeStyle = "#ffffff"; c.lineWidth = 5 * (1 - tt / 0.4) + 1;
+      c.beginPath(); c.arc(CX, CY, R * 0.6 + tt * (jefe ? 330 : 260), 0, TAU); c.stroke(); c.restore();
+    }
+    if (tt < 0.12) { c.save(); c.globalAlpha = 0.55 * (1 - tt / 0.12); c.fillStyle = "#ffffff"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
+    // Chispas.
+    const cols = ["#ffd166", "#ffffff", TEMA.acento];
+    const nCh = jefe ? 40 : 24;
+    for (let i = 0; i < nCh; i++) {
+      const a = azarPieza(i, 5) * TAU, v = 90 + azarPieza(i, 6) * 190, al = Math.max(0, 1 - tt / (0.5 + azarPieza(i, 7) * 0.4));
+      if (al <= 0) continue;
+      c.save(); c.globalAlpha = al; circ(c, CX + Math.cos(a) * v * tt * (1 - tt * 0.4), CY + Math.sin(a) * v * tt * (1 - tt * 0.4) + 120 * tt * tt, 1.4 + azarPieza(i, 8) * 2.2, cols[i % 3]); c.restore();
+    }
+    // Los cuchillos clavados salen disparados girando.
+    p.clavados.forEach((a, i) => {
+      const ang = a + p.rot, v = 190 + azarPieza(i, 9) * 90;
+      const x = CX + Math.cos(ang) * (R - 6 + v * (1 - Math.exp(-tt * 3))), y = CY + Math.sin(ang) * (R - 6 + v * (1 - Math.exp(-tt * 3))) + 260 * tt * tt;
+      c.save(); c.globalAlpha = Math.max(0, 1 - tt / 0.9); cuchillo(c, x, y, ang + tt * (i % 2 ? 9 : -9)); c.restore();
+    });
+  }
+  c.restore();
 }
 
 /** Cuánto dura la presentación del jefe (segundos); en ese tiempo no se puede lanzar. */

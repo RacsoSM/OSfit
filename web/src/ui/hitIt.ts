@@ -16,7 +16,7 @@ type Fase = "inicio" | "jugando" | "pausa" | "superado" | "choque";
 type Guardado = "nada" | "error";
 
 /** Cuánto se queda el aviso de nivel superado antes de pasar al siguiente (segundos). */
-const PAUSA_SUPERADO = 1.5;
+const PAUSA_SUPERADO = 1.25;
 
 let caja: HTMLElement | null = null;
 let api: ApiJuego | null = null;
