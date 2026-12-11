@@ -42,6 +42,6 @@ describe("cuchillos de Hit It", () => {
     expect(html).toContain("Daga de torneo");
     expect(html).toContain('data-hi="equipar"');
     expect(html).toContain('data-hi="cancelar-cuchillo"');
-    expect(htmlCapaHitIt("choque", 7, 7, "nada")).not.toContain("hi-ganado");
+    expect(htmlCapaHitIt("choque", 7, 40, 40, "nada")).not.toContain("hi-ganado");
   });
 });

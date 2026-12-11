@@ -1,9 +1,9 @@
 import { ASPECTOS } from "./aspectosArcade";
 import { BANCOS_JEFES, JEFES, bancoDeNivel, cuchilloDelJefe } from "./jefesHitIt";
 import { describe, expect, it } from "vitest";
-import { MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, elegirBanner, jefeValido, jefesNuevos, sumarPremios } from "./hitIt";
+import { MONEDAS_SI_TIENE_TODOS, NIVEL_MAXIMO, PREMIOS_JEFE, PUNTOS_MAXIMOS, cuchillosDeNivel, cuchillosHasta, puntuacionPosible, elegirBanner, jefeValido, jefesNuevos, sumarPremios } from "./hitIt";
 import { BANNERS } from "./tiendaArcade";
-import { HIT_IT, partidaValida } from "./juegoDiscos";
+import { HIT_IT, TORRE_DISCOS, partidaValida, registroDeJuego } from "./juegoDiscos";
 
 describe("jefesNuevos", () => {
   it("un jefe cada 5 niveles, solo los que se pasan por primera vez", () => {
@@ -60,20 +60,40 @@ describe("elegirBanner", () => {
 });
 
 describe("Hit It: partidas", () => {
-  it("el nivel máximo es 100 y el tiempo se exige solo por los niveles nuevos", () => {
-    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 300 }, HIT_IT)).toMatchObject({ apilados: 20 });
-    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 200 }, HIT_IT)).toBeNull();
-    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 600, desde: 19 }, HIT_IT)).toMatchObject({ apilados: 21, desde: 19 });
-    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 200, desde: 19 }, HIT_IT)).toBeNull();
-    expect(partidaValida({ puntos: 101, apilados: 101, duracionMs: 99999999 }, HIT_IT)).toBeNull();
+  it("los cuchillos de los niveles suben juntos", () => {
+    expect(cuchillosDeNivel(1, false)).toBe(6);
+    expect(cuchillosDeNivel(5, false)).toBe(9);
+    expect(cuchillosDeNivel(5, true)).toBe(10);
+    expect(cuchillosHasta(0, false)).toBe(0);
+    expect(cuchillosHasta(2, false)).toBe(12);
+    expect(PUNTOS_MAXIMOS).toBe(cuchillosHasta(100, true));
   });
-  it("desde no puede pasar del nivel alcanzado ni ser raro", () => {
-    expect(partidaValida({ puntos: 5, apilados: 5, duracionMs: 9000, desde: 6 }, HIT_IT)).toBeNull();
-    expect(partidaValida({ puntos: 5, apilados: 5, duracionMs: 9000, desde: -1 }, HIT_IT)).toBeNull();
-    expect(partidaValida({ puntos: 5, apilados: 5, duracionMs: 9000, desde: 1.5 }, HIT_IT)).toBeNull();
+  it("los cuchillos tienen que cuadrar con el nivel", () => {
+    expect(puntuacionPosible(0, 0)).toBe(true);
+    expect(puntuacionPosible(5, 0)).toBe(true);
+    expect(puntuacionPosible(6, 0)).toBe(false);
+    expect(puntuacionPosible(12, 2)).toBe(true);
+    expect(puntuacionPosible(11, 2)).toBe(false);
+    expect(puntuacionPosible(cuchillosHasta(100, true), 100)).toBe(true);
+    expect(puntuacionPosible(cuchillosHasta(100, true) + 1, 100)).toBe(false);
+    expect(puntuacionPosible(12, 101)).toBe(false);
+    expect(puntuacionPosible(12, 1.5)).toBe(false);
   });
-  it("los otros juegos ignoran desde", () => {
-    expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000, desde: 5 })).not.toHaveProperty("desde");
+  it("la partida trae nivel y el tiempo se exige por cuchillo", () => {
+    expect(partidaValida({ puntos: 12, apilados: 12, nivel: 2, duracionMs: 12 * 60 }, HIT_IT)).toMatchObject({ apilados: 12, nivel: 2 });
+    expect(partidaValida({ puntos: 12, apilados: 12, nivel: 2, duracionMs: 12 * 50 }, HIT_IT)).toBeNull();
+    expect(partidaValida({ puntos: 12, apilados: 12, duracionMs: 99999 }, HIT_IT)).toBeNull();
+    expect(partidaValida({ puntos: 12, apilados: 12, nivel: 1, duracionMs: 99999 }, HIT_IT)).toBeNull();
+    expect(partidaValida({ puntos: PUNTOS_MAXIMOS + 1, apilados: PUNTOS_MAXIMOS + 1, nivel: 100, duracionMs: 99999999 }, HIT_IT)).toBeNull();
+  });
+  it("los otros juegos ignoran nivel", () => {
+    expect(partidaValida({ puntos: 30, apilados: 20, duracionMs: 40_000, nivel: 5 })).not.toHaveProperty("nivel");
+  });
+  it("un registro de antes (en niveles) se lee como nivel y sus cuchillos mínimos", () => {
+    const viejo = { clienteId: "a", nombre: "A", mejor: 3 };
+    expect(registroDeJuego(HIT_IT, viejo)).toMatchObject({ nivelMejor: 3, mejor: 18 });
+    expect(registroDeJuego(HIT_IT, { ...viejo, nivelMejor: 3, mejor: 30 })).toMatchObject({ nivelMejor: 3, mejor: 30 });
+    expect(registroDeJuego(TORRE_DISCOS, viejo)).toBe(viejo);
   });
 });
 
