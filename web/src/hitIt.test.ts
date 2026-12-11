@@ -90,16 +90,48 @@ describe("la partida", () => {
     expect(ev).toBe("clavado");
     expect(p.clavados).toHaveLength(1);
     expect(p.clavados[0]).toBeCloseTo(ENTRADA);
-    expect(p.restantes).toBe(4);
+    expect(p.porLanzar).toBe(4);
   });
-  it("no se puede lanzar dos veces seguidas ni sin esperar el enfriamiento", () => {
+  it("se puede tirar muy seguido, con varios cuchillos en el aire", () => {
     const p = nuevaPartida(1);
     expect(lanzar(p)).toBe(true);
-    expect(lanzar(p)).toBe(false); // sigue en vuelo
-    for (let i = 0; i < 6; i++) avanzar(p, 0.02);
-    expect(lanzar(p)).toBe(false); // vuelo terminó pero no pasó el enfriamiento
-    for (let i = 0; i < 30; i++) avanzar(p, 0.02);
-    expect(p.desdeLanzar).toBeGreaterThanOrEqual(ENFRIAMIENTO);
+    for (let i = 0; i < 4; i++) avanzar(p, 0.02); // 0.08 s
+    expect(lanzar(p)).toBe(true);
+    expect(p.vuelos).toHaveLength(2);
+    expect(p.porLanzar).toBe(3);
+  });
+  it("el mismo toque no cuenta dos veces", () => {
+    const p = nuevaPartida(1);
+    expect(lanzar(p)).toBe(true);
+    expect(lanzar(p)).toBe(false);
+    expect(p.desdeLanzar).toBe(0);
+  });
+  it("tirar muy pegado hace que choquen entre ellos", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0.3; // giro lento: dos cuchillos seguidos caen casi en el mismo lugar
+    let ev: string | null = null;
+    lanzar(p);
+    for (let i = 0; i < 4; i++) avanzar(p, 0.02);
+    lanzar(p);
+    for (let i = 0; i < 20 && ev !== "choque"; i++) ev = avanzar(p, 0.02);
+    expect(ev).toBe("choque");
+    expect(p.estado).toBe("choque");
+  });
+  it("tirar con tiempo no choca y al clavar el último se pasa el nivel", () => {
+    const p = nuevaPartida(1);
+    p.nivel.base = 0;
+    p.clavados.length = 0;
+    // Giro quieto: solo cabe uno; con giro rápido caben todos. Aquí se prueba el conteo con giro parejo.
+    p.nivel.base = 2.9;
+    const vistos: string[] = [];
+    for (let i = 0; i < 3000 && p.estado === "jugando"; i++) {
+      const pred = (((ENTRADA - (p.rot + velocidad(p.nivel, p.t) * VUELO)) % TAU) + TAU) % TAU;
+      if (p.vuelos.length === 0 && !choca(pred, p.clavados, p.nivel.obstaculos) && p.clavados.every((c) => distanciaAngular(c, pred) > SEP_CUCHILLO + 0.1)) lanzar(p);
+      const ev = avanzar(p, 0.01);
+      if (ev) vistos.push(ev);
+    }
+    expect(p.estado).toBe("superado");
+    expect(vistos[vistos.length - 1]).toBe("superado");
   });
   it("un cuchillo sobre otro pierde el intento", () => {
     const p = nuevaPartida(1);
@@ -113,8 +145,8 @@ describe("la partida", () => {
     expect(avanzar(p, 1)).toBeNull();
     expect(lanzar(p)).toBe(false);
   });
-  it("un nivel de 5 cuchillos tarda al menos lo que el servidor exige (1.5 s)", () => {
-    expect((nivelDe(1).cuchillos - 1) * ENFRIAMIENTO + VUELO).toBeGreaterThanOrEqual(1.5);
+  it("un nivel de 5 cuchillos no puede pasarse en menos de lo que el servidor exige (0.3 s)", () => {
+    expect((nivelDe(1).cuchillos - 1) * ENFRIAMIENTO + VUELO).toBeGreaterThanOrEqual(0.3);
   });
 });
 
@@ -130,7 +162,7 @@ describe("se puede pasar cada uno de los 50 niveles", () => {
         for (let k = 0; k < 20; k++) futuro += velocidad(p.nivel, p.t + (k * VUELO) / 20) * (VUELO / 20);
         const pred = (((ENTRADA - futuro) % TAU) + TAU) % TAU;
         const libre = !choca(pred, p.clavados, p.nivel.obstaculos) && [...p.clavados].every((c) => distanciaAngular(c, pred) > SEP_CUCHILLO + 0.06) && p.nivel.obstaculos.every((o) => distanciaAngular(o, pred) > SEP_OBSTACULO + 0.06);
-        if (libre) lanzar(p);
+        if (libre && p.vuelos.length === 0 && p.desdeLanzar > 0.4) lanzar(p);
         ev = avanzar(p, 0.01) ?? ev;
         pasos++;
       }

@@ -18,10 +18,11 @@ export const ENTRADA = Math.PI / 2;
 /** Lo que tarda el cuchillo en llegar al blanco, en segundos. */
 export const VUELO = 0.1;
 /**
- * Lo mínimo entre un lanzamiento y el siguiente: así un nivel de 5 cuchillos tarda al menos 1.6 s,
- * que es lo que el servidor exige por nivel (`HIT_IT.msMinimos`, 1.5 s).
+ * Lo mínimo entre un lanzamiento y el siguiente (entrenador, 2026-12-10: se puede tirar muy
+ * seguido, y si se tira demasiado pegado los cuchillos chocan, que es parte de la dificultad). Solo
+ * evita que un mismo toque cuente dos veces.
  */
-export const ENFRIAMIENTO = 0.4;
+export const ENFRIAMIENTO = 0.07;
 /** Qué tan cerca (en radianes) puede quedar un cuchillo de otro, o de un obstáculo, sin chocar. */
 export const SEP_CUCHILLO = 0.22;
 export const SEP_OBSTACULO = 0.26;
@@ -144,10 +145,10 @@ export interface Partida {
   rot: number;
   /** Lo clavado, ángulos relativos (incluye los del inicio). */
   clavados: number[];
-  /** Cuántos cuchillos faltan por lanzar. */
-  restantes: number;
-  /** Segundos que lleva el cuchillo en vuelo, o -1 si no hay. */
-  vuelo: number;
+  /** Cuántos cuchillos faltan por lanzar (sin contar los que van en el aire). */
+  porLanzar: number;
+  /** Los cuchillos en el aire: cuántos segundos lleva cada uno, del más viejo al más nuevo. */
+  vuelos: number[];
   /** Segundos desde el último lanzamiento. */
   desdeLanzar: number;
   /** El ángulo relativo del cuchillo que chocó, para dibujarlo. */
@@ -156,38 +157,42 @@ export interface Partida {
 
 export function nuevaPartida(nivel: number): Partida {
   const nv = nivelDe(nivel);
-  return { nivel: nv, estado: "jugando", t: 0, rot: 0, clavados: [...nv.previos], restantes: nv.cuchillos, vuelo: -1, desdeLanzar: ENFRIAMIENTO, choqueEn: null };
+  return { nivel: nv, estado: "jugando", t: 0, rot: 0, clavados: [...nv.previos], porLanzar: nv.cuchillos, vuelos: [], desdeLanzar: ENFRIAMIENTO, choqueEn: null };
 }
 
-/** Un toque: lanza el cuchillo si se puede. Devuelve si salió. */
+/** Un toque: lanza el cuchillo si se puede (puede haber varios en el aire). Devuelve si salió. */
 export function lanzar(p: Partida): boolean {
-  if (p.estado !== "jugando" || p.vuelo >= 0 || p.restantes <= 0 || p.desdeLanzar < ENFRIAMIENTO) return false;
-  p.vuelo = 0;
+  if (p.estado !== "jugando" || p.porLanzar <= 0 || p.desdeLanzar < ENFRIAMIENTO) return false;
+  p.vuelos.push(0);
+  p.porLanzar--;
   p.desdeLanzar = 0;
   return true;
 }
 
-/** Avanza `dt` segundos. Devuelve lo que pasó en este paso. */
+/** Avanza `dt` segundos. Devuelve lo que pasó en este paso (el último de los que llegaron). */
 export function avanzar(p: Partida, dt: number): Evento | null {
   if (p.estado !== "jugando") return null;
   const paso = Math.min(dt, 0.05);
   p.t += paso;
   p.desdeLanzar += paso;
   p.rot += velocidad(p.nivel, p.t) * paso;
-  if (p.vuelo < 0) return null;
-  p.vuelo += paso;
-  if (p.vuelo < VUELO) return null;
-  p.vuelo = -1;
-  const rel = ((ENTRADA - p.rot) % TAU + TAU) % TAU;
-  if (choca(rel, p.clavados, p.nivel.obstaculos)) {
-    p.estado = "choque";
-    p.choqueEn = rel;
-    return "choque";
+  let evento: Evento | null = null;
+  for (let i = 0; i < p.vuelos.length; i++) p.vuelos[i]! += paso;
+  // Llegan en el orden en que salieron; cada uno se clava (o choca) donde está el blanco al llegar.
+  while (p.vuelos.length > 0 && p.vuelos[0]! >= VUELO) {
+    p.vuelos.shift();
+    const rel = ((ENTRADA - p.rot) % TAU + TAU) % TAU;
+    if (choca(rel, p.clavados, p.nivel.obstaculos)) {
+      p.estado = "choque";
+      p.choqueEn = rel;
+      p.vuelos = [];
+      return "choque";
+    }
+    p.clavados.push(rel);
+    evento = "clavado";
+    if (p.porLanzar === 0 && p.vuelos.length === 0) { p.estado = "superado"; return "superado"; }
   }
-  p.clavados.push(rel);
-  p.restantes--;
-  if (p.restantes === 0) { p.estado = "superado"; return "superado"; }
-  return "clavado";
+  return evento;
 }
 
 /** El nivel con el que arranca quien ya pasó `mejor`: el siguiente, sin pasar del último. */

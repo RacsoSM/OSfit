@@ -80,11 +80,12 @@ export const KETTLEBELL_BIRD: Juego = {
 };
 
 /**
- * Hit It: cada punto es un nivel pasado. El nivel más corto pide lanzar 5 cuchillos y el toque más
- * rápido posible es de 0.3 s (entrenador, 2026-12-10): menos de 1.5 s por nivel nuevo es imposible.
+ * Hit It: cada punto es un nivel pasado. El nivel más corto pide lanzar 5 cuchillos y se puede tirar
+ * muy seguido (entrenador, 2026-12-10: sin espera entre cuchillos): lo más rápido son 0.07 s entre
+ * uno y otro más 0.1 s de vuelo, unos 0.4 s; menos de 0.3 s por nivel nuevo es imposible.
  */
 export const HIT_IT: Juego = {
-  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 1500, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true, soloAdministrador: true,
+  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 300, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true, soloAdministrador: true,
 };
 
 export const MAXIMO_DISCOS = 2000;

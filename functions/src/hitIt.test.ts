@@ -59,10 +59,10 @@ describe("elegirBanner", () => {
 
 describe("Hit It: partidas", () => {
   it("el nivel máximo es 50 y el tiempo se exige solo por los niveles nuevos", () => {
-    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 1500 }, HIT_IT)).toMatchObject({ apilados: 20 });
-    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 1000 }, HIT_IT)).toBeNull();
-    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 3000, desde: 19 }, HIT_IT)).toMatchObject({ apilados: 21, desde: 19 });
-    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 1000, desde: 19 }, HIT_IT)).toBeNull();
+    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 300 }, HIT_IT)).toMatchObject({ apilados: 20 });
+    expect(partidaValida({ puntos: 20, apilados: 20, duracionMs: 20 * 200 }, HIT_IT)).toBeNull();
+    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 600, desde: 19 }, HIT_IT)).toMatchObject({ apilados: 21, desde: 19 });
+    expect(partidaValida({ puntos: 21, apilados: 21, duracionMs: 200, desde: 19 }, HIT_IT)).toBeNull();
     expect(partidaValida({ puntos: 51, apilados: 51, duracionMs: 99999999 }, HIT_IT)).toBeNull();
   });
   it("desde no puede pasar del nivel alcanzado ni ser raro", () => {
