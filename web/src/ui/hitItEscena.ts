@@ -271,6 +271,8 @@ export interface OpcionesEscena {
   recordRoto?: number;
   /** Al vencer a un jefe con premio: el cofre que aparece (se abre al perder la partida). */
   cofre?: boolean;
+  /** Un jefe vencido por primera vez suelta su cuchillo: su id y los segundos desde que cae. */
+  cuchilloCae?: { id: string; t: number };
 }
 
 /** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
@@ -569,9 +571,34 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     c.globalAlpha = 1;
   }
   if (superado && o.cofre) pintarCofreJefe(c, o.k);
+  if (superado && o.cuchilloCae) pintarCuchilloCaido(c, o.cuchilloCae.id, o.cuchilloCae.t);
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
   if (o.chispas && o.chispas.length > 0) pintarChispas(c, o.chispas);
   if (tr && tr.k < DURACION_CARTEL_MUNDO) cartelMundo(c, fondoActual, tr.mundo, tr.k);
+}
+
+/** El cuchillo del jefe: cae del blanco, rebota una vez y se queda brillando en el piso. */
+function pintarCuchilloCaido(c: Ctx, id: string, t: number): void {
+  const piso = 318, g = 560, vy0 = -170;
+  let y = CY + vy0 * t + 0.5 * g * t * t;
+  const tPiso = (-vy0 + Math.sqrt(vy0 * vy0 + 2 * g * (piso - CY))) / g;
+  if (t >= tPiso) {
+    const vRebote = -0.38 * (vy0 + g * tPiso), u = t - tPiso;
+    y = Math.min(piso, piso + vRebote * u + 0.5 * g * u * u);
+  }
+  const x = CX + Math.min(t, 1.1) * 14, giro = 11 * (1 - Math.min(1, t / 1.15)) + 0.35;
+  const brilla = Math.max(0, Math.min(1, (t - tPiso) / 0.3));
+  c.save();
+  if (brilla > 0) {
+    c.globalAlpha = 0.5 * brilla; c.translate(x, piso); c.rotate(t * 1.2); c.fillStyle = "#ffe08a";
+    for (let i = 0; i < 8; i++) { c.rotate(TAU / 8); c.beginPath(); c.moveTo(0, 0); c.lineTo(-7, -64); c.lineTo(7, -64); c.closePath(); c.fill(); }
+  }
+  c.restore();
+  c.save(); c.translate(x, y); c.rotate(giro); c.scale(2.1, 2.1); c.translate(-26, 0); pintarCuchillo(c, id); c.restore();
+  if (brilla > 0) {
+    c.save(); c.globalAlpha = brilla; c.fillStyle = TEMA.jefe; c.font = "800 13px system-ui, sans-serif"; c.textAlign = "center";
+    c.fillText("¡Soltó su cuchillo!", CX, piso + 46); c.restore();
+  }
 }
 
 /** El cofre que sale al vencer a un jefe: rebota al aparecer, brilla, y sube un poco al irse. */
