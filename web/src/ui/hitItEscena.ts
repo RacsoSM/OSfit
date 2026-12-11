@@ -2,6 +2,7 @@ import type { Partida } from "../hitIt";
 import { ENFRIAMIENTO, ENTRADA, VUELO } from "../hitIt";
 import { pintarCuchillo } from "../hitItCuchillos";
 import { aspectoActual } from "./aspectosJuego";
+import { BLANCOS_BANCOS_ALTOS } from "./hitItBlancos2";
 
 /**
  * El dibujo de Hit It (estilo plano, sin contorno oscuro; pantalla "Brasa": carbón con rayas). Los
@@ -218,6 +219,7 @@ export const BLANCOS: Record<string, (ctx: Ctx, r: number, a: number) => void> =
     circ(ctx, 0, 0, r * 0.14, "#ffd166"); circ(ctx, 0, 0, r * 0.07, "#e0a526");
     ctx.restore();
   },
+  ...BLANCOS_BANCOS_ALTOS,
   limon: cit("limon", "#f2e14a", "#fff6a8", "#c9b400"),
   pomelo: cit("pomelo", "#ff7a8a", "#ffc2c9", "#d94a5c"),
 };

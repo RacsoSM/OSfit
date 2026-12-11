@@ -9,7 +9,7 @@ describe("cuchillos de Hit It", () => {
   it("cada cuchillo del catalogo tiene su dibujo y el de serie existe", () => {
     expect(CUCHILLOS[DEFECTO]).toBeTruthy();
     const fichas = ASPECTOS.filter((a) => a.ranura === "cuchillo");
-    expect(fichas).toHaveLength(45);
+    expect(fichas).toHaveLength(65);
     for (const a of fichas) {
       expect(CUCHILLOS[a.id], a.id).toBeTruthy();
       expect(svgCuchillo(a.id)).toContain("<path");
@@ -18,8 +18,8 @@ describe("cuchillos de Hit It", () => {
 
   it("cada jefe suelta un cuchillo propio que no se vende", () => {
     const deJefe = ASPECTOS.filter((a) => a.ranura === "cuchillo" && a.soloJefe);
-    expect(deJefe).toHaveLength(40);
-    expect(new Set(deJefe.map((a) => a.soloJefe)).size).toBe(40);
+    expect(deJefe).toHaveLength(60);
+    expect(new Set(deJefe.map((a) => a.soloJefe)).size).toBe(60);
     for (const j of JEFES) expect(deJefe.find((a) => a.soloJefe === j.id)?.id).toBe(cuchilloDelJefe(j.id));
     expect(ASPECTOS.filter((a) => a.ranura === "cuchillo" && !a.soloJefe)).toHaveLength(5);
   });

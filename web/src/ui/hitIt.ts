@@ -1,7 +1,7 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, avanzar, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
-import { BANCOS_JEFES } from "../hitItJefes";
+import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { ALTO, ANCHO, DURACION_AVISO_JEFE, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
@@ -264,7 +264,7 @@ function terminarNivel(): void {
 function empezarNivel(n: number): void {
   nivelActual = n;
   // En un nivel de jefe sale uno al azar del banco.
-  partida = nuevaPartida(n, esJefe(n) ? Math.floor(Math.random() * BANCOS_JEFES[0]!.length) : undefined);
+  partida = nuevaPartida(n, esJefe(n) ? Math.floor(Math.random() * BANCOS_JEFES[bancoDeNivel(n)]!.length) : undefined);
   fase = "jugando";
   desdeFase = 0;
   temblor = 0;
