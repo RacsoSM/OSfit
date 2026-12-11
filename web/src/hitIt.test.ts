@@ -236,3 +236,20 @@ describe("la puntuación son cuchillos clavados", () => {
     expect(nivelDeCuchillos(999_999)).toBe(NIVEL_MAXIMO);
   });
 });
+
+describe("aviso de cambio brusco", () => {
+  it("avisa justo antes de invertir el sentido y no en los demás patrones", async () => {
+    const { avisoCambio } = await import("./hitIt");
+    const alIrse = Math.PI / 0.6; // el primer cambio de sentido
+    expect(avisoCambio({ patron: "sentido" }, alIrse - 0.25)).toBeGreaterThan(0.4);
+    expect(avisoCambio({ patron: "sentido" }, alIrse - 1)).toBe(0);
+    expect(avisoCambio({ patron: "ola" }, alIrse - 0.25)).toBe(0);
+    expect(avisoCambio({ patron: "constante" }, 3)).toBe(0);
+  });
+  it("en el frenazo avisa antes del arranque fuerte", async () => {
+    const { avisoCambio } = await import("./hitIt");
+    const arranque = (2 * Math.PI) / 1.1;
+    expect(avisoCambio({ patron: "frenazo" }, arranque - 0.1)).toBeGreaterThan(0.7);
+    expect(avisoCambio({ patron: "frenazo" }, arranque - 2)).toBe(0);
+  });
+});

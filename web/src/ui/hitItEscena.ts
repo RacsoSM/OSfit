@@ -273,6 +273,8 @@ export interface OpcionesEscena {
   cofre?: boolean;
   /** Un jefe vencido por primera vez suelta su cuchillo: su id y los segundos desde que cae. */
   cuchilloCae?: { id: string; t: number };
+  /** De 0 a 1: se acerca un cambio brusco de giro (destello ámbar en el borde y aro en el blanco). */
+  alerta?: number;
 }
 
 /** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
@@ -575,6 +577,17 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
   if (o.chispas && o.chispas.length > 0) pintarChispas(c, o.chispas);
   if (tr && tr.k < DURACION_CARTEL_MUNDO) cartelMundo(c, fondoActual, tr.mundo, tr.k);
+  if (o.alerta && o.alerta > 0 && p.estado === "jugando") pintarAlerta(c, o.alerta, o.reloj);
+}
+
+/** Destello ámbar en el borde de la pantalla y un aro en el blanco justo antes de un cambio brusco. */
+function pintarAlerta(c: Ctx, a: number, reloj: number): void {
+  const pulso = 0.55 + 0.45 * Math.sin(reloj * 40);
+  c.save();
+  c.globalAlpha = Math.min(1, 0.35 + a * 0.65) * pulso;
+  c.strokeStyle = "#ffb703"; c.lineWidth = 7; c.strokeRect(3.5, 3.5, ANCHO - 7, ALTO - 7);
+  c.globalAlpha *= 0.55; c.lineWidth = 14; c.strokeStyle = "#ff8800"; c.strokeRect(7, 7, ANCHO - 14, ALTO - 14);
+  c.restore();
 }
 
 /** El cuchillo del jefe: cae del blanco, rebota una vez y se queda brillando en el piso. */
