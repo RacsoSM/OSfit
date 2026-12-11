@@ -255,7 +255,13 @@ export interface OpcionesEscena {
   reloj: number;
   /** Un renglón debajo del aviso de nivel superado (el premio del jefe), o "". */
   nota?: string;
+  /** Al pasar a un mundo nuevo (cada 10 niveles): el fondo de antes y los segundos desde que empezó el nivel. */
+  transicion?: { desde: FondoNivel; k: number; mundo: number };
 }
+
+/** Lo que dura el barrido del fondo nuevo y el cartel con el nombre del mundo. */
+export const DURACION_BARRIDO = 1.1;
+export const DURACION_CARTEL_MUNDO = 2.3;
 
 /** Cada 10 niveles cambia el fondo: un paisaje (o el océano y el espacio) con su color y el acento de la pantalla. */
 export type DibujoFondo = "atardecer" | "ciudad" | "pinos" | "desierto" | "aurora" | "ondas" | "nubes" | "retro" | "cristales" | "campo";
@@ -396,7 +402,15 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   const nv = p.nivel;
   const R = nv.radio;
   fondoActual = fondoDeNivel(nv.n);
-  fondo(c);
+  const tr = o.transicion;
+  if (tr && tr.k < DURACION_BARRIDO) {
+    // El fondo nuevo entra como un círculo que se abre desde el centro, con un aro brillante en el borde.
+    const f = tr.k / DURACION_BARRIDO, radio = f * f * (3 - 2 * f) * 340;
+    fondo(c, tr.desde);
+    c.save(); c.beginPath(); c.arc(CX, CY, radio, 0, TAU); c.clip(); fondo(c); c.restore();
+    c.save(); c.globalAlpha = 1 - f; c.strokeStyle = "#ffffff"; c.lineWidth = 7 * (1 - f) + 2; c.beginPath(); c.arc(CX, CY, radio, 0, TAU); c.stroke();
+    c.globalAlpha = (1 - f) * 0.5; c.strokeStyle = fondoActual.acento; c.lineWidth = 18 * (1 - f) + 3; c.beginPath(); c.arc(CX, CY, Math.max(0, radio - 8), 0, TAU); c.stroke(); c.restore();
+  } else fondo(c);
   const superado = p.estado === "superado";
   const choque = p.estado === "choque";
 
@@ -473,6 +487,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
     c.globalAlpha = 1;
   }
   if (nv.jefe && p.estado === "jugando" && o.aviso < DURACION_AVISO_JEFE) presentarJefe(c, nv.nombre, o.aviso);
+  if (tr && tr.k < DURACION_CARTEL_MUNDO) cartelMundo(c, fondoActual, tr.mundo, tr.k);
 }
 
 /** Un decimal estable por pieza, para que cada rotura se vea igual de desordenada. */
@@ -548,6 +563,20 @@ function romperBlanco(c: Ctx, p: Partida, k: number): void {
 export const DURACION_AVISO_JEFE = 1.5;
 
 /** La presentación del jefe: destello, rayas que salen del centro, "JEFE" que cae con fuerza y su nombre. */
+/** El cartel de "MUNDO N" con el nombre del fondo nuevo: entra, se sostiene y se va. */
+function cartelMundo(c: Ctx, f: FondoNivel, mundo: number, t: number): void {
+  const entra = Math.min(1, Math.max(0, (t - 0.2) / 0.3)), sale = Math.min(1, Math.max(0, (t - (DURACION_CARTEL_MUNDO - 0.5)) / 0.5));
+  const al = entra * (1 - sale);
+  if (al <= 0) return;
+  const e = 1 - Math.pow(1 - entra, 3), y = 106 + (1 - e) * 16;
+  c.save(); c.globalAlpha = al; c.textAlign = "center";
+  c.fillStyle = "rgba(0,0,0,0.38)"; c.fillRect(CX - 80 * e, y - 30, 160 * e, 62);
+  c.fillStyle = f.acento; c.font = "800 11px system-ui, sans-serif"; c.fillText(`MUNDO ${mundo}`.split("").join(" "), CX, y - 12);
+  c.fillStyle = "#ffffff"; c.font = "900 28px system-ui, sans-serif"; c.fillText(f.nombre.toUpperCase(), CX, y + 16);
+  c.fillStyle = f.acento; c.fillRect(CX - 26 * e, y + 24, 52 * e, 3);
+  c.restore();
+}
+
 function presentarJefe(c: Ctx, nombre: string, t: number): void {
   const D = DURACION_AVISO_JEFE;
   const sale = Math.min(1, (D - t) / 0.3);
