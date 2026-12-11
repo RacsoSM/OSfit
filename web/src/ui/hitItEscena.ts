@@ -115,8 +115,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   if (!superado) {
     for (const a of nv.obstaculos) {
       const ang = a + p.rot;
-      const x = CX + Math.cos(ang) * (R + 9), y = CY + Math.sin(ang) * (R + 9);
-      circ(c, x, y, 8.5, TEMA.obstaculo); circ(c, x - 2.2, y - 2.2, 2.4, "rgba(255, 255, 255, 0.55)");
+      cuchillo(c, CX + Math.cos(ang) * (R - 6), CY + Math.sin(ang) * (R - 6), ang);
     }
     const sh = o.temblor > 0 ? Math.sin(o.reloj * 90) * 1.6 : 0;
     c.save(); c.translate(CX, CY + sh); BLANCOS[nv.blanco]!(c, R, p.rot); c.restore();

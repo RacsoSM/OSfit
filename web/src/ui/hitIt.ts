@@ -1,5 +1,5 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
-import { NIVEL_MAXIMO, avanzar, lanzar, nivelDeInicio, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, avanzar, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { ALTO, ANCHO, pintarHitIt } from "./hitItEscena";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
@@ -87,8 +87,8 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
         <p class="jd-capa-marca">OSFIT · Arcade</p>
         <p class="jd-capa-titulo">Hit It</p>
         <p class="jd-capa-texto">Toca para lanzar un cuchillo al blanco que gira. No toques los que ya están clavados. Cada 5 niveles hay un jefe con premio.</p>
-        <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor nivel: ${mejor}. Sigues en el nivel ${nivel}.` : "Empiezas en el nivel 1."}</p>
-        <button type="button" class="jd-boton" data-hi="jugar">${mejor > 0 ? `Jugar nivel ${nivel}` : "Jugar"}</button>
+        <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor nivel: ${mejor}. Cada intento empieza en el nivel 1.` : "Empiezas en el nivel 1."}</p>
+        <button type="button" class="jd-boton" data-hi="jugar">${mejor > 0 ? "Jugar" : "Jugar"}</button>
         <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
       </div>`;
   }
@@ -140,7 +140,7 @@ async function cargarTabla(): Promise<void> {
     mejorConfirmado = Math.max(mejorConfirmado, t.tuMejor);
     recordarTabla(tabla);
     errorTabla = false;
-    if (fase === "inicio") nivelActual = nivelDeInicio(mejorConfirmado);
+    if (fase === "inicio") nivelActual = 1;
   } catch { errorTabla = true; }
   actualizar();
 }
@@ -215,7 +215,7 @@ function jugar(): void {
   // Si aún quedan niveles sin confirmar, se reintentan antes de seguir.
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
-  empezarNivel(fase === "choque" ? nivelActual : nivelDeInicio(mejorNivel()));
+  empezarNivel(1);
   actualizar();
 }
 
@@ -307,8 +307,8 @@ export function mostrarHitIt(contenedor: HTMLElement, visible: boolean, conexion
     contenedor.innerHTML = htmlHitIt();
     conectar(contenedor);
     tabla = tabla ?? tablaGuardada();
-    nivelActual = nivelDeInicio(mejorNivel());
-    partida = nuevaPartida(nivelActual);
+    nivelActual = 1;
+    partida = nuevaPartida(1);
   }
   prepararMarcoJuego(ajustarMarco);
   actualizar();

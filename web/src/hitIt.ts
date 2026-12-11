@@ -86,7 +86,8 @@ export function nivelDe(nivelPedido: number): Nivel {
   const n = Math.min(NIVEL_MAXIMO, Math.max(1, Math.floor(nivelPedido)));
   const jefe = esJefe(n) ? n / CADA_JEFE : 0;
   const j = jefe ? JEFES[jefe - 1]! : null;
-  const cuchillos = Math.min(9, 6 + Math.floor((n - 1) / 9)) + (jefe ? 1 : 0);
+  const cuchillosBase = Math.min(9, 6 + Math.floor((n - 1) / 9));
+  const cuchillos = jefe ? Math.min(10, cuchillosBase + 3) : cuchillosBase;
   const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
   const nObst = j ? j.obst : n < 3 ? 0 : Math.min(2, 1 + Math.floor((n - 3) / 20));
   const base = j ? j.vel * (0.9 + n * 0.03) : 1.4 + n * 0.03;
