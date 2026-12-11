@@ -37,7 +37,15 @@ function contexto(): Ctx | null {
 
 /** WAV de silencio: reproducirlo con un elemento audio hace que iPhone use el canal de reproducción
  *  (si no, el interruptor de silencio del teléfono mutea Web Audio). */
-const SILENCIO_WAV = "data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAESsAABErAAABAAgAZGF0YQAAAAA=";
+function silencioWav(): string {
+  const n = 800, b = new Uint8Array(44 + n), v = new DataView(b.buffer);
+  const t = (o: number, x: string): void => { for (let i = 0; i < x.length; i++) b[o + i] = x.charCodeAt(i); };
+  t(0, "RIFF"); v.setUint32(4, 36 + n, true); t(8, "WAVE"); t(12, "fmt "); v.setUint32(16, 16, true);
+  v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 8000, true); v.setUint32(28, 8000, true);
+  v.setUint16(32, 1, true); v.setUint16(34, 8, true); t(36, "data"); v.setUint32(40, n, true); b.fill(128, 44);
+  let s = ""; for (const x of b) s += String.fromCharCode(x);
+  return "data:audio/wav;base64," + btoa(s);
+}
 let elementoSilencio: HTMLAudioElement | null = null;
 let desbloqueoPuesto = false;
 
@@ -45,13 +53,15 @@ let desbloqueoPuesto = false;
 export function desbloquearAudio(): void {
   const c = contexto();
   if (!c) return;
+  // iOS 17+: pedir canal de reproducción para que el interruptor de silencio no calle el juego.
+  try { (navigator as Navigator & { audioSession?: { type: string } }).audioSession && ((navigator as Navigator & { audioSession: { type: string } }).audioSession.type = "playback"); } catch { /* sin soporte */ }
   try {
     const b = c.createBuffer(1, 1, 22050), s = c.createBufferSource();
     s.buffer = b; s.connect(c.destination); s.start(0);
   } catch { /* nada */ }
   try {
     if (!elementoSilencio && typeof Audio !== "undefined") {
-      elementoSilencio = new Audio(SILENCIO_WAV);
+      elementoSilencio = new Audio(silencioWav());
       elementoSilencio.loop = true;
       (elementoSilencio as HTMLAudioElement & { playsInline?: boolean }).playsInline = true;
     }
@@ -66,6 +76,7 @@ export function prepararAudio(): void {
   const f = (): void => { desbloquearAudio(); };
   document.addEventListener("touchend", f, { passive: true });
   document.addEventListener("click", f, { passive: true });
+  document.addEventListener("pointerup", f, { passive: true });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && audio && audio.state !== "running") void audio.resume(); });
 }
 
