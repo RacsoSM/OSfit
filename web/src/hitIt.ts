@@ -96,7 +96,7 @@ export function nivelDe(nivelPedido: number, eleccion?: number): Nivel {
   // Del 51 al 100 la velocidad crece más despacio, y del 76 en adelante se suma un cuchillo y un obstáculo más.
   const tarde = n > 75;
   const cuchillosBase = Math.min(tarde ? 10 : 9, 6 + Math.floor((n - 1) / 9));
-  const cuchillos = jefe ? Math.min(10, cuchillosBase + 3) : cuchillosBase;
+  const cuchillos = j ? (j.llena ? Math.min(11, cuchillosBase + 4) : Math.min(10, cuchillosBase + 3)) : cuchillosBase;
   const nPrevios = n === 1 ? 0 : Math.min(3, 1 + Math.floor((n - 1) / 15));
   const nObst = j ? j.obst : n < 3 ? 0 : Math.min(tarde ? 3 : 2, 1 + Math.floor((n - 3) / 20));
   const ritmo = n <= 50 ? n * 0.03 : 1.5 + (n - 50) * 0.012;
