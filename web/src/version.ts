@@ -29,6 +29,22 @@ export function hayVersionNueva(actual: string, publicada: string | null): boole
   return publicada !== null && publicada !== actual;
 }
 
+/**
+ * Aplicar la versión nueva sin que ella toque nada (entrenador, 2026-12-11): la versión ya está
+ * guardada en el teléfono, así que se recarga sola cuando no le corta nada. No se hace con un
+ * juego abierto (no se retoman a media partida), con un entrenamiento en curso, ni si ya se
+ * recargó sola por esta misma versión (por si el servidor aún sirviera la vieja: sin bucles).
+ * En esos casos queda el aviso con "Actualizar", y se vuelve a intentar al volver a la página.
+ */
+export const VENTANAS_DE_JUEGO: readonly string[] = ["juego", "kettlebell", "boxjump", "pesarun", "turboshake", "hitit"];
+
+export function puedeAplicarSola(
+  e: { ventana: string; entrenando: boolean; yaIntentada: boolean }
+): boolean {
+  if (e.yaIntentada || e.entrenando) return false;
+  return !VENTANAS_DE_JUEGO.includes(e.ventana);
+}
+
 /** Lo que se usa del navegador, inyectado para probarlo sin DOM. */
 export interface Entorno {
   pedir: () => Promise<unknown>;

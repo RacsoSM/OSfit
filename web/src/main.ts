@@ -117,7 +117,7 @@ import {
   parteHitIt, parteKettlebell, parteResumen,
 } from "./perezoso";
 import { marcarBotonAtras } from "./ui/botonAtras";
-import { mostrarAvisoVersion } from "./ui/avisoVersion";
+import { versionNuevaLista } from "./ui/avisoVersion";
 import { vigilarVersion } from "./version";
 import { anotarLugar, lugarARetomar } from "./retomar";
 import {
@@ -1608,11 +1608,11 @@ if ("serviceWorker" in navigator && !modoSinDatos()) {
 }
 
 // Con la página abierta desde antes de un deploy, ofrecer actualizar (`version.ts`).
-vigilarVersion(__VERSION__, mostrarAvisoVersion);
+vigilarVersion(__VERSION__, () => versionNuevaLista(ventanaActiva));
 // La página abre de lo guardado y el service worker revisa por detrás: si guardó una versión
 // nueva, avisa para ofrecer actualizar (`public/sw.js`).
 navigator.serviceWorker?.addEventListener("message", (e) => {
-  if ((e.data as { tipo?: string } | null)?.tipo === "version-lista") mostrarAvisoVersion();
+  if ((e.data as { tipo?: string } | null)?.tipo === "version-lista") versionNuevaLista(ventanaActiva);
 });
 
 arrancar();

@@ -1,3 +1,5 @@
+import { puedeAplicarSola } from "../version";
+
 /**
  * La franja de "Hay una versión nueva" (`version.ts`). Va en `body`, fija arriba, encima del
  * contenido y de la flecha de atrás pero debajo del menú (z 20). "Actualizar" recarga; la ✕ la
@@ -14,6 +16,33 @@ export function avisoVersion(): string {
       <button type="button" class="aviso-version-actualizar" data-version="actualizar">Actualizar</button>
       <button type="button" class="aviso-version-cerrar" data-version="cerrar" aria-label="Cerrar el aviso">✕</button>
     </div>`;
+}
+
+const LLAVE_AUTO = "osfit:auto-actualizada";
+const LLAVE_BORRADOR = "osfit:registro-borrador";
+
+/**
+ * Hay una versión nueva ya guardada (`version.ts` o el service worker). Si no corta nada se
+ * recarga sola; si no, sale el aviso y se reintenta cada vez que ella vuelve a la página.
+ */
+export function versionNuevaLista(ventanaActiva: () => string, destino: string = __VERSION__): void {
+  const intentar = (): boolean => {
+    let yaIntentada = false;
+    let entrenando = false;
+    try {
+      yaIntentada = sessionStorage.getItem(LLAVE_AUTO) === destino;
+      entrenando = localStorage.getItem(LLAVE_BORRADOR) !== null;
+    } catch { /* sin almacén: se queda el aviso */ yaIntentada = true; }
+    if (!puedeAplicarSola({ ventana: ventanaActiva(), entrenando, yaIntentada })) return false;
+    try { sessionStorage.setItem(LLAVE_AUTO, destino); } catch { return false; }
+    void actualizar(null);
+    return true;
+  };
+  if (intentar()) return;
+  mostrarAvisoVersion();
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "visible") intentar();
+  });
 }
 
 export function mostrarAvisoVersion(): void {
@@ -34,11 +63,13 @@ export const ESPERA_ACTUALIZAR_MS = 8000;
  * versión vieja. Primero se le pide al service worker que guarde la nueva, y se recarga cuando
  * contesta (o a los `ESPERA_ACTUALIZAR_MS`, por si no contesta).
  */
-async function actualizar(boton: HTMLElement): Promise<void> {
+async function actualizar(boton: HTMLElement | null): Promise<void> {
   const sw = navigator.serviceWorker?.controller;
   if (sw) {
-    boton.textContent = "Actualizando…";
-    boton.setAttribute("disabled", "");
+    if (boton) {
+      boton.textContent = "Actualizando…";
+      boton.setAttribute("disabled", "");
+    }
     await new Promise<void>((listo) => {
       const reloj = setTimeout(listo, ESPERA_ACTUALIZAR_MS);
       navigator.serviceWorker.addEventListener("message", (e) => {
