@@ -1,5 +1,5 @@
 import type { Partida } from "../hitIt";
-import { ENFRIAMIENTO, ENTRADA, VUELO } from "../hitIt";
+import { ENFRIAMIENTO, ENTRADA, VUELO, bancoDeNivel } from "../hitIt";
 import { pintarCuchillo } from "../hitItCuchillos";
 import { aspectoActual } from "./aspectosJuego";
 import { BLANCOS_BANCOS_ALTOS } from "./hitItBlancos2";
@@ -257,18 +257,82 @@ export interface OpcionesEscena {
   nota?: string;
 }
 
-function fondo(c: Ctx): void {
+/** Cada 10 niveles cambia el fondo: color, dibujo del patrón y el acento de la pantalla. */
+export interface FondoNivel { nombre: string; fondo: [string, string]; raya: string; dibujo: "diagonales" | "puntos" | "rombos" | "dunas" | "estrellas" | "ondas" | "cruces" | "cuadricula" | "hexagonos" | "campo"; acento: string }
+export const FONDOS: readonly FondoNivel[] = [
+  { nombre: "Brasa", fondo: ["#3a1417", "#12090c"], raya: "rgba(255, 120, 90, 0.07)", dibujo: "diagonales", acento: "#ff6b4a" },
+  { nombre: "Noche", fondo: ["#14265a", "#060b1c"], raya: "rgba(120, 180, 255, 0.10)", dibujo: "puntos", acento: "#5ec8ff" },
+  { nombre: "Bosque", fondo: ["#17452a", "#07150c"], raya: "rgba(140, 240, 160, 0.09)", dibujo: "rombos", acento: "#7cf29a" },
+  { nombre: "Desierto", fondo: ["#6a4416", "#241407"], raya: "rgba(255, 210, 120, 0.09)", dibujo: "dunas", acento: "#ffd166" },
+  { nombre: "Violeta", fondo: ["#42206a", "#14062e"], raya: "rgba(220, 160, 255, 0.12)", dibujo: "estrellas", acento: "#d28cff" },
+  { nombre: "Océano", fondo: ["#0e5468", "#04181f"], raya: "rgba(120, 240, 255, 0.10)", dibujo: "ondas", acento: "#5ee6ff" },
+  { nombre: "Hielo", fondo: ["#2a4a68", "#0b1726"], raya: "rgba(200, 235, 255, 0.12)", dibujo: "cruces", acento: "#bfe9ff" },
+  { nombre: "Neón", fondo: ["#661c4c", "#22071c"], raya: "rgba(255, 120, 190, 0.12)", dibujo: "cuadricula", acento: "#ff6fb8" },
+  { nombre: "Oro", fondo: ["#52410f", "#181305"], raya: "rgba(255, 220, 90, 0.10)", dibujo: "hexagonos", acento: "#ffd34d" },
+  { nombre: "Espacio", fondo: ["#12122a", "#010104"], raya: "rgba(255, 255, 255, 0.55)", dibujo: "campo", acento: "#ff3d7f" },
+];
+/** El fondo que toca a un nivel (uno por cada 10). */
+export const fondoDeNivel = (n: number): FondoNivel => FONDOS[bancoDeNivel(n)]!;
+let fondoActual: FondoNivel = FONDOS[0]!;
+
+function patron(c: Ctx, f: FondoNivel): void {
+  c.save(); c.strokeStyle = f.raya; c.fillStyle = f.raya; c.lineWidth = 2;
+  const X0 = -140, X1 = ANCHO + 140, Y0 = -100, Y1 = ALTO + 100;
+  switch (f.dibujo) {
+    case "diagonales":
+      c.lineWidth = 14;
+      for (let x = -ALTO; x < ANCHO + ALTO; x += 46) { c.beginPath(); c.moveTo(x, ALTO); c.lineTo(x + ALTO * 0.7, 0); c.stroke(); }
+      break;
+    case "puntos":
+      for (let y = Y0; y < Y1; y += 26) for (let x = X0 + ((y / 26) % 2 ? 13 : 0); x < X1; x += 26) { c.beginPath(); c.arc(x, y, 3.2, 0, TAU); c.fill(); }
+      break;
+    case "rombos":
+      c.lineWidth = 3;
+      for (let y = Y0; y < Y1; y += 44) for (let x = X0; x < X1; x += 44) { c.beginPath(); c.moveTo(x, y - 18); c.lineTo(x + 18, y); c.lineTo(x, y + 18); c.lineTo(x - 18, y); c.closePath(); c.stroke(); }
+      break;
+    case "dunas":
+      c.lineWidth = 5;
+      for (let y = Y0; y < Y1; y += 30) { c.beginPath(); for (let x = X0; x <= X1; x += 8) { const yy = y + Math.sin(x * 0.045 + y * 0.2) * 9; if (x === X0) c.moveTo(x, yy); else c.lineTo(x, yy); } c.stroke(); }
+      break;
+    case "estrellas":
+      for (let y = Y0; y < Y1; y += 52) for (let x = X0 + ((y / 52) % 2 ? 26 : 0); x < X1; x += 52) { c.beginPath(); for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? 4 : 10; c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); } c.closePath(); c.fill(); }
+      break;
+    case "ondas":
+      c.lineWidth = 4;
+      for (let y = Y0; y < Y1; y += 24) { c.beginPath(); for (let x = X0; x <= X1; x += 6) { const yy = y + Math.sin(x * 0.09 + (y / 24) * 1.7) * 6; if (x === X0) c.moveTo(x, yy); else c.lineTo(x, yy); } c.stroke(); }
+      break;
+    case "cruces":
+      c.lineWidth = 3; c.lineCap = "round";
+      for (let y = Y0; y < Y1; y += 40) for (let x = X0 + ((y / 40) % 2 ? 20 : 0); x < X1; x += 40) { c.beginPath(); c.moveTo(x - 7, y); c.lineTo(x + 7, y); c.moveTo(x, y - 7); c.lineTo(x, y + 7); c.moveTo(x - 5, y - 5); c.lineTo(x + 5, y + 5); c.moveTo(x - 5, y + 5); c.lineTo(x + 5, y - 5); c.stroke(); }
+      break;
+    case "cuadricula":
+      c.lineWidth = 2;
+      for (let x = X0; x < X1; x += 30) { c.beginPath(); c.moveTo(x, Y0); c.lineTo(x, Y1); c.stroke(); }
+      for (let y = Y0; y < Y1; y += 30) { c.beginPath(); c.moveTo(X0, y); c.lineTo(X1, y); c.stroke(); }
+      break;
+    case "hexagonos":
+      c.lineWidth = 3;
+      for (let r = 0, y = Y0; y < Y1; y += 24, r++) for (let x = X0 + (r % 2 ? 21 : 0); x < X1; x += 42) { c.beginPath(); for (let i = 0; i < 6; i++) { const t = (i * Math.PI) / 3 + Math.PI / 6; c.lineTo(x + Math.cos(t) * 14, y + Math.sin(t) * 14); } c.closePath(); c.stroke(); }
+      break;
+    case "campo":
+      for (let i = 0; i < 90; i++) { const x = X0 + ((i * 97) % (X1 - X0)), y = Y0 + ((i * 53 + (i * i) % 41) % (Y1 - Y0)), q = 0.7 + ((i * 7) % 5) * 0.35; c.globalAlpha = 0.25 + ((i * 13) % 6) * 0.12; c.beginPath(); c.arc(x, y, q, 0, TAU); c.fill(); }
+      break;
+  }
+  c.restore();
+}
+
+function fondo(c: Ctx, f: FondoNivel = fondoActual): void {
   const g = c.createLinearGradient(0, 0, 0, ALTO);
-  g.addColorStop(0, TEMA.fondo[0]!); g.addColorStop(1, TEMA.fondo[1]!);
+  g.addColorStop(0, f.fondo[0]); g.addColorStop(1, f.fondo[1]);
   c.fillStyle = g; c.fillRect(-ANCHO * 3, -ALTO, ANCHO * 7, ALTO * 3);
-  c.strokeStyle = TEMA.raya; c.lineWidth = 14;
-  for (let x = -ALTO; x < ANCHO + ALTO; x += 46) { c.beginPath(); c.moveTo(x, ALTO); c.lineTo(x + ALTO * 0.7, 0); c.stroke(); }
+  patron(c, f);
 }
 
 /** Pinta toda la pantalla de Hit It en el tablero de `ANCHO` x `ALTO` (el lienzo ya viene escalado). */
 export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   const nv = p.nivel;
   const R = nv.radio;
+  fondoActual = fondoDeNivel(nv.n);
   fondo(c);
   const superado = p.estado === "superado";
   const choque = p.estado === "choque";
@@ -324,7 +388,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   const pos = (nv.n - 1) % 5;
   for (let i = 0; i < 5; i++) {
     const lleno = i < pos + (superado ? 1 : 0) || (nv.jefe && i <= pos);
-    c.fillStyle = lleno ? (i === 4 ? TEMA.jefe : TEMA.acento) : TEMA.pipOff;
+    c.fillStyle = lleno ? (i === 4 ? TEMA.jefe : fondoActual.acento) : TEMA.pipOff;
     c.beginPath(); c.roundRect(CX - 45 + i * 19, 58, 16, 5, 2.5); c.fill();
   }
   c.textAlign = "right"; c.fillStyle = "rgba(255, 255, 255, 0.6)"; c.font = "700 10px system-ui, sans-serif";
@@ -400,7 +464,7 @@ function romperBlanco(c: Ctx, p: Partida, k: number): void {
     }
     if (tt < 0.12) { c.save(); c.globalAlpha = 0.55 * (1 - tt / 0.12); c.fillStyle = "#ffffff"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
     // Chispas.
-    const cols = ["#ffd166", "#ffffff", TEMA.acento];
+    const cols = ["#ffd166", "#ffffff", fondoActual.acento];
     const nCh = jefe ? 40 : 24;
     for (let i = 0; i < nCh; i++) {
       const a = azarPieza(i, 5) * TAU, v = 90 + azarPieza(i, 6) * 190, al = Math.max(0, 1 - tt / (0.5 + azarPieza(i, 7) * 0.4));
@@ -431,7 +495,7 @@ function presentarJefe(c: Ctx, nombre: string, t: number): void {
   c.globalAlpha = 0.62 * al; c.fillStyle = "#0a0305"; c.fillRect(0, 0, ANCHO, ALTO);
   if (t < 0.14) { c.globalAlpha = 0.85 * (1 - t / 0.14); c.fillStyle = "#ffffff"; c.fillRect(0, 0, ANCHO, ALTO); }
   // Rayas que salen del blanco.
-  c.globalAlpha = 0.5 * al; c.fillStyle = TEMA.acento;
+  c.globalAlpha = 0.5 * al; c.fillStyle = fondoActual.acento;
   for (let i = 0; i < 18; i++) {
     const a = (i * TAU) / 18 + 0.1, r0 = 40 + t * 120, r1 = r0 + 90;
     c.beginPath(); c.moveTo(CX + Math.cos(a - 0.05) * r0, CY + Math.sin(a - 0.05) * r0); c.lineTo(CX + Math.cos(a) * r1, CY + Math.sin(a) * r1); c.lineTo(CX + Math.cos(a + 0.05) * r0, CY + Math.sin(a + 0.05) * r0); c.closePath(); c.fill();
