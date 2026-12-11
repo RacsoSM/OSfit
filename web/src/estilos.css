@@ -4907,3 +4907,6 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 .arm-agregar-fila .arm-agregar { flex: 1; }
 .arm-biserie { border-left: 3px solid var(--primario); padding-left: 8px; }
 .arm-biserie-tag { color: var(--primario); font-weight: 800; }
+
+.ar-asp-card.bloqueado { opacity: 0.85; }
+.ar-asp-preview.silueta svg { filter: brightness(0) opacity(0.6); }

@@ -460,8 +460,16 @@ async function adoptar(api: ApiTienda, id: string): Promise<void> {
   }
 }
 
-function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
+export function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
   const tiene = (c.aspectos ?? []).includes(a.id);
+  // Un cuchillo de jefe bloqueado solo se ve como silueta: no se puede ver, probar ni comprar.
+  if (a.soloJefe && !tiene) {
+    const jefe = escapar(jefeDe(a.soloJefe)?.nombre ?? "Hit It");
+    return `<div class="ar-asp-card bloqueado">
+    <span class="ar-asp-preview silueta">${svgAspecto(a.id)}</span>
+    <span class="ar-asp-info"><b>Cuchillo bloqueado</b><small>Se desbloquea derrotando al jefe ${jefe}.</small></span>
+  </div>`;
+  }
   const puesto = c.aspectoPuesto?.[a.ranura] === a.id;
   const accion = puesto
     ? `<button type="button" class="ar-tienda-accion puesto" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.ranura}` ? "…" : "En uso · Quitar"}</button>`
@@ -479,7 +487,7 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
 
 function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake" | "cuchillos"): string {
   if (sec === "cuchillos") {
-    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie; 5 se compran y cada jefe suelta el suyo la primera vez que lo vences. Toca 👁️ Ver para probarlos.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
+    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie y 5 se compran. Los demás son de los jefes: se desbloquean al derrotarlos por primera vez.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
   }
   if (sec === "turboshake") {
     const pers = ASPECTOS.filter((a) => a.ranura === "turboshake" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");
