@@ -21,7 +21,7 @@ export { guardarPeso } from "./guardarPeso";
 export { despertarFunciones } from "./despertador";
 export { avisarResumenMes, cerrarMes } from "./cerrarMes";
 export { enviarSugerencia } from "./sugerencias";
-export { guardarPartidaBoxJump, guardarPartidaDiscos, guardarPartidaHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, reclamarPremioPartida, tablaBoxJump, tablaDiscos, tablaHitIt, tablaKettlebell, tablaPesaRun, tablaTurboShake } from "./juegoDiscos";
+export { guardarPartidaBoxJump, guardarPartidaDiscos, guardarPartidaHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, jefeVencidoHitIt, reclamarPremioPartida, tablaBoxJump, tablaDiscos, tablaHitIt, tablaKettlebell, tablaPesaRun, tablaTurboShake } from "./juegoDiscos";
 export { comprarEspacio, desbloquearLugar, guardarEspacio, limpiarEspacio, mejorarLugar, miEspacio, nombrarMascota, recogerMonedas } from "./espacioTienda";
 export { guardarEsfuerzo } from "./esfuerzo";
 export { guardarEstadoDia } from "./estadoDia";

@@ -63,6 +63,8 @@ export interface ApiJuego {
   nombre: string;
   /** Vidas extra para seguir al morir (solo si tiene la tienda del Arcade). */
   vidas?: ApiVidas;
+  /** Hit It: avisa que se venció a un jefe; si era la primera vez, el servidor da su cuchillo. */
+  jefeVencido?: (jefe: string, nivel: number) => Promise<{ nuevo: boolean; cuchillo: string | null }>;
 }
 
 type Estado = "inicio" | "jugando" | "pausa" | "fin";

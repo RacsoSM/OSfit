@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
-  CADA_JEFE, ENFRIAMIENTO, ENTRADA, JEFES, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
-  avanzar, choca, distanciaAngular, esJefe, lanzar, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
+  BANCOS_JEFES, CADA_JEFE, ENFRIAMIENTO, ENTRADA, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
+  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
-  it("son 100 y un jefe cada 5, con los 20 jefes en orden", () => {
+  it("son 100 y un jefe cada 5, y el jefe sale del banco de su decena", () => {
     const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe > 0);
     expect(jefes.map((n) => n.n)).toEqual(Array.from({ length: 20 }, (_, i) => (i + 1) * 5));
-    expect(jefes.map((n) => n.nombre)).toEqual(JEFES.map((j) => j.nombre));
+    for (const n of jefes) expect(BANCOS_JEFES[bancoDeNivel(n.n)]!.map((j) => j.id), `nivel ${n.n}`).toContain(n.jefeId);
     expect(esJefe(5)).toBe(true);
     expect(esJefe(0)).toBe(false);
     expect(esJefe(7)).toBe(false);
@@ -39,7 +39,10 @@ describe("la tabla de niveles", () => {
     const normales = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => !n.jefe);
     expect(new Set(normales.map((n) => n.blanco)).size).toBe(1);
     const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe);
-    expect(new Set(jefes.map((n) => n.blanco)).size).toBe(20);
+    expect(jefes.every((n) => n.jefeId === n.blanco)).toBe(true);
+    for (let b = 0; b < BANCOS_JEFES.length; b++) expect(new Set(Array.from({ length: 8 }, (_, i) => nivelDe(b * 10 + 5, i).blanco)).size).toBe(8);
+    expect(nivelDe(5, 0).jefeId).not.toBe(nivelDe(5, 1).jefeId);
+    expect(nivelDe(5, 3).jefeId).toBe(nivelDe(10, 3).jefeId);
     expect(jefes.every((n) => n.blanco !== normales[0]!.blanco)).toBe(true);
   });
   it("lo clavado al inicio nunca se pisa", () => {
@@ -168,8 +171,8 @@ describe("la partida", () => {
 describe("se puede pasar cada uno de los 100 niveles", () => {
   it("un jugador que espera el hueco libre pasa todos", () => {
     // Cada nivel se intenta con varios ritmos de espera: basta con que uno lo pase.
-    const jugar = (n: number, espera: number): string => {
-      const p = nuevaPartida(n);
+    const jugar = (n: number, espera: number, eleccion?: number): string => {
+      const p = nuevaPartida(n, eleccion);
       let pasos = 0;
       while (p.estado === "jugando" && pasos < 60 * 100) {
         // Dónde caería si lanza ahora: el giro de aquí a que llegue el cuchillo.
@@ -184,8 +187,11 @@ describe("se puede pasar cada uno de los 100 niveles", () => {
       return p.estado;
     };
     for (let n = 1; n <= NIVEL_MAXIMO; n++) {
-      const estados = [0.4, 0.2, 0.3, 0.5].map((e) => jugar(n, e));
-      expect(estados.includes("superado"), `nivel ${n}`).toBe(true);
+      // En los niveles de jefe se prueba cada uno de los 8 del banco.
+      for (const eleccion of esJefe(n) ? [0, 1, 2, 3, 4, 5, 6, 7] : [undefined]) {
+        const estados = [0.4, 0.2, 0.3, 0.5, 0.25, 0.35].map((e) => jugar(n, e, eleccion));
+        expect(estados.includes("superado"), `nivel ${n} jefe ${eleccion}`).toBe(true);
+      }
     }
   });
 });

@@ -1,6 +1,6 @@
 import { logger } from "firebase-functions";
 import { db } from "./comun";
-import { ASPECTOS } from "./aspectosArcade";
+import { BANCOS_JEFES, bancoDeNivel, cuchilloDelJefe } from "./jefesHitIt";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, temporadaNavidadActiva, type Banner } from "./tiendaArcade";
 
@@ -48,12 +48,6 @@ export const PREMIOS_JEFE: readonly PremioJefe[] = [
   { ...VACIO, monedas: 20 },
 ];
 
-/** El cuchillo que suelta cada jefe (del 1 al 10), si suelta alguno; sale de `soloJefe` del catálogo de aspectos. */
-export const cuchilloDeJefe = (jefe: number): string | null => ASPECTOS.find((a) => a.ranura === "cuchillo" && a.soloJefe === jefe)?.id ?? null;
-
-/** Lo que se paga si ya tenía el cuchillo que suelta el jefe. */
-export const MONEDAS_SI_TIENE_CUCHILLO = 3;
-
 /** Lo que se paga si el banner del premio ya no se puede dar porque tiene todos. */
 export const MONEDAS_SI_TIENE_TODOS = 5;
 
@@ -88,7 +82,7 @@ export function elegirBanner(tiene: readonly string[], azar: () => number = Math
 }
 
 /** Lo que se le dio, para decírselo en la pantalla. */
-export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: Banner[]; cuchillos: string[] }
+export interface PremiosJefe { jefes: number[]; monedas: number; vidas: number; comodines: number; banners: Banner[] }
 
 /**
  * Paga los premios de los jefes recién vencidos en la cartera del Arcade. Si falla, la partida ya
@@ -108,23 +102,14 @@ export async function darPremiosDeJefes(clienteId: string, jefes: readonly numbe
         const b = elegirBanner(tiene);
         if (b) { banners.push(b); tiene.push(b); } else monedas += MONEDAS_SI_TIENE_TODOS;
       }
-      const cuchillos: string[] = [];
-      const aspectos = [...(c.aspectos ?? [])];
-      for (const j of jefes) {
-        const id = cuchilloDeJefe(j);
-        if (!id) continue;
-        if (aspectos.includes(id)) monedas += MONEDAS_SI_TIENE_CUCHILLO;
-        else { aspectos.push(id); cuchillos.push(id); }
-      }
       tx.set(ref, {
         monedas: c.monedas + monedas,
-        ...(cuchillos.length ? { aspectos } : {}),
         vidas: c.vidas + premio.vidas,
         comodines: c.comodines + premio.comodines,
         ...(banners.length ? { banners: [...c.banners, ...banners] } : {}),
       }, { merge: true });
       anotarMovimiento(tx, clienteId, monedas, TEXTOS_MOVIMIENTO.hitItJefe(jefes.join(", ")));
-      return { jefes: [...jefes], monedas, vidas: premio.vidas, comodines: premio.comodines, banners, cuchillos };
+      return { jefes: [...jefes], monedas, vidas: premio.vidas, comodines: premio.comodines, banners };
     });
   } catch (error) {
     logger.error("No se pudieron dar los premios de los jefes de Hit It", { clienteId, jefes, error });
@@ -133,3 +118,31 @@ export async function darPremiosDeJefes(clienteId: string, jefes: readonly numbe
 }
 
 export { NOMBRES_BANNER };
+
+/** El id del jefe si es uno del banco de ese nivel de jefe (5, 10, … 100), o null. */
+export function jefeValido(jefe: unknown, nivel: unknown): string | null {
+  if (typeof jefe !== "string" || typeof nivel !== "number" || !Number.isInteger(nivel)) return null;
+  if (nivel < CADA_JEFE || nivel > NIVEL_MAXIMO || nivel % CADA_JEFE !== 0) return null;
+  return BANCOS_JEFES[bancoDeNivel(nivel)]!.some((j) => j.id === jefe) ? jefe : null;
+}
+
+export interface CuchilloDeJefe { nuevo: boolean; cuchillo: string | null }
+
+/**
+ * La primera vez que vence a un jefe gana su cuchillo (entrenador, 2026-12-10). Se anota el jefe
+ * en `hitItJefes` de su cartera y el cuchillo en sus aspectos; las demás veces no pasa nada.
+ */
+export async function darCuchilloDeJefe(clienteId: string, jefe: string): Promise<CuchilloDeJefe> {
+  return db().runTransaction(async (tx) => {
+    const ref = refCartera(clienteId);
+    const snap = await tx.get(ref);
+    const vencidos = Array.isArray(snap.get("hitItJefes")) ? (snap.get("hitItJefes") as unknown[]).filter((x): x is string => typeof x === "string") : [];
+    if (vencidos.includes(jefe)) return { nuevo: false, cuchillo: null };
+    const c = carteraDesdeDoc(snap.data());
+    const id = cuchilloDelJefe(jefe);
+    const aspectos = c.aspectos ?? [];
+    const gana = !aspectos.includes(id);
+    tx.set(ref, { hitItJefes: [...vencidos, jefe], ...(gana ? { aspectos: [...aspectos, id] } : {}) }, { merge: true });
+    return { nuevo: true, cuchillo: gana ? id : null };
+  });
+}

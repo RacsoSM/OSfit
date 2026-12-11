@@ -40,7 +40,7 @@ import { mesAnterior, type Tirada } from "./tirada";
 import {
   batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo, guardarEstadoDia,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
-  guardarPartidaHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaHitIt, tablaPesaRun, tablaTurboShake, tablaDiscos,
+  guardarPartidaHitIt, jefeVencidoHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaHitIt, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
   marcarAsistencia, obtenerRanking, registrarEntrada, registrarSesion, respaldarEntrenamiento,
   elegirRutina, volverARutinaAnterior, guardarRutinaPropia, registrarVisita, datosAdministrador, miTiendaArcade, comprarBanner, ponerBanner, comprarAspecto, ponerAspecto, comprarMascota, ponerMascota, acompanarMascota, abrirCofre, nombrarMascotaArcade, comprarVida, usarVida, comprarComodin, historialMonedas, jugadoresArcade, misPedidos, misMisiones, reclamarMision, pedirMonedas, responderPedido, graciasPedido, listaRobos, historialRobos, mensajeRobo, ofrecerRescate, responderRescate, intentarRobo,
@@ -1037,7 +1037,7 @@ async function arrancar(): Promise<void> {
     if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaHitIt = document.querySelector<HTMLElement>("#hitit");
     const mHitIt = juego(parteHitIt, "hitit");
-    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, nombre: cliente.nombre ?? "" });
+    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, nombre: cliente.nombre ?? "" });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);

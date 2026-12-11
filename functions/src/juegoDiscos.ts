@@ -8,7 +8,7 @@ import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiend
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { contarPartida, hazanasDePartida } from "./misionesArcade";
 import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
-import { NIVEL_MAXIMO, darPremiosDeJefes, jefesNuevos } from "./hitIt";
+import { NIVEL_MAXIMO, darCuchilloDeJefe, darPremiosDeJefes, jefeValido, jefesNuevos } from "./hitIt";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -436,6 +436,21 @@ function tabla(juego: Juego) {
     return leerTabla(juego, clienteId);
   });
 }
+
+/**
+ * Hit It: la clienta venció a un jefe. Si es la primera vez que lo vence, gana su cuchillo. Se pide
+ * que ya tenga guardado un mejor nivel igual o mayor (el nivel del jefe se guardó antes).
+ */
+export const jefeVencidoHitIt = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  await exigirAdministradorSiHaceFalta(HIT_IT, clienteId);
+  const d = (request.data ?? {}) as { jefe?: unknown; nivel?: unknown };
+  const jefe = jefeValido(d.jefe, d.nivel);
+  if (!jefe) throw new HttpsError("invalid-argument", "jefe_invalido");
+  const mejor = registroDesdeDoc(clienteId, (await db().collection(HIT_IT.coleccion).doc(clienteId).get()).data() ?? {}).mejor;
+  if (mejor < (d.nivel as number)) throw new HttpsError("failed-precondition", "nivel_no_alcanzado");
+  return darCuchilloDeJefe(clienteId, jefe);
+});
 
 export const guardarPartidaDiscos = guardarPartida(TORRE_DISCOS);
 export const tablaDiscos = tabla(TORRE_DISCOS);

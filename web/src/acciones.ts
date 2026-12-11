@@ -179,6 +179,9 @@ export const tablaTurboShake = llamable<Record<string, never>, TablaDiscos>("tab
 /** Hit It: guarda el nivel que pasó (el servidor revisa que sea posible y paga los jefes). */
 export const guardarPartidaHitIt = llamable<EnvioPartida, RespuestaPartida>("guardarPartidaHitIt");
 
+/** Hit It: avisa que se venció a un jefe; la primera vez da su cuchillo. */
+export const jefeVencidoHitIt = llamable<{ jefe: string; nivel: number }, { nuevo: boolean; cuchillo: string | null }>("jefeVencidoHitIt");
+
 /** La tabla de puntuaciones de Hit It (nivel más alto). */
 export const tablaHitIt = llamable<Record<string, never>, TablaDiscos>("tablaHitIt");
 
