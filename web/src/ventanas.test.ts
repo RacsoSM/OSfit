@@ -255,11 +255,10 @@ describe("Mi espacio, solo para pruebas", () => {
     expect(puedeVer(espacio, { pruebasEspacio: false })).toBe(false);
     expect(puedeVer(espacio, { pruebasEspacio: true })).toBe(true);
     // Las demás ventanas no piden nada.
-    expect(VENTANAS.filter((v) => !["espacio", "administrador", "hitit"].includes(v.id)).every((v) => puedeVer(v, {}))).toBe(true);
+    expect(VENTANAS.filter((v) => !["espacio", "administrador"].includes(v.id)).every((v) => puedeVer(v, {}))).toBe(true);
     expect(puedeVer(ventana("turboshake"), {})).toBe(true);
     // Turbo Shake ahora es visible para todos
-    // Hit It, en pruebas: solo para quien es administrador.
-    expect(puedeVer(ventana("hitit"), {})).toBe(false);
-    expect(puedeVer(ventana("hitit"), { esAdministrador: true })).toBe(true);
+    // Hit It ya es para todas (2026-12-11).
+    expect(puedeVer(ventana("hitit"), {})).toBe(true);
   });
 });

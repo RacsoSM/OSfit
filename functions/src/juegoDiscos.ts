@@ -85,7 +85,7 @@ export const KETTLEBELL_BIRD: Juego = {
  * cuchillo es imposible.
  */
 export const HIT_IT: Juego = {
-  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 60, puntosPorPunto: 1, maximo: PUNTOS_MAXIMOS, jefes: true, soloAdministrador: true,
+  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 60, puntosPorPunto: 1, maximo: PUNTOS_MAXIMOS, jefes: true,
 };
 
 export const MAXIMO_DISCOS = 2000;

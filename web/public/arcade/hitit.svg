@@ -1,32 +1,62 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 180">
   <defs>
-    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#3a1417"/>
-      <stop offset="100%" stop-color="#12090c"/>
+    <radialGradient id="bg" cx="0.72" cy="0.5" r="0.85">
+      <stop offset="0%" stop-color="#5a1620"/>
+      <stop offset="55%" stop-color="#26090f"/>
+      <stop offset="100%" stop-color="#0b0407"/>
+    </radialGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0%" stop-color="#ffb347" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#ff5a2a" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="est" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0"/>
+      <stop offset="100%" stop-color="#ffffff" stop-opacity="0.85"/>
     </linearGradient>
+    <linearGradient id="hoja" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#ffffff"/>
+      <stop offset="55%" stop-color="#d7e0ea"/>
+      <stop offset="100%" stop-color="#8fa0b4"/>
+    </linearGradient>
+    <g id="cuchillo">
+      <path d="M-36 -5 H-6 L-6 5 H-36 Z" fill="#1f6bff"/>
+      <path d="M-34 -5 V5 M-28 -5 V5 M-22 -5 V5 M-16 -5 V5" stroke="#8fc0ff" stroke-width="1.6"/>
+      <rect x="-40" y="-6" width="6" height="12" rx="3" fill="#0e3fa8"/>
+      <rect x="-8" y="-11" width="5" height="22" rx="2.5" fill="#ffd166"/>
+      <path d="M-3 -6 H26 Q40 -6 56 0 Q40 6 26 6 H-3 Z" fill="url(#hoja)"/>
+      <path d="M-2 0 H48" stroke="#ffffff" stroke-width="1.4" opacity="0.8"/>
+    </g>
   </defs>
   <rect width="320" height="180" fill="url(#bg)"/>
-  <g stroke="rgba(255,120,90,0.08)" stroke-width="14">
-    <path d="M-40 180 L100 0"/><path d="M6 180 L146 0"/><path d="M52 180 L192 0"/><path d="M98 180 L238 0"/><path d="M144 180 L284 0"/><path d="M190 180 L330 0"/>
+  <!-- rayos de velocidad que convergen en la diana -->
+  <g stroke="#ff7a45" stroke-linecap="round" opacity="0.35">
+    <path d="M0 18 L230 84" stroke-width="3"/><path d="M0 52 L230 90" stroke-width="2"/>
+    <path d="M0 146 L230 98" stroke-width="3"/><path d="M0 168 L230 104" stroke-width="2"/>
+    <path d="M60 0 L236 82" stroke-width="2"/><path d="M80 180 L236 100" stroke-width="2"/>
   </g>
-  <g transform="translate(160 92)">
-    <circle r="50" fill="#e86a00"/>
-    <circle r="43" fill="#ff8a00"/>
-    <g stroke="#ffd166" stroke-width="3" stroke-linecap="round">
-      <path d="M7 0 H38"/><path d="M-7 0 H-38"/><path d="M0 7 V38"/><path d="M0 -7 V-38"/>
-      <path d="M5 5 L27 27"/><path d="M-5 -5 L-27 -27"/><path d="M5 -5 L27 -27"/><path d="M-5 5 L-27 27"/>
-    </g>
-    <circle r="7" fill="#ffd166"/>
-    <g id="k">
-      <path d="M0 -44 Q4 -52 4 -62 L4 -78 L-4 -78 L-4 -62 Q-4 -52 0 -44 Z" fill="#eef2f6"/>
-      <rect x="-6" y="-80" width="12" height="3.4" fill="#7fb2ff"/>
-      <rect x="-4" y="-96" width="8" height="16" rx="3" fill="#2f7dff"/>
-    </g>
-    <use href="#k" transform="rotate(75)"/>
-    <use href="#k" transform="rotate(210)"/>
-    <use href="#k" transform="rotate(300)"/>
+  <!-- diana -->
+  <circle cx="240" cy="92" r="70" fill="url(#glow)"/>
+  <g transform="translate(240 92)">
+    <circle r="46" fill="#7d1020"/>
+    <circle r="40" fill="#f4ecdf"/>
+    <circle r="31" fill="#e0243c"/>
+    <circle r="22" fill="#f4ecdf"/>
+    <circle r="13" fill="#e0243c"/>
+    <circle r="5.5" fill="#ffd166"/>
   </g>
-  <g transform="translate(160 160)">
-    <path d="M0 0 Q4 -8 4 -18 L4 -30 L-4 -30 L-4 -18 Q-4 -8 0 0 Z" fill="#eef2f6" transform="scale(1,-1) translate(0 0)"/>
+  <!-- chispas del impacto que viene -->
+  <g fill="#ffd166">
+    <circle cx="196" cy="70" r="2.4"/><circle cx="204" cy="56" r="1.8"/><circle cx="190" cy="118" r="2.2"/><circle cx="200" cy="130" r="1.6"/><circle cx="214" cy="46" r="1.4"/>
+  </g>
+  <!-- estelas de velocidad detrás del cuchillo -->
+  <g transform="translate(118 92) scale(1.3) rotate(-1)">
+    <rect x="-150" y="-14" width="120" height="3" rx="1.5" fill="url(#est)" opacity="0.6"/>
+    <rect x="-130" y="-6" width="105" height="2.5" rx="1.2" fill="url(#est)" opacity="0.8"/>
+    <rect x="-150" y="9" width="125" height="3" rx="1.5" fill="url(#est)" opacity="0.7"/>
+    <rect x="-110" y="17" width="85" height="2" rx="1" fill="url(#est)" opacity="0.5"/>
+    <use href="#cuchillo" x="-34" opacity="0.18"/>
+    <use href="#cuchillo" x="-20" opacity="0.32"/>
+    <use href="#cuchillo" x="-8" opacity="0.5"/>
+    <use href="#cuchillo"/>
   </g>
 </svg>
