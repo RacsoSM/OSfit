@@ -789,35 +789,6 @@ function conDescanso(b: Borrador, i: number, j: number): Borrador {
 }
 
 /**
- * Un solo renglón pegado arriba al hacer scroll: el grupo muscular que se está viendo y el
- * cronómetro a la derecha. Pegada, se corre a la derecha de la flecha fija y las tres cosas
- * quedan en un renglón (decisión del entrenador, 2026-10-15; antes el cronómetro, la flecha y
- * la banda del grupo se pegaban cada uno a una altura). El nombre lo cambia `seguirGrupo` al
- * pasar por debajo cada banda.
- */
-function barraElegir(): string {
-  return `
-    <div class="registro-barra" id="registro-barra">
-      <span class="registro-barra-grupo">Ejercicios</span>
-      ${cronometroDelBorrador()}
-    </div>`;
-}
-
-/**
- * Pone en la barra el grupo cuya banda ya pasó por debajo de ella (o el primero, que no tiene
- * banda), y la marca `pegada` cuando llega arriba. Un solo listener de scroll para toda la
- * página: sin barra en pantalla no hace nada.
- */
-function seguirGrupo(): void {
-  const barra = document.querySelector<HTMLElement>("#registro-barra");
-  if (!barra) return;
-  const caja = barra.getBoundingClientRect();
-  const tope = parseFloat(getComputedStyle(barra).top) || 0;
-  barra.classList.toggle("pegada", caja.top <= tope + 1);
-}
-let siguiendoGrupo = false;
-
-/**
  * Abajo, en modo biserie: lo elegido (A y B) y "Agregar biserie", que se habilita con los dos.
  * Fija sobre la barra de abajo, para no tener que bajar hasta el final del grid.
  */
@@ -856,7 +827,6 @@ function seccionesConCardio(d: DatosRegistro): ReturnType<typeof seccionesRegist
 function vistaElegir(d: DatosRegistro): string {
   if (d.banco.length === 0) {
     return `
-      ${cronometroDelBorrador()}
       ${botonAtras(`data-accion="volver"`)}
       <p class="accion-nota">Cargando ejercicios…</p>`;
   }
@@ -865,7 +835,7 @@ function vistaElegir(d: DatosRegistro): string {
   const texto = (e: EjercicioBanco) => textoBusqueda(e, porEjercicio.get(e.id));
   const hayDelDia = secciones.some((x) => x.delDia);
   let separado = false;
-  const cuerpo = secciones.map((x, i) => {
+  const cuerpo = secciones.map((x) => {
     // Un rótulo entre lo de hoy y lo demás, para que se note dónde termina su día.
     let antes = "";
     if (hayDelDia && !x.delDia && !separado) {
@@ -881,10 +851,9 @@ function vistaElegir(d: DatosRegistro): string {
         data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
         <span>${escapar(x.titulo)}</span><span class="registro-grupo-flecha" aria-hidden="true"></span>
       </button>`;
-    const barra = i === 0 ? barraElegir() : "";
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
-    return `${antes}${barra}
+    return `${antes}
       <div class="registro-seccion" data-grupo="${escapar(x.titulo)}"${hay ? "" : " hidden"}>
         ${banda}
         <div class="registro-grid"${abierto ? "" : " hidden"}>${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
@@ -1776,12 +1745,6 @@ export function conectarRegistro(
     recientes.scrollTop = bajadoRecientes;
     recientes.addEventListener("scroll", () => { bajadoRecientes = recientes.scrollTop; }, { passive: true });
   }
-  if (!siguiendoGrupo) {
-    window.addEventListener("scroll", seguirGrupo, { passive: true });
-    siguiendoGrupo = true;
-  }
-  // Cada repintado vuelve a poner el primer grupo: se corrige con lo que ya se bajó.
-  seguirGrupo();
 
   // Tocar un grupo lo despliega y cierra el que estaba abierto; tocarlo otra vez lo cierra.
   for (const banda of raiz.querySelectorAll<HTMLElement>("[data-grupo-abrir]")) {
@@ -1790,7 +1753,6 @@ export function conectarRegistro(
       const titulo = banda.dataset.grupoAbrir ?? null;
       grupoAbierto = grupoAbierto === titulo ? null : titulo;
       aplicarBusqueda(raiz);
-      seguirGrupo();
     });
   }
 
@@ -1799,7 +1761,6 @@ export function conectarRegistro(
     buscar.addEventListener("input", () => {
       busqueda = buscar.value;
       aplicarBusqueda(raiz);
-      seguirGrupo();
     });
     buscar.addEventListener("focus", () => { buscando = true; });
     // Si el repintado la quita mientras tiene el foco, algunos navegadores mandan `blur`: ese no

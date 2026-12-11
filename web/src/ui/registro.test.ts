@@ -175,12 +175,11 @@ describe("elegir", () => {
     expect(html).toContain('placeholder="Buscar ejercicio"');
   });
 
-  it("la barra del grupo y el cronómetro van fuera de las secciones, para que el sticky siga todo el scroll", () => {
+  it("la pantalla de elegir no lleva barra fija ni cronómetro", () => {
     ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
     const html = ventanaRegistro(datos());
-    const barra = html.indexOf('id="registro-barra"');
-    expect(barra).toBeGreaterThan(-1);
-    expect(barra).toBeLessThan(html.indexOf('class="registro-seccion"'));
+    expect(html).not.toContain('id="registro-barra"');
+    expect(html).not.toContain("registro-cronometro");
   });
 
   it("los grupos son menús plegables: todos cerrados al entrar y solo uno abierto", () => {
@@ -548,12 +547,12 @@ describe("cardio dentro de la lista de ejercicios", () => {
 });
 
 describe("cronómetro", () => {
-  it("corre desde que inició el entrenamiento, en la captura y al elegir", () => {
+  it("corre desde que inició el entrenamiento, en la captura y no al elegir", () => {
     const inicio = Date.UTC(2026, 9, 12, 17, 0);
     ponerEstadoRegistro({ vista: "capturar", borrador: nuevoBorrador("b1234567", "2026-10-12", inicio) });
     expect(ventanaRegistro(datos())).toContain(`data-desde="${inicio}"`);
     ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12", inicio) });
-    expect(ventanaRegistro(datos())).toContain(`data-desde="${inicio}"`);
+    expect(ventanaRegistro(datos())).not.toContain("data-desde");
   });
   it("no sale al corregir uno ya guardado", () => {
     ponerEstadoRegistro({ vista: "capturar", borrador: { ...nuevoBorrador("b1234567", "2026-10-12", 1000), edicion: true } });
