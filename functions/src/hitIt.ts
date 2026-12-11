@@ -6,14 +6,46 @@ import { BANNERS, NOMBRES_BANNER, BANNERS_NAVIDAD, carteraDesdeDoc, refCartera, 
 
 /**
  * Hit It, el juego del Arcade de lanzar cuchillos a un blanco que gira (entrenador, 2026-12-10;
- * `docs/superpowers/specs/2026-12-10-hit-it-design.md`). Su puntuación es el nivel más alto que
- * pasó la clienta. Aquí lo que vive en el servidor: los premios de los jefes.
+ * `docs/superpowers/specs/2026-12-10-hit-it-design.md`). Su puntuación son los cuchillos que
+ * clavó en un intento (entrenador, 2026-12-11), no el nivel: cada intento empieza en el nivel 1.
+ * Aquí lo que vive en el servidor: qué puntuaciones son posibles y los premios de los jefes.
  *
- * GEMELO: `NIVELES`, `CADA_JEFE` y `NIVEL_MAXIMO` en `web/src/hitIt.ts`.
+ * GEMELO: `nivelDe` (cuchillos por nivel), `CADA_JEFE` y `NIVEL_MAXIMO` en `web/src/hitIt.ts`.
  */
 export const NIVEL_MAXIMO = 100;
 /** Un jefe cada 5 niveles: 20 jefes. */
 export const CADA_JEFE = 5;
+
+/**
+ * Cuántos cuchillos hay que clavar en el nivel `n`: el mínimo y el máximo (en un nivel de jefe
+ * depende de cuál salga). GEMELO: `nivelDe` en `web/src/hitIt.ts`.
+ */
+export function cuchillosDeNivel(n: number, maximo: boolean): number {
+  const base = Math.min(n > 75 ? 10 : 9, 6 + Math.floor((n - 1) / 9));
+  if (n < CADA_JEFE || n % CADA_JEFE !== 0) return base;
+  return maximo ? Math.min(11, base + 4) : Math.min(10, base + 3);
+}
+
+/** Los cuchillos de los primeros `nivel` niveles, como mínimo o como máximo. */
+export function cuchillosHasta(nivel: number, maximo: boolean): number {
+  let t = 0;
+  for (let n = 1; n <= Math.min(NIVEL_MAXIMO, Math.floor(nivel)); n++) t += cuchillosDeNivel(n, maximo);
+  return t;
+}
+
+/** Lo más que puede valer una puntuación de Hit It: todos los niveles pasados. */
+export const PUNTOS_MAXIMOS = cuchillosHasta(NIVEL_MAXIMO, true);
+
+/**
+ * Si `cuchillos` cuadra con haber pasado `nivel` niveles: al menos los de esos niveles y menos
+ * que los del siguiente (quedó a medias; con el nivel 100 pasado no hay siguiente).
+ */
+export function puntuacionPosible(cuchillos: number, nivel: number): boolean {
+  if (!Number.isInteger(nivel) || nivel < 0 || nivel > NIVEL_MAXIMO) return false;
+  const piso = cuchillosHasta(nivel, false);
+  const techo = cuchillosHasta(nivel, true) + (nivel < NIVEL_MAXIMO ? cuchillosDeNivel(nivel + 1, true) - 1 : 0);
+  return cuchillos >= piso && cuchillos <= techo;
+}
 
 export interface PremioJefe { monedas: number; vidas: number; comodines: number; banners: number }
 

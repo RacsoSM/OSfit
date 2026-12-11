@@ -8,7 +8,7 @@ import { bannersPuestos, carteraDesdeDoc, razaPuesta, refCartera } from "./tiend
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 import { contarPartida, hazanasDePartida } from "./misionesArcade";
 import { actualizarLider, registrarEnMisiones } from "./misionesFunciones";
-import { NIVEL_MAXIMO, darCuchilloDeJefe, darPremiosDeJefes, jefeValido, jefesNuevos } from "./hitIt";
+import { PUNTOS_MAXIMOS, cuchillosHasta, darCuchilloDeJefe, darPremiosDeJefes, jefeValido, jefesNuevos, puntuacionPosible } from "./hitIt";
 
 /**
  * Los juegos del Arcade de la web (entrenador, 2026-11-24) y sus tablas de puntuaciones: Torre de
@@ -40,9 +40,9 @@ export interface Juego {
    */
   maximo: number;
   /**
-   * Hit It: la puntuación es el nivel más alto que se pasó, y la clienta sigue desde su nivel. La
-   * partida trae `desde` (el nivel con el que empezó) y solo se le exige tiempo por los niveles
-   * nuevos; además, al pasar un jefe se le pagan sus premios (`hitIt.ts`).
+   * Hit It: la puntuación son los cuchillos clavados en un intento (entrenador, 2026-12-11). La
+   * partida trae `nivel` (los niveles que pasó) y se revisa que los cuchillos cuadren con él;
+   * además, al pasar un jefe por primera vez se le pagan sus premios (`hitIt.ts`).
    */
   jefes?: boolean;
   /** Mientras se prueba (Hit It, 2026-12-11): solo lo juega quien tiene `esAdministrador` en su perfil. */
@@ -80,12 +80,12 @@ export const KETTLEBELL_BIRD: Juego = {
 };
 
 /**
- * Hit It: cada punto es un nivel pasado. El nivel más corto pide lanzar 5 cuchillos y se puede tirar
- * muy seguido (entrenador, 2026-12-10: sin espera entre cuchillos): lo más rápido son 0.07 s entre
- * uno y otro más 0.1 s de vuelo, unos 0.4 s; menos de 0.3 s por nivel nuevo es imposible.
+ * Hit It: cada punto es un cuchillo clavado. Se puede tirar muy seguido (entrenador, 2026-12-10: sin
+ * espera entre cuchillos): lo más rápido son ~0.07 s entre uno y otro; menos de 60 ms por
+ * cuchillo es imposible.
  */
 export const HIT_IT: Juego = {
-  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 300, puntosPorPunto: 1, maximo: NIVEL_MAXIMO, jefes: true, soloAdministrador: true,
+  coleccion: "juegoHitIt", nombre: "Hit It", clave: "hitIt", ventana: "hitit", msMinimos: 60, puntosPorPunto: 1, maximo: PUNTOS_MAXIMOS, jefes: true, soloAdministrador: true,
 };
 
 export const MAXIMO_DISCOS = 2000;
@@ -100,8 +100,8 @@ export const TOPE_MONEDAS_PARTIDA_DIA = 2;
 export const TOPE_VIDAS_PARTIDA_DIA = 1;
 export interface Partida {
   puntos: number; apilados: number; duracionMs: number; revividas: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
-  /** Hit It: el nivel con el que empezó la partida (los que ya tenía no cuentan para el tiempo). */
-  desde?: number;
+  /** Hit It: los niveles que pasó en el intento (los cuchillos son `apilados`). */
+  nivel?: number;
   /** Para las misiones de una sola partida (2026-12-10): poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
   poderes?: number; vehiculos?: number; dorados?: number;
 }
@@ -116,18 +116,17 @@ const MAX_CUENTA_PARTIDA = { poderes: 4, vehiculos: 4, dorados: 1000 } as const;
  */
 export function partidaValida(x: unknown, juego: Juego = TORRE_DISCOS): Partida | null {
   if (!x || typeof x !== "object") return null;
-  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida, poderes, vehiculos, dorados, desde } = x as Record<string, unknown>;
+  const { puntos, apilados, duracionMs, revividas = 0, monedaEnPartida, vidaEnPartida, poderes, vehiculos, dorados, nivel } = x as Record<string, unknown>;
   const entero = (n: unknown): n is number => typeof n === "number" && Number.isInteger(n) && n >= 0;
   if (!entero(puntos) || !entero(apilados) || !entero(duracionMs) || !entero(revividas) || revividas > MAX_REVIVIDAS) return null;
   if (apilados > juego.maximo || duracionMs > MAXIMA_DURACION_MS) return null;
   if (puntos < apilados || puntos > apilados * juego.puntosPorPunto) return null;
-  // Hit It: el tiempo se exige solo por los niveles que se pasaron en esta partida.
-  if (juego.jefes && desde !== undefined && (!entero(desde) || desde > apilados)) return null;
-  const nuevos = juego.jefes ? apilados - (entero(desde) ? desde : 0) : apilados;
-  if (duracionMs < nuevos * juego.msMinimos) return null;
+  // Hit It: los cuchillos tienen que cuadrar con los niveles que dice haber pasado.
+  if (juego.jefes && (!entero(nivel) || !puntuacionPosible(apilados, nivel))) return null;
+  if (duracionMs < apilados * juego.msMinimos) return null;
   return {
     puntos, apilados, duracionMs, revividas,
-    ...(juego.jefes && entero(desde) ? { desde } : {}),
+    ...(juego.jefes && entero(nivel) ? { nivel } : {}),
     ...(monedaEnPartida === true ? { monedaEnPartida: true } : {}),
     ...(vidaEnPartida === true ? { vidaEnPartida: true } : {}),
     // Una cuenta que no cuadra no tira la partida: solo no cuenta para la misión.
@@ -144,14 +143,15 @@ export function nombreVisible(nombre: string): string {
 }
 
 /** `revividas`: las vidas extra que usó en la partida de su récord. `semanal`: su mejor de cada semana (por su lunes). */
-export interface Registro { clienteId: string; nombre: string; mejor: number; revividas?: number; semanal?: Record<string, number> }
+export interface Registro { clienteId: string; nombre: string; mejor: number; revividas?: number; semanal?: Record<string, number>; nivelMejor?: number }
 
 /** `banner`: el de la tienda del Arcade que trae puesto (`tiendaArcade.ts`), si trae. */
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** La tabla de la semana (`semanaArcade.ts`): `semana` es su lunes y `cierra` cuándo se reparten los premios (ISO). */
 export interface TablaSemana { semana: string; cierra: string; filas: FilaTabla[]; tuMejor: number }
 /** Los records: la mejor partida de cada quien, de siempre. Cuentan todas, activas o no. Y la de la semana. */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
+/** `tuNivel`: Hit It, el nivel más alto que pasó (la puntuación son cuchillos). */
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number }
 
 /** La tabla de la semana del lunes `semana`: la mejor partida de cada quien en esa semana. */
 export function armarSemana(registros: readonly Registro[], clienteId: string, semana: string, banners: ReadonlyMap<string, string> = new Map()): TablaSemana {
@@ -204,13 +204,29 @@ export function registroDesdeDoc(id: string, d: Record<string, unknown>): Regist
     clienteId: id,
     nombre: typeof d.nombre === "string" ? d.nombre : "",
     mejor: typeof d.mejor === "number" && Number.isFinite(d.mejor) ? d.mejor : 0,
+    ...(typeof d.nivelMejor === "number" && Number.isInteger(d.nivelMejor) && d.nivelMejor >= 0 ? { nivelMejor: d.nivelMejor } : {}),
     revividas: typeof d.revividas === "number" && Number.isInteger(d.revividas) && d.revividas > 0 ? d.revividas : 0,
   };
 }
 
+/**
+ * Hit It pasó de guardar niveles a guardar cuchillos (2026-12-11). Un registro de antes no trae
+ * `nivelMejor` y su `mejor` son niveles: se lee como ese nivel y los cuchillos mínimos que pide.
+ */
+export function registroDeJuego(juego: Juego, r: Registro): Registro {
+  if (!juego.jefes || r.nivelMejor !== undefined) return r;
+  return { ...r, nivelMejor: r.mejor, mejor: Math.max(r.mejor, cuchillosHasta(r.mejor, false)) };
+}
+
+/** Las dos tablas y, en Hit It, el nivel más alto de quien pregunta. */
+function tablasDe(juego: Juego, registros: readonly Registro[], clienteId: string, banners: ReadonlyMap<string, string>, hoy: string): TablaDiscos {
+  const t = armarTablas(registros, clienteId, banners, hoy);
+  return juego.jefes ? { ...t, tuNivel: registros.find((r) => r.clienteId === clienteId)?.nivelMejor ?? 0 } : t;
+}
+
 async function leerTabla(juego: Juego, clienteId: string): Promise<TablaDiscos> {
   const [snap, banners] = await Promise.all([db().collection(juego.coleccion).get(), bannersPuestos()]);
-  return armarTablas(snap.docs.map((d) => registroDesdeDoc(d.id, d.data())), clienteId, banners, hoyEnMazatlan());
+  return tablasDe(juego, snap.docs.map((d) => registroDeJuego(juego, registroDesdeDoc(d.id, d.data()))), clienteId, banners, hoyEnMazatlan());
 }
 
 /**
@@ -260,10 +276,8 @@ function guardarPartida(juego: Juego) {
     const nombre = ((await firestore.collection("clientes").doc(clienteId).get()).get("nombre") as string | undefined)?.trim() || "";
     const ref = firestore.collection(juego.coleccion).doc(clienteId);
     const semana = lunesDe(hoyEnMazatlan());
-    const { record, mejorAntes } = await firestore.runTransaction(async (tx) => {
-      const antes = registroDesdeDoc(clienteId, (await tx.get(ref)).data() ?? {});
-      // Hit It: no se puede empezar desde un nivel que aún no se ha alcanzado.
-      if (juego.jefes && (partida.desde ?? 0) > antes.mejor) throw new HttpsError("invalid-argument", "partida_invalida");
+    const { record, mejorAntes, nivelAntes } = await firestore.runTransaction(async (tx) => {
+      const antes = registroDeJuego(juego, registroDesdeDoc(clienteId, (await tx.get(ref)).data() ?? {}));
       const revividas = revividasDelRecord(antes, partida);
       // La tabla semanal: su mejor de esta semana, y fuera las semanas que ya no se guardan.
       const semanal: Record<string, number | FieldValue> = { [semana]: Math.max(antes.semanal?.[semana] ?? 0, partida.apilados) };
@@ -272,12 +286,13 @@ function guardarPartida(juego: Juego) {
         nombre,
         semanal,
         mejor: Math.max(antes.mejor, partida.apilados),
+        ...(juego.jefes ? { nivelMejor: Math.max(antes.nivelMejor ?? 0, partida.nivel ?? 0) } : {}),
         partidas: FieldValue.increment(1),
         ultima: FieldValue.serverTimestamp(),
         ...(partida.apilados > antes.mejor ? { mejorEn: hoyEnMazatlan() } : {}),
         ...(revividas !== undefined ? { revividas } : {}),
       }, { merge: true });
-      return { record: partida.apilados > antes.mejor, mejorAntes: antes.mejor };
+      return { record: partida.apilados > antes.mejor, mejorAntes: antes.mejor, nivelAntes: antes.nivelMejor ?? 0 };
     });
     // El registro por fecha del administrador (`uso.ts`): un intento más hoy en este juego. Si
     // falla, la partida ya quedó guardada.
@@ -289,7 +304,7 @@ function guardarPartida(juego: Juego) {
       logger.error("No se pudo anotar el intento del día", { clienteId, juego: juego.clave, error });
     }
     const [snap, banners] = await Promise.all([firestore.collection(juego.coleccion).get(), bannersPuestos()]);
-    const registros = snap.docs.map((d) => registroDesdeDoc(d.id, d.data()));
+    const registros = snap.docs.map((d) => registroDeJuego(juego, registroDesdeDoc(d.id, d.data())));
     if (record) await avisarSuperadas(juego, registros, clienteId, nombre, mejorAntes, partida.apilados);
     const hoy = hoyEnMazatlan();
     // Misiones (2026-12-08): quién va primero esta semana (para "1er lugar 8 horas")…
@@ -297,7 +312,7 @@ function guardarPartida(juego: Juego) {
     // …y la partida cuenta, y regresa lo que avanzó para el aviso de 3 s.
     const avances = await registrarEnMisiones(clienteId, (c) => contarPartida(c, { juego: juego.clave, puntos: partida.apilados, record, hoy, lunes: semana, hazanas: hazanasDePartida(juego.clave, partida) }));
     // Hit It: los jefes que acaba de vencer (los niveles que pasó por primera vez) dan su premio.
-    const premiosJefe = juego.jefes ? await darPremiosDeJefes(clienteId, jefesNuevos(mejorAntes, partida.apilados)) : null;
+    const premiosJefe = juego.jefes ? await darPremiosDeJefes(clienteId, jefesNuevos(nivelAntes, partida.nivel ?? 0)) : null;
     const [monedaGloton, monedaPartida, vidaPartida] = await Promise.all([
       record ? monedaDelGloton(clienteId, juego.nombre) : Promise.resolve(false),
       partida.monedaEnPartida ? monedaDeLaPartida(clienteId, hoy) : Promise.resolve(false),
@@ -305,7 +320,7 @@ function guardarPartida(juego: Juego) {
     ]);
     return {
       record,
-      tabla: armarTablas(registros, clienteId, banners, hoy),
+      tabla: tablasDe(juego, registros, clienteId, banners, hoy),
       ...(monedaGloton ? { monedaGloton } : {}),
       ...(monedaPartida ? { monedaPartida } : {}),
       ...(vidaPartida ? { vidaPartida } : {}),
@@ -447,8 +462,8 @@ export const jefeVencidoHitIt = onCall({ region: REGION }, async (request) => {
   const d = (request.data ?? {}) as { jefe?: unknown; nivel?: unknown };
   const jefe = jefeValido(d.jefe, d.nivel);
   if (!jefe) throw new HttpsError("invalid-argument", "jefe_invalido");
-  const mejor = registroDesdeDoc(clienteId, (await db().collection(HIT_IT.coleccion).doc(clienteId).get()).data() ?? {}).mejor;
-  if (mejor < (d.nivel as number)) throw new HttpsError("failed-precondition", "nivel_no_alcanzado");
+  const nivelMejor = registroDeJuego(HIT_IT, registroDesdeDoc(clienteId, (await db().collection(HIT_IT.coleccion).doc(clienteId).get()).data() ?? {})).nivelMejor ?? 0;
+  if (nivelMejor < (d.nivel as number)) throw new HttpsError("failed-precondition", "nivel_no_alcanzado");
   return darCuchilloDeJefe(clienteId, jefe);
 });
 

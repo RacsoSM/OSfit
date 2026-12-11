@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BANCOS_JEFES, CADA_JEFE, ENFRIAMIENTO, ENTRADA, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
-  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, velocidad,
+  avanzar, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, cuchillosDeNivel, cuchillosHasta, nivelDeCuchillos, velocidad,
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
@@ -209,5 +209,28 @@ describe("se puede pasar cada uno de los 100 niveles", () => {
         expect(estados.includes("superado"), `nivel ${n} jefe ${eleccion}`).toBe(true);
       }
     }
+  });
+});
+
+describe("la puntuación son cuchillos clavados", () => {
+  it("coincide con los cuchillos reales de cada nivel (mínimo y máximo en jefes)", () => {
+    for (let n = 1; n <= NIVEL_MAXIMO; n++) {
+      const reales = BANCOS_JEFES[bancoDeNivel(n)]!.map((_, i) => nivelDe(n, i).cuchillos);
+      if (esJefe(n)) {
+        expect(Math.min(...reales)).toBeGreaterThanOrEqual(cuchillosDeNivel(n));
+        expect(Math.max(...reales)).toBeLessThanOrEqual(cuchillosDeNivel(n, true));
+      } else {
+        expect(nivelDe(n).cuchillos).toBe(cuchillosDeNivel(n));
+      }
+    }
+  });
+  it("acumula y vuelve al nivel donde se quedó quien clavó N", () => {
+    expect(cuchillosHasta(0)).toBe(0);
+    expect(cuchillosHasta(1)).toBe(6);
+    expect(nivelDeCuchillos(0)).toBe(1);
+    expect(nivelDeCuchillos(5)).toBe(1);
+    expect(nivelDeCuchillos(6)).toBe(2);
+    expect(nivelDeCuchillos(cuchillosHasta(7))).toBe(8);
+    expect(nivelDeCuchillos(999_999)).toBe(NIVEL_MAXIMO);
   });
 });

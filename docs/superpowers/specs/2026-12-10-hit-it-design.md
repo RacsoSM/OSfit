@@ -78,3 +78,15 @@ alto que alcanza cada clienta es su puntuación en el Arcade.
 - Los niveles normales usan un solo blanco (tronco de madera). Los jefes 1 a 10 siguen igual; del 11 al 20 son Naranja, Dona, Balón, Queso, Tomate, Limón, Pomelo, Fútbol, Vinilo y Sol.
 - Premios de los jefes 11 a 20 (supuesto, sin confirmar con Oscar): 2 monedas en 11, 12, 14, 16 y 18; vida extra en el 13; banner al azar en el 15 y el 19; comodín en el 17; 20 monedas en el 20.
 - Cada intento empieza en el nivel 1; los obstáculos se dibujan como cuchillos clavados; 10 cuchillos alternativos (5 de tienda, 5 que suelta un jefe).
+
+## Cambio del 2026-12-11: la puntuación son cuchillos clavados
+
+La puntuación y el marcador ya no son el nivel más alto, sino los cuchillos clavados en un
+intento (también los del nivel donde chocó). Cada intento empieza en el nivel 1. El cliente
+manda el intento completo (`puntos` = `apilados` = cuchillos, `nivel` = niveles pasados) cuando
+mejora lo confirmado; el servidor revisa que los cuchillos cuadren con el nivel
+(`puntuacionPosible`, `functions/src/hitIt.ts`) y que el tiempo sea al menos 60 ms por cuchillo.
+Los premios y cuchillos de jefe se pagan con `nivelMejor`, un campo aparte. Un registro viejo (en
+niveles, sin `nivelMejor`) se lee como ese nivel y sus cuchillos mínimos. En la esquina de la
+pantalla se ven los cuchillos clavados, y las marcas de otras personas se sitúan en el nivel donde
+se quedaron según sus cuchillos.

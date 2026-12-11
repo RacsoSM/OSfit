@@ -34,13 +34,14 @@ import { aspectoActual } from "./aspectosJuego";
 /** `revividas`: las vidas extra que usó en la partida de su récord (sale "30 ❤️-2"). */
 export interface FilaTabla { puesto: number; nombre: string; puntos: number; esTuyo: boolean; banner?: string; revividas?: number }
 /** Los records: la mejor partida de cada quien, de siempre, con su nombre completo. Y la tabla de la semana. */
-export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana }
+/** `tuNivel`: Hit It, el nivel más alto que pasó (la puntuación son cuchillos). */
+export interface TablaDiscos { filas: FilaTabla[]; tuMejor: number; semana?: TablaSemana; tuNivel?: number }
 export interface EnvioPartida {
   puntos: number; apilados: number; duracionMs: number; revividas?: number; monedaEnPartida?: boolean; vidaEnPartida?: boolean;
   /** Para las misiones de una sola partida: poderes distintos (Correle pa), vehículos distintos (Turbo Shake), resortes dorados (Jumper). */
   poderes?: number; vehiculos?: number; dorados?: number;
-  /** Hit It: el nivel con el que empezó (la puntuación es el nivel más alto que pasó). */
-  desde?: number;
+  /** Hit It: los niveles que pasó en el intento (la puntuación son sus cuchillos clavados). */
+  nivel?: number;
 }
 export interface RespuestaPartida {
   record: boolean; tabla: TablaDiscos;

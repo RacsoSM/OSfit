@@ -259,7 +259,16 @@ export interface OpcionesEscena {
   transicion?: { desde: FondoNivel; k: number; mundo: number };
   /** Las chispas leves del último impacto, en coordenadas del tablero. */
   chispas?: readonly Chispa[];
+  /** Los cuchillos clavados en este intento (sale en la esquina con su icono). */
+  aciertos?: number;
+  /** Las marcas de otras personas (y la tuya): hasta qué nivel llegaron. */
+  marcas?: readonly MarcaNivel[];
+  /** Segundos desde que empezó el nivel (para el aviso de la marca). */
+  tNivel?: number;
 }
+
+/** Una marca en el juego: aquí llegó (o murió) alguien. `tuyo` es tu propio mejor nivel. */
+export interface MarcaNivel { nivel: number; nombre: string; tuyo?: boolean }
 
 /** Una chispa del impacto de un cuchillo: sale del punto de choque y se apaga rápido. */
 export interface Chispa { x: number; y: number; vx: number; vy: number; t: number; vida: number; r: number; color: string }
@@ -414,6 +423,61 @@ function fondo(c: Ctx, f: FondoNivel = fondoActual): void {
   paisaje(c, f);
 }
 
+function calavera(c: Ctx, x: number, y: number, e: number, color: string, ojos = "#12090c"): void {
+  c.save(); c.translate(x, y); c.scale(e, e);
+  c.fillStyle = color; c.beginPath(); c.arc(0, -1, 6, Math.PI, 0); c.lineTo(5, 3); c.lineTo(3, 3); c.lineTo(3, 6); c.lineTo(-3, 6); c.lineTo(-3, 3); c.lineTo(-5, 3); c.closePath(); c.fill();
+  c.fillStyle = ojos; c.beginPath(); c.arc(-2.4, -1.2, 1.7, 0, TAU); c.arc(2.4, -1.2, 1.7, 0, TAU); c.fill();
+  c.fillRect(-0.6, 2, 1.2, 2);
+  c.restore();
+}
+function estrellaChica(c: Ctx, x: number, y: number, r: number, color: string): void {
+  c.fillStyle = color; c.beginPath();
+  for (let i = 0; i < 10; i++) { const t = -Math.PI / 2 + (i * Math.PI) / 5, q = i % 2 ? r * 0.45 : r; c.lineTo(x + Math.cos(t) * q, y + Math.sin(t) * q); }
+  c.closePath(); c.fill();
+}
+const recortar = (t: string, n: number): string => (t.length > n ? t.slice(0, n - 1) + "." : t);
+
+/** La barra de arriba: el nivel, el avance en cinco casillas (la quinta es la calavera del jefe), los cuchillos clavados y las marcas de otras personas. */
+function pintarBarra(c: Ctx, p: Partida, o: OpcionesEscena, superado: boolean): void {
+  const nv = p.nivel;
+  c.textAlign = "center";
+  c.fillStyle = "rgba(255, 255, 255, 0.55)"; c.font = "800 9px system-ui, sans-serif"; c.fillText(nv.jefe ? "JEFE" : "NIVEL", CX, 22);
+  c.fillStyle = nv.jefe ? TEMA.jefe : TEMA.texto; c.font = "900 30px system-ui, sans-serif"; c.fillText(String(nv.n), CX, 50);
+  const pos = (nv.n - 1) % 5;
+  for (let i = 0; i < 5; i++) {
+    const lleno = i < pos + (superado ? 1 : 0) || (nv.jefe && i <= pos);
+    const x = CX - 45 + i * 19;
+    if (i === 4) { calavera(c, x + 8, 59.5, 0.95, lleno ? TEMA.jefe : TEMA.pipOff); continue; }
+    c.fillStyle = lleno ? fondoActual.acento : TEMA.pipOff;
+    c.beginPath(); c.roundRect(x, 58, 16, 5, 2.5); c.fill();
+  }
+  const marcas = o.marcas ?? [];
+  const lanz = String(o.aciertos ?? 0);
+  const contador = (x: number, y: number, e: number, alinear: CanvasTextAlign): void => {
+    c.save(); c.textAlign = alinear; c.fillStyle = "rgba(255,255,255,0.92)"; c.font = `900 ${Math.round(14 * e)}px system-ui, sans-serif`;
+    const w = c.measureText(lanz).width, gap = 5 * e, icono = 22 * e;
+    const xIcono = alinear === "right" ? x - w - gap - icono : alinear === "center" ? x - (w + gap + icono) / 2 : x;
+    c.fillText(lanz, alinear === "right" ? x : xIcono + icono + gap + (alinear === "center" ? w / 2 : 0), y + 5 * e);
+    cuchillo(c, xIcono, y, 0, 0.46 * e); c.restore();
+  };
+  contador(ANCHO - 12, 22, 1, "right");
+  // Si alguien llegó hasta este nivel (o es tu propio récord), un aviso breve debajo de las casillas.
+  const aqui = marcas.filter((m) => m.nivel === nv.n);
+  const otros = aqui.filter((m) => !m.tuyo), tuyo = aqui.some((m) => m.tuyo);
+  const t = o.tNivel ?? 99;
+  if (aqui.length > 0 && t < 3) {
+    const al = Math.min(1, t / 0.25) * Math.min(1, (3 - t) / 0.4);
+    const txt = otros.length === 0 ? "Tu récord está aquí"
+      : otros.length === 1 ? `${recortar(otros[0]!.nombre, 12)} llegó hasta aquí`
+        : `${recortar(otros[0]!.nombre, 10)} y ${otros.length - 1} más llegaron hasta aquí`;
+    c.save(); c.globalAlpha = al; c.font = "800 11px system-ui, sans-serif"; const w = c.measureText(txt).width + 34;
+    c.fillStyle = "rgba(0,0,0,0.45)"; c.beginPath(); c.roundRect(CX - w / 2, 74, w, 22, 11); c.fill();
+    if (otros.length === 0 && tuyo) estrellaChica(c, CX - w / 2 + 13, 85, 6, "#ffd166"); else calavera(c, CX - w / 2 + 13, 85, 0.9, "#ffffff");
+    c.fillStyle = "#ffffff"; c.textAlign = "left"; c.fillText(txt, CX - w / 2 + 24, 89); c.restore();
+  }
+  c.textAlign = "center";
+}
+
 /** Pinta toda la pantalla de Hit It en el tablero de `ANCHO` x `ALTO` (el lienzo ya viene escalado). */
 export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   const nv = p.nivel;
@@ -474,20 +538,7 @@ export function pintarHitIt(c: Ctx, p: Partida, o: OpcionesEscena): void {
   // Tinte rojo breve al perder.
   if (choque && o.k < 0.4) { c.save(); c.globalAlpha = 0.28 * (1 - o.k / 0.4); c.fillStyle = "#ff3b30"; c.fillRect(0, 0, ANCHO, ALTO); c.restore(); }
 
-  // La barra de arriba: el nivel, el avance hacia el jefe y el mejor nivel.
-  c.textAlign = "center";
-  // Arriba: el nivel grande al centro, el avance hacia el jefe en cinco segmentos y el mejor nivel chico.
-  c.fillStyle = "rgba(255, 255, 255, 0.55)"; c.font = "800 9px system-ui, sans-serif"; c.fillText(nv.jefe ? "JEFE" : "NIVEL", CX, 22);
-  c.fillStyle = nv.jefe ? TEMA.jefe : TEMA.texto; c.font = "900 30px system-ui, sans-serif"; c.fillText(String(nv.n), CX, 50);
-  const pos = (nv.n - 1) % 5;
-  for (let i = 0; i < 5; i++) {
-    const lleno = i < pos + (superado ? 1 : 0) || (nv.jefe && i <= pos);
-    c.fillStyle = lleno ? (i === 4 ? TEMA.jefe : fondoActual.acento) : TEMA.pipOff;
-    c.beginPath(); c.roundRect(CX - 45 + i * 19, 58, 16, 5, 2.5); c.fill();
-  }
-  c.textAlign = "right"; c.fillStyle = "rgba(255, 255, 255, 0.6)"; c.font = "700 10px system-ui, sans-serif";
-  c.fillText(`Mejor ${o.mejor > 0 ? o.mejor : "-"}`, ANCHO - 12, 22);
-  c.textAlign = "center";
+  pintarBarra(c, p, o, superado);
 
   // Los cuchillos que faltan, en fila a la izquierda: los que ya tiraste quedan apagados.
   const total = nv.cuchillos, quedan = p.porLanzar, usados = total - quedan;

@@ -1,10 +1,10 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, VUELO, avanzar, revivir, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
+import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
-import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel } from "./hitItEscena";
+import { ALTO, ANCHO, DURACION_AVISO_JEFE, DURACION_CARTEL_MUNDO, fondoDeNivel, pintarHitIt, puntoDeImpacto, type Chispa, type FondoNivel, type MarcaNivel } from "./hitItEscena";
 import { crearVidas } from "./vidasJuego";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
 import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
@@ -33,6 +33,15 @@ let desdeFase = 0;
 let temblor = 0;
 let reloj = 0;
 let tNivel = 0;
+/** Los cuchillos clavados en este intento: es la puntuación (se ve en la esquina). */
+let aciertos = 0;
+/** Los niveles que pasó en este intento y lo que tardó en ellos (sin las pausas). */
+let nivelesPasados = 0;
+let duracionIntento = 0;
+/** Lo último que se mandó en este intento (cuchillos y niveles): no se repite. */
+let enviado = { cuchillos: 0, nivel: 0 };
+/** Su mejor marca antes de empezar este intento: para decir si la superó. */
+let marcaPrevia = 0;
 /** Vidas extra para seguir al chocar (con la tienda del Arcade). */
 const vidas = crearVidas(() => actualizar());
 /** Las chispas leves de los impactos (se apagan solas en unos 0.4 s). */
@@ -63,8 +72,10 @@ let cuadro = 0;
 let ultimo = 0;
 let tabla: TablaDiscos | null = null;
 let errorTabla = false;
-/** El nivel más alto que el servidor ya confirmó: desde ahí se cuenta cada partida. */
+/** La puntuación (cuchillos) más alta que el servidor ya confirmó: solo se manda lo que la supera. */
 let mejorConfirmado = 0;
+/** El nivel más alto que el servidor ya confirmó (los jefes se reclaman con él). */
+let nivelConfirmado = 0;
 let guardado: Guardado = "nada";
 let hoja = false;
 let nota = "";
@@ -82,8 +93,8 @@ function recordarTabla(t: TablaDiscos): void {
   try { globalThis.localStorage?.setItem(LLAVE_TABLA, JSON.stringify(t)); } catch { /* sin almacenamiento */ }
 }
 
-/** El nivel más alto que se sabe: el de la tabla (la del teléfono o la del servidor). */
-function mejorNivel(): number { return Math.min(NIVEL_MAXIMO, tabla?.tuMejor ?? 0); }
+/** Los cuchillos de su mejor intento que se saben: los de la tabla (la del teléfono o la del servidor). */
+function mejorMarca(): number { return Math.max(0, tabla?.tuMejor ?? 0); }
 
 // ── HTML ─────────────────────────────────────────────────────────────────────
 
@@ -106,7 +117,10 @@ export function htmlHitIt(): string {
     </div>`;
 }
 
-export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado, vidasHtml = ""): string {
+/** "1 cuchillo" o "N cuchillos". */
+function textoCuchillos(n: number): string { return n === 1 ? "1 cuchillo" : `${n} cuchillos`; }
+
+export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: number, g: Guardado, vidasHtml = ""): string {
   if (f === "jugando" || f === "superado") return "";
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
@@ -120,7 +134,7 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
         <p class="jd-capa-marca">OSFIT · Arcade</p>
         <p class="jd-capa-titulo">Hit It</p>
         <p class="jd-capa-texto">Toca para lanzar un cuchillo al blanco que gira. No toques los que ya están clavados. Cada 5 niveles hay un jefe con premio.</p>
-        <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor nivel: ${mejor}. Cada intento empieza en el nivel 1.` : "Empiezas en el nivel 1."}</p>
+        <p class="jd-capa-texto">${mejor > 0 ? `Tu mejor marca: ${textoCuchillos(mejor)}. Cada intento empieza en el nivel 1.` : "Cada cuchillo que claves suma un punto. Empiezas en el nivel 1."}</p>
         <button type="button" class="jd-boton" data-hi="jugar">${mejor > 0 ? "Jugar" : "Jugar"}</button>
         <button type="button" class="jd-boton secundario" data-hi="marcador">Ver marcador</button>
       </div>`;
@@ -131,8 +145,8 @@ export function htmlCapaHitIt(f: Fase, nivel: number, mejor: number, g: Guardado
   return `
     <div class="jd-capa-caja fin">
       <p class="jd-capa-marca">¡Chocaron!</p>
-      <p class="jd-capa-puntos">${nivel}</p>
-      <p class="jd-capa-texto">Nivel ${nivel}. Tu mejor nivel es ${mejor > 0 ? mejor : "el 1 cuando lo pases"}.</p>
+      <p class="jd-capa-puntos">${cuchillos}</p>
+      <p class="jd-capa-texto">${cuchillos === 1 ? "cuchillo clavado" : "cuchillos clavados"}, hasta el nivel ${nivel}. ${cuchillos > 0 && cuchillos > mejor ? "¡Nueva mejor marca!" : `Tu mejor marca: ${textoCuchillos(mejor)}.`}</p>
       ${nueva}
       ${vidasHtml}
       <button type="button" class="jd-boton" data-hi="jugar">Intentar otra vez</button>
@@ -167,7 +181,7 @@ function actualizar(): void {
   if (!caja) return;
   const capa = q("#hi-capa");
   if (capa) {
-    const html = htmlCapaHitIt(fase, nivelActual, mejorNivel(), guardado, vidas.html("hi"));
+    const html = htmlCapaHitIt(fase, nivelActual, aciertos, marcaPrevia, guardado, vidas.html("hi"));
     if (capa.dataset.html !== html) { capa.innerHTML = html; capa.dataset.html = html; }
     capa.hidden = fase === "jugando" || fase === "superado" || hoja;
   }
@@ -189,7 +203,7 @@ function actualizar(): void {
   const tuyo = q("#hi-tuyo");
   if (tuyo) {
     const mio = tabla?.filas.find((f) => f.esTuyo);
-    tuyo.textContent = mio ? `Vas en el lugar #${mio.puesto} con el nivel ${mio.puntos}.` : tabla ? "Pasa un nivel para entrar al marcador." : "";
+    tuyo.textContent = mio ? `Vas en el lugar #${mio.puesto} con ${textoCuchillos(mio.puntos)}.` : tabla ? "Clava un cuchillo para entrar al marcador." : "";
   }
 }
 
@@ -201,6 +215,7 @@ async function cargarTabla(): Promise<void> {
     const t = await api.tabla();
     tabla = t;
     mejorConfirmado = Math.max(mejorConfirmado, t.tuMejor);
+    nivelConfirmado = Math.max(nivelConfirmado, t.tuNivel ?? 0);
     recordarTabla(tabla);
     errorTabla = false;
     if (fase === "inicio") nivelActual = 1;
@@ -234,6 +249,7 @@ function procesar(): void {
         const r = await api.guardar(envio);
         pendientes.shift();
         mejorConfirmado = Math.max(mejorConfirmado, r.tabla.tuMejor);
+        nivelConfirmado = Math.max(nivelConfirmado, r.tabla.tuNivel ?? 0);
         tabla = r.tabla;
         recordarTabla(tabla);
         errorTabla = false;
@@ -267,18 +283,40 @@ async function equipar(id: string): Promise<void> {
   actualizar();
 }
 
+/**
+ * Manda el intento hasta ahora (cuchillos clavados y niveles pasados) si mejora lo que el servidor
+ * tiene. Cada envío trae todo el intento: el servidor se queda con lo mejor.
+ */
+function guardarIntento(): void {
+  if (!api) return;
+  const mejora = aciertos > mejorConfirmado || nivelesPasados > nivelConfirmado;
+  if (!mejora || (aciertos === enviado.cuchillos && nivelesPasados === enviado.nivel)) return;
+  enviado = { cuchillos: aciertos, nivel: nivelesPasados };
+  if (tabla) {
+    const local = conPartida(tabla, aciertos, api.nombre, vidas.estado.usadas);
+    tabla = { ...local.tabla, tuNivel: Math.max(tabla.tuNivel ?? 0, nivelesPasados) };
+    recordarTabla(tabla);
+  }
+  const duracionMs = Math.round(duracionIntento + (fase === "superado" ? 0 : duracionNivel));
+  enviar({ puntos: aciertos, apilados: aciertos, nivel: nivelesPasados, duracionMs, revividas: vidas.estado.usadas });
+}
+
 function terminarNivel(): void {
   const nivel = partida.nivel.n;
   duracionNivel = performance.now() - inicioNivel;
-  // Solo cuenta (y se guarda) lo que pasa de su mejor nivel confirmado: repetir uno ya pasado no suma.
-  if (nivel > mejorConfirmado && api) {
-    if (tabla) { const local = conPartida(tabla, nivel, api.nombre); tabla = local.tabla; recordarTabla(tabla); }
-    const envio: EnvioPartida = { puntos: nivel, apilados: nivel, duracionMs: Math.round(duracionNivel), revividas: vidas.estado.usadas, desde: Math.max(0, nivel - 1) };
-    enviar(envio);
-  }
+  nivelesPasados = nivel;
+  guardarIntento();
+  duracionIntento += duracionNivel;
   // Un jefe vencido se avisa siempre (también si el nivel ya estaba pasado): su cuchillo se gana la primera vez.
   if (partida.nivel.jefeId && api) { reclamos.push({ jefe: partida.nivel.jefeId, nivel }); procesar(); }
-  alPuntos("hitIt", nivel, mejorConfirmado > 0 ? mejorConfirmado : undefined);
+  alPuntos("hitIt", aciertos, mejorConfirmado > 0 ? mejorConfirmado : undefined);
+}
+
+/** Al chocar acaba el intento: también cuentan los cuchillos que sí se clavaron en el nivel donde chocó. */
+function terminarIntento(): void {
+  duracionNivel = performance.now() - inicioNivel;
+  guardarIntento();
+  alPuntos("hitIt", aciertos, mejorConfirmado > 0 ? mejorConfirmado : undefined);
 }
 
 // ── Juego ────────────────────────────────────────────────────────────────────
@@ -321,6 +359,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca();
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -347,11 +386,12 @@ function ciclo(ahora: number): void {
   if (fase === "jugando") {
     if (pendiente && lanzar(partida)) { pendiente = false; sonarLanzamiento(VUELO); }
     const ev = avanzar(partida, dt);
-    if (ev === "clavado" || ev === "superado") { temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
+    if (ev === "clavado" || ev === "superado") { aciertos++; temblor = 0.2; navigator.vibrate?.(15); sonarImpacto(partida.nivel.blanco); sacarChispas(partida.nivel.blanco); }
     if (ev === "choque") {
       sonarChoque();
       vidas.alMorir();
       fase = "choque"; desdeFase = 0; temblor = 0.35;
+      terminarIntento();
       navigator.vibrate?.(45);
       actualizar();
     }
@@ -383,6 +423,14 @@ function arrancar(): void {
   cuadro = requestAnimationFrame(ciclo);
 }
 
+/** En qué nivel se quedaron las demás personas del marcador (por sus cuchillos), y tú con tu mejor marca. */
+function marcasDelMarcador(): MarcaNivel[] {
+  const lista: MarcaNivel[] = (tabla?.filas ?? []).filter((f) => !f.esTuyo && f.puntos > 0).map((f) => ({ nivel: nivelDeCuchillos(f.puntos), nombre: f.nombre }));
+  const mio = mejorMarca();
+  if (mio > 0) lista.push({ nivel: nivelDeCuchillos(mio), nombre: "", tuyo: true });
+  return lista;
+}
+
 function dibujar(): void {
   const canvas = q<HTMLCanvasElement>("#hi-canvas");
   if (!canvas) return;
@@ -400,11 +448,14 @@ function dibujar(): void {
   pintarHitIt(c, partida, {
     k: fase === "superado" || fase === "choque" ? desdeFase : 0,
     temblor,
-    mejor: mejorNivel(),
+    mejor: mejorMarca(),
     aviso: partida.nivel.jefe ? tNivel : 99,
     reloj,
     nota,
     chispas,
+    aciertos,
+    marcas: marcasDelMarcador(),
+    tNivel,
     transicion: fondoAnterior && fase !== "inicio" && tNivel < DURACION_CARTEL_MUNDO ? { desde: fondoAnterior, k: tNivel, mundo: bancoDeNivel(nivelActual) + 1 } : undefined,
   });
 }

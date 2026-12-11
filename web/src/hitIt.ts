@@ -214,6 +214,30 @@ export function avanzar(p: Partida, dt: number): Evento | null {
   return evento;
 }
 
+/**
+ * Cuántos cuchillos hay que clavar en el nivel `n` (en uno de jefe, el mínimo o el máximo según
+ * el jefe que salga). La puntuación son los cuchillos clavados en un intento (entrenador,
+ * 2026-12-11). GEMELO: `cuchillosDeNivel` en `functions/src/hitIt.ts`.
+ */
+export function cuchillosDeNivel(n: number, maximo = false): number {
+  const base = Math.min(n > 75 ? 10 : 9, 6 + Math.floor((n - 1) / 9));
+  if (!esJefe(n)) return base;
+  return maximo ? Math.min(11, base + 4) : Math.min(10, base + 3);
+}
+
+/** Los cuchillos de los primeros `nivel` niveles (con el mínimo en los jefes). */
+export function cuchillosHasta(nivel: number): number {
+  let t = 0;
+  for (let n = 1; n <= Math.min(NIVEL_MAXIMO, Math.floor(nivel)); n++) t += cuchillosDeNivel(n);
+  return t;
+}
+
+/** El nivel en el que iba (y se quedó) quien clavó `cuchillos`: el primero que aún no completaba. */
+export function nivelDeCuchillos(cuchillos: number): number {
+  for (let n = 1; n <= NIVEL_MAXIMO; n++) if (cuchillos < cuchillosHasta(n)) return n;
+  return NIVEL_MAXIMO;
+}
+
 /** El nivel con el que arranca quien ya pasó `mejor`: el siguiente, sin pasar del último. */
 export function nivelDeInicio(mejor: number): number {
   const m = Number.isFinite(mejor) ? Math.floor(mejor) : 0;
