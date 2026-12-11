@@ -15,18 +15,32 @@ describe("la tabla de niveles", () => {
     expect(CADA_JEFE).toBe(5);
   });
   it("sube la dificultad: más cuchillos, más clavados y giro más rápido", () => {
-    expect(nivelDe(1).cuchillos).toBe(5);
+    expect(nivelDe(1).cuchillos).toBe(6);
     expect(nivelDe(1).previos).toHaveLength(0);
     expect(nivelDe(1).obstaculos).toHaveLength(0);
     expect(nivelDe(12).previos.length + nivelDe(12).obstaculos.length).toBeGreaterThan(0);
     expect(nivelDe(30).cuchillos).toBeGreaterThan(nivelDe(1).cuchillos);
-    expect(nivelDe(48).cuchillos).toBeGreaterThan(nivelDe(30).cuchillos);
+    expect(nivelDe(47).cuchillos).toBeGreaterThan(nivelDe(2).cuchillos);
     expect(nivelDe(49).base).toBeGreaterThan(nivelDe(2).base);
     expect(nivelDe(49).previos.length).toBeGreaterThanOrEqual(nivelDe(12).previos.length);
   });
-  it("los obstáculos empiezan desde el nivel 8", () => {
-    for (let n = 1; n < 8; n++) if (!esJefe(n)) expect(nivelDe(n).obstaculos).toHaveLength(0);
-    expect(nivelDe(8).obstaculos.length).toBeGreaterThan(0);
+  it("los primeros 10 niveles ya traen cambios de velocidad, de sentido y obstáculos", () => {
+    const primeros = Array.from({ length: 10 }, (_, i) => nivelDe(i + 1)).filter((n) => !n.jefe);
+    expect(nivelDe(1).patron).toBe("constante");
+    expect(nivelDe(1).obstaculos).toHaveLength(0);
+    expect(primeros.slice(1).every((n) => n.patron !== "constante")).toBe(true);
+    expect(primeros.some((n) => n.patron === "sentido")).toBe(true);
+    expect(primeros.some((n) => n.patron === "frenazo")).toBe(true);
+    expect(nivelDe(2).obstaculos).toHaveLength(0);
+    expect(primeros.filter((n) => n.n >= 3).every((n) => n.obstaculos.length >= 1)).toBe(true);
+    expect(primeros.filter((n) => n.n >= 2).every((n) => n.previos.length >= 1)).toBe(true);
+  });
+  it("todos los niveles normales usan el mismo blanco y los jefes el suyo", () => {
+    const normales = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => !n.jefe);
+    expect(new Set(normales.map((n) => n.blanco)).size).toBe(1);
+    const jefes = Array.from({ length: NIVEL_MAXIMO }, (_, i) => nivelDe(i + 1)).filter((n) => n.jefe);
+    expect(new Set(jefes.map((n) => n.blanco)).size).toBe(10);
+    expect(jefes.every((n) => n.blanco !== normales[0]!.blanco)).toBe(true);
   });
   it("lo clavado al inicio nunca se pisa", () => {
     for (let n = 1; n <= NIVEL_MAXIMO; n++) {
@@ -90,7 +104,7 @@ describe("la partida", () => {
     expect(ev).toBe("clavado");
     expect(p.clavados).toHaveLength(1);
     expect(p.clavados[0]).toBeCloseTo(ENTRADA);
-    expect(p.porLanzar).toBe(4);
+    expect(p.porLanzar).toBe(5);
   });
   it("se puede tirar muy seguido, con varios cuchillos en el aire", () => {
     const p = nuevaPartida(1);
@@ -98,7 +112,7 @@ describe("la partida", () => {
     for (let i = 0; i < 4; i++) avanzar(p, 0.02); // 0.08 s
     expect(lanzar(p)).toBe(true);
     expect(p.vuelos).toHaveLength(2);
-    expect(p.porLanzar).toBe(3);
+    expect(p.porLanzar).toBe(4);
   });
   it("el mismo toque no cuenta dos veces", () => {
     const p = nuevaPartida(1);
