@@ -58,8 +58,8 @@ let errorCofre = false;
 let cuchilloCae: { id: string; desde: number } | null = null;
 /** La pantalla de jefe descubierto que está a la vista (al vencer por primera vez a un jefe). */
 let descubierto: { desde: number } | null = null;
-/** El cuchillo que cae cuando termina esa pantalla. */
-let cuchilloPendiente: string | null = null;
+/** La pantalla de jefe descubierto que sale en cuanto termina la animación del cofre y del cuchillo. */
+let descubrirPendiente: { jefe: string; nivel: number; vencidos?: string[]; desde: number; conCuchillo: boolean } | null = null;
 
 /** Los cofres de jefe que tiene sin abrir (los manda el servidor con la tabla). */
 function cofresPorAbrir(): PremioCofre[] { return tabla?.cofres ?? []; }
@@ -324,10 +324,9 @@ function procesar(): void {
         reclamos.shift();
         const nuevoCuchillo = r.nuevo && r.cuchillo && !ganados.includes(r.cuchillo) ? r.cuchillo : null;
         if (nuevoCuchillo) ganados.push(nuevoCuchillo);
-        if (r.nuevo && fase === "superado" && !descubierto && mostrarDescubierto(r0.jefe, r0.nivel, r.vencidos)) {
-          // Primero la pantalla de jefe descubierto; el cuchillo cae al terminar.
-          cuchilloPendiente = nuevoCuchillo;
-        } else if (nuevoCuchillo && fase === "superado") cuchilloCae = { id: nuevoCuchillo, desde: reloj };
+        // El cuchillo cae junto con el cofre; la pantalla de jefe descubierto sale cuando termina esa animación.
+        if (nuevoCuchillo && fase === "superado") cuchilloCae = { id: nuevoCuchillo, desde: reloj };
+        if (r.nuevo && fase === "superado" && !descubierto) descubrirPendiente = { jefe: r0.jefe, nivel: r0.nivel, vencidos: r.vencidos, desde: reloj, conCuchillo: !!nuevoCuchillo };
       } catch { break; }
     }
     actualizar();
@@ -378,7 +377,6 @@ function mostrarDescubierto(jefeId: string, nivel: number, vencidos?: string[]):
 function cerrarDescubierto(): void {
   descubierto = null;
   const cont = q("#hi-descubre"); if (cont) { cont.hidden = true; cont.innerHTML = ""; }
-  if (cuchilloPendiente) { cuchilloCae = { id: cuchilloPendiente, desde: reloj }; cuchilloPendiente = null; }
 }
 
 /** El cuchillo que se está equipando (el botón dice "Equipando..." mientras el servidor responde). */
@@ -461,7 +459,7 @@ function elegirJefe(n: number): number {
 
 function empezarNivel(n: number): void {
   nivelActual = n;
-  descubierto = null; cuchilloPendiente = null; const dd = q("#hi-descubre"); if (dd) dd.hidden = true;
+  descubierto = null; descubrirPendiente = null; const dd = q("#hi-descubre"); if (dd) dd.hidden = true;
   cofreEnPantalla = false;
   cuchilloCae = null;
   // En un nivel de jefe sale uno al azar del banco.
@@ -489,7 +487,7 @@ function jugar(): void {
   if (pendientes.length > 0) procesar();
   alEmpezarPartida("hitIt");
   vidas.nuevaPartida();
-  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false; cuchilloCae = null; descubierto = null; cuchilloPendiente = null;
+  aciertos = 0; nivelesPasados = 0; duracionIntento = 0; enviado = { cuchillos: 0, nivel: 0 }; marcaPrevia = mejorMarca(); recordRotoEn = -1; cofreAbierto = null; cofreEnPantalla = false; errorCofre = false; cuchilloCae = null; descubierto = null; descubrirPendiente = null;
   ganados = [];
   chispas = [];
   resueltos = [];
@@ -511,7 +509,7 @@ function tocar(): void {
  * es nuevo, y mientras cae no se pasa al siguiente nivel.
  */
 function esperaCuchillo(): boolean {
-  if (descubierto) return true;
+  if (descubierto || descubrirPendiente) return true;
   if (cuchilloCae) return reloj - cuchilloCae.desde < DURACION_CAIDA;
   return !!api && !!partida.nivel.jefeId && (reclamos.length > 0 || pendientes.length > 0) && desdeFase < 4;
 }
@@ -544,6 +542,9 @@ function ciclo(ahora: number): void {
       terminarNivel();
       actualizar();
     }
+  } else if (fase === "superado" && descubrirPendiente && reloj - descubrirPendiente.desde >= (descubrirPendiente.conCuchillo ? DURACION_CAIDA : 1.2)) {
+    const d = descubrirPendiente; descubrirPendiente = null;
+    mostrarDescubierto(d.jefe, d.nivel, d.vencidos);
   } else if (fase === "superado" && descubierto && reloj - descubierto.desde >= DURACION_DESCUBRE) {
     cerrarDescubierto();
   } else if (fase === "superado" && desdeFase >= (cofreEnPantalla ? PAUSA_COFRE : PAUSA_SUPERADO) && !esperaCuchillo()) {
