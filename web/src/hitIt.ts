@@ -27,9 +27,9 @@ export const VUELO = 0.1;
  * evita que un mismo toque cuente dos veces.
  */
 export const ENFRIAMIENTO = 0.16;
-/** Qué tan cerca (en radianes) puede quedar un cuchillo de otro, o de un obstáculo, sin chocar. */
-export const SEP_CUCHILLO = 0.22;
-export const SEP_OBSTACULO = 0.26;
+/** Qué tan cerca (en radianes) puede quedar un cuchillo de otro, o de un obstáculo, sin chocar: lo justo para que las guardas (13 de ancho, a unos 71 del centro) apenas se toquen (entrenador, 2026-12-11). */
+export const SEP_CUCHILLO = 0.19;
+export const SEP_OBSTACULO = 0.21;
 export const TAU = Math.PI * 2;
 
 
