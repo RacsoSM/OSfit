@@ -1,5 +1,7 @@
 import type { Partida } from "../hitIt";
 import { ENTRADA, VUELO } from "../hitIt";
+import { pintarCuchillo } from "../hitItCuchillos";
+import { aspectoActual } from "./aspectosJuego";
 
 /**
  * El dibujo de Hit It (estilo plano, sin contorno oscuro; pantalla "Brasa": carbón con rayas). Los
@@ -59,12 +61,7 @@ const TEMA = {
 /** Un cuchillo con la punta en (tx, ty), mirando hacia adentro; `ang` es hacia donde sale el mango. */
 export function cuchillo(c: Ctx, tx: number, ty: number, ang: number, s = 1): void {
   c.save(); c.translate(tx, ty); c.rotate(ang); c.scale(s, s);
-  c.fillStyle = TEMA.hoja; c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(6, -4.4, 14, -4.6); c.lineTo(27, -4.2); c.lineTo(27, 4.2); c.lineTo(14, 4.4); c.quadraticCurveTo(6, 3.6, 0, 0); c.fill();
-  c.fillStyle = TEMA.hojaSombra; c.beginPath(); c.moveTo(2, 0.6); c.quadraticCurveTo(7, 3.4, 14, 3.6); c.lineTo(26, 3.6); c.lineTo(26, 1); c.lineTo(10, 1); c.closePath(); c.fill();
-  c.fillStyle = TEMA.raya2; c.fillRect(26, -6.4, 3.4, 12.8);
-  c.fillStyle = TEMA.mango; c.beginPath(); c.roundRect(29.4, -4, 15, 8, 3); c.fill();
-  c.strokeStyle = TEMA.mangoOscuro; c.lineWidth = 1.6;
-  for (let i = 0; i < 4; i++) { c.beginPath(); c.moveTo(32.5 + i * 3.4, -3.6); c.lineTo(30.5 + i * 3.4, 3.6); c.stroke(); }
+  pintarCuchillo(c, aspectoActual("cuchillo"));
   c.restore();
 }
 

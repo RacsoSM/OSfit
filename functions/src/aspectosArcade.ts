@@ -3,7 +3,7 @@
  * GEMELO de `web/src/aspectosArcade.ts`.
  */
 
-export const RANURAS_ASPECTO = ["discos", "fitbird", "jumper", "correle", "turboshake", "estela"] as const;
+export const RANURAS_ASPECTO = ["discos", "fitbird", "jumper", "correle", "turboshake", "estela", "cuchillo"] as const;
 export type RanuraAspecto = (typeof RANURAS_ASPECTO)[number];
 
 export interface FichaAspecto {
@@ -12,6 +12,8 @@ export interface FichaAspecto {
   nombre: string;
   precio: number;
   temporada?: "navidad";
+  /** Solo lo suelta ese jefe de Hit It (1 a 10): no se vende. */
+  soloJefe?: number;
 }
 
 export const ASPECTOS: readonly FichaAspecto[] = [
@@ -50,6 +52,17 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "es-fuego", ranura: "estela", nombre: "Estela de Fuego", precio: 18 },
   { id: "es-rayo", ranura: "estela", nombre: "Estela Eléctrica", precio: 22 },
   { id: "es-galaxia", ranura: "estela", nombre: "Estela Galaxia", precio: 22 },
+  // Hit It (cuchillos)
+  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", precio: 12 },
+  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", precio: 15 },
+  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", precio: 18 },
+  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", precio: 20 },
+  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", precio: 22 },
+  { id: "ch-dorado", ranura: "cuchillo", nombre: "Daga de torneo", precio: 25, soloJefe: 2 },
+  { id: "ch-lava", ranura: "cuchillo", nombre: "Daga de magma", precio: 25, soloJefe: 4 },
+  { id: "ch-jade", ranura: "cuchillo", nombre: "Daga de jade", precio: 25, soloJefe: 6 },
+  { id: "ch-pirata", ranura: "cuchillo", nombre: "Machete pirata", precio: 28, soloJefe: 8 },
+  { id: "ch-cristal", ranura: "cuchillo", nombre: "Daga de cristal", precio: 30, soloJefe: 10 },
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", precio: 25, temporada: "navidad" },
   { id: "ts-trineo", ranura: "turboshake", nombre: "Trineo de Santa", precio: 28, temporada: "navidad" },

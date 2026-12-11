@@ -368,6 +368,7 @@ export const comprarAspecto = onCall({ region: REGION }, async (request) => {
   const ficha = aspectoDe(id);
   if (!ficha) throw new HttpsError("invalid-argument", "aspecto_invalido");
   if (ficha.temporada === "navidad" && !temporadaNavidadActiva()) throw new HttpsError("failed-precondition", "temporada_terminada");
+  if (ficha.soloJefe) throw new HttpsError("failed-precondition", "solo_de_jefe");
   const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());

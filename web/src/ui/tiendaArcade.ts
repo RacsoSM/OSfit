@@ -225,6 +225,7 @@ const SECCIONES = [
   { id: "jumper", titulo: "Jumper", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="7" r="3.5"/><path d="M7 20l2-7h6l2 7"/></svg>` },
   { id: "correle", titulo: "Correle", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 19l4-8 4 3 4-9"/><circle cx="17" cy="4" r="2"/></svg>` },
   { id: "turboshake", titulo: "Turbo", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2c3 4 4 8 3 13H9C8 10 9 6 12 2z"/><path d="M9 15l-3 3M15 15l3 3"/></svg>` },
+  { id: "cuchillos", titulo: "Cuchillos", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"><path d="M4 20L14 10l5-5 1 4-6 7z"/><path d="M13 17l-3-3"/></svg>` },
   { id: "otros", titulo: "Otros", icono: `<svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor"><rect x="3.5" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="13" y="3.5" width="7.5" height="7.5" rx="2"/><rect x="3.5" y="13" width="7.5" height="7.5" rx="2"/><rect x="13" y="13" width="7.5" height="7.5" rx="2"/></svg>` },
 ] as const;
 type IdSeccion = (typeof SECCIONES)[number]["id"];
@@ -465,7 +466,9 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
     ? `<button type="button" class="ar-tienda-accion puesto" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.ranura}` ? "…" : "En uso · Quitar"}</button>`
     : tiene
       ? `<button type="button" class="ar-tienda-accion" data-tienda-ar="poner-aspecto" data-ranura="${a.ranura}" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}>${enviando === `p:${a.id}` ? "…" : "Usar"}</button>`
-      : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, a.precio)}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
+      : a.soloJefe
+        ? `<span class="ar-tienda-accion" aria-disabled="true">Jefe ${a.soloJefe} de Hit It</span>`
+        : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-aspecto" data-aspecto="${a.id}" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, a.precio)}>${enviando === a.id ? "…" : etiquetaPrecio(a.precio)}</button>`;
   return `<div class="ar-asp-card">
     <span class="ar-asp-preview">${svgAspecto(a.id)}</span>
     <span class="ar-asp-info"><b>${escapar(a.nombre)}</b><small>${escapar(a.desc)}</small></span>
@@ -473,7 +476,10 @@ function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
   </div>`;
 }
 
-function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake"): string {
+function seccionAspectos(c: CarteraArcade, sec: "discos" | "fitbird" | "jumper" | "correle" | "turboshake" | "cuchillos"): string {
+  if (sec === "cuchillos") {
+    return `<p class="ar-tienda-nota">Cuchillos para Hit It. El azul viene de serie; unos se compran y otros los suelta un jefe. Toca 👁️ Ver para probarlos.</p>${ASPECTOS.filter((a) => a.ranura === "cuchillo").map((a) => tarjetaAspecto(c, a)).join("")}`;
+  }
   if (sec === "turboshake") {
     const pers = ASPECTOS.filter((a) => a.ranura === "turboshake" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");
     const estelas = ASPECTOS.filter((a) => a.ranura === "estela" && !a.temporada).map((a) => tarjetaAspecto(c, a)).join("");

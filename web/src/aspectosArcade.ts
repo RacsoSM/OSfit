@@ -3,7 +3,7 @@
  * GEMELO de `functions/src/aspectosArcade.ts`.
  */
 
-export const RANURAS_ASPECTO = ["discos", "fitbird", "jumper", "correle", "turboshake", "estela"] as const;
+export const RANURAS_ASPECTO = ["discos", "fitbird", "jumper", "correle", "turboshake", "estela", "cuchillo"] as const;
 export type RanuraAspecto = (typeof RANURAS_ASPECTO)[number];
 
 export interface FichaAspecto {
@@ -13,6 +13,8 @@ export interface FichaAspecto {
   desc: string;
   precio: number;
   temporada?: "navidad";
+  /** Solo lo suelta ese jefe de Hit It (1 a 10): no se vende. */
+  soloJefe?: number;
 }
 
 export const ASPECTOS: readonly FichaAspecto[] = [
@@ -51,6 +53,17 @@ export const ASPECTOS: readonly FichaAspecto[] = [
   { id: "es-fuego", ranura: "estela", nombre: "Estela de Fuego", desc: "Flama intensa naranja-amarilla con brasas.", precio: 18 },
   { id: "es-rayo", ranura: "estela", nombre: "Estela Eléctrica", desc: "Descargas en zigzag cian y blanco.", precio: 22 },
   { id: "es-galaxia", ranura: "estela", nombre: "Estela Galaxia", desc: "Polvo espacial morado con estrellitas blancas.", precio: 22 },
+  // Hit It (cuchillos)
+  { id: "ch-cocina", ranura: "cuchillo", nombre: "Cuchillo de cocina", desc: "Hoja ancha con lomo curvo y mango de madera con remaches.", precio: 12 },
+  { id: "ch-kunai", ranura: "cuchillo", nombre: "Kunai", desc: "Hoja de laurel con guarda corta y anillo al final del mango.", precio: 15 },
+  { id: "ch-hielo", ranura: "cuchillo", nombre: "Daga de hielo", desc: "Hoja de cristal celeste con mango blanco y azul.", precio: 18 },
+  { id: "ch-ninja", ranura: "cuchillo", nombre: "Cuchillo ninja", desc: "Hoja negra con filo rojo y mango envuelto en tela.", precio: 20 },
+  { id: "ch-neon", ranura: "cuchillo", nombre: "Daga neón", desc: "Hoja cian brillante y mango magenta con luz.", precio: 22 },
+  { id: "ch-dorado", ranura: "cuchillo", nombre: "Daga de torneo", desc: "Hoja dorada, guarda en cruz y mango rojo con gema. Premio del jefe 2.", precio: 25, soloJefe: 2 },
+  { id: "ch-lava", ranura: "cuchillo", nombre: "Daga de magma", desc: "Hoja negra con vetas de lava y mango de brasa. Premio del jefe 4.", precio: 25, soloJefe: 4 },
+  { id: "ch-jade", ranura: "cuchillo", nombre: "Daga de jade", desc: "Hoja verde translúcida con empuñadura dorada. Premio del jefe 6.", precio: 25, soloJefe: 6 },
+  { id: "ch-pirata", ranura: "cuchillo", nombre: "Machete pirata", desc: "Hoja curva ancha, guarda de oro y mango de cuero. Premio del jefe 8.", precio: 28, soloJefe: 8 },
+  { id: "ch-cristal", ranura: "cuchillo", nombre: "Daga de cristal", desc: "Hoja facetada violeta y cian con gema en el pomo. Premio del jefe 10.", precio: 30, soloJefe: 10 },
   // Temporada Navidad
   { id: "cp-grinch", ranura: "correle", nombre: "Grinch Runner", desc: "El Grinch con traje navideño corriendo por la pista.", precio: 25, temporada: "navidad" },
   { id: "ts-trineo", ranura: "turboshake", nombre: "Trineo de Santa", desc: "Trineo rojo y dorado con bolsa de regalos.", precio: 28, temporada: "navidad" },
