@@ -32,41 +32,34 @@ function radial(c: Ctx, x: number, y: number, r0: number, r1: number, paradas: [
 export const BLANCOS_REALISTAS: Record<string, Dibujo> = {
   pizza(c, r, a) {
     c.save(); c.rotate(a);
-    // Orilla dorada, irregular, con ampollas quemadas.
-    mancha(c, r * 0.95, 0.05, 4); rellenar(c, radial(c, -r * 0.2, -r * 0.2, r * 0.2, r, [[0, "#f3c46a"], [0.7, "#d9953a"], [1, "#a8631f"]]));
-    for (let i = 0; i < 9; i++) { const t = azar(i + 3) * TAU; circ(c, Math.cos(t) * r * 0.88, Math.sin(t) * r * 0.88, 2 + azar(i) * 3.2, "rgba(120,60,10,0.55)"); }
-    // Salsa y queso derretido, desbordando un poco.
-    mancha(c, r * 0.8, 0.06, 9); rellenar(c, "#c8381c");
-    mancha(c, r * 0.76, 0.1, 15); rellenar(c, radial(c, r * 0.1, -r * 0.1, r * 0.1, r * 0.8, [[0, "#ffe08a"], [1, "#f2b441"]]));
-    for (let i = 0; i < 7; i++) { const t = azar(i + 20) * TAU, d = azar(i + 40) * r * 0.55; elip(c, Math.cos(t) * d, Math.sin(t) * d, 5 + azar(i) * 5, 3 + azar(i + 1) * 3, t, "rgba(205,120,20,0.45)"); }
-    // Pepperoni: algo chuecos, con borde oscuro y manchitas de grasa.
-    const pep: [number, number, number][] = [[0.42, 0.2, 0.19], [0.5, 2.3, 0.17], [0.38, 4.3, 0.2], [0.12, 1.0, 0.16], [0.14, 3.6, 0.15], [0.62, 5.5, 0.14]];
-    pep.forEach(([d, t, q], i) => {
-      c.save(); c.translate(Math.cos(t) * r * d * 1.1, Math.sin(t) * r * d * 1.1); c.rotate(i);
-      mancha(c, r * q, 0.1, i + 50); rellenar(c, "#8f1d14");
-      mancha(c, r * q * 0.86, 0.1, i + 60); rellenar(c, radial(c, -2, -2, 1, r * q, [[0, "#e04a30"], [1, "#b82a1c"]]));
-      circ(c, -r * q * 0.25, -r * q * 0.15, r * q * 0.14, "#f08a5a"); circ(c, r * q * 0.3, r * q * 0.2, r * q * 0.1, "#8f1d14");
-      c.restore();
-    });
-    // Albahaca.
-    for (let i = 0; i < 3; i++) { const t = 1.4 + i * 2.1; c.save(); c.translate(Math.cos(t) * r * 0.3, Math.sin(t) * r * 0.3); c.rotate(t); elip(c, 0, 0, r * 0.12, r * 0.06, 0, "#2f8f3a"); c.strokeStyle = "#1f6a2a"; c.lineWidth = 1; c.beginPath(); c.moveTo(-r * 0.11, 0); c.lineTo(r * 0.11, 0); c.stroke(); c.restore(); }
+    // La pizza de siempre: orilla dorada, queso naranja, pepperonis redondos y rebanadas marcadas.
+    mancha(c, r * 0.97, 0.025, 4); rellenar(c, "#b8721f");
+    mancha(c, r * 0.93, 0.025, 4.5); rellenar(c, radial(c, -r * 0.25, -r * 0.25, r * 0.1, r, [[0, "#f6c168"], [1, "#d9953a"]]));
+    mancha(c, r * 0.8, 0.03, 9); rellenar(c, "#d63a1f");
+    mancha(c, r * 0.77, 0.04, 15); rellenar(c, radial(c, -r * 0.15, -r * 0.15, r * 0.1, r * 0.8, [[0, "#ffd75e"], [1, "#f5a623"]]));
+    // Rebanadas.
+    c.strokeStyle = "rgba(170,90,10,0.55)"; c.lineWidth = 2;
+    for (let i = 0; i < 8; i++) { const t = (i * TAU) / 8 + 0.2; c.beginPath(); c.moveTo(0, 0); c.lineTo(Math.cos(t) * r * 0.9, Math.sin(t) * r * 0.9); c.stroke(); }
+    // Pepperonis redondos, uno por rebanada, alternando el anillo.
+    for (let i = 0; i < 8; i++) {
+      const t = (i * TAU) / 8 + 0.2 + TAU / 16, d = i % 2 ? 0.58 : 0.34, x = Math.cos(t) * r * d, y = Math.sin(t) * r * d, q = r * 0.14;
+      circ(c, x, y, q, "#9c1c14"); circ(c, x, y, q * 0.88, "#d93a2b"); circ(c, x - q * 0.25, y - q * 0.3, q * 0.22, "#f08a6a");
+      circ(c, x + q * 0.35, y + q * 0.1, q * 0.14, "#9c1c14"); circ(c, x - q * 0.1, y + q * 0.45, q * 0.12, "#9c1c14");
+    }
+    // Hojas verdes y aceitunas de adorno.
+    for (let i = 0; i < 4; i++) { const t = 0.9 + i * 1.6, d = 0.66; c.save(); c.translate(Math.cos(t) * r * d, Math.sin(t) * r * d); c.rotate(t); elip(c, 0, 0, r * 0.07, r * 0.035, 0, "#2f9a3a"); c.restore(); }
     c.restore();
   },
   queso(c, r, a) {
     c.save(); c.rotate(a);
-    // Rueda de queso con corteza gruesa y forma no perfecta.
-    mancha(c, r * 0.96, 0.05, 2); rellenar(c, "#b9741c");
-    mancha(c, r * 0.88, 0.06, 2.4); rellenar(c, radial(c, -r * 0.25, -r * 0.3, r * 0.1, r * 1.05, [[0, "#ffe27a"], [0.65, "#f6c43a"], [1, "#dc9a18"]]));
-    // Grietas finas y manchas de cocción.
-    c.strokeStyle = "rgba(160,100,10,0.4)"; c.lineWidth = 1.4;
-    for (let i = 0; i < 5; i++) { const t = azar(i + 7) * TAU; c.beginPath(); c.moveTo(Math.cos(t) * r * 0.55, Math.sin(t) * r * 0.55); c.quadraticCurveTo(Math.cos(t + 0.3) * r * 0.65, Math.sin(t + 0.3) * r * 0.65, Math.cos(t + 0.1) * r * 0.78, Math.sin(t + 0.1) * r * 0.78); c.stroke(); }
-    // Agujeros de tamaños distintos, con sombra por dentro.
-    const huecos: [number, number, number][] = [[-0.38, -0.3, 0.17], [0.34, -0.38, 0.12], [0.08, 0.12, 0.2], [-0.5, 0.2, 0.1], [0.5, 0.28, 0.14], [-0.1, -0.62, 0.08], [0.12, 0.62, 0.09], [-0.28, 0.56, 0.07], [0.68, -0.05, 0.07], [-0.66, -0.12, 0.06]];
+    // El queso de caricatura: amarillo, con hoyos redondos de varios tamaños.
+    mancha(c, r * 0.97, 0.025, 2); rellenar(c, "#e0a010");
+    mancha(c, r * 0.9, 0.03, 2.4); rellenar(c, radial(c, -r * 0.25, -r * 0.3, r * 0.1, r, [[0, "#ffe66d"], [1, "#f9c22e"]]));
+    const huecos: [number, number, number][] = [[-0.4, -0.32, 0.19], [0.36, -0.42, 0.13], [0.06, 0.08, 0.22], [-0.52, 0.26, 0.11], [0.52, 0.22, 0.15], [-0.08, -0.66, 0.09], [0.14, 0.66, 0.1], [-0.3, 0.6, 0.08], [0.7, -0.1, 0.07], [-0.7, -0.08, 0.06]];
     for (const [x, y, q] of huecos) {
-      c.save(); c.translate(x * r, y * r); mancha(c, r * q, 0.18, x * 9 + y * 7);
-      rellenar(c, radial(c, -r * q * 0.3, -r * q * 0.3, 1, r * q * 1.1, [[0, "#c47a14"], [1, "#8a4f0a"]]));
-      c.restore();
-      circ(c, x * r + r * q * 0.35, y * r + r * q * 0.4, r * q * 0.22, "rgba(255,230,140,0.7)");
+      circ(c, x * r, y * r, r * q, "#d88f0c");
+      circ(c, x * r + r * q * 0.12, y * r + r * q * 0.14, r * q * 0.8, "#f0b520");
+      circ(c, x * r - r * q * 0.3, y * r - r * q * 0.3, r * q * 0.18, "rgba(255,255,255,0.55)");
     }
     c.restore();
   },
