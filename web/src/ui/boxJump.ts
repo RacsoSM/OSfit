@@ -1,4 +1,5 @@
 import { alEmpezarPartida, alHazana, alPuntos } from "./misionesEnJuego";
+import { estaEnCola } from "../colaArcade";
 import {
   ANCHO, ETAPAS, METROS_NEBULOSA, METROS_POR_PISO, RADIO, UNIDADES_POR_METRO, avanzar, metros, nivelMostrado, nuevoSalto, type Cajon, type Salto, revivir,
 } from "../boxJump";
@@ -253,7 +254,9 @@ async function enviar(envio: EnvioPartida, id: number, intento: number): Promise
     errorTabla = false;
     if (id === idPartida) { record = record || r.record; guardado = "nada"; }
     if (pendientes.length > 0) reenviarPendientes();
-  } catch {
+  } catch (e) {
+    // Quedó guardado en el teléfono (`colaArcade.ts`): se manda solo con internet.
+    if (estaEnCola(e)) { if (id === idPartida) guardado = "nada"; actualizar(); return; }
     if (intento < 2) { setTimeout(() => void enviar(envio, id, intento + 1), 2500); return; }
     pendientes.push({ envio, id });
     if (id === idPartida) guardado = "error";

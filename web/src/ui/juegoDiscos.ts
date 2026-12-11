@@ -1,4 +1,5 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { estaEnCola } from "../colaArcade";
 import {
   ANCHO_TABLERO, avanzar, nuevaPartida, pesoDe, soltar, type Partida, revivir,
 } from "../juegoDiscos";
@@ -370,7 +371,9 @@ async function enviar(envio: EnvioPartida, id: number, intento: number): Promise
     if (id === idPartida) { record = record || r.record; guardado = "nada"; }
     // Si alguna anterior se había quedado sin guardar, ahora que hay conexión va también.
     if (pendientes.length > 0) reenviarPendientes();
-  } catch {
+  } catch (e) {
+    // Quedó guardado en el teléfono (`colaArcade.ts`): se manda solo con internet.
+    if (estaEnCola(e)) { if (id === idPartida) guardado = "nada"; actualizar(); return; }
     if (intento < 2) { setTimeout(() => void enviar(envio, id, intento + 1), 2500); return; }
     pendientes.push({ envio, id });
     if (id === idPartida) guardado = "error";

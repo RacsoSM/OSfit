@@ -1,4 +1,5 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
+import { estaEnCola } from "../colaArcade";
 import { aspectoDe } from "../aspectosArcade";
 import { NIVEL_MAXIMO, VUELO, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel, jefeDe } from "../hitItJefes";
@@ -329,6 +330,8 @@ function procesar(): void {
         errorTabla = false;
         guardado = "nada";
       } catch (e) {
+        // Quedó guardada en el teléfono (`colaArcade.ts`): se manda sola con internet.
+        if (estaEnCola(e)) { pendientes.shift(); guardado = "nada"; continue; }
         // Si el servidor dice que la partida no es válida, reintentarla no sirve: se descarta.
         if (String((e as { code?: unknown }).code ?? "").includes("invalid-argument")) { pendientes.shift(); continue; }
         guardado = "error";
@@ -347,7 +350,11 @@ function procesar(): void {
         if (fase === "superado" && cofreEnPantalla && cofreInicio === null) cofreInicio = reloj;
         if (nuevoCuchillo && fase === "superado") cuchilloCae = { id: nuevoCuchillo, desde: reloj };
         if (r.nuevo && fase === "superado" && !descubierto) descubrirPendiente = { jefe: r0.jefe, nivel: r0.nivel, vencidos: r.vencidos, desde: reloj, conCuchillo: !!nuevoCuchillo };
-      } catch { break; }
+      } catch (e) {
+        // El reclamo quedó guardado en el teléfono: se manda solo con internet.
+        if (estaEnCola(e)) { reclamos.shift(); continue; }
+        break;
+      }
     }
     actualizar();
   });

@@ -85,6 +85,8 @@ import { almacenesDelNavegador, saludDeLosAlmacenes } from "./sesion";
 import type { MotivoSinAcceso, ResultadoSesion } from "./sesion";
 import { aplicarPaleta } from "./paleta";
 import { almacenCola, encolar, enviarPendientes, pendientesDe } from "./cola";
+import type { EnvioPartida, RespuestaPartida } from "./ui/juegoDiscos";
+import { almacenColaArcade, enviarColaArcade, enviarOGuardar, type JuegoArcade, type Tarea } from "./colaArcade";
 import type { Envio } from "./registro";
 import { indiceBanco, urlGif, type IndiceBanco } from "./banco";
 import { saludo, conectarSaludo, actualizarNombre } from "./ui/saludo";
@@ -378,6 +380,30 @@ async function arrancar(): Promise<void> {
   let configGrupos: ConfigGrupos | null = null;
   /** Los entrenamientos que se terminaron sin internet, en el teléfono (`cola.ts`). */
   const cola = almacenCola((() => { try { return localStorage; } catch { return null; } })());
+
+  /**
+   * El Arcade sin internet (`colaArcade.ts`): las partidas y los jefes de Hit It que no se pudieron mandar
+   * se guardan en el teléfono y salen solos al volver la señal.
+   */
+  const colaArcade = almacenColaArcade((() => { try { return localStorage; } catch { return null; } })());
+  const mandarArcade = (t: Tarea): Promise<{ data: unknown }> => {
+    if (t.tipo === "jefe") return jefeVencidoHitIt({ jefe: t.jefe, nivel: t.nivel });
+    const guardarDe: Record<JuegoArcade, (p: EnvioPartida) => Promise<{ data: unknown }>> = {
+      discos: guardarPartidaDiscos, kettlebell: guardarPartidaKettlebell, boxjump: guardarPartidaBoxJump,
+      pesarun: guardarPartidaPesaRun, turboshake: guardarPartidaTurboShake, hitit: guardarPartidaHitIt,
+    };
+    return guardarDe[t.juego](t.envio);
+  };
+  const sinRedArcade = (): boolean => modoSinDatos() || senalDudosa || navigator.onLine === false;
+  /** Manda la partida, o la guarda en el teléfono si no hay red (el juego recibe `errorEnCola`). */
+  const guardarArcade = (juego: JuegoArcade) => async <R>(p: Parameters<typeof guardarPartidaDiscos>[0]): Promise<R> =>
+    (await enviarOGuardar(colaArcade, clienteId, { tipo: "partida", juego, envio: p }, mandarArcade, sinRedArcade)).data as R;
+  let enviandoArcade = false;
+  function enviarArcade(): void {
+    if (enviandoArcade || sinRedArcade()) return;
+    enviandoArcade = true;
+    void enviarColaArcade(colaArcade, clienteId, mandarArcade).finally(() => { enviandoArcade = false; });
+  }
   let pendientes = pendientesDe(cola.leer(), clienteId).length;
   let enviandoCola = false;
   let otraVuelta = false;
@@ -1024,22 +1050,22 @@ async function arrancar(): Promise<void> {
     };
     const cajaJuego = document.querySelector<HTMLElement>("#juego");
     const mDiscos = juego(parteDiscos, "juego");
-    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => avisarGloton((await guardarPartidaDiscos(p)).data), tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaJuego && mDiscos) mDiscos.mostrarJuego(cajaJuego, activa.contenedorPropio === "juego", { guardar: async (p) => avisarGloton(await guardarArcade("discos")<RespuestaPartida>(p)), tabla: async () => (await tablaDiscos({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaKettlebell = document.querySelector<HTMLElement>("#kettlebell");
     const mKettlebell = juego(parteKettlebell, "kettlebell");
-    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => avisarGloton((await guardarPartidaKettlebell(p)).data), tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaKettlebell && mKettlebell) mKettlebell.mostrarKettlebell(cajaKettlebell, activa.contenedorPropio === "kettlebell", { guardar: async (p) => avisarGloton(await guardarArcade("kettlebell")<RespuestaPartida>(p)), tabla: async () => (await tablaKettlebell({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaBoxJump = document.querySelector<HTMLElement>("#boxjump");
     const mBoxJump = juego(parteBoxJump, "boxjump");
-    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => avisarGloton((await guardarPartidaBoxJump(p)).data), tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaBoxJump && mBoxJump) mBoxJump.mostrarBoxJump(cajaBoxJump, activa.contenedorPropio === "boxjump", { guardar: async (p) => avisarGloton(await guardarArcade("boxjump")<RespuestaPartida>(p)), tabla: async () => (await tablaBoxJump({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaPesaRun = document.querySelector<HTMLElement>("#pesarun");
     const mPesaRun = juego(partePesaRun, "pesarun");
-    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => avisarGloton((await guardarPartidaPesaRun(p)).data), tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaPesaRun && mPesaRun) mPesaRun.mostrarPesaRun(cajaPesaRun, activa.contenedorPropio === "pesarun", { guardar: async (p) => avisarGloton(await guardarArcade("pesarun")<RespuestaPartida>(p)), tabla: async () => (await tablaPesaRun({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaTurboShake = document.querySelector<HTMLElement>("#turboshake");
     const mTurboShake = juego(parteTurboShake, "turboshake");
-    if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton((await guardarPartidaTurboShake(p)).data), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
+    if (cajaTurboShake && mTurboShake) mTurboShake.mostrarTurboShake(cajaTurboShake, activa.contenedorPropio === "turboshake", { guardar: async (p) => avisarGloton(await guardarArcade("turboshake")<RespuestaPartida>(p)), tabla: async () => (await tablaTurboShake({})).data, nombre: cliente.nombre ?? "", vidas });
     const cajaHitIt = document.querySelector<HTMLElement>("#hitit");
     const mHitIt = juego(parteHitIt, "hitit");
-    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton((await guardarPartidaHitIt(p)).data), tabla: async () => (await tablaHitIt({})).data, vidas, jefeVencido: async (jefe, nivel) => (await jefeVencidoHitIt({ jefe, nivel })).data, abrirCofreJefe: async () => { const c = (await abrirCofre({ solo: "jefe" })).data; ponerComodinesTienda(c.comodines ?? 0); return c.abiertos ?? []; }, nombre: cliente.nombre ?? "", ponerCuchillo: async (id) => { guardarAspectosLocal((await ponerAspecto({ ranura: "cuchillo", aspecto: id })).data.aspectoPuesto); }, coleccion: async () => { const c = (await miTiendaArcade({})).data; return { aspectos: c.aspectos ?? [], jefes: c.hitItJefes ?? [], puesto: c.aspectoPuesto?.cuchillo ?? null }; } });
+    if (cajaHitIt && mHitIt) mHitIt.mostrarHitIt(cajaHitIt, activa.contenedorPropio === "hitit", { guardar: async (p) => avisarGloton(await guardarArcade("hitit")<RespuestaPartida>(p)), tabla: async () => (await tablaHitIt({})).data, vidas, jefeVencido: async (jefe, nivel) => (await enviarOGuardar(colaArcade, clienteId, { tipo: "jefe", jefe, nivel }, mandarArcade, sinRedArcade)).data as { nuevo: boolean; cuchillo: string | null; vencidos?: string[] }, abrirCofreJefe: async () => { const c = (await abrirCofre({ solo: "jefe" })).data; ponerComodinesTienda(c.comodines ?? 0); return c.abiertos ?? []; }, nombre: cliente.nombre ?? "", ponerCuchillo: async (id) => { guardarAspectosLocal((await ponerAspecto({ ranura: "cuchillo", aspecto: id })).data.aspectoPuesto); }, coleccion: async () => { const c = (await miTiendaArcade({})).data; return { aspectos: c.aspectos ?? [], jefes: c.hitItJefes ?? [], puesto: c.aspectoPuesto?.cuchillo ?? null }; } });
     // Con un juego abierto la página no se mueve (el juego es toda la pestaña).
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);
@@ -1367,6 +1393,10 @@ async function arrancar(): Promise<void> {
   enviarCola();
   window.addEventListener("online", enviarCola);
   setInterval(enviarCola, 60_000);
+  // Lo del Arcade hecho sin internet, igual (`colaArcade.ts`).
+  enviarArcade();
+  window.addEventListener("online", enviarArcade);
+  setInterval(enviarArcade, 60_000);
   // El cambio de día hecho sin internet, igual.
   void enviarCambioDia();
   window.addEventListener("online", () => { void enviarCambioDia(); });
