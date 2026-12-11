@@ -36,7 +36,7 @@ objetivo de ese día:
 | --- | --- | --- |
 | Cansado | objetivo de la semana − 2, nunca menos de 5 | "Se ha ajustado tu entrenamiento a tu estado actual" |
 | Normal | sin cambio | "Tu rutina permanecerá como estaba planeada" |
-| Con energía | objetivo + 0.5; en semana de descarga sin cambio | "Se ha ajustado tu entrenamiento a tu estado actual" |
+| Con energía | objetivo + 1; en semana de descarga sin cambio | "Se ha ajustado tu entrenamiento a tu estado actual" |
 
 Con "Normal" también sale aviso, con su propio texto (decisión del entrenador): así sabe que su
 respuesta se tomó en cuenta. Con "Con energía" en descarga el peso no cambia, así que se usa el

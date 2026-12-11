@@ -23,7 +23,7 @@ describe("objetivoDelDia", () => {
     expect(objetivoDelDia(carga, "cansado")).toBe(6);
     expect(objetivoDelDia(descarga, "cansado")).toBe(5);
     expect(objetivoDelDia(carga, "normal")).toBe(8);
-    expect(objetivoDelDia(carga, "energia")).toBe(8.5);
+    expect(objetivoDelDia(carga, "energia")).toBe(9);
     expect(objetivoDelDia(carga, null)).toBe(8);
   });
   it("con energía no sube en la semana de descarga", () => {
@@ -60,7 +60,7 @@ describe("esfuerzoCorregido", () => {
   it("un día cansado a RPE 6 cuenta como un 8 de la semana", () => {
     expect(esfuerzoCorregido(6, carga, "cansado")).toBe(8);
     expect(esfuerzoCorregido(7, carga, "normal")).toBe(7);
-    expect(esfuerzoCorregido(9, carga, "energia")).toBe(8.5);
+    expect(esfuerzoCorregido(9, carga, "energia")).toBe(8);
   });
 });
 

@@ -18,8 +18,8 @@ export const ESTADOS: readonly EstadoDia[] = ["cansado", "normal", "energia"];
 /** Cuánto baja el RPE con "Cansado", y el piso: menos de 5 ya no es entrenar. */
 export const BAJA_CANSADO = 2;
 export const RPE_MINIMO = 5;
-/** Cuánto sube con "Con energía": poquito, para no empujar de más (opción M1 del entrenador). */
-export const SUBE_ENERGIA = 0.5;
+/** Cuánto sube con "Con energía": un punto entero (entrenador, 2026-12-11; antes medio punto). */
+export const SUBE_ENERGIA = 1;
 
 /** El RPE objetivo de ese día. En descarga "Con energía" no sube: es la semana de bajarle. */
 export function objetivoDelDia(semana: Pick<SemanaCiclo, "objetivo" | "fase">, estado: EstadoDia | null | undefined): number {
