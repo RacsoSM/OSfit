@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { abrirCofreEn, agregarAlCofre, avisoCofre, mesSinFaltas, premiosArcade, premiosGym, semanaSinFaltas } from "./cofre";
 import { PESA_RUN } from "./juegoDiscos";
 import type { AsistenciaParaPoderes } from "./rachaPoderes";
-import { carteraDesdeDoc, type PremioCofre } from "./tiendaArcade";
+import { BANNERS, carteraDesdeDoc, type PremioCofre } from "./tiendaArcade";
 
 const vino = (fecha: string): AsistenciaParaPoderes => ({ fecha, asistio: true, justificada: false });
 const falto = (fecha: string): AsistenciaParaPoderes => ({ fecha, asistio: false, justificada: false });
@@ -69,6 +69,23 @@ describe("el cofre", () => {
     const r = abrirCofreEn(c);
     expect(r.cartera).toMatchObject({ monedas: 35, vidas: 2, cofre: [], cobrados: ["x", "y", "z"] });
     expect(agregarAlCofre(r.cartera, [p("x")]).nuevos).toEqual([]);
+  });
+
+  it("los premios de jefe traen comodines y banners: el banner se sortea al abrir", () => {
+    const jefe: PremioCofre = { id: "hitit_jefe_5", tipo: "jefe", texto: "Jefe 5 de Hit It", monedas: 0, vidas: 0, banners: 1 };
+    const otro: PremioCofre = { id: "hitit_jefe_7", tipo: "jefe", texto: "Jefe 7 de Hit It", monedas: 0, vidas: 0, comodines: 1 };
+    const c = { ...carteraDesdeDoc({ monedas: 2, comodines: 1 }), cofre: [jefe, otro] };
+    const r = abrirCofreEn(c, () => 0);
+    expect(r.cartera.comodines).toBe(2);
+    expect(r.cartera.banners).toHaveLength(1);
+    expect(r.abiertos[0]!.bannersDados).toEqual(r.cartera.banners);
+    expect(r.cartera.cofre).toEqual([]);
+  });
+  it("si ya tiene todos los banners, el del jefe da monedas", () => {
+    const c = { ...carteraDesdeDoc({ monedas: 0, banners: [...BANNERS] }), cofre: [{ id: "hitit_jefe_5", tipo: "jefe" as const, texto: "Jefe 5", monedas: 0, vidas: 0, banners: 1 }] };
+    const r = abrirCofreEn(c, () => 0);
+    expect(r.cartera.monedas).toBe(5);
+    expect(r.abiertos[0]!.bannersDados).toEqual([]);
   });
 
   it("avisa por los premios de la semana o el mes, no por cada entrenamiento", () => {

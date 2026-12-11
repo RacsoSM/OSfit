@@ -37,11 +37,11 @@ describe("Hit It: la pantalla", () => {
 
 describe("el premio del jefe", () => {
   it("dice lo que dio, en español", () => {
-    expect(textoPremioJefe({ jefes: [1], monedas: 0, vidas: 1, comodines: 0, banners: [] })).toBe("Premio: 1 vida extra");
-    expect(textoPremioJefe({ jefes: [2], monedas: 1, vidas: 0, comodines: 0, banners: [] })).toBe("Premio: 1 moneda");
-    expect(textoPremioJefe({ jefes: [10], monedas: 10, vidas: 0, comodines: 0, banners: [] })).toBe("Premio: 10 monedas");
-    expect(textoPremioJefe({ jefes: [7], monedas: 0, vidas: 0, comodines: 1, banners: [] })).toBe("Premio: 1 comodín");
-    expect(textoPremioJefe({ jefes: [5], monedas: 0, vidas: 0, comodines: 0, banners: ["pixel"] })).toBe("Premio: un banner nuevo");
-    expect(textoPremioJefe({ jefes: [], monedas: 0, vidas: 0, comodines: 0, banners: [] })).toBe("");
+    expect(textoPremioJefe({ jefes: [1], monedas: 0, vidas: 1, comodines: 0, banners: 0 })).toBe("Premio en tu cofre: 1 vida extra");
+    expect(textoPremioJefe({ jefes: [2], monedas: 1, vidas: 0, comodines: 0, banners: 0 })).toBe("Premio en tu cofre: 1 moneda");
+    expect(textoPremioJefe({ jefes: [10], monedas: 10, vidas: 0, comodines: 0, banners: 0 })).toBe("Premio en tu cofre: 10 monedas");
+    expect(textoPremioJefe({ jefes: [7], monedas: 0, vidas: 0, comodines: 1, banners: 0 })).toBe("Premio en tu cofre: 1 comodín");
+    expect(textoPremioJefe({ jefes: [5], monedas: 0, vidas: 0, comodines: 0, banners: 1 })).toBe("Premio en tu cofre: un banner");
+    expect(textoPremioJefe({ jefes: [], monedas: 0, vidas: 0, comodines: 0, banners: 0 })).toBe("");
   });
 });
