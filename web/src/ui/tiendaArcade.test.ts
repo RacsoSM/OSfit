@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
-import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, tarjetaAspecto, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { ASPECTOS } from "../aspectosArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ponerCuentaMonedas } from "../monedasGuardadas";
 import { ventanaArcade } from "./arcade";
@@ -461,5 +462,25 @@ describe("bienvenida y hoja de monedas", () => {
     expect(nombreDeBanner("codigo")).toBe("Código");
     _ponerTienda({ monedas: 20, banners: [], banner: null }, true);
     expect(htmlTiendaArcade("Oscar")).not.toContain("¡Compraste!");
+  });
+});
+
+describe("cuchillos de jefe en la tienda", () => {
+  const cartera = (aspectos: string[]) => ({ monedas: 100, aspectos } as unknown as Parameters<typeof tarjetaAspecto>[0]);
+  const ficha = ASPECTOS.find((a) => a.soloJefe === "manzana")!;
+
+  it("bloqueado: solo silueta, sin nombre, sin ver ni comprar, y dice qué jefe lo da", () => {
+    const html = tarjetaAspecto(cartera([]), ficha);
+    expect(html).toContain("silueta");
+    expect(html).toContain("derrotando al jefe Manzana");
+    expect(html).not.toContain(ficha.nombre);
+    expect(html).not.toContain("ver-aspecto");
+    expect(html).not.toContain("comprar-aspecto");
+  });
+
+  it("desbloqueado: se ve con su nombre y se puede usar", () => {
+    const html = tarjetaAspecto(cartera([ficha.id]), ficha);
+    expect(html).toContain(ficha.nombre);
+    expect(html).toContain("poner-aspecto");
   });
 });
