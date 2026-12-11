@@ -1676,10 +1676,6 @@ button.registro-grupo.del-dia { border-left-color: var(--gc); color: var(--texto
   flex: none; padding: 2px 9px; border-radius: 999px; font-size: 12px; font-weight: 800;
   color: #1a1a1a; background: var(--gc);
 }
-.registro-grupo-cuenta {
-  flex: none; min-width: 26px; padding: 2px 8px; border-radius: 999px; text-align: center;
-  font-size: 13px; font-weight: 700; color: var(--texto-tenue); background: rgba(255, 255, 255, 0.08);
-}
 .registro-grupo-flecha {
   flex: none; width: 9px; height: 9px; margin-right: 4px;
   border-right: 2.5px solid currentColor; border-bottom: 2.5px solid currentColor;

@@ -864,7 +864,6 @@ function vistaElegir(d: DatosRegistro): string {
         <span class="registro-grupo-letra" aria-hidden="true">${escapar(x.titulo.charAt(0))}</span>
         <span class="registro-grupo-nombre">${escapar(x.titulo)}</span>
         ${x.delDia ? `<span class="registro-grupo-hoy">Hoy</span>` : ""}
-        <span class="registro-grupo-cuenta" aria-label="${x.ejercicios.length} ejercicios">${x.ejercicios.length}</span>
         <span class="registro-grupo-flecha" aria-hidden="true"></span>
       </button>`;
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
