@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CADA_MS, hayVersionNueva, versionDe, vigilarVersion, type Entorno } from "./version";
+import { CADA_MS, hayVersionNueva, puedeAplicarSola, versionDe, vigilarVersion, type Entorno } from "./version";
 import { avisoVersion } from "./ui/avisoVersion";
 
 /** Un navegador de mentiras: se dispara "volver" y "la media hora" a mano. */
@@ -78,5 +78,16 @@ describe("avisoVersion", () => {
     expect(html).toContain("Hay una versión nueva de OSfit");
     expect(html).toContain('data-version="actualizar"');
     expect(html).toContain('data-version="cerrar"');
+  });
+});
+
+describe("puedeAplicarSola", () => {
+  it("se aplica sola en una ventana normal", () => {
+    expect(puedeAplicarSola({ ventana: "inicio", entrenando: false, yaIntentada: false })).toBe(true);
+  });
+  it("no con un juego abierto, entrenando ni si ya lo intentó", () => {
+    expect(puedeAplicarSola({ ventana: "hitit", entrenando: false, yaIntentada: false })).toBe(false);
+    expect(puedeAplicarSola({ ventana: "registro", entrenando: true, yaIntentada: false })).toBe(false);
+    expect(puedeAplicarSola({ ventana: "inicio", entrenando: false, yaIntentada: true })).toBe(false);
   });
 });
