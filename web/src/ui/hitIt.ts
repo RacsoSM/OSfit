@@ -85,6 +85,7 @@ let premioTipo: TipoPremioPartida | null = null;
 let premioNivel = 0;
 let premioAnim: { x: number; y: number; desde: number } | null = null;
 let premioListo = false;
+let premioAvisoDesde = 0;
 const COLORES_CHISPA = ["#fff3c4", "#ffe08a", "#ffffff"];
 
 /** Al clavarse un cuchillo: unas pocas chispas pequeñas que salen del punto de choque. */
@@ -534,7 +535,7 @@ function jugar(): void {
   // Moneda o vida extra del arcade (mismas probabilidades y topes por día que los demás juegos):
   // sale pegada al borde del blanco en uno de los primeros 20 niveles que no sea de jefe.
   premioTipo = sortearPremioPartida();
-  premioNivel = 0; premioAnim = null; premioListo = false;
+  premioNivel = 0; premioAnim = null; premioListo = false; premioAvisoDesde = reloj;
   if (premioTipo) { premioNivel = metaPremio("discos"); if (esJefe(premioNivel)) premioNivel -= 1; }
   empezarNivel(1);
   actualizar();
@@ -668,12 +669,12 @@ function dibujar(): void {
   pintarPremioEncima(c);
 }
 
-/** Aviso al llegar al nivel con premio y animación al llevárselo, encima de la escena. */
+/** Aviso al empezar el intento (como en los demás juegos) y animación al llevárselo, encima de la escena. */
 function pintarPremioEncima(c: CanvasRenderingContext2D): void {
   // Esos dibujos están pensados para pantallas más anchas: se achican para que los textos quepan.
   const z = 0.6;
   c.save(); c.scale(z, z);
-  if (premioTipo && !premioListo && fase === "jugando" && premioNivel === nivelActual && tNivel < DURACION_AVISO_MONEDA) pintarAvisoPremio(c, ANCHO / z, ALTO / z, tNivel, premioTipo);
+  if (premioTipo && !premioListo && fase !== "inicio") pintarAvisoPremio(c, ANCHO / z, ALTO / z, reloj - premioAvisoDesde, premioTipo);
   if (premioAnim && premioTipo) {
     const k = (reloj - premioAnim.desde) / DURACION_ANIM_MONEDA;
     if (k < 1) pintarAnimacionPremio(c, premioAnim.x / z, premioAnim.y / z, 11, k, premioTipo, ANCHO / z, ALTO / z);
