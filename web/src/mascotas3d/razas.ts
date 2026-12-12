@@ -285,7 +285,8 @@ export function peluche(e) {
     const b = e.bufanda;
     cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.2, 14, 32), liso(b.color), { p: [0, -grueso * 0.05, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], largo: 0.6 }));
     cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.215, 10, 32, Math.PI * 2), liso(b.raya), { p: [0, -grueso * 0.05 - 0.0, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], s: [1, 1, 0.45], largo: 0.4 }));
-    cuello.add(K.bola(grueso * 0.17, liso(b.color), { s: [0.9, 2.2, 0.5], p: [grueso * 0.42, -grueso * 0.5, grueso * 0.55], largo: 0.6 }));
+    cuello.add(K.bola(grueso * 0.17, liso(b.color), { s: [0.9, 4.6, 0.5], p: [grueso * 0.42, -grueso * 0.95, grueso * 0.55], largo: 0.6 }));
+    cuello.add(K.bola(grueso * 0.172, liso(b.raya), { s: [0.92, 0.45, 0.52], p: [grueso * 0.42, -grueso * 1.55, grueso * 0.555], largo: 0.5 }));
   }
   // Cola.
   const t = e.cola, cola = [];
@@ -313,7 +314,7 @@ export const RAZAS = {
       hocico: { r: 0.36, s: [0.95, 0.8, 1.35], y: -0.28, z: 0.72, nariz: 1.55, mejillas: 0.9 },
       narizColor: 0xc4101c, narizBrillo: 0xc00010,
       oreja: { tipo: "triangulo", w: 0.3, h: 0.55, pos: [0.85, 0.3, -0.05], rot: [0.1, -0.2, -1.3], interior: "#e9b2a0" },
-      cuernos: { color: "#8c5a30", punta: "#6a4222", tam: 0.85 },
+      cuernos: { color: "#8c5a30", punta: "#6a4222", tam: 1.5 },
       bufanda: { color: "#c8283a", raya: "#f7f1e6" },
       cola: { n: 3, largo: 0.3, grosor: 1.2, afina: 0.12, base: -0.4, curva: 0.1, felpa: 1.3, punta: true },
       ojoR: 0.068, ojoX: 0.4, ojoY: 0.1,
