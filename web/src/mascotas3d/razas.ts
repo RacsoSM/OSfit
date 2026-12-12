@@ -182,7 +182,7 @@ export function peluche(e) {
     for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.24 * k * mj, M.hocico, { s: [1, 0.85, 0.9 / mj], p: [s * R * 0.16 * k * h.s[0], R * (h.y - 0.04 * k), frente - R * 0.24 * k], largo: 0.4 }));
     cabeza.add(K.bola(R * 0.2 * k, M.hocico, { s: [1.1, 0.6, 1], p: [0, R * (h.y - 0.26 * k), frente - R * 0.34 * k], largo: 0.4 }));
     const nz = R * 0.13 * (h.nariz ?? 1);
-    cabeza.add(bola(nz, NEGRO_NARIZ(), { s: [1.4, 0.95, 0.95], p: [0, R * (h.y + 0.14 * k), frente - nz * 0.2] }));
+    cabeza.add(bola(nz, e.narizColor ? new THREE.MeshPhysicalMaterial({ color: e.narizColor, roughness: 0.25, clearcoat: 1, clearcoatRoughness: 0.1, emissive: e.narizBrillo ?? 0x000000, emissiveIntensity: 0.35 }) : NEGRO_NARIZ(), { s: e.narizColor ? [1.1, 1, 1] : [1.4, 0.95, 0.95], p: [0, R * (h.y + 0.14 * k), frente - nz * 0.2] }));
     for (const s of [-1, 1]) cabeza.add(bola(nz * 0.23, new THREE.MeshBasicMaterial({ color: 0x050302 }), { s: [1.2, 0.8, 0.5], p: [s * nz * 0.46, R * (h.y + 0.14 * k) - nz * 0.3, frente + nz * 0.68] }));
     // Costura del hocico, de la nariz a la boca.
     cabeza.add(malla(new THREE.CylinderGeometry(R * 0.015, R * 0.015, R * 0.18 * k, 5), HILO(), { p: [0, R * (h.y - 0.03 * k), frente + afuera * 0.4], r: [0.3, 0, 0] }));
@@ -191,7 +191,7 @@ export function peluche(e) {
     lengua = grupo([0, R * (h.y - (e.lenguaFuera ? 0.17 : 0.2) * k), frente - R * (e.lenguaFuera ? 0.02 : 0.06) * k]); cabeza.add(lengua);
     // Con `lenguaFuera` (el pug) es más ancha y con su rayita al centro, colgando de la boca.
     const lg = e.lenguaFuera ? 1.3 : 1;
-    lengua.add(bola(R * 0.11 * k * lg, std(0xef7d8e, { roughness: 0.45 }), { s: [1, 1.3, 0.35], p: [0, -R * 0.11 * k * lg, 0], r: [-0.25, 0, 0] }));
+    if (!e.sinLengua) lengua.add(bola(R * 0.11 * k * lg, std(0xef7d8e, { roughness: 0.45 }), { s: [1, 1.3, 0.35], p: [0, -R * 0.11 * k * lg, 0], r: [-0.25, 0, 0] }));
     if (e.lenguaFuera) lengua.add(malla(new THREE.CylinderGeometry(R * 0.008, R * 0.008, R * 0.16 * k, 5), std(0xc9566a, { roughness: 0.6 }), { p: [0, -R * 0.13 * k, R * 0.04 * k], r: [-0.25, 0, 0] }));
   } else {
     for (const s of [-1, 1]) cabeza.add(K.bola(R * 0.42, M.cabeza, { s: [1, 0.85, 0.8], p: [s * R * 0.58, -R * 0.38, R * 0.32], largo: 1.4 }));
@@ -262,6 +262,31 @@ export function peluche(e) {
     cabeza.add(piv);
     orejas.push({ g: piv, s, base: piv.rotation.z, baseX: piv.rotation.x, ang: 0, vel: 0 });
   }
+  // Cuernos de fieltro (reno): una vara curva con ramas, de felpa como el resto.
+  if (e.cuernos) {
+    const q = e.cuernos, mapaC = liso(q.color), mapaP = liso(q.punta ?? q.color);
+    for (const s of [-1, 1]) {
+      const base = grupo([s * R * 0.4, R * 0.74, -R * 0.12], [0, 0, 0]); cabeza.add(base);
+      const v = (x, y, z) => new THREE.Vector3(s * x * R * q.tam, y * R * q.tam, z * R * q.tam);
+      const vara = [v(0, 0, 0), v(0.1, 0.34, -0.06), v(0.24, 0.66, -0.14), v(0.22, 0.98, -0.08), v(0.1, 1.28, 0.04)];
+      const tubo = (pts, r, mapa, seg = 14) => base.add(K.pieza(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), seg, R * r * q.tam, 10, false), mapa, { largo: 0.45 }));
+      const tapa = (pt, r, mapa) => base.add(K.bola(R * r * q.tam, mapa, { p: pt.toArray(), largo: 0.45 }));
+      tubo(vara.slice(0, 3), 0.085, mapaC);
+      tubo(vara.slice(2), 0.062, mapaC);
+      tapa(vara[0], 0.085, mapaC); tapa(vara[2], 0.075, mapaC); tapa(vara[4], 0.062, mapaP);
+      for (const [i, dx, dy, dz, r] of [[1, 0.3, 0.18, 0.1, 0.05], [2, 0.34, 0.26, -0.06, 0.05], [3, 0.26, 0.3, 0.12, 0.045]]) {
+        const a = vara[i]!, b = a.clone().add(v(dx, dy, dz)), m = a.clone().lerp(b, 0.5).add(v(0.02, 0.06, 0));
+        tubo([a, m, b], r, mapaC, 8); tapa(b, r, mapaP);
+      }
+    }
+  }
+  // Bufanda (reno de Navidad): un rollo de fieltro al cuello con su colita.
+  if (e.bufanda) {
+    const b = e.bufanda;
+    cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.2, 14, 32), liso(b.color), { p: [0, -grueso * 0.05, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], largo: 0.6 }));
+    cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.215, 10, 32, Math.PI * 2), liso(b.raya), { p: [0, -grueso * 0.05 - 0.0, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], s: [1, 1, 0.45], largo: 0.4 }));
+    cuello.add(K.bola(grueso * 0.17, liso(b.color), { s: [0.9, 2.2, 0.5], p: [grueso * 0.42, -grueso * 0.5, grueso * 0.55], largo: 0.6 }));
+  }
   // Cola.
   const t = e.cola, cola = [];
   let padre = grupo([0, grueso * 0.35, -largo * 0.4 - grueso * 0.8]); cadera.add(padre);
@@ -278,6 +303,22 @@ export function peluche(e) {
 
 // ── Las razas ────────────────────────────────────────────────────────────────
 export const RAZAS = {
+  reno: {
+    nombre: "Reno", especie: "perro",
+    nota: "Reno navideño de peluche: pelo canela, panza y pecho crema, cuernos de fieltro con ramitas, orejas anchas, nariz roja que brilla y una bufanda roja con rayas blancas.",
+    hacer: () => peluche({
+      especie: "perro", escala: 1.12, pelo: 0.045, sinLengua: true,
+      cuerpo: { R: 0.29, largo: 0.5, alto: 0.5, grueso: 0.24, cuello: 0.35 }, pataGruesa: 0.92, cabezaZ: 1.05,
+      c: { base: "#b87a43", crema: "#f3e2c6", hocico: "#e6c9a0", oreja: "#b87a43", pecho: "#f3e2c6", panza: "#ecd5b0", pie: "#6e4527", calcetin: 0.7, parpado: "#b87a43", colaBase: "#b87a43", colaPunta: "#f3e2c6" },
+      hocico: { r: 0.36, s: [0.95, 0.8, 1.35], y: -0.28, z: 0.72, nariz: 1.55, mejillas: 0.9 },
+      narizColor: 0xc4101c, narizBrillo: 0xc00010,
+      oreja: { tipo: "triangulo", w: 0.3, h: 0.55, pos: [0.85, 0.3, -0.05], rot: [0.1, -0.2, -1.3], interior: "#e9b2a0" },
+      cuernos: { color: "#8c5a30", punta: "#6a4222", tam: 0.85 },
+      bufanda: { color: "#c8283a", raya: "#f7f1e6" },
+      cola: { n: 3, largo: 0.3, grosor: 1.2, afina: 0.12, base: -0.4, curva: 0.1, felpa: 1.3, punta: true },
+      ojoR: 0.068, ojoX: 0.4, ojoY: 0.1,
+    }),
+  },
   pug: {
     nombre: "Pug", especie: "perro",
     nota: "Chiquito, rechoncho y feíto: cara chata con máscara negra, ojos saltones muy separados, pliegues de piel en la frente y un rollo grueso arriba de la nariz, orejitas negras dobladas hacia adelante, siempre con la lengua de fuera y la cola enroscada sobre la espalda.",

@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { BANNERS, PREMIO_BIENVENIDA, cofreConBienvenida, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+import { BANNERS, PREMIO_BIENVENIDA, cofreConBienvenida, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, comprarRenoEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
+
+describe("reno navideño", () => {
+  const base = { monedas: 60, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 } as unknown as Parameters<typeof comprarRenoEn>[0];
+  const dentro = Date.parse("2026-12-20T12:00:00Z"), fuera = Date.parse("2027-01-02T12:00:00Z");
+  it("se compra en temporada, cuesta 50 y llega sin nombre", () => {
+    const r = comprarRenoEn(base, dentro, 50, "reno01xx");
+    expect(r).not.toBeTypeOf("string");
+    if (typeof r === "string") return;
+    expect(r.cartera.monedas).toBe(10);
+    expect(r.cartera.mascotas).toEqual([{ id: "reno01xx", raza: "reno", nombre: null }]);
+  });
+  it("no se compra fuera de temporada, sin monedas ni dos veces", () => {
+    expect(comprarRenoEn(base, fuera)).toBe("temporada_terminada");
+    expect(comprarRenoEn({ ...base, monedas: 49 }, dentro)).toBe("sin_monedas");
+    const r = comprarRenoEn(base, dentro, 50, "reno01xx");
+    if (typeof r !== "string") expect(comprarRenoEn(r.cartera, dentro)).toBe("ya_las_tienes");
+  });
+});
 
 describe("tienda del Arcade", () => {
   it("16 banners (13 base + 3 de Navidad)", () => expect(BANNERS).toHaveLength(16));
@@ -30,8 +48,9 @@ describe("tienda del Arcade", () => {
     expect(exclusivosDe(false)).toEqual([]);
   });
 
-  it("6 mascotas; se compra por especie, toca una que no tenías y no se repite", () => {
-    expect(MASCOTAS).toHaveLength(6);
+  it("7 mascotas (6 en las cajas y el reno de Navidad); se compra por especie, toca una que no tenías y no se repite", () => {
+    expect(MASCOTAS).toHaveLength(7);
+    expect([...ESPECIES.perro, ...ESPECIES.gato]).not.toContain("reno");
     const c = { monedas: 10, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 };
     let cartera = c as Parameters<typeof comprarMascotaEn>[0];
     const tocaron: string[] = [];
