@@ -228,6 +228,12 @@ export interface Cliente {
    */
   pruebasMiRutina?: boolean;
   /**
+   * Enciende la ventana emergente "Es momento de renovar tu rutina" (entrenador, 2026-12-12): el
+   * id de la campaña, por ejemplo "2026-12". Sale una vez por campaña y por teléfono. Se pone a
+   * mano en Firestore; ausente es "no".
+   */
+  avisoCambioRutina?: string;
+  /**
    * Ve la ventana Administrador (entrenador, 2026-12-03): hoy solo el perfil de Oscar Said.
    * Se pone a mano en Firestore; ausente es "no". `datosAdministrador` lo vuelve a revisar.
    */

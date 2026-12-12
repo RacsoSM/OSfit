@@ -130,7 +130,8 @@ import {
 import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
-import { conectarMiRutina, reiniciarMiRutina } from "./ui/miRutina";
+import { conectarMiRutina, empezarTestRutina, reiniciarMiRutina } from "./ui/miRutina";
+import { conectarAvisoCambioRutina, cambioRutinaPorAvisar } from "./ui/avisoCambioRutina";
 import { cancelarEspera, empezarEspera } from "./ui/orbita";
 import type { PlantillaVisible } from "./recomendarRutina";
 import { calificarEsfuerzo, esfuerzosPendientes, reenviarEsfuerzos } from "./esfuerzo";
@@ -648,6 +649,19 @@ async function arrancar(): Promise<void> {
     try { localStorage.setItem(LLAVE_RESUMEN_VISTO, mes); } catch { /* sale otra vez, no es grave */ }
   }
 
+  /** La campaña de "renovar tu rutina" que ya contestó (cualquiera de los dos botones). */
+  const LLAVE_CAMBIO_RUTINA = "osfit:cambio-rutina-visto";
+  let cambioRutinaVisto = (() => {
+    try { return localStorage.getItem(LLAVE_CAMBIO_RUTINA); } catch { return null; }
+  })();
+
+  function marcarCambioRutinaVisto(): void {
+    const campana = cambioRutinaPorAvisar(cliente?.avisoCambioRutina, cambioRutinaVisto);
+    if (!campana) return;
+    cambioRutinaVisto = campana;
+    try { localStorage.setItem(LLAVE_CAMBIO_RUTINA, campana); } catch { /* sale otra vez, no es grave */ }
+  }
+
   function alDescartarInvitacion(): void {
     invitacionDescartada = true;
     try { localStorage.setItem(LLAVE_INVITACION, "1"); } catch { /* se pierde el recuerdo, no la página */ }
@@ -1005,6 +1019,7 @@ async function arrancar(): Promise<void> {
       invitacionDescartada,
       reviveExtraVisto,
       resumenPorAvisar: resumenDelAviso(),
+      cambioRutinaPorAvisar: cambioRutinaPorAvisar(cliente.avisoCambioRutina, cambioRutinaVisto),
       activandoNotificaciones,
       mapas,
       banco,
@@ -1307,6 +1322,18 @@ async function arrancar(): Promise<void> {
         const mes = resumenDelAviso();
         resumenPedido = null;
         if (mes) marcarResumenVisto(mes);
+        pintar();
+      }
+    );
+    conectarAvisoCambioRutina(
+      () => {
+        marcarCambioRutinaVisto();
+        empezarTestRutina();
+        abrirVentana("miRutina");
+        pintar();
+      },
+      () => {
+        marcarCambioRutinaVisto();
         pintar();
       }
     );

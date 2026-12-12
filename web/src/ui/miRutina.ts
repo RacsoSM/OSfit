@@ -102,6 +102,18 @@ let aviso: string | null = null;
 /** Cuánto bajó en la caja de días (rutinas de 6 días o más); se conserva al repintar. */
 let desplazamientoDias = 0;
 
+/**
+ * Deja Mi rutina lista para abrir directo en el cuestionario (el aviso "renovar tu rutina"):
+ * mismo arranque que el botón "Buscar otra rutina".
+ */
+export function empezarTestRutina(): void {
+  respuestas = leerRespuestas(typeof localStorage === "undefined" ? null : localStorage);
+  pantalla = "cuestionario";
+  paso = 0;
+  aviso = null;
+  error = null;
+}
+
 /** Al salir de la ventana: la próxima vez abre en su rutina. */
 export function reiniciarMiRutina(): void {
   pantalla = "rutina";
