@@ -1,5 +1,6 @@
 import { db, hoyEnMazatlan } from "./comun";
 import { RACHA_MINIMA_PODER, rachaDePoderes, type AsistenciaParaPoderes } from "./rachaPoderes";
+import { lunesDe } from "./cambiarSemana";
 import { razaPuesta, type Cartera, type Mascota } from "./tiendaArcade";
 
 /**
@@ -39,6 +40,20 @@ export function precioConGolden(c: Pick<Cartera, "comprasGolden">, precio: numbe
 /** Pug: una revivida gratis al día. */
 export function siestaDisponible(c: Pick<Cartera, "siestaUsada">, hoy: string, activo: boolean): boolean {
   return activo && c.siestaUsada !== hoy;
+}
+
+/** Reno: cuántos comodines puede tener guardados para que le den el gratis de la semana. */
+export const TOPE_COMODIN_RENO = 2;
+
+/** Reno: si ya le toca el comodín gratis de esta semana (líder, racha de 3 o más, no lo recibió ya y tiene menos de 2). */
+export function puedeRecibirComodinNavidad(c: Pick<Cartera, "mascota" | "mascotas" | "comodines" | "renoComodin">, racha: number, hoy: string): boolean {
+  return poderActivo(c, racha, "reno") && c.renoComodin !== lunesDe(hoy) && c.comodines < TOPE_COMODIN_RENO;
+}
+
+/** Reno: 1 comodín gratis por semana. Si no le toca, la cartera queda igual. */
+export function comodinDeNavidad<C extends Pick<Cartera, "mascota" | "mascotas" | "comodines" | "renoComodin">>(c: C, racha: number, hoy: string): { cartera: C; otorgado: boolean } {
+  if (!puedeRecibirComodinNavidad(c, racha, hoy)) return { cartera: c, otorgado: false };
+  return { cartera: { ...c, comodines: c.comodines + 1, renoComodin: lunesDe(hoy) }, otorgado: true };
 }
 
 /** La racha de poderes de un cliente, hoy. */

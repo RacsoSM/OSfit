@@ -2,19 +2,19 @@ import { describe, expect, it } from "vitest";
 import { BANNERS, PREMIO_BIENVENIDA, cofreConBienvenida, BANNER_ADMIN, ESPECIES, MASCOTAS, MAX_MANADA, acompanarEn, carteraDesdeDoc, comprar, liderEn, comprarMascotaEn, comprarRenoEn, nombrarMascotaEn, comprarComodinEn, comprarVidaEn, usarVidaEn, esBanner, exclusivosDe, puedePoner } from "./tiendaArcade";
 
 describe("reno navideño", () => {
-  const base = { monedas: 60, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 } as unknown as Parameters<typeof comprarRenoEn>[0];
+  const base = { monedas: 70, banners: [], banner: null, mascotas: [], mascota: null, vidas: 0, comodines: 0 } as unknown as Parameters<typeof comprarRenoEn>[0];
   const dentro = Date.parse("2026-12-20T12:00:00Z"), fuera = Date.parse("2027-01-02T12:00:00Z");
-  it("se compra en temporada, cuesta 50 y llega sin nombre", () => {
-    const r = comprarRenoEn(base, dentro, 50, "reno01xx");
+  it("se compra en temporada, cuesta 65 y llega sin nombre", () => {
+    const r = comprarRenoEn(base, dentro, 65, "reno01xx");
     expect(r).not.toBeTypeOf("string");
     if (typeof r === "string") return;
-    expect(r.cartera.monedas).toBe(10);
+    expect(r.cartera.monedas).toBe(5);
     expect(r.cartera.mascotas).toEqual([{ id: "reno01xx", raza: "reno", nombre: null }]);
   });
   it("no se compra fuera de temporada, sin monedas ni dos veces", () => {
     expect(comprarRenoEn(base, fuera)).toBe("temporada_terminada");
-    expect(comprarRenoEn({ ...base, monedas: 49 }, dentro)).toBe("sin_monedas");
-    const r = comprarRenoEn(base, dentro, 50, "reno01xx");
+    expect(comprarRenoEn({ ...base, monedas: 64 }, dentro)).toBe("sin_monedas");
+    const r = comprarRenoEn(base, dentro, 65, "reno01xx");
     if (typeof r !== "string") expect(comprarRenoEn(r.cartera, dentro)).toBe("ya_las_tienes");
   });
 });

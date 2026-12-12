@@ -4,6 +4,7 @@ import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { faltaQueRompioLaRacha, type AsistenciaParaRacha } from "./faltaRompio";
 import { calcularDisponibles, maximoDeRevives } from "./jugarRuleta";
 import { castigoDelMes, mesAnterior, type TiradaParaCastigo } from "./reglasRuleta";
+import { comodinDeNavidad, rachaPoderesDe } from "./poderesMascota";
 import { carteraDesdeDoc, refCartera } from "./tiendaArcade";
 
 /**
@@ -124,11 +125,14 @@ export const revivirRacha = onCall({ region: REGION }, async (request) => {
     // Un comodin extra de la tienda: se descuenta en la misma transaccion en que se justifica.
     // La falta queda `justificada` pero NO `justificadaPorCliente`: asi no cuenta en el cupo del
     // mes (ni aqui, ni en la web, ni en la app del entrenador), que ya estaba agotado.
+    const racha = await rachaPoderesDe(clienteId);
     const comodines = await firestore.runTransaction(async (tx) => {
-      const cartera = carteraDesdeDoc((await tx.get(refCartera(clienteId))).data());
-      if (existente?.justificada === true) return cartera.comodines;
+      const original = carteraDesdeDoc((await tx.get(refCartera(clienteId))).data());
+      if (existente?.justificada === true) return original.comodines;
+      // Reno: el comodín gratis de la semana, si todavía no lo había recibido.
+      const { cartera, otorgado } = comodinDeNavidad(original, racha, hoy);
       if (cartera.comodines <= 0) throw new HttpsError("failed-precondition", "sin_comodines");
-      tx.set(refCartera(clienteId), { comodines: cartera.comodines - 1 }, { merge: true });
+      tx.set(refCartera(clienteId), { comodines: cartera.comodines - 1, ...(otorgado ? { renoComodin: cartera.renoComodin } : {}) }, { merge: true });
       if (existente) {
         tx.update(existente.ref, { justificada: true, justificadaPorCliente: false, comodinTienda: true });
       } else {

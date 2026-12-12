@@ -3,7 +3,7 @@ import type { DocumentData } from "firebase-admin/firestore";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
 import { limpiarNombre } from "./espacioTienda";
-import { poderActivo, precioConGolden, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
+import { comodinDeNavidad, poderActivo, precioConGolden, puedeRecibirComodinNavidad, rachaPoderesDe, siestaDisponible } from "./poderesMascota";
 import { RANURAS_ASPECTO, aspectoDe, esAspecto, esRanuraAspecto, type RanuraAspecto } from "./aspectosArcade";
 import { TEXTOS_MOVIMIENTO, anotarMovimiento } from "./movimientosMonedas";
 
@@ -68,7 +68,7 @@ export const PRECIO_MASCOTA = 50;
  * y mientras dure; no entra al sorteo de las cajas. Una por clienta.
  */
 export const RENO = "reno" as const;
-export const PRECIO_RENO = 50;
+export const PRECIO_RENO = 65;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
 /**
@@ -114,6 +114,8 @@ export interface Cartera {
   comprasGolden?: number;
   /** Pug: el día (AAAA-MM-DD) en que ya se usó la revivida gratis. */
   siestaUsada?: string | null;
+  /** Reno: el lunes (AAAA-MM-DD) de la semana en que ya recibió su comodín gratis. */
+  renoComodin?: string;
   /**
    * Las que lo acompañan en la app (entrenador, 2026-12-06: "varias mascotas [...] conviviendo
    * conmigo"): hasta `MAX_MANADA` ids, todas con nombre. La líder (`mascota`) siempre está aquí y
@@ -238,6 +240,7 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
   const comodines = typeof d?.comodines === "number" && Number.isFinite(d.comodines) && d.comodines > 0 ? Math.floor(d.comodines) : 0;
   const comprasGolden = typeof d?.comprasGolden === "number" && Number.isFinite(d.comprasGolden) && d.comprasGolden > 0 ? Math.floor(d.comprasGolden) : 0;
   const siestaUsada = typeof d?.siestaUsada === "string" ? d.siestaUsada : null;
+  const renoComodin = typeof d?.renoComodin === "string" && /^\d{4}-\d{2}-\d{2}$/.test(d.renoComodin) ? d.renoComodin : null;
   const manadaCruda = Array.isArray(d?.manada) ? (d!.manada as unknown[]).filter((x): x is string => typeof x === "string") : [];
   const manada = manadaDe({ mascota, mascotas, manada: manadaCruda });
   const cofre: PremioCofre[] = [];
@@ -254,7 +257,7 @@ export function carteraDesdeDoc(d: DocumentData | undefined): Cartera {
     if (typeof val === "string" && aspectos.includes(val) && aspectoDe(val)?.ranura === r) aspectoPuesto[r] = val;
   }
   const botin = botinDesdeDoc(d?.botin, { mascotas, banners, vidas, comodines, aspectos });
-  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, manada, cofre, cobrados, botin, aspectos, aspectoPuesto };
+  return { monedas, banners, banner, mascotas, mascota: mascota && manada.includes(mascota) ? mascota : null, vidas, comodines, comprasGolden, siestaUsada, ...(renoComodin ? { renoComodin } : {}), manada, cofre, cobrados, botin, aspectos, aspectoPuesto };
 }
 
 /** La cartera después de comprar, o el motivo por el que no se puede. */
@@ -358,6 +361,16 @@ export const miTiendaArcade = onCall({ region: REGION }, async (request) => {
       if (!cofre) return actual;
       tx.set(ref(clienteId), { cofre, bienvenidaDada: true }, { merge: true });
       return { ...actual, cofre };
+    });
+  }
+  // Reno: el comodín gratis de la semana (si es la líder, con racha, y es la primera vez de la semana).
+  if (puedeRecibirComodinNavidad(cartera, racha, hoyEnMazatlan())) {
+    cartera = await db().runTransaction(async (tx) => {
+      const actual = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+      const r = comodinDeNavidad(actual, racha, hoyEnMazatlan());
+      if (!r.otorgado) return actual;
+      tx.set(ref(clienteId), { comodines: r.cartera.comodines, renoComodin: r.cartera.renoComodin }, { merge: true });
+      return r.cartera;
     });
   }
   const c: CarteraConExclusivos = { ...cartera, exclusivos: exclusivosDe(admin) };

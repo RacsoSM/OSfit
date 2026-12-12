@@ -28,6 +28,6 @@ export const ESPECIES_ARCADE = [
 /** Precio de una caja (entrenador, 2026-12-06). GEMELO: `PRECIO_MASCOTA` en functions. */
 export const PRECIO_MASCOTA = 50;
 /** GEMELO: `PRECIO_RENO` en functions. */
-export const PRECIO_RENO = 50;
+export const PRECIO_RENO = 65;
 
 export const esMascotaArcade = (x: unknown): x is IdMascotaArcade => MASCOTAS_ARCADE.some((m) => m.id === x);
