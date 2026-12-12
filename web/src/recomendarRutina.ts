@@ -96,7 +96,14 @@ export function estructuraDe(nombre: string | null | undefined): Estructura {
  * 2 días o menos; con 3, PPL o Arnold; con 4, Upper/Lower repetido dos veces; con 5 o 6, Legs +
  * Push/Pull (pierna, empuje, pierna, jalón, pierna), Arnold o PPL.
  */
-export function estructurasPara(dias: number): Estructura[] {
+export function estructurasPara(dias: number, zona?: Zona, sexo?: string | null): Estructura[] {
+  // Con 5 días y "todo parejo" (entrenador, 2026-12-12) el reparto depende de quién es: los
+  // hombres, 3 días de tren superior y 2 de pierna (Arnold Split o PPL); las mujeres, 3 de
+  // pierna y 2 de tren superior (Legs + Push/Pull). Con 4 días ya es dos y dos (Upper/Lower).
+  if (dias === 5 && zona === "parejo") {
+    if (sexo === "H") return ["arnold", "ppl"];
+    if (sexo === "M") return ["legsPushPull"];
+  }
   if (dias <= 2) return ["fullBody"];
   if (dias === 3) return ["ppl", "arnold"];
   if (dias === 4) return ["upperLower"];
@@ -120,7 +127,7 @@ function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undef
   }
   if (e.mujeres && sexo === "M") puntaje += BONO_MUJERES;
   const estructura = estructuraDe(p.nombre);
-  if (estructurasPara(r.dias).includes(estructura)) {
+  if (estructurasPara(r.dias, r.zona, sexo).includes(estructura)) {
     puntaje += BONO_ESTRUCTURA;
     razones.push(`La estructura que recomendamos para ${r.dias} ${r.dias === 1 ? "día" : "días"}`);
   } else if (estructura === "fullBody") {

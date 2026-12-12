@@ -170,7 +170,8 @@ describe("recomendarRutina — estructura según los días", () => {
     expect(r.mejor?.plantilla.nombre).toBe("B16 · Legs + Push/Pull cuida rodilla");
     expect(r.mejor?.razones).toContain("Cuida tu rodilla");
     expect(r.alternativas.map((x) => x.plantilla.nombre))
-      .toEqual(["B14 · Push/Pull/Legs cuida rodilla", "B15 · Upper/Lower cuida rodilla"]);
+      // Con parejo y 5 días una mujer solo recibe el bono de Legs + Push/Pull: el PPL pasa al final.
+      .toEqual(["B15 · Upper/Lower cuida rodilla", "B14 · Push/Pull/Legs cuida rodilla"]);
   });
 
   it("sin molestia de rodilla gana la versión normal sobre la que cuida rodilla", () => {
@@ -179,5 +180,35 @@ describe("recomendarRutina — estructura según los días", () => {
       p("B7 · Legs + Push/Pull", 5),
     ], { ...respuestas, dias: 5, zona: "parejo" });
     expect(r.mejor?.plantilla.nombre).toBe("B7 · Legs + Push/Pull");
+  });
+});
+
+describe("todo parejo con 5 días (entrenador, 2026-12-12)", () => {
+  const cinco: Respuestas = { ...respuestas, dias: 5, zona: "parejo" };
+  const todas = [
+    plantilla("Legs + Push/Pull", 5, {}),
+    plantilla("Arnold Split", 5, {}),
+    plantilla("PPL", 5, {}),
+  ];
+
+  it("a un hombre le sale primero un Arnold Split o un PPL (3 de superior, 2 de pierna)", () => {
+    const r = recomendarRutina(todas, cinco, "H");
+    expect(["Arnold Split", "PPL"]).toContain(r.mejor?.plantilla.id);
+    expect(r.mejor?.plantilla.id).not.toBe("Legs + Push/Pull");
+  });
+
+  it("a una mujer le sale primero la de 3 de pierna y 2 de superior", () => {
+    expect(recomendarRutina(todas, cinco, "M").mejor?.plantilla.id).toBe("Legs + Push/Pull");
+  });
+
+  it("solo aplica con todo parejo y 5 días", () => {
+    const pierna = recomendarRutina(todas, { ...cinco, zona: "pierna" }, "H");
+    expect(pierna.mejor?.puntaje).toBeGreaterThan(0);
+    const tres = recomendarRutina(
+      [plantilla("Arnold Split", 3, {}), plantilla("Legs + Push/Pull", 3, {})],
+      { ...cinco, dias: 3 },
+      "M"
+    );
+    expect(tres.mejor?.plantilla.id).toBe("Arnold Split");
   });
 });
