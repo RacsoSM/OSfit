@@ -20,6 +20,7 @@ export const PODERES: Record<string, { nombre: string; texto: string }> = {
   naranja: { nombre: "Glotón", texto: "1 moneda cada vez que haces récord personal en un juego del Arcade." },
   siames: { nombre: "Sigiloso", texto: "Tus robos cuestan 20% menos." },
   negro: { nombre: "Siete vidas", texto: "Si te sale ATRAPADO en un robo, recuperas la mitad de lo que pagaste." },
+  reno: { nombre: "Comodín de Navidad", texto: "Cada semana recibes 1 comodín gratis para salvar tu racha (si tienes menos de 2 guardados)." },
 };
 
 /** Cuántas acompañan a la vez. GEMELO: `MAX_MANADA` en `functions/src/tiendaArcade.ts`. */

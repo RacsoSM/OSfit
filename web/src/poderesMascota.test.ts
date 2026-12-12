@@ -7,7 +7,7 @@ import { perdida } from "./ui/robosArcade";
 
 describe("poderes de las mascotas en la página", () => {
   it("hay un poder por raza", () => {
-    expect(Object.keys(PODERES).sort()).toEqual(["doberman", "golden", "naranja", "negro", "pug", "siames"]);
+    expect(Object.keys(PODERES).sort()).toEqual(["doberman", "golden", "naranja", "negro", "pug", "reno", "siames"]);
   });
   it("activo solo con mascota y racha de 3", () => {
     expect(poderActivo({ mascota: "p1", rachaPoderes: 3 })).toBe(true);

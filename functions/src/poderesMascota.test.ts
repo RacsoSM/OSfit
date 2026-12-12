@@ -1,5 +1,26 @@
 import { describe, expect, it } from "vitest";
-import { costoConSiames, devolucionGatoNegro, poderActivo, precioConGolden, siestaDisponible } from "./poderesMascota";
+import { comodinDeNavidad, costoConSiames, devolucionGatoNegro, poderActivo, precioConGolden, siestaDisponible } from "./poderesMascota";
+
+describe("Reno: comodín gratis a la semana", () => {
+  const mascotas = [{ id: "reno01", raza: "reno" as const, nombre: "Rufo" }];
+  const c = { mascotas, mascota: "reno01", comodines: 0 } as { mascotas: typeof mascotas; mascota: string | null; comodines: number; renoComodin?: string };
+  const jueves = "2026-12-17", viernes = "2026-12-18", lunesSig = "2026-12-21";
+  it("da 1 al activarse y no repite en la misma semana", () => {
+    const r = comodinDeNavidad(c, 3, jueves);
+    expect(r.otorgado).toBe(true);
+    expect(r.cartera).toMatchObject({ comodines: 1, renoComodin: "2026-12-14" });
+    expect(comodinDeNavidad(r.cartera, 3, viernes).otorgado).toBe(false);
+  });
+  it("vuelve a dar al empezar otra semana", () => {
+    const r = comodinDeNavidad(c, 3, jueves);
+    expect(comodinDeNavidad(r.cartera, 3, lunesSig)).toMatchObject({ otorgado: true, cartera: { comodines: 2, renoComodin: "2026-12-21" } });
+  });
+  it("no da sin racha, sin ser la líder o con 2 comodines guardados", () => {
+    expect(comodinDeNavidad(c, 2, jueves).otorgado).toBe(false);
+    expect(comodinDeNavidad({ ...c, mascota: null }, 9, jueves).otorgado).toBe(false);
+    expect(comodinDeNavidad({ ...c, comodines: 2 }, 9, jueves).otorgado).toBe(false);
+  });
+});
 
 describe("poderes de las mascotas", () => {
   it("solo con la mascota puesta y racha de 3 o más", () => {
