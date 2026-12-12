@@ -285,8 +285,8 @@ export function peluche(e) {
     const b = e.bufanda;
     cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.2, 14, 32), liso(b.color), { p: [0, -grueso * 0.05, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], largo: 0.6 }));
     cuello.add(K.pieza(new THREE.TorusGeometry(grueso * 0.7, grueso * 0.215, 10, 32, Math.PI * 2), liso(b.raya), { p: [0, -grueso * 0.05 - 0.0, grueso * 0.05], r: [Math.PI / 2 - 0.3, 0, 0], s: [1, 1, 0.45], largo: 0.4 }));
-    cuello.add(K.bola(grueso * 0.17, liso(b.color), { s: [0.9, 4.6, 0.5], p: [grueso * 0.42, -grueso * 0.95, grueso * 0.55], largo: 0.6 }));
-    cuello.add(K.bola(grueso * 0.172, liso(b.raya), { s: [0.92, 0.45, 0.52], p: [grueso * 0.42, -grueso * 1.55, grueso * 0.555], largo: 0.5 }));
+    cuello.add(K.bola(grueso * 0.17, liso(b.color), { s: [1.5, 4.4, 0.55], p: [grueso * 0.42, -grueso * 0.95, grueso * 0.55], largo: 0.6 }));
+    cuello.add(K.bola(grueso * 0.172, liso(b.raya), { s: [1.55, 0.5, 0.57], p: [grueso * 0.42, -grueso * 1.55, grueso * 0.555], largo: 0.5 }));
   }
   // Cola.
   const t = e.cola, cola = [];
@@ -306,18 +306,19 @@ export function peluche(e) {
 export const RAZAS = {
   reno: {
     nombre: "Reno", especie: "perro",
-    nota: "Reno navideño de peluche: pelo canela, panza y pecho crema, cuernos de fieltro con ramitas, orejas anchas, nariz roja que brilla y una bufanda roja con rayas blancas.",
+    nota: "Reno navideño de peluche: cuerpo esbelto de venado con patas y cuello largos, pelo café oscuro, pecho y panza crema, cuernos grandes de fieltro, orejas anchas, nariz roja que brilla y una bufanda roja larga.",
     hacer: () => peluche({
-      especie: "perro", escala: 1.12, pelo: 0.045, sinLengua: true,
-      cuerpo: { R: 0.29, largo: 0.5, alto: 0.5, grueso: 0.24, cuello: 0.35 }, pataGruesa: 0.92, cabezaZ: 1.05,
-      c: { base: "#b87a43", crema: "#f3e2c6", hocico: "#e6c9a0", oreja: "#b87a43", pecho: "#f3e2c6", panza: "#ecd5b0", pie: "#6e4527", calcetin: 0.7, parpado: "#b87a43", colaBase: "#b87a43", colaPunta: "#f3e2c6" },
-      hocico: { r: 0.36, s: [0.95, 0.8, 1.35], y: -0.28, z: 0.72, nariz: 1.55, mejillas: 0.9 },
+      especie: "perro", escala: 0.97, pelo: 0.045, sinLengua: true,
+      cuerpo: { R: 0.29, largo: 0.6, alto: 0.62, grueso: 0.225, cuello: 0.6 }, pataGruesa: 0.95, cabezaZ: 1.1, cabezaY: 0.97,
+      c: { base: "#74462a", crema: "#ecd9b8", hocico: "#b58a5e", oreja: "#74462a", pecho: "#ecd9b8", panza: "#d9c19b", pie: "#3d2414", calcetin: 0.62, parpado: "#74462a", colaBase: "#74462a", colaPunta: "#ecd9b8" },
+      hocico: { r: 0.3, s: [0.82, 0.72, 1.9], y: -0.27, z: 0.74, nariz: 1.7, mejillas: 0.8 },
       narizColor: 0xc4101c, narizBrillo: 0xc00010,
-      oreja: { tipo: "triangulo", w: 0.3, h: 0.55, pos: [0.85, 0.3, -0.05], rot: [0.1, -0.2, -1.3], interior: "#e9b2a0" },
-      cuernos: { color: "#8c5a30", punta: "#6a4222", tam: 1.5 },
+      oreja: { tipo: "triangulo", w: 0.3, h: 0.62, pos: [0.82, 0.34, -0.05], rot: [0.05, -0.2, -1.25], interior: "#d9a58f" },
+      cuernos: { color: "#5a3820", punta: "#43281a", tam: 1.5 },
       bufanda: { color: "#c8283a", raya: "#f7f1e6" },
-      cola: { n: 3, largo: 0.3, grosor: 1.2, afina: 0.12, base: -0.4, curva: 0.1, felpa: 1.3, punta: true },
-      ojoR: 0.068, ojoX: 0.4, ojoY: 0.1,
+      mechonPecho: 1.8,
+      cola: { n: 3, largo: 0.3, grosor: 1.1, afina: 0.12, base: -0.4, curva: 0.1, felpa: 1.3, punta: true },
+      ojoR: 0.062, ojoX: 0.4, ojoY: 0.1,
     }),
   },
   pug: {
