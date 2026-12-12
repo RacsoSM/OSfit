@@ -290,9 +290,9 @@ function renoNavidad(c: CarteraArcade): string {
   const boton = tiene
     ? `<button type="button" class="ar-tienda-accion puesto" disabled>Ya lo tienes</button>`
     : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="reno" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, PRECIO_RENO)}>${enviando === "reno" ? "…" : etiquetaPrecio(PRECIO_RENO)}</button>`;
-  return `<div class="ar-mascota ar-raza descubierta">
-    <img src="/mascotas/reno.webp" alt="" loading="lazy" width="160" height="160">
-    <b>Reno navideño</b><small class="ar-mascota-raza">Edición limitada. Te acompaña como las demás mascotas.</small>${boton}</div>`;
+  return `<div class="ar-mascota ar-raza${tiene ? " descubierta" : " bloqueada"}">
+    <img src="/mascotas/${tiene ? "" : "silueta/"}reno.webp" alt="" loading="lazy" width="160" height="160">
+    <b>${tiene ? "Reno navideño" : "Mascota navideña por descubrir"}</b><small class="ar-mascota-raza">Edición limitada. Te acompaña como las demás mascotas.</small>${boton}</div>`;
 }
 
 /**
