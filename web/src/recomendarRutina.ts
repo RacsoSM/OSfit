@@ -117,7 +117,19 @@ export const CASTIGO_FULL_BODY_3_DIAS = 2;
 /** Con cuántos días ya no se ofrece ningún full body. */
 export const DIAS_SIN_FULL_BODY = 4;
 
-function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undefined): Recomendada {
+/** Lo que resta tener la misma estructura que su rutina de ahora: más que el bono de estructura. */
+export const CASTIGO_MISMA_ESTRUCTURA = BONO_ESTRUCTURA + 2;
+
+/** Su rutina de ahora (entrenador, 2026-12-12): para no recomendarle lo mismo que ya tiene. */
+export interface RutinaActual {
+  /** La plantilla de la que viene, si sigue una; ausente si la rutina es suya. */
+  plantillaId?: string | null;
+  nombre?: string | null;
+}
+
+function puntuar(
+  p: PlantillaVisible, r: Respuestas, sexo: string | null | undefined, actual?: RutinaActual
+): Recomendada {
   const e = p.etiquetas ?? {};
   const razones: string[] = [];
   let puntaje = 0;
@@ -133,6 +145,10 @@ function puntuar(p: PlantillaVisible, r: Respuestas, sexo: string | null | undef
   } else if (estructura === "fullBody") {
     puntaje -= CASTIGO_FULL_BODY_3_DIAS;
   }
+  // La misma estructura que ya tiene (Upper/Lower otra vez, otro PPL…): sigue saliendo si no hay
+  // más, pero detrás de las que le dan algo distinto. "otra" no cuenta: no dice nada.
+  const estructuraActual = estructuraDe(actual?.nombre);
+  if (estructuraActual !== "otra" && estructura === estructuraActual) puntaje -= CASTIGO_MISMA_ESTRUCTURA;
   if (e.cuida && e.cuida.length > 0) {
     const cuidadas = e.cuida.filter((m) => (r.molestias as string[]).includes(m));
     if (cuidadas.length > 0) {
@@ -187,12 +203,15 @@ export function recomendarRutina(
   r: Respuestas,
   /** El de su perfil ("H" | "M"): solo para el bono de la de mujeres. */
   sexo?: string | null,
+  /** Su rutina de ahora: esa misma plantilla no se recomienda, y su estructura baja de lugar. */
+  actual?: RutinaActual,
 ): { mejor: Recomendada | null; alternativas: Recomendada[] } {
   const posibles = plantillas
     .filter((p) => p.dias.length > 0 && p.dias.length <= r.dias)
     .filter((p) => r.dias < DIAS_SIN_FULL_BODY || estructuraDe(p.nombre) !== "fullBody")
+    .filter((p) => !actual?.plantillaId || p.id !== actual.plantillaId)
     .filter((p) => !(p.etiquetas?.evita ?? []).some((m) => (r.molestias as string[]).includes(m)))
-    .map((p) => puntuar(p, r, sexo))
+    .map((p) => puntuar(p, r, sexo, actual))
     // Empate → la de más días: aprovecha los que sí puede venir.
     .sort((a, b) => b.puntaje - a.puntaje || b.plantilla.dias.length - a.plantilla.dias.length);
   return { mejor: posibles[0] ?? null, alternativas: posibles.slice(1, 3) };
