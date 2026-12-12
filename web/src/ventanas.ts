@@ -42,6 +42,7 @@ import type { EstadoComparar } from "./ui/comparar";
 import { promedioMinutos } from "./racha";
 import { avisoReviveExtra } from "./ui/avisoReviveExtra";
 import { avisoResumen } from "./ui/avisoResumen";
+import { avisoCambioRutina } from "./ui/avisoCambioRutina";
 import { resumenSemana } from "./registro";
 import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./fuerza";
 
@@ -93,6 +94,8 @@ export interface DatosCliente {
   reviveExtraVisto: boolean;
   /** El mes cuyo resumen hay que anunciar con la ventana emergente de Inicio; null si ninguno. */
   resumenPorAvisar?: string | null;
+  /** La campaña de "renovar tu rutina" por anunciar con la ventana emergente de Inicio; null si ninguna. */
+  cambioRutinaPorAvisar?: string | null;
   /** Mientras el permiso y el registro están en curso: el botón se deshabilita. */
   activandoNotificaciones: boolean;
   /** Los SVG del mapa muscular por archivo; los pide `main.ts` al entrar a Músculos. */
@@ -323,11 +326,11 @@ function inicio(d: DatosCliente): string {
 
 /**
  * Una sola ventana emergente a la vez en Inicio: primero la del revive extra, que es un premio
- * de una vez en la vida; la del resumen espera a que la cierre.
+ * de una vez en la vida; la del resumen espera a que la cierre, y la de renovar la rutina va después.
  */
 function avisoEmergente(d: DatosCliente): string {
   const revive = avisoReviveExtra(d.asistencias, d.reviveExtraVisto, d.cliente.reviveExtraOtorgado === true);
-  return revive || avisoResumen(d.resumenPorAvisar ?? null);
+  return revive || avisoResumen(d.resumenPorAvisar ?? null) || avisoCambioRutina(d.cambioRutinaPorAvisar ?? null);
 }
 
 /**
