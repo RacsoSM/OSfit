@@ -87,17 +87,16 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
     expect(html).toMatch(/mr-opcion elegida[^"]*"\s+data-mr-opcion="ninguna"/);
   });
 
-  it("recomienda la que mejor queda y la actual no se puede volver a usar", () => {
+  it("recomienda la que mejor queda, pero nunca la plantilla que ya sigue", () => {
     _ponerMiRutina("recomendacion", respuestas);
     const html = ventanaMiRutina(datos({ plantillas: [plantilla("glu", "Glúteo 4 días", 4), plantilla("otra", "Otra", 2)] }));
     expect(html).toContain("Te recomendamos");
-    expect(html).toContain("Glúteo 4 días");
-    expect(html).toContain("Es tu rutina actual");
-    expect(html).toContain('data-mr-ver="otra"');
+    expect(html).not.toContain("Glúteo 4 días");
+    expect(html).toContain("Otra");
   });
 
   it("al final, la nota de alimentación según el objetivo; Salud general no lleva", () => {
-    const ps = { plantillas: [plantilla("glu", "Glúteo 4 días", 4)] };
+    const ps = { plantillas: [plantilla("glu2", "Glúteo 4 días", 4)] };
     _ponerMiRutina("recomendacion", { ...respuestas, objetivo: "grasa" });
     expect(ventanaMiRutina(datos(ps))).toContain("déficit calórico y una dieta controlada para lograr bajar grasa");
     _ponerMiRutina("recomendacion", { ...respuestas, objetivo: "musculo" });
@@ -115,7 +114,7 @@ describe("ventanaMiRutina — cuestionario y recomendación", () => {
 
   it("los días de la recomendación están cerrados y no traen GIFs", () => {
     _ponerMiRutina("recomendacion", respuestas);
-    const p: PlantillaVisible = { ...plantilla("glu", "Glúteo 4 días", 4), dias: [{ nombreDia: "Glúteo", ejercicios: [{ nombre: "Hip thrust libre", series: 4, repeticiones: "8", pesoONota: "" }] }] };
+    const p: PlantillaVisible = { ...plantilla("glu2", "Glúteo 4 días", 4), dias: [{ nombreDia: "Glúteo", ejercicios: [{ nombre: "Hip thrust libre", series: 4, repeticiones: "8", pesoONota: "" }] }] };
     const html = ventanaMiRutina(datos({ plantillas: [p] }));
     expect(html).toContain('data-mr-rec-dia="0" aria-expanded="false"');
     expect(html).not.toContain("Hip thrust libre");

@@ -212,3 +212,30 @@ describe("todo parejo con 5 días (entrenador, 2026-12-12)", () => {
     expect(tres.mejor?.plantilla.id).toBe("Arnold Split");
   });
 });
+
+describe("no recomendar lo que ya tiene (entrenador, 2026-12-12)", () => {
+  const cuatro: Respuestas = { ...respuestas, dias: 4, zona: "parejo" };
+  const catalogo = [
+    plantilla("B8 · Upper/Lower", 4, {}),
+    plantilla("B9 · Push/Pull/Legs", 4, {}),
+    plantilla("B11 · Arnold Split", 4, {}),
+  ];
+
+  it("la plantilla que sigue no sale ni de alternativa", () => {
+    const r = recomendarRutina(catalogo, cuatro, "M", { plantillaId: "B8 · Upper/Lower", nombre: "B8 · Upper/Lower" });
+    expect([r.mejor, ...r.alternativas].map((x) => x?.plantilla.id)).not.toContain("B8 · Upper/Lower");
+  });
+
+  it("otra plantilla con su misma estructura baja detrás de las distintas", () => {
+    const todas = [...catalogo, plantilla("B15 · Upper/Lower cuida rodilla", 4, {})];
+    const r = recomendarRutina(todas, cuatro, "M", { plantillaId: "B8 · Upper/Lower", nombre: "B8 · Upper/Lower" });
+    expect(r.mejor?.plantilla.id).not.toBe("B15 · Upper/Lower cuida rodilla");
+    expect(r.alternativas.at(-1)?.plantilla.id).toBe("B15 · Upper/Lower cuida rodilla");
+  });
+
+  it("si es una rutina propia o de estructura desconocida, todo sigue igual", () => {
+    const sin = recomendarRutina(catalogo, cuatro, "M");
+    const propia = recomendarRutina(catalogo, cuatro, "M", { plantillaId: null, nombre: "Mi rutina" });
+    expect(propia).toEqual(sin);
+  });
+});
