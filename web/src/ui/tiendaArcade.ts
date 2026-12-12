@@ -4,7 +4,7 @@ import { companeroTriste, type Companera } from "./companero";
 import { BANNERS, BANNER_ADMIN, BANNERS_NAVIDAD, PRECIO_BANNER, claseBanner, esBannerNavidad, selloBanner, zonaBanner } from "./bannersArcade";
 import { escapar } from "./tarjetaDia";
 import { monedasParaMostrar } from "../monedasGuardadas";
-import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA } from "../mascotasArcade";
+import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA, PRECIO_RENO } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { jefeDe } from "../hitItJefes";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
@@ -284,6 +284,17 @@ function faltaPara(monedas: number, precio: number): string {
   return !siguienteGratis(cartera) && monedas < precio ? ` data-falta="${precio - monedas}"` : "";
 }
 
+/** El reno de Navidad (entrenador, 2026-12-12): se compra aquí y mientras dure la temporada. */
+function renoNavidad(c: CarteraArcade): string {
+  const tiene = (c.mascotas ?? []).some((m) => m.raza === "reno");
+  const boton = tiene
+    ? `<button type="button" class="ar-tienda-accion puesto" disabled>Ya lo tienes</button>`
+    : `<button type="button" class="ar-tienda-accion comprar" data-tienda-ar="comprar-mascota" data-especie="reno" ${enviando !== null ? "disabled" : ""}${faltaPara(c.monedas, PRECIO_RENO)}>${enviando === "reno" ? "…" : etiquetaPrecio(PRECIO_RENO)}</button>`;
+  return `<div class="ar-mascota ar-raza descubierta">
+    <img src="/mascotas/reno.webp" alt="" loading="lazy" width="160" height="160">
+    <b>Reno navideño</b><small class="ar-mascota-raza">Edición limitada. Te acompaña como las demás mascotas.</small>${boton}</div>`;
+}
+
 /**
  * Las mascotas (entrenador, 2026-12-06): no se ve ni se escoge la raza. Se compra una caja de perro
  * o de gato y toca una raza al azar de las que todavía no tienes; esa se desbloquea y ya se ve.
@@ -521,6 +532,8 @@ function seccionNavidad(c: CarteraArcade, nombre: string): string {
       <div><b>🎄 Temporada de Navidad</b><small>Edición limitada de fin de año</small></div>
       <span class="ar-navidad-timer">⏳ ${faltaNavidad()}</span>
     </div>
+    <p class="ar-asp-subtitulo">Mascota navideña</p>
+    ${renoNavidad(c)}
     <p class="ar-asp-subtitulo">Banners navideños</p>
     ${banners}
     <p class="ar-asp-subtitulo">Aspectos navideños</p>
@@ -822,6 +835,7 @@ const MENSAJES: Record<string, string> = {
   no_lo_tienes: "Primero tienes que comprarlo.",
   solo_administrador: "Ese banner es solo del administrador.",
   ya_las_tienes: "Ya tienes todas las razas de esa caja.",
+  temporada_terminada: "La temporada de Navidad ya terminó.",
   sin_nombre: "Primero ponle nombre.",
   manada_llena: "Ya te acompañan 3. Guarda una primero."
 };

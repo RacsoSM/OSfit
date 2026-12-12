@@ -35,7 +35,7 @@ export const precioDeRobo = (tipo: TipoRobo, id: string): number =>
 export const costoRobo = (precio: number): number => Math.floor(precio / 2) + 1;
 
 export const NOMBRES_MASCOTA: Record<Mascota, string> = {
-  pug: "Pug", golden: "Golden", doberman: "Doberman", naranja: "Gato naranja", siames: "Siamés", negro: "Gato negro",
+  pug: "Pug", golden: "Golden", doberman: "Doberman", naranja: "Gato naranja", siames: "Siamés", negro: "Gato negro", reno: "Reno navideño",
 };
 
 /**

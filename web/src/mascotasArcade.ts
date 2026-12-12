@@ -11,6 +11,8 @@ export const MASCOTAS_ARCADE = [
   { id: "naranja", nombre: "Gato naranja", especie: "gato" },
   { id: "siames", nombre: "Siamés", especie: "gato" },
   { id: "negro", nombre: "Gato negro", especie: "gato" },
+  /** Edición de Navidad (entrenador, 2026-12-12): solo en la tienda mientras dure la temporada. */
+  { id: "reno", nombre: "Reno navideño", especie: "perro", temporada: "navidad" },
 ] as const;
 export type IdMascotaArcade = (typeof MASCOTAS_ARCADE)[number]["id"];
 
@@ -25,5 +27,7 @@ export const ESPECIES_ARCADE = [
 
 /** Precio de una caja (entrenador, 2026-12-06). GEMELO: `PRECIO_MASCOTA` en functions. */
 export const PRECIO_MASCOTA = 50;
+/** GEMELO: `PRECIO_RENO` en functions. */
+export const PRECIO_RENO = 50;
 
 export const esMascotaArcade = (x: unknown): x is IdMascotaArcade => MASCOTAS_ARCADE.some((m) => m.id === x);

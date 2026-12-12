@@ -53,7 +53,7 @@ export type BannerPuesto = Banner | typeof BANNER_ADMIN;
  * (`mascota`) acompaña en la app caminando encima de la barra de abajo. Elegir una es el permiso
  * para que salga; `null` la quita. GEMELO: `MASCOTAS_ARCADE` en `web/src/mascotasArcade.ts`.
  */
-export const MASCOTAS = ["pug", "golden", "doberman", "naranja", "siames", "negro"] as const;
+export const MASCOTAS = ["pug", "golden", "doberman", "naranja", "siames", "negro", "reno"] as const;
 export type Mascota = (typeof MASCOTAS)[number];
 /**
  * No se escoge la raza (entrenador, 2026-12-06): se compra "un perro" o "un gato" y aquí se sortea
@@ -63,6 +63,12 @@ export const ESPECIES = { perro: ["pug", "golden", "doberman"], gato: ["naranja"
 export type Especie = keyof typeof ESPECIES;
 export const esEspecie = (x: unknown): x is Especie => x === "perro" || x === "gato";
 export const PRECIO_MASCOTA = 50;
+/**
+ * El reno navideño (entrenador, 2026-12-12): mascota de la temporada de Navidad, solo en la tienda
+ * y mientras dure; no entra al sorteo de las cajas. Una por clienta.
+ */
+export const RENO = "reno" as const;
+export const PRECIO_RENO = 50;
 export const esMascota = (x: unknown): x is Mascota => typeof x === "string" && (MASCOTAS as readonly string[]).includes(x);
 
 /**
@@ -277,6 +283,15 @@ export function comprarMascotaEn(c: Cartera, especie: Especie, azar: () => numbe
   return { cartera: { ...c, monedas: c.monedas - precio, mascotas: [...c.mascotas, nueva] }, nueva };
 }
 
+/** Comprar el reno navideño: solo en temporada y una sola vez (si te lo robaron, puedes comprarlo otra vez). */
+export function comprarRenoEn(c: Cartera, ahora = Date.now(), precio = PRECIO_RENO, id: string = nuevoIdMascota()): { cartera: Cartera; nueva: MascotaAdoptada } | "temporada_terminada" | "ya_las_tienes" | "sin_monedas" {
+  if (!temporadaNavidadActiva(ahora)) return "temporada_terminada";
+  if (c.mascotas.some((m) => m.raza === RENO)) return "ya_las_tienes";
+  if (c.monedas < precio) return "sin_monedas";
+  const nueva: MascotaAdoptada = { id, raza: RENO, nombre: null };
+  return { cartera: { ...c, monedas: c.monedas - precio, mascotas: [...c.mascotas, nueva] }, nueva };
+}
+
 /** Ponerle nombre a una mascota que todavía no tiene: una sola vez, ya no se puede cambiar. */
 export function nombrarMascotaEn(c: Cartera, id: string, nombreCrudo: unknown): Cartera | "no_la_tienes" | "ya_tiene_nombre" | "nombre_invalido" {
   const m = c.mascotas.find((x) => x.id === id);
@@ -440,10 +455,17 @@ export async function bannersPuestos(): Promise<Map<string, BannerPuesto>> {
 export const comprarMascota = onCall({ region: REGION }, async (request) => {
   const clienteId = await clienteDeLaSesion(request);
   const especie = (request.data as { especie?: unknown } | null)?.especie;
-  if (!esEspecie(especie)) throw new HttpsError("invalid-argument", "especie_invalida");
+  if (!esEspecie(especie) && especie !== RENO) throw new HttpsError("invalid-argument", "especie_invalida");
   const racha = await rachaPoderesDe(clienteId);
   return db().runTransaction(async (tx) => {
     const c = carteraDesdeDoc((await tx.get(ref(clienteId))).data());
+    if (especie === RENO) {
+      const r = comprarRenoEn(c);
+      if (typeof r === "string") throw new HttpsError("failed-precondition", r);
+      tx.set(ref(clienteId), { monedas: r.cartera.monedas, mascotas: r.cartera.mascotas }, { merge: true });
+      anotarMovimiento(tx, clienteId, r.cartera.monedas - c.monedas, "Reno navideño");
+      return { ...r.cartera, nueva: r.nueva.id, exclusivos: exclusivosDe(true), rachaPoderes: racha, hoy: hoyEnMazatlan(), gratis: false };
+    }
     const g = precioConGolden(c, PRECIO_MASCOTA, poderActivo(c, racha, "golden"));
     const r = comprarMascotaEn(c, especie, () => randomInt(1_000_000) / 1_000_000, g.precio);
     if (typeof r === "string") throw new HttpsError("failed-precondition", r);
