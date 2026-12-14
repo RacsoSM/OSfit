@@ -1,3 +1,4 @@
+import { MODELOS } from "../mascotas3d/gatoModelos";
 import type { Companera } from "./companero";
 
 /**
@@ -18,11 +19,12 @@ export function huella(nombre: string): number {
 export const esPerfilDePrueba = (nombre: string | undefined): boolean => !!nombre && huella(nombre) === HUELLA;
 
 /**
- * La manada que se ve en el perfil de prueba: la líder sale con el modelo nuevo (y si no tiene
- * ninguna mascota, sale solo el gato). Es solo lo que se dibuja: no se guarda en ningún lado.
+ * La manada que se ve en el perfil de prueba: la líder sale con el modelo nuevo de su raza (si su
+ * raza todavía no tiene, o no hay ninguna mascota, sale el gato naranja). Es solo lo que se
+ * dibuja: no se guarda en ningún lado.
  */
 export function conGatoNuevo(lista: Companera[]): Companera[] {
   if (!lista.length) return [{ id: "gato-de-prueba", raza: "naranja", nombre: "", lider: true, nuevo: true }];
   const lider = Math.max(0, lista.findIndex((m) => m.lider));
-  return lista.map((m, i) => (i === lider ? { ...m, raza: "naranja", nuevo: true } : m));
+  return lista.map((m, i) => (i === lider ? { ...m, raza: MODELOS[m.raza] ? m.raza : "naranja", nuevo: true } : m));
 }

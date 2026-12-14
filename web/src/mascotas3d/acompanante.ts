@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
 import { crearGatoGlb, type GatoGlb } from "./gatoGlb";
+import { MODELOS } from "./gatoModelos";
 import { juguetesDe, spriteDe, type TipoObjetivo } from "./juguetes";
 import { RAZAS } from "./razas";
 import { ORILLA, camino, longitudRuta, puntoEnRuta, rutaDePersecucion, esquinaLibre, esquinas, puntosDeCarrera, type Especie, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
@@ -276,7 +277,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   }
 
   function ponerModelo(): void {
-    crearGatoGlb().then((gato) => {
+    const archivos = MODELOS[razaActual];
+    if (!archivos) return;
+    crearGatoGlb(archivos).then((gato) => {
       // Mientras bajaba pudieron quitarla o cambiarla.
       if (!conModelo || !caja.isConnected) { liberar(gato.raiz); return; }
       if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
@@ -291,7 +294,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
     // El modelo ya está puesto: no se vuelve a armar (solo cambia el nombre).
-    if (nuevo && conModelo && rig && "avanzar" in rig) return;
+    if (nuevo && conModelo && r === razaActual && rig && "avanzar" in rig) return;
     conModelo = nuevo;
     iluminar(false);
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
@@ -377,7 +380,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
           if (o.atrapable && rig) { const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c); soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3); }
         }
       } else {
-        o.sp += (o.s - 4 - o.sp) * (1 - Math.exp(-dt * 5));
+        // El modelo de Blender se queda un paso atrás de su juguete, para darle manotazos.
+        const atras = "avanzar" in rig && !o.atrapable ? 34 : 4;
+        o.sp += (o.s - atras - o.sp) * (1 - Math.exp(-dt * 5));
         // Lo atrapado se desvanece; el juguete se queda ahí un momento con ella.
         if (o.atrapable) o.el.style.opacity = String(Math.max(0, 1 - (reloj - o.tFase - 0.6) / 0.6));
         if (reloj - o.tFase > 2.6) decidir();
@@ -386,6 +391,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
         const t = puntoEnRuta(o.inicio, o.ruta, o.sp);
         pos.x = t.p.x; pos.y = t.p.y;
         if (o.fase === "persigue" || reloj - o.tFase < 0.5) rumbo = t.rumbo;
+        // Y voltea a ver su juguete, un poco de frente.
+        if (o.fase === "atrapa" && !o.atrapable && "avanzar" in rig) rumbo = Math.atan2(puntoEnRuta(o.inicio, o.ruta, o.s).p.x - pos.x, 14);
         colocarObjetivo(o);
       }
     } else {
@@ -399,7 +406,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     // Quieta, mira un poco hacia el centro de la pantalla (hacia quien la ve).
     const { w } = pantalla();
     // Persiguiéndose la cola da vueltas sobre sí misma.
-    if (modo === "persigue") raiz.rotation.y += dt * 5.2;
+    // El modelo de Blender da sus propias vueltas.
+    if (modo === "persigue" && !("avanzar" in rig)) raiz.rotation.y += dt * 5.2;
     else raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
     if ("avanzar" in rig) rig.avanzar(estado.pose ?? "reposo", dt);
     else animar(rig, estado, dt);

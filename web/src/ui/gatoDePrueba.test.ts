@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { clipDe } from "../mascotas3d/gatoClips";
-import { actividadesDe } from "../mascotas3d/recorrido";
+import { existsSync } from "node:fs";
+import { clipSentado } from "../mascotas3d/gatoClips";
+import { MODELOS } from "../mascotas3d/gatoModelos";
 import { conGatoNuevo, esPerfilDePrueba, huella } from "./gatoDePrueba";
 
 describe("gato nuevo a prueba", () => {
@@ -21,11 +22,14 @@ describe("gato nuevo a prueba", () => {
     expect(conGatoNuevo([])).toMatchObject([{ raza: "naranja", lider: true, nuevo: true }]);
   });
 
-  it("cada actividad de un gato tiene una animación", () => {
-    for (const pose of actividadesDe("gato").filter((p) => p !== "orilla")) {
-      if (pose !== "grune") expect(clipDe(pose)[0] === "reposo" && pose !== "sienta", pose).toBe(false);
+  it("quieto va sentado y para moverse se pone de pie", () => {
+    for (const pose of ["reposo", "sienta", "festeja", "caricia", "duerme"]) expect(clipSentado(pose), pose).not.toBeNull();
+    for (const pose of ["camina", "corre", "olfatea", "persigue", "juega", "caza", "rasca", "estira", "sacude", "panza", "rueda", "grune"]) expect(clipSentado(pose), pose).toBeNull();
+  });
+
+  it("cada raza con modelo tiene sus dos archivos", () => {
+    for (const m of Object.values(MODELOS)) for (const archivo of [m.sentado, m.pie]) {
+      expect(existsSync(new URL(`../../public${archivo}`, import.meta.url)), archivo).toBe(true);
     }
-    expect(clipDe("duerme")[0]).toBe("duerme");
-    expect(clipDe("algo nuevo")[0]).toBe("reposo");
   });
 });
