@@ -1557,11 +1557,11 @@ function vistaCapturar(d: DatosRegistro): string {
   const error = estado.error ? `<p class="aviso-error" style="margin:0 0 12px">${escapar(estado.error)}</p>` : "";
   const hay = b.ejercicios.length > 0;
   const vacio = hay ? "" : `
-    <div class="tarjeta vacio">
+    <div class="registro-vacio"><div class="tarjeta vacio">
       ${b.edicion ? "" : `<button class="registro-basura esquina" data-accion="descartar" aria-label="Eliminar entrenamiento" ${estado.enVuelo ? "disabled" : ""}>${ICONO_BASURA}</button>`}
       <p><strong>Agrega tu primer ejercicio</strong></p>
       <p style="color: var(--texto-tenue); font-size: 14px">Elige el que te puso tu coach y anota tus series.</p>
-    </div>`;
+    </div></div>`;
   // Los de su rutina que no están en el banco no se pueden guardar: se le dice cuáles, para
   // que elija el más parecido del grid si quiere anotarlos.
   const faltan = b.guiado?.sinLigar ?? [];

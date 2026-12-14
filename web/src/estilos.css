@@ -1450,8 +1450,11 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 /* En uno en curso la cabecera va vacía: la tira sube al renglón del ☰ y se desliza en su propio
    espacio, que termina antes del ☰ (margen derecho) para no pasar por debajo de él. Con reloj,
    el renglón lo sube `.cronometro-menu` (alto 0, margen -50) y la tira ya no lo repite. */
-.registro-tira.arriba { margin-top: -50px; margin-right: 48px; padding-top: 2px; padding-bottom: 14px; }
+.registro-tira.arriba { margin-top: -44px; margin-right: 48px; padding-top: 10px; padding-bottom: 14px; }
 .cronometro-menu + .registro-tira.arriba { margin-top: 0; }
+/* Sin ejercicios la tira no está: la tarjeta de "Agrega tu primer ejercicio" baja a media pantalla
+   para no quedar debajo del reloj y de la basura de su esquina. */
+.registro-vacio { margin-top: 30vh; }
 .registro-tira-ej {
   flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 58px;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
@@ -1992,10 +1995,10 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
    descanso; sin descanso, el total). Al tocarla se abre el cuadrito con las dos. Va en una caja
    sin alto, pegada arriba al hacer scroll, para no empujar nada. */
 .cronometro-menu {
-  position: sticky; top: 8px; z-index: 5; height: 0; margin: -50px 0 0;
+  position: sticky; top: 8px; z-index: 5; height: 0; margin: -44px 0 0;
 }
 .cronometro-chip {
-  position: absolute; right: -6px; top: 30px; min-width: 40px; padding: 1px 6px;
+  position: absolute; right: -6px; top: 24px; min-width: 40px; padding: 1px 6px;
   border: 2px solid var(--fondo); border-radius: 999px; cursor: pointer;
   background: var(--primario); color: var(--sobre-primario);
   font: inherit; font-size: 10px; font-weight: 800; line-height: 1.4; text-align: center;
@@ -2006,7 +2009,7 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
 .cronometro-chip:has(.cronometro-descanso:not([hidden])) .cronometro-chip-total { display: none; }
 .cronometro-tiempo { font-variant-numeric: tabular-nums; }
 .cronometro-popover {
-  position: absolute; right: -6px; top: 56px; width: 200px; padding: 12px 14px;
+  position: absolute; right: -6px; top: 50px; width: 200px; padding: 12px 14px;
   border-radius: 16px; background: var(--superficie-alta); color: var(--texto);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
 }
