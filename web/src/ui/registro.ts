@@ -14,7 +14,7 @@ import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
 import { seccionesRegistro } from "../grupos";
-import { coincide, gruposPorEjercicio, textoBusqueda } from "../buscarEjercicio";
+import { coincide, favoritosPorSeccion, gruposPorEjercicio, textoBusqueda } from "../buscarEjercicio";
 import {
   MAX_CAIDAS,
   agregarBiserie,
@@ -748,7 +748,7 @@ function vistaHistorial(d: DatosRegistro): string {
  * Una tarjeta del grid. Lo que ya está en el entrenamiento sale en gris y deshabilitado: ya lo
  * eligió, y sus series se capturan en la pantalla del entrenamiento.
  */
-function opcion(e: EjercicioBanco, grupos: readonly string[] = []): string {
+function opcion(e: EjercicioBanco, grupos: readonly string[] = [], favorito = false): string {
   const ya = estado.borrador?.ejercicios.some((x) => x.ejercicioId === e.id) ?? false;
   // En modo biserie, tocar marca (A o B) en vez de agregar.
   const biserie = estado.modoElegir === "biserie";
@@ -759,9 +759,10 @@ function opcion(e: EjercicioBanco, grupos: readonly string[] = []): string {
     : e.id === INDOOR ? `data-accion="indoor"` : `data-agregar="${escapar(e.id)}"`;
   const texto = textoBusqueda(e, grupos);
   return `
-    <button class="registro-opcion${ya ? " agregado" : ""}${letra ? " marcada" : ""}" ${accion}
+    <button class="registro-opcion${ya ? " agregado" : ""}${favorito ? " favorito" : ""}${letra ? " marcada" : ""}" ${accion}
             ${ya ? `disabled aria-label="${escapar(e.nombre)}, ya está en tu entrenamiento"` : ""}
             data-buscar="${escapar(texto)}"${coincide(texto, busqueda) ? "" : " hidden"}>
+      ${favorito ? `<span class="registro-favorito"><span class="registro-favorito-estrella" aria-hidden="true"></span>Favorito</span>` : ""}
       ${letra ? `<span class="registro-marca" aria-label="Ejercicio ${letra}">${letra}</span>` : ""}
       ${gif(e.gifRuta, "registro-opcion-gif", 160)}
       <span class="registro-opcion-nombre">${escapar(e.nombre)}</span>
@@ -849,6 +850,7 @@ function vistaElegir(d: DatosRegistro): string {
   const porEjercicio = gruposPorEjercicio(secciones);
   const texto = (e: EjercicioBanco) => textoBusqueda(e, porEjercicio.get(e.id));
   const hayDelDia = secciones.some((x) => x.delDia);
+  const favoritos = favoritosPorSeccion(secciones, d.sesiones);
   let separado = false;
   const cuerpo = secciones.map((x) => {
     // Un rótulo entre lo de hoy y lo demás, para que se note dónde termina su día.
@@ -871,10 +873,13 @@ function vistaElegir(d: DatosRegistro): string {
       </button>`;
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
+    // Sus favoritos del grupo van hasta arriba (los demás conservan su orden).
+    const favs = favoritos.get(x.titulo) ?? [];
+    const ordenados = [...favs.map((id) => x.ejercicios.find((e) => e.id === id)!), ...x.ejercicios.filter((e) => !favs.includes(e.id))];
     return `${antes}
       <div class="registro-seccion" data-grupo="${escapar(x.titulo)}"${hay ? "" : " hidden"}>
         ${banda}
-        <div class="registro-grid"${abierto ? "" : " hidden"}>${x.ejercicios.map((e) => opcion(e, porEjercicio.get(e.id))).join("")}</div>
+        <div class="registro-grid"${abierto ? "" : " hidden"}>${ordenados.map((e) => opcion(e, porEjercicio.get(e.id), favs.includes(e.id))).join("")}</div>
       </div>`;
   }).join("");
   const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(texto(e), busqueda)));
