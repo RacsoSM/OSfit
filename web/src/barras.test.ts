@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { aKg, barrasAKg, deKg, etiquetaUnidad, kgABarras, kgALb, KG_POR_BARRA, lbAKg, PILAS, unidadPorDefecto } from "./barras";
 
 describe("barras", () => {
@@ -77,5 +77,21 @@ describe("la pila de la prensa (10 lb la primera, de 20 en 20 hasta 330 lb)", ()
     for (let n = 1; n <= 17; n++) expect(kgABarras(barrasAKg(n, "jalon-triangulo"), "jalon-triangulo")).toBe(n);
     // Las demás poleas siguen igual.
     expect(barrasAKg(15, "curl-polea")).toBe(67.5);
+  });
+});
+
+describe("unidad elegida por la clienta", () => {
+  it("manda sobre la unidad por defecto del ejercicio", async () => {
+    const almacen = new Map<string, string>();
+    vi.stubGlobal("localStorage", {
+      getItem: (k: string) => almacen.get(k) ?? null,
+      setItem: (k: string, v: string) => void almacen.set(k, v),
+    });
+    const { recordarUnidad } = await import("./unidadElegida");
+    expect(unidadPorDefecto("jalon-al-pecho")).toBe("barras");
+    recordarUnidad("jalon-al-pecho", "kg");
+    expect(unidadPorDefecto("jalon-al-pecho")).toBe("kg");
+    expect(unidadPorDefecto("press-banca")).toBe("kg");
+    vi.unstubAllGlobals();
   });
 });

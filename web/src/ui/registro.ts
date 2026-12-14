@@ -10,6 +10,7 @@ import { escalonesDe, marcaRecord, mejorSerie, metaRecord, recomendacion, serieE
 import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { abrirEn, cargaDe, pasoKg, valoresPeso, valoresReps } from "../selectorSerie";
 import { abrirSelector } from "./selectorSerie";
+import { recordarUnidad } from "../unidadElegida";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
@@ -2383,6 +2384,7 @@ export function conectarRegistro(
         const antes = unidadActual();
         const kg = aKg(valorActual, antes, e.ejercicioId);
         if (estado.borrador) guardarBorrador(cambiarUnidad(estado.borrador, i, u));
+        recordarUnidad(e.ejercicioId, u);
         return construirPeso(u, "", deKg(kg, u, e.ejercicioId));
       },
       agregarExtra: !conPeso ? () => {
