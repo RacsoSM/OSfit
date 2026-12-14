@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { coincide, gruposPorEjercicio, textoBusqueda } from "./buscarEjercicio";
+import { coincide, favoritosPorSeccion, gruposPorEjercicio, textoBusqueda } from "./buscarEjercicio";
 import { seccionesRegistro } from "./grupos";
 import type { EjercicioBanco } from "./datos";
 
@@ -71,5 +71,31 @@ describe("búsqueda por grupo muscular", () => {
     const t = textoDe(seccionesRegistro(null, banco, null));
     expect(coincide(t("frances"), "triceps press")).toBe(true);
     expect(coincide(t("patada"), "triceps press")).toBe(false);
+  });
+});
+
+describe("favoritos por grupo", () => {
+  const ej = (id: string) => ({ id, nombre: id }) as EjercicioBanco;
+  const secciones = [
+    { titulo: "Pecho", grupo: "pecho", delDia: false, ejercicios: ["a", "b", "c", "d", "e"].map(ej) },
+    { titulo: "Cardio", grupo: "cardio-maquinas", delDia: false, ejercicios: [ej("x")] },
+  ];
+  const ses = (...ids: string[]) => ({ ejercicios: ids.map((ejercicioId) => ({ ejercicioId })) });
+
+  it("sin historial no hay favoritos", () => {
+    expect(favoritosPorSeccion(secciones, null).size).toBe(0);
+    expect(favoritosPorSeccion(secciones, []).size).toBe(0);
+  });
+
+  it("los más hechos, mínimo dos veces, hasta tres, del más frecuente al menos", () => {
+    const f = favoritosPorSeccion(secciones, [
+      ses("c", "a"), ses("c", "a", "b"), ses("c", "d"), ses("a", "d", "e"), ses("a", "d", "x"), ses("x"),
+    ]);
+    expect(f.get("Pecho")).toEqual(["a", "c", "d"]);
+    expect(f.has("Cardio")).toBe(false);
+  });
+
+  it("una vez sola no basta", () => {
+    expect(favoritosPorSeccion(secciones, [ses("a"), ses("b")]).size).toBe(0);
   });
 });
