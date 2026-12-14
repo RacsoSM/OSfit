@@ -80,6 +80,12 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
   "crunch-maquina",
   "fondos-maquina",
   "encogimientos-polea",
+  // Pedidos por el entrenador el 2026-12-14.
+  "press-pecho-maquina",
+  "press-pecho-maquina-prono",
+  "patada-gluteo-maquina",
+  "pantorrilla-de-pie",
+  "press-militar-maquina",
 ]);
 
 /** En qué unidad abre el ejercicio en Registro: barras en las de placas, si no la que prefiere. */
