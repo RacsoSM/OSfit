@@ -25,6 +25,12 @@ const CANALES = [
 type CanalPata = `${Pata}_${"x" | "z" | "px" | "py" | "pz"}`;
 export type Postura = Record<(typeof CANALES)[number] | CanalPata, number>;
 
+/**
+ * En qué orden gira el cuello: primero el cabeceo, luego voltear y al final ladear. Así `cueZ = -rodar`
+ * deja la cabeza derecha aunque además voltee; con otro orden sale chueca.
+ */
+export const ORDEN_CUELLO = "ZYX";
+
 export function quieta(): Postura {
   const p = {} as Postura;
   for (const c of CANALES) p[c] = 0;
@@ -192,7 +198,7 @@ const GESTOS: Record<string, Gesto> = {
     p.ti_x = -0.35 * echa + sin(t * 2.6) * 0.25; p.td_x = -0.35 * echa - sin(t * 2.6) * 0.25;
     p.ti_z = -0.35 * echa; p.td_z = 0.35 * echa;
     // La cabeza no rueda con el cuerpo: se queda casi derecha, ladeada, mirando hacia ti.
-    p.cueZ = -p.rodar - 0.45 * echa + sin(t * 1.5 + 1) * 0.12; p.cueY = -0.75 * echa;
+    p.cueZ = -p.rodar + sin(t * 1.5 + 1) * 0.06; p.cueY = -0.9 * echa;
     p.colaLado = -0.3 * echa; p.colaY = sin(t * 2.4) * 0.3; p.colaCurva = -0.1;
     p.felices = tramo(1.4, 3.6, t % 4.2, 0.1); p.orejas = 0.2;
   },
@@ -200,7 +206,7 @@ const GESTOS: Record<string, Gesto> = {
   rueda(p, t) {
     GESTOS.panza!(p, t);
     p.rodar = -paso(0, 0.6, t) * (0.5 - 0.5 * cos(t * 1.8)) * 2.4;
-    p.cueZ = -p.rodar * 0.8; p.felices = 1; p.boca = 1;
+    p.cueZ = -p.rodar; p.felices = 1; p.boca = 1;
   },
   /** Se enoja: se planta de lado, arquea el lomo, esponja la cola hacia arriba y bufa. */
   grune(p, t) {

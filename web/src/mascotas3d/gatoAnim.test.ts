@@ -1,5 +1,6 @@
+import * as THREE from "three";
 import { describe, expect, it } from "vitest";
-import { FASES_PASO, GESTOS_DE_PIE, PATAS, mezclar, posar, quieta } from "./gatoAnim";
+import { FASES_PASO, GESTOS_DE_PIE, ORDEN_CUELLO, PATAS, mezclar, posar, quieta } from "./gatoAnim";
 import { clipSentado } from "./gatoClips";
 import { actividadesDe } from "./recorrido";
 
@@ -24,6 +25,16 @@ describe("cómo se mueve el gato de pie", () => {
     for (let t = 0; t < 3; t += 0.01) {
       const p = posar("camina", t);
       expect(PATAS.filter((l) => p[`${l}_py`] > 0.001).length).toBeLessThanOrEqual(2);
+    }
+  });
+
+  it("panza arriba o rodando, la cabeza se queda derecha", () => {
+    for (const pose of ["panza", "rueda"]) for (let t = 1; t < 12; t += 0.1) {
+      const p = posar(pose, t);
+      const cuerpo = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, p.rodar));
+      const cuello = new THREE.Quaternion().setFromEuler(new THREE.Euler(p.cueX, p.cueY, p.cueZ, ORDEN_CUELLO));
+      const arriba = new THREE.Vector3(0, 1, 0).applyQuaternion(cuerpo.multiply(cuello));
+      expect(arriba.y, `${pose} ${t}`).toBeGreaterThan(0.99);
     }
   });
 

@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { mezclar, posar, quieta, PATAS, type Postura } from "./gatoAnim";
+import { mezclar, posar, quieta, ORDEN_CUELLO, PATAS, type Postura } from "./gatoAnim";
 import { clipSentado, type Clip } from "./gatoClips";
 import type { Modelo } from "./gatoModelos";
 
@@ -62,7 +62,7 @@ function huesosDePie(modelo: THREE.Object3D) {
     cadera.rotation.set(p.cadX, p.cadMeneo, 0);
     torso.scale.set(1 - p.lomo * 0.3, 1 + p.lomo, 1 - p.lomo * 0.4);
     mover(cuello, p.cuePx, p.cuePy + p.lomo * 0.2, p.cuePz);
-    cuello.rotation.set(p.cueX, p.cueY, p.cueZ);
+    cuello.rotation.set(p.cueX, p.cueY, p.cueZ, ORDEN_CUELLO);
     for (const [l, x] of patas) {
       x.rotation.set(p[`${l}_x`], 0, p[`${l}_z`]);
       mover(x, p[`${l}_px`], p[`${l}_py`], p[`${l}_pz`]);
