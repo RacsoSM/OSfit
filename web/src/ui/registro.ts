@@ -880,7 +880,7 @@ function vistaElegir(d: DatosRegistro): string {
     const ordenados = [...favs.map((id) => x.ejercicios.find((e) => e.id === id)!), ...x.ejercicios.filter((e) => !favs.includes(e.id))];
     const tarjeta = colapsar && x.delDia;
     const miniaturas = tarjeta
-      ? `<span class="registro-hoy-minis">${ordenados.slice(0, 4).map((e) => `<span class="registro-hoy-mini${favs.includes(e.id) ? " favorito" : ""}">${gif(e.gifRuta, "registro-hoy-mini-gif", 56)}</span>`).join("")}</span>`
+      ? `<span class="registro-hoy-minis">${ordenados.slice(0, 4).map((e) => `<span class="registro-hoy-mini${favs.includes(e.id) ? " favorito" : ""}">${gif(e.gifRuta, "registro-hoy-mini-gif", 72)}</span>`).join("")}</span>`
       : "";
     const banda = tarjeta
       ? `<button type="button" class="registro-grupo registro-grupo-hoy-tarjeta del-dia"
@@ -934,7 +934,7 @@ function vistaElegir(d: DatosRegistro): string {
   }
   const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(texto(e), busqueda)));
   const buscador = `
-    <label class="registro-buscar">
+    <label class="registro-buscar registro-buscar-alto">
       <span class="registro-buscar-icono" aria-hidden="true">${ICONO_BUSCAR}</span>
       <input type="search" id="registro-buscar" value="${escapar(busqueda)}" placeholder="Buscar ejercicio"
              aria-label="Buscar ejercicio" autocomplete="off" enterkeyhint="search">
@@ -950,7 +950,6 @@ function vistaElegir(d: DatosRegistro): string {
     </div>`;
   return `
     ${botonAtras(`data-accion="volver"`)}
-    <div class="registro-elegir-tope" aria-hidden="true"></div>
     ${buscador}
     ${modo}
     ${biserie ? `<p class="accion-nota registro-modo-nota">Elige los dos ejercicios, en el orden en que los haces.</p>` : ""}
