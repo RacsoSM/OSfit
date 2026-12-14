@@ -948,8 +948,10 @@ function vistaElegir(d: DatosRegistro): string {
       <button data-modo="uno" aria-pressed="${!biserie}" class="${biserie ? "" : "activa"}">Un ejercicio</button>
       <button data-modo="biserie" aria-pressed="${biserie}" class="${biserie ? "activa" : ""}">Biserie</button>
     </div>`;
+  // El reloj también va en el ☰ al elegir ejercicio (entrenador, 2026-12-14).
   return `
     ${botonAtras(`data-accion="volver"`)}
+    ${cronometroDelBorrador("en-elegir")}
     ${buscador}
     ${modo}
     ${biserie ? `<p class="accion-nota registro-modo-nota">Elige los dos ejercicios, en el orden en que los haces.</p>` : ""}
