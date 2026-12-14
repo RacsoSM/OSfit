@@ -123,7 +123,8 @@ let revelada: string | null = null;
  * Las leyendas al adoptar una mascota (entrenador, 2026-12-06): primero ponerle nombre (obligatorio,
  * no se puede cambiar), luego su poder y luego cómo se activa con la racha de 3 días. 0 = ninguna.
  */
-let leyenda: 0 | 1 | 2 = 0;
+/** 3 = la pregunta de si quiere que la recién adoptada la acompañe (2026-12-14); 1 y 2, las leyendas del poder y de la racha. */
+let leyenda: 0 | 1 | 2 | 3 = 0;
 /** Lo que lleva escrito en el nombre, para que un repintado no lo borre. */
 let nombreEscrito = "";
 let errorNombre: string | null = null;
@@ -131,6 +132,9 @@ let vistaPrevia: FichaAspecto | null = null;
 let detenerVistaPrevia: (() => void) | null = null;
 
 /** Para las pruebas. */
+/** Para las pruebas: la leyenda que se está mostrando. */
+export function _ponerLeyenda(n: 0 | 1 | 2 | 3): void { leyenda = n; }
+
 export function _ponerTienda(c: CarteraArcade | null, abrir = false, sec: IdSeccion = "banners"): void {
   cartera = c; abierta = abrir; enviando = null; aviso = null; fallo = false; cargando = false; seccion = sec; revelada = c?.nueva ?? null; leyenda = revelada ? 1 : 0;
   pasoBienvenida = 1; hojaMonedas = null; chisteMonedas = false; faseCofre = "cerrado"; compra = null; vistaPrevia = null;
@@ -398,9 +402,9 @@ function seccionOtros(c: CarteraArcade): string {
     </div>`;
 }
 
-/** De la leyenda del poder a la de la racha, y de esa a ninguna. */
+/** De la pregunta de acompañarte a la leyenda del poder, de esa a la de la racha, y de esa a ninguna. */
 export function siguienteLeyenda(): void {
-  leyenda = leyenda === 1 ? 2 : 0;
+  leyenda = leyenda === 3 ? 1 : leyenda === 1 ? 2 : 0;
 }
 
 /** La mascota que está por nombrarse: la recién adoptada o, si quedó alguna sin nombre, esa. */
@@ -434,6 +438,16 @@ export function htmlLeyenda(): string {
   }
   const m = revelada ? cartera?.mascotas?.find((x) => x.id === revelada) : undefined;
   if (!leyenda || !m) return "";
+  if (leyenda === 3) {
+    const ocupado = enviando === "acompanar" ? " disabled" : "";
+    return `<div class="ar-leyenda-fondo"><div class="ar-leyenda primera" role="dialog" aria-modal="true" aria-label="Acompañarte en tus entrenamientos">
+      <img src="/mascotas/${m.raza}.webp" alt="" width="160" height="160">
+      <p class="ar-leyenda-titulo">¿Quieres que <b>${escapar(m.nombre ?? "")}</b> te acompañe en tus entrenamientos?</p>
+      <p>Pasea por las orillas de la pantalla mientras usas la app. Puedes cambiarlo cuando quieras en la sección Mascotas de la tienda.</p>
+      <button type="button" class="jd-boton" data-tienda-ar="acompanar-si" data-mascota="${m.id}"${ocupado}>${enviando === "acompanar" ? "…" : "Sí, que me acompañe"}</button>
+      <button type="button" class="ar-leyenda-no" data-tienda-ar="acompanar-no"${ocupado}>Ahora no</button>
+    </div></div>`;
+  }
   const poder = PODERES[m.raza];
   const r = cartera?.rachaPoderes ?? 0;
   const cuerpo = leyenda === 1
@@ -463,7 +477,9 @@ async function adoptar(api: ApiTienda, id: string): Promise<void> {
   api.repintar();
   try {
     cartera = await api.nombrarMascota(id, nombre);
-    revelada = id; leyenda = 1; nombreEscrito = "";
+    // Recién nombrada: primero se le pregunta si quiere que la acompañe en sus entrenamientos (si ya
+    // le acompañan 3, no hay lugar y se salta a las leyendas).
+    revelada = id; leyenda = manadaDe(cartera).length >= MAX_MANADA ? 1 : 3; nombreEscrito = "";
   } catch (e) {
     const m = (e as { message?: string }).message ?? "";
     errorNombre = MENSAJES_NOMBRE[m] ?? "No se pudo. Revisa tu conexión e intenta otra vez.";
@@ -471,6 +487,23 @@ async function adoptar(api: ApiTienda, id: string): Promise<void> {
     enviando = null;
     api.repintar();
   }
+}
+
+/** "Sí, que me acompañe": entra a la manada y sale caminando en la app; después siguen las leyendas. */
+async function acompanarAlAdoptar(api: ApiTienda, id: string): Promise<void> {
+  enviando = "acompanar"; aviso = null;
+  api.repintar();
+  try {
+    cartera = await api.acompanarMascota(id, true);
+    api.alPonerMascota(manadaDe(cartera));
+    companeroTriste(!poderActivo(cartera));
+  } catch (e) {
+    const m = (e as { message?: string }).message ?? "";
+    aviso = MENSAJES[m] ?? "No se pudo. Puedes activarlo después en la sección Mascotas.";
+  }
+  enviando = null;
+  revelada = id; leyenda = 1;
+  api.repintar();
 }
 
 export function tarjetaAspecto(c: CarteraArcade, a: FichaAspecto): string {
@@ -1045,6 +1078,8 @@ export function conectarTiendaArcade(api: ApiTienda): void {
     if (que === "abrir") { abierta = true; listaScroll = 0; aviso = null; if (!cartera) cargar(api); api.repintar(); return; }
     if (que === "adoptar" && el.dataset.mascota) { void adoptar(api, el.dataset.mascota); return; }
     if (que === "nombrar" && el.dataset.mascota) { revelada = el.dataset.mascota; leyenda = 1; nombreEscrito = ""; errorNombre = null; api.repintar(); return; }
+    if (que === "acompanar-si" && el.dataset.mascota) { void acompanarAlAdoptar(api, el.dataset.mascota); return; }
+    if (que === "acompanar-no") { siguienteLeyenda(); api.repintar(); return; }
     if (que === "leyenda-siguiente") { siguienteLeyenda(); api.repintar(); return; }
     if (que === "leyenda-cerrar") { siguienteLeyenda(); api.repintar(); return; }
     if (que === "cerrar") { abierta = false; revelada = null; compra = null; api.repintar(); return; }

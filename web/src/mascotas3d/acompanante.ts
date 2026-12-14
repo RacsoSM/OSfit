@@ -1,8 +1,8 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
+import { AJUSTES, animar, lienzo, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
-import { ORILLA, camino, esquinaLibre, esquinas, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -69,6 +69,40 @@ function girar(a: number, b: number, dt: number, k = 7): number {
 }
 
 /**
+ * El juguete con el que juega de vez en cuando (entrenador, 2026-12-14): una pelota para los perros
+ * y un ovillo de estambre para los gatos. Aparece delante de ella mientras juega y rebota.
+ */
+export function crearJuguete(especie: string): { g: THREE.Mesh; actualizar: (t: number, jugando: boolean, dt: number) => void } {
+  const gato = especie === "gato";
+  const tex = lienzo(128, 64, (x: CanvasRenderingContext2D, W: number, H: number) => {
+    if (gato) {
+      x.fillStyle = "#e86a8c"; x.fillRect(0, 0, W, H);
+      x.strokeStyle = "#f6a3b9"; x.lineWidth = 5;
+      for (let i = -H; i < W + H; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + H, H); x.stroke(); x.beginPath(); x.moveTo(i + H, 0); x.lineTo(i, H); x.stroke(); }
+    } else {
+      x.fillStyle = "#e23b3b"; x.fillRect(0, 0, W, H);
+      x.fillStyle = "#ffd84a"; x.fillRect(0, H * 0.38, W, H * 0.24);
+      x.fillStyle = "#ffffff"; x.fillRect(0, H * 0.3, W, 4); x.fillRect(0, H * 0.66, W, 4);
+    }
+  });
+  const R = 0.11;
+  const g = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), new THREE.MeshStandardMaterial({ map: tex, roughness: gato ? 0.95 : 0.45 }));
+  g.visible = false; g.scale.setScalar(0.001);
+  let tam = 0;
+  return {
+    g,
+    actualizar(t, jugando, dt) {
+      tam += ((jugando ? 1 : 0) - tam) * (1 - Math.exp(-dt * 8));
+      g.visible = tam > 0.02;
+      g.scale.setScalar(Math.max(0.001, tam));
+      // Rebota por delante de ella y gira.
+      g.position.set(Math.sin(t * 1.6) * 0.09, R + Math.abs(Math.sin(t * 3.2)) * 0.2, 0.95);
+      g.rotation.x = t * 4; g.rotation.z = t * 2.5;
+    },
+  };
+}
+
+/**
  * Con varias a la vez (la manada): a dónde va o dónde duerme cada una, para que no se amontonen en
  * la misma esquina.
  */
@@ -122,6 +156,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   };
 
   let rig: Rig | null = null;
+  let juguete: ReturnType<typeof crearJuguete> | null = null;
   let estado = nuevoEstado();
   let reloj = 0;
   /** Dónde están sus patas, en px de la pantalla. */
@@ -152,7 +187,15 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   function decidir(): void {
     if (!pasos.length) pasos = rutinaAlDespertar();
     const p = pasos.shift()!;
-    if ("ir" in p) {
+    if ("ir" in p && p.ir === "corre") {
+      // Sale corriendo por las orillas, pasando por tres esquinas.
+      const { w, h, abajo } = pantalla();
+      let desde: Punto = { ...pos };
+      ruta = [];
+      for (const q of puntosDeCarrera(w, h, abajo)) { ruta.push(...camino(desde, q, w, abajo)); desde = q; }
+      apartadas.delete(yo);
+      modo = "corre";
+    } else if ("ir" in p) {
       const { w, h, abajo } = pantalla();
       const destino = p.ir === "otraEsquina" ? esquinaLibre(pos, esquinas(w, h, abajo), otras()) : puntoDeOrilla();
       apartadas.set(yo, destino);
@@ -175,11 +218,14 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
+    juguete = null;
     // Un poco menos de capas de pelo que en la vista grande: a este tamaño se ve igual.
     AJUSTES.tope = 12;
     rig = def.hacer();
     AJUSTES.tope = undefined;
     escena.add(rig.raiz);
+    juguete = crearJuguete(def.especie);
+    rig.raiz.add(juguete.g);
     estado = nuevoEstado();
     if (pos.y === 0) {
       // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
@@ -231,12 +277,12 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     const raiz = rig.raiz;
     // Caminar: el recuadro avanza hacia el siguiente punto y la mascota voltea hacia allá.
     let rumbo: number | null = null;
-    if (modo === "camina") {
+    if (modo === "camina" || modo === "corre") {
       const meta = ruta[0];
       if (!meta) decidir();
       else {
         const dx = meta.x - pos.x, dy = meta.y - pos.y, d = Math.hypot(dx, dy);
-        const v = PASO * (0.75 + 0.25 * Math.abs(dx) / Math.max(d, 1e-6)) * dt;
+        const v = PASO * (modo === "corre" ? 3.2 : 1) * (0.75 + 0.25 * Math.abs(dx) / Math.max(d, 1e-6)) * dt;
         if (d <= v) { pos.x = meta.x; pos.y = meta.y; ruta.shift(); if (!ruta.length) decidir(); }
         else { pos.x += (dx / d) * v; pos.y += (dy / d) * v; }
         // Hacia abajo de la pantalla viene de frente (+z); hacia arriba se va de espaldas.
@@ -247,6 +293,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     const { w } = pantalla();
     raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
     animar(rig, estado, dt);
+    juguete?.actualizar(reloj, estado.pose === "juega", dt);
     caja.style.transform = `translate3d(${(pos.x - ANCHO / 2).toFixed(1)}px, ${(pos.y - ALTO + PIE).toFixed(1)}px, 0)`;
 
     zz -= dt;
@@ -255,6 +302,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
       const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
       if (estado.pose === "duerme") soltar("z", c.add(new THREE.Vector3(0.15, 0.28, 0)));
       if (estado.pose === "festeja") soltar("chispa", c.add(new THREE.Vector3(0, 0.35, 0)), 2);
+      if (estado.pose === "juega") soltar("chispa", c.add(new THREE.Vector3(0, 0.35, 0)), 1);
     }
     for (let i = particulas.length - 1; i >= 0; i--) {
       const q = particulas[i]!; q.vida += dt; const f = q.vida / q.dur;
