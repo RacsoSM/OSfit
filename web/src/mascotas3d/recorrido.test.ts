@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, ACTIVIDADES, actividadAlAzar, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, actividadAlAzar, actividadesDe, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
@@ -34,17 +34,25 @@ describe("por dónde anda la mascota", () => {
   const duracion = (ps: Paso[]) => ps.reduce((t, p) => t + ("dur" in p ? p.dur : 0), 0);
   const dormido = (ps: Paso[]) => ps.reduce((t, p) => t + ("pose" in p && p.pose === "duerme" ? p.dur : 0), 0);
 
-  it("casi siempre duerme: cada rutina termina durmiendo y el sueño pesa mucho más que lo demás", () => {
-    for (let i = 0; i < 50; i++) {
-      for (const r of [rutinaAlDespertar(), rutinaAlTocar(), rutinaAlFestejar()]) {
-        expect(r[r.length - 1]).toMatchObject({ pose: "duerme" });
-        expect(dormido(r) / duracion(r)).toBeGreaterThan(0.75);
+  it("casi siempre duerme: cada rutina termina durmiendo y, en promedio, el sueño es la mayor parte del tiempo", () => {
+    for (const e of ["perro", "gato"] as const) {
+      let dor = 0, tot = 0;
+      for (let i = 0; i < 400; i++) {
+        for (const r of [rutinaAlDespertar(Math.random, e), rutinaAlTocar(Math.random, e), rutinaAlFestejar()]) {
+          expect(r[r.length - 1]).toMatchObject({ pose: "duerme" });
+          // Ni la rutina más larga (dos juegos largos) deja de dormir al menos la mitad.
+          expect(dormido(r) / duracion(r)).toBeGreaterThan(0.5);
+          dor += dormido(r); tot += duracion(r);
+        }
       }
+      expect(dor / tot).toBeGreaterThan(0.75);
     }
   });
 
   it("al tocarla se pone contenta y se va a otra esquina", () => {
-    expect(rutinaAlTocar(() => 0.2).slice(0, 2)).toEqual([{ pose: "caricia", dur: 2 }, { ir: "otraEsquina" }]);
+    const r = rutinaAlTocar(() => 0.1);
+    expect(r[0]).toMatchObject({ pose: "caricia" });
+    expect(r[1]).toEqual({ ir: "otraEsquina" });
     const esq = esquinas(W, 844, ABAJO);
     expect(esq).toHaveLength(4);
     for (let i = 0; i < 20; i++) expect(otraEsquina(esq[0]!, esq)).not.toBe(esq[0]);
@@ -69,36 +77,49 @@ describe("animaciones", () => {
     for (const r of rutinas) for (const p of r) if (!("pose" in p && (p.pose === "reposo" || p.pose === "duerme")) && !("ir" in p && p.ir === "otraEsquina")) c[clave(p)] = (c[clave(p)] ?? 0) + 1;
     return c;
   };
-  const parejo = (c: Record<string, number>) => {
-    const claves = ["festeja", "caricia", "juega", "corre", "grune", "orilla"];
+  const parejo = (c: Record<string, number>, especie: "perro" | "gato") => {
+    const claves = actividadesDe(especie);
     const total = claves.reduce((s, k) => s + (c[k] ?? 0), 0);
     for (const k of claves) {
-      expect(c[k] ?? 0).toBeGreaterThan((total / ACTIVIDADES) * 0.85);
-      expect(c[k] ?? 0).toBeLessThan((total / ACTIVIDADES) * 1.15);
+      expect(c[k] ?? 0).toBeGreaterThan((total / claves.length) * 0.8);
+      expect(c[k] ?? 0).toBeLessThan((total / claves.length) * 1.2);
     }
   };
-  it("al despertar sola, las seis actividades salen con la misma frecuencia", () => {
-    parejo(cuenta(Array.from({ length: 6000 }, () => rutinaAlDespertar(azar))));
+  it("al despertar sola, todas las actividades de su especie salen con la misma frecuencia", () => {
+    for (const e of ["perro", "gato"] as const) parejo(cuenta(Array.from({ length: 9000 }, () => rutinaAlDespertar(azar, e))), e);
   });
-  it("al tocarla, las seis actividades salen con la misma frecuencia, y siempre termina en otra esquina y durmiendo", () => {
-    const rs = Array.from({ length: 6000 }, () => rutinaAlTocar(azar));
-    parejo(cuenta(rs));
-    for (const r of rs.slice(0, 50)) {
-      expect(r[1]).toEqual({ ir: "otraEsquina" });
-      expect(r[r.length - 1]).toMatchObject({ pose: "duerme" });
+  it("al tocarla, igual, y siempre termina en otra esquina y durmiendo", () => {
+    for (const e of ["perro", "gato"] as const) {
+      const rs = Array.from({ length: 9000 }, () => rutinaAlTocar(azar, e));
+      parejo(cuenta(rs), e);
+      for (const r of rs.slice(0, 50)) {
+        expect(r[1]).toEqual({ ir: "otraEsquina" });
+        expect(r[r.length - 1]).toMatchObject({ pose: "duerme" });
+      }
     }
   });
-  it("cada actividad se puede elegir con un índice del 0 al 5", () => {
-    const vistas = new Set<string>();
-    for (let i = 0; i < ACTIVIDADES; i++) vistas.add(clave(actividadAlAzar(() => i / ACTIVIDADES + 0.01).paso));
-    expect(vistas.size).toBe(ACTIVIDADES);
+  it("cada especie tiene lo suyo: los gatos cazan y se tiran panza arriba, los perros ruedan", () => {
+    expect(actividadesDe("gato")).toEqual(expect.arrayContaining(["caza", "panza"]));
+    expect(actividadesDe("gato")).not.toContain("rueda");
+    expect(actividadesDe("perro")).toContain("rueda");
+    expect(actividadesDe("perro")).not.toContain("caza");
   });
-  it("al correr pasa por tres esquinas distintas seguidas", () => {
+  it("cada actividad se puede elegir y tiene su duración (jugar dura rato)", () => {
+    const vistas = new Set<string>();
+    const lista = actividadesDe("gato");
+    for (let i = 0; i < lista.length; i++) {
+      const p = actividadAlAzar(() => (i + 0.5) / lista.length, -1, "gato").paso;
+      vistas.add(clave(p));
+      if ("pose" in p && p.pose === "juega") expect(p.dur).toBeGreaterThanOrEqual(20);
+    }
+    expect(vistas.size).toBe(lista.length);
+  });
+  it("al correr pasa por cuatro o cinco esquinas, sin repetir la misma seguida", () => {
     for (const azar of [() => 0, () => 0.99, Math.random]) {
       const p = puntosDeCarrera(390, 844, 760, azar);
-      expect(p).toHaveLength(3);
-      expect(p[0]).not.toEqual(p[1]);
-      expect(p[1]).not.toEqual(p[2]);
+      expect(p.length).toBeGreaterThanOrEqual(4);
+      expect(p.length).toBeLessThanOrEqual(5);
+      for (let i = 1; i < p.length; i++) expect(p[i]).not.toEqual(p[i - 1]);
     }
   });
 });

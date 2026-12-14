@@ -366,7 +366,7 @@ export const ANIMALES = {
 };
 
 // ── Poses y animación ────────────────────────────────────────────────────────
-const BASE = { bajar: 0, inclinar: 0, cabezaX: 0, cabezaY: 0, cabezaZ: 0, camina: 0, dobla: 0, colaRapida: 0.3, colaAmp: 0.25, colaEnrosca: 0, ojos: 1, felices: 0, boca: 0, orejasAtras: 0, salta: 0, respira: 1, alas: 0, mira: 0, juega: 0, veloz: 0 };
+const BASE = { bajar: 0, inclinar: 0, cabezaX: 0, cabezaY: 0, cabezaZ: 0, camina: 0, dobla: 0, colaRapida: 0.3, colaAmp: 0.25, colaEnrosca: 0, ojos: 1, felices: 0, boca: 0, orejasAtras: 0, salta: 0, respira: 1, alas: 0, mira: 0, juega: 0, veloz: 0, sienta: 0, rasca: 0, sacude: 0, panza: 0, rueda: 0 };
 export const POSES = {
   reposo: { mira: 1 },
   camina: { camina: 1, colaRapida: 0.5, colaAmp: 0.3 },
@@ -377,10 +377,20 @@ export const POSES = {
   // como loca de un lado a otro de la pantalla.
   juega: { juega: 1, colaRapida: 2.4, colaAmp: 0.5, felices: 0.9, boca: 0.6, orejasAtras: 0.2, mira: 0 },
   corre: { camina: 1, veloz: 1, inclinar: 0.08, orejasAtras: 0.9, boca: 0.7, felices: 0.7, colaRapida: 1.8, colaAmp: 0.4, mira: 0 },
+  // Más animaciones (entrenador, 2026-12-14).
+  persigue: { camina: 0.7, cabezaY: 0.85, cabezaZ: 0.15, colaRapida: 2.2, colaAmp: 0.5, felices: 0.6, boca: 0.4, mira: 0, bajar: 0.15 },
+  rasca: { sienta: 1, rasca: 1, bajar: 0.3, cabezaZ: 0.3, felices: 0.5, orejasAtras: 0.3, mira: 0 },
+  estira: { inclinar: 0.38, cabezaX: -0.35, boca: 1, ojos: 0.15, orejasAtras: 0.35, colaRapida: 0.4, colaAmp: 0.3, mira: 0, bajar: 0.1 },
+  olfatea: { camina: 0.45, cabezaX: 0.65, mira: 0, colaRapida: 0.8, colaAmp: 0.3 },
+  sienta: { sienta: 1, bajar: 0.3, cabezaX: -0.1, mira: 1, colaRapida: 0.3 },
+  sacude: { sacude: 1, orejasAtras: 0.4, boca: 0.2, ojos: 0.5, mira: 0 },
+  caza: { salta: 0.9, cabezaX: -0.4, colaRapida: 2, colaAmp: 0.5, felices: 0.5, mira: 0, bajar: 0.1 },
+  panza: { panza: 1, felices: 1, colaRapida: 0.8, colaAmp: 0.3, boca: 0.3, orejasAtras: 0.2, mira: 0 },
+  rueda: { rueda: 1, felices: 1, colaRapida: 2, colaAmp: 0.4, boca: 0.8, mira: 0 },
   grune: { bajar: 0.35, inclinar: 0.18, cabezaX: 0.22, boca: 1, orejasAtras: 1, colaRapida: 0.7, colaAmp: 0.5, mira: 0 },
 };
 
-export function nuevoEstado() { return { p: { ...BASE }, meta: { ...BASE, ...POSES.reposo }, t: 0, fase: 0, parpadeo: 2, mirada: { x: 0, y: 0, hasta: 0 }, cabPrev: 0, pose: "reposo" }; }
+export function nuevoEstado() { return { p: { ...BASE }, meta: { ...BASE, ...POSES.reposo }, t: 0, fase: 0, parpadeo: 2, mirada: { x: 0, y: 0, hasta: 0 }, cabPrev: 0, pose: "reposo", mirarA: 0 }; }
 export function ponerPose(e, nombre) { e.meta = { ...BASE, ...(POSES[nombre] ?? {}) }; e.pose = nombre; }
 
 const acercar = (a, b, dt, k) => a + (b - a) * (1 - Math.exp(-dt * k));
@@ -400,13 +410,24 @@ export function animar(rig, e, dt) {
   const estira = 1 + (ciclo < 0.5 ? brinco * 0.08 : -aterriza * 0.12);
   rig.raiz.scale.set(1 / Math.sqrt(estira), estira, 1 / Math.sqrt(estira));
   rig.torso.scale.set(1 + resp * 0.5, 1 + resp, 1 + resp * 0.5);
+  // Panza arriba / rodar (cuadrúpedos): gira todo el cuerpo sobre su eje largo y se compensa para que el centro no se mueva.
+  if (rig.tipo === "cuadrupedo") {
+    const giro = (p.panza * 0.92 + p.rueda * (0.5 - 0.5 * Math.cos(t * 1.6)) * 0.92) * Math.PI;
+    const hc = rig.alturaCadera ?? 0.32, psi = rig.raiz.rotation.y;
+    rig.raiz.rotation.z = giro + Math.sin(t * 32) * 0.1 * p.sacude;
+    const x0 = (rig.raiz.userData.x0 ??= rig.raiz.position.x), z0 = (rig.raiz.userData.z0 ??= rig.raiz.position.z);
+    rig.raiz.position.set(x0 + hc * Math.sin(giro) * Math.cos(psi), rig.raiz.position.y + hc * (1 - Math.cos(giro)) * 0.9, z0 - hc * Math.sin(giro) * Math.sin(psi));
+  }
   if (rig.tipo === "cuadrupedo") {
     rig.cadera.position.y = (rig.alturaCadera ?? 0.32) - p.bajar * (rig.alturaCadera ?? 0.32) * 0.55;
-    rig.cadera.rotation.x = p.inclinar + p.juega * (0.22 + Math.sin(t * 3.2) * 0.1);
+    rig.cadera.rotation.x = p.inclinar + p.juega * (0.22 + Math.sin(t * 3.2) * 0.1) - p.sienta * 0.5;
     for (const { g, atras } of rig.patas) {
       const lado = g.position.x > 0 ? 1 : 0;
       const ph = f + ((lado + atras) % 2) * Math.PI;
-      g.rotation.x = Math.sin(ph) * 0.65 * p.camina + (atras ? -1.35 : 1.35) * p.dobla;
+      g.rotation.x = Math.sin(ph) * 0.65 * p.camina + (atras ? -1.35 : 1.35) * p.dobla + (atras ? -1.0 * p.sienta : 0)
+        + Math.sin(t * 7 + g.position.x * 9) * 0.45 * Math.min(1, p.panza + p.rueda);
+      // Rascarse: la pata de atrás de la derecha sube y se agita.
+      if (atras && g.position.x > 0 && p.rasca > 0.01) g.rotation.x = (-1.0 - 0.9 * p.rasca) * p.sienta + Math.sin(t * 20) * 0.35 * p.rasca;
       g.position.y = (g.userData.y0 ?? 0.02) + Math.max(0, -Math.cos(ph)) * 0.04 * p.camina;
     }
   } else {
@@ -419,7 +440,7 @@ export function animar(rig, e, dt) {
   if (t > e.mirada.hasta) e.mirada = { x: (Math.random() - 0.5) * 0.5, y: (Math.random() - 0.5) * 0.25, hasta: t + 1.5 + Math.random() * 3 };
   e.mx = acercar(e.mx ?? 0, e.mirada.x * p.mira, dt, 3); e.my = acercar(e.my ?? 0, e.mirada.y * p.mira, dt, 3);
   const cabeceo = Math.sin(f) * 0.05 * p.camina;
-  rig.cuello.rotation.set(p.cabezaX + e.my + cabeceo + p.juega * (0.3 + Math.sin(t * 3.2 + 1) * 0.15) + (rig.tipo === "ave" ? Math.sin(t * 1.3) * 0.03 : 0), p.cabezaY + e.mx, p.cabezaZ);
+  rig.cuello.rotation.set(p.cabezaX + e.my + cabeceo + p.juega * (0.3 + Math.sin(t * 3.2 + 1) * 0.15) + (rig.tipo === "ave" ? Math.sin(t * 1.3) * 0.03 : 0), p.cabezaY + e.mx + (e.mirarA ?? 0), p.cabezaZ - (p.panza + p.rueda * (0.5 - 0.5 * Math.cos(t * 1.6))) * 1.2);
   rig.cabeza.position.x = m.boca === 1 && amenaza ? Math.sin(t * 40) * 0.006 : 0;
   if (rig.tipo === "cuadrupedo") {
     rig.quijada.rotation.x = p.boca * 0.45;
