@@ -7,6 +7,7 @@ import { monedasParaMostrar } from "../monedasGuardadas";
 import { ESPECIES_ARCADE, MASCOTAS_ARCADE, PRECIO_MASCOTA, PRECIO_RENO } from "../mascotasArcade";
 import { MAX_CONTINUAR, PRECIO_VIDA } from "./vidasJuego";
 import { jefeDe } from "../hitItJefes";
+import { mostrarPremiosCofre } from "./hitItPremios";
 import { ASPECTOS, aspectoDe, type FichaAspecto, type RanuraAspecto } from "../aspectosArcade";
 import { MONEDA } from "../semanaArcade";
 import { arrancarCanvasVistaPrevia, guardarAspectosLocal, svgAspecto } from "./aspectosJuego";
@@ -583,7 +584,11 @@ export function yaSeVe(selector: string): boolean {
  * Las monedas, la barra de la izquierda con la tienda (y [otros] botones, como el de Robos) y,
  * si está abierta, la tienda a pantalla completa.
  */
+/** El nombre con que se pintó la tienda por última vez (para el banner nuevo al abrir el cofre). */
+let nombreVisto = "";
+
 export function htmlTiendaArcade(nombre: string, otros = "", antes = ""): string {
+  nombreVisto = nombre;
   const monedas = monedasParaMostrar(cartera?.monedas);
   return `
     <button type="button" class="ar-monedas" data-tienda-ar="monedas" aria-label="Mis monedas">${MONEDA} <b>${monedas}</b></button>
@@ -811,6 +816,9 @@ async function abrirElCofre(api: ApiTienda): Promise<void> {
     cofreAbierto = c.abiertos ?? cartera?.cofre ?? [];
     cartera = { ...c, cofre: [] };
     faseCofre = "abierto";
+    // Igual que el cofre de jefe de Hit It: al abrirse, cada premio con su celebración a pantalla completa.
+    const abiertos = cofreAbierto;
+    setTimeout(() => mostrarPremiosCofre(abiertos, nombreVisto), 600);
   } catch {
     faseCofre = "cerrado"; errorCofre = true;
   }
