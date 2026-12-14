@@ -1154,24 +1154,6 @@ function notaPeso(e: EjercicioBorrador, delBanco: EjercicioBanco | undefined): s
 }
 
 /**
- * Barras o kg, solo en los de peso; con "Registrar en libras" también Lb, como tercera opción
- * (entrenador, 2026-10-22). Las máquinas de placas abren en barras (`barras.ts`). Si el
- * ejercicio ya venía en lb, el botón sigue aunque se haya apagado el ajuste a la mitad.
- */
-function selectorUnidad(e: EjercicioBorrador, i: number): string {
-  if (e.tipo !== "peso") return "";
-  const actual = e.unidad ?? "kg";
-  const opciones: [Unidad, string][] = [["barras", "Barras"], ["kg", "Kg"]];
-  opciones.push(["lb", "Lb"]);
-  const botones = opciones.map(([u, texto]) =>
-    `<button data-unidad="${i}:${u}" aria-pressed="${actual === u}" class="${actual === u ? "activa" : ""}">${texto}</button>`).join("");
-  return `
-      <div class="registro-unidad" role="group" aria-label="Unidad del peso${escapar(` de ${e.nombre}`)}">
-        ${botones}
-      </div>`;
-}
-
-/**
  * Anterior/Siguiente entre lo que se ve en grande: un ejercicio suelto o una biserie entera
  * (`unidades`). Cada botón lleva al primer ejercicio de la unidad de al lado.
  */
@@ -1274,7 +1256,6 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       </div>
       <p class="registro-activo-nombre">${escapar(e.nombre)}</p>
       ${e.objetivo ? `<p class="registro-objetivo">Tu rutina: ${escapar(e.objetivo)}</p>` : ""}
-      ${selectorUnidad(e, i)}
       ${notaPeso(e, delBanco)}
       ${notaSugerida(e, i)}
       ${notaMolestia(delBanco)}
@@ -1298,8 +1279,7 @@ function tarjetaBiserie(b: Borrador, iA: number, iB: number, nav: string, banco:
         ${gif(delBanco?.gifRuta ?? e.gifRuta, "registro-ej-gif", 160)}
         <p class="registro-biserie-nombre"><span class="registro-letra">${k === 0 ? "A" : "B"}</span>${escapar(e.nombre)}</p>
         ${notaPeso(e, delBanco)}
-        ${selectorUnidad(e, i)}
-      </div>`).join("");
+        </div>`).join("");
   // El peso sugerido y los avisos van a lo ancho, con su letra, debajo de los dos: en la columna
   // (media pantalla) se partían en muchos renglones y en algunos iPhone se encimaban con la
   // primera ronda (entrenador, 2026-12-10).
@@ -2175,13 +2155,6 @@ export function conectarRegistro(
       guardarBorrador(quitarEjercicio(b, quitado));
       // Queda abierto el que estaba debajo (o el anterior si era el último).
       estado.activo = quitado < actual ? actual - 1 : actual;
-      repintar();
-      return;
-    }
-    if (el.dataset.unidad !== undefined) {
-      const [i, unidad] = el.dataset.unidad.split(":");
-      if (unidad !== "kg" && unidad !== "lb" && unidad !== "barras") return;
-      guardarBorrador(cambiarUnidad(b, Number(i), unidad));
       repintar();
       return;
     }

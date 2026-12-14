@@ -648,21 +648,13 @@ describe("biseries y dropsets", () => {
     expect(html).not.toContain("data-quitar-serie");
   });
 
-  it("en libras, el selector trae Barras, Kg y Lb, con Lb marcado", () => {
-    const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.now()), press, null, 1, "lb");
-    ponerEstadoRegistro({ vista: "capturar", borrador: b });
-    const html = ventanaRegistro(datos());
-    expect(html).toContain('data-unidad="0:barras"');
-    expect(html).toContain('data-unidad="0:kg"');
-    expect(html).toMatch(/data-unidad="0:lb" aria-pressed="true"/);
-    expect(html).toContain("<span>lb</span>");
-  });
-
-  it("Barras, Kg y Lb salen para todas, sin prender nada en Ajustes (entrenador, 2026-12-14)", () => {
+  it("la unidad ya no tiene fila en la tarjeta: se cambia dentro de la rueda (entrenador, 2026-12-14)", () => {
     const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.now()), press, null, 1);
     ponerEstadoRegistro({ vista: "capturar", borrador: b });
     const html = ventanaRegistro(datos());
-    for (const u of ["barras", "kg", "lb"]) expect(html).toContain(`data-unidad="0:${u}"`);
+    expect(html).not.toContain("data-unidad");
+    expect(html).not.toContain("registro-unidad");
+    expect(html).toContain("<span>kg</span>");
   });
 
   it("peso y reps se eligen en la rueda: los campos son de solo lectura", () => {
