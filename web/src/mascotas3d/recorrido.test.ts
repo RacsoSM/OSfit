@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, actividadAlAzar, actividadesDe, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
+import { longitudRuta, puntoEnRuta, rutaDePersecucion } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
@@ -98,11 +99,12 @@ describe("animaciones", () => {
       }
     }
   });
-  it("cada especie tiene lo suyo: los gatos cazan y se tiran panza arriba, los perros ruedan", () => {
-    expect(actividadesDe("gato")).toEqual(expect.arrayContaining(["caza", "panza"]));
+  it("cada especie tiene lo suyo: los gatos se tiran panza arriba, los perros ruedan; todos cazan mariposas", () => {
+    expect(actividadesDe("gato")).toContain("panza");
     expect(actividadesDe("gato")).not.toContain("rueda");
     expect(actividadesDe("perro")).toContain("rueda");
-    expect(actividadesDe("perro")).not.toContain("caza");
+    expect(actividadesDe("perro")).not.toContain("panza");
+    for (const e of ["perro", "gato"] as const) expect(actividadesDe(e)).toContain("caza");
   });
   it("cada actividad se puede elegir y tiene su duración (jugar dura rato)", () => {
     const vistas = new Set<string>();
@@ -120,6 +122,32 @@ describe("animaciones", () => {
       expect(p.length).toBeGreaterThanOrEqual(4);
       expect(p.length).toBeLessThanOrEqual(5);
       for (let i = 1; i < p.length; i++) expect(p[i]).not.toEqual(p[i - 1]);
+    }
+  });
+});
+
+describe("persecuciones por la pantalla", () => {
+  const W = 390, H = 844, ABAJO = 760;
+  it("mide el recorrido y encuentra el punto a cierta distancia", () => {
+    const ini = { x: 34, y: 700 }, ruta = [{ x: 34, y: 400 }, { x: 134, y: 400 }];
+    expect(longitudRuta(ini, ruta)).toBe(400);
+    expect(puntoEnRuta(ini, ruta, 150).p).toEqual({ x: 34, y: 550 });
+    expect(puntoEnRuta(ini, ruta, 350).p).toEqual({ x: 84, y: 400 });
+    expect(puntoEnRuta(ini, ruta, 9999).p).toEqual({ x: 134, y: 400 });
+    // Sube por la orilla (rumbo hacia arriba) y luego va hacia la derecha.
+    expect(puntoEnRuta(ini, ruta, 10).rumbo).toBeCloseTo(Math.PI);
+    expect(puntoEnRuta(ini, ruta, 350).rumbo).toBeCloseTo(Math.PI / 2);
+  });
+  it("la ruta de persecución llega al largo pedido y nunca cruza por en medio arriba", () => {
+    for (const largo of [400, 1200, 2500]) {
+      const ini = { x: 34, y: ABAJO };
+      const r = rutaDePersecucion(ini, W, H, ABAJO, largo);
+      expect(longitudRuta(ini, r)).toBeGreaterThanOrEqual(largo);
+      let antes = ini;
+      for (const p of r) {
+        expect(p.x === antes.x || (p.y === ABAJO && antes.y === ABAJO)).toBe(true);
+        antes = p;
+      }
     }
   });
 });

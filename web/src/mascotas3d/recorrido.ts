@@ -75,12 +75,13 @@ export function esquinaLibre(p: Punto, esq: Punto[], ocupadas: Punto[], azar: ()
 /**
  * Las cosas que hace una mascota despierta (entrenador, 2026-12-14: "todas en porcentajes iguales"),
  * cada una con su duración. Todas con la misma probabilidad, tanto al despertar sola como al
- * tocarla. Algunas son de una especie: cazar mariposas y tirarse panza arriba, de los gatos;
+ * tocarla. Algunas son de una especie: tirarse panza arriba, de los gatos;
  * rodar por el piso, de los perros.
  */
 export type Especie = "perro" | "gato";
-export const ACTIVIDADES_COMUNES = ["festeja", "caricia", "juega", "corre", "grune", "orilla", "persigue", "rasca", "estira", "olfatea", "sienta", "sacude"] as const;
-export const actividadesDe = (especie: Especie): readonly string[] => [...ACTIVIDADES_COMUNES, ...(especie === "gato" ? ["caza", "panza"] : ["rueda"])];
+export const ACTIVIDADES_COMUNES = ["festeja", "caricia", "juega", "corre", "grune", "orilla", "persigue", "rasca", "estira", "olfatea", "sienta", "sacude", "caza"] as const;
+export const actividadesDe = (especie: Especie): readonly string[] => [...ACTIVIDADES_COMUNES, ...(especie === "gato" ? ["panza"] : ["rueda"])];
+/** Jugar con su juguete (o ratón) y cazar una mariposa son persecuciones por la pantalla (ver `rutaDePersecucion`). */
 export function actividad(id: string, azar: () => number = Math.random): Paso {
   const dur = (min: number, max: number): number => min + azar() * (max - min);
   switch (id) {
@@ -143,4 +144,48 @@ export function rutinaAlTocar(azar: () => number = Math.random, especie: Especie
 /** Al festejar algo (una serie, por ejemplo): festeja ahí mismo y se vuelve a dormir. */
 export function rutinaAlFestejar(azar: () => number = Math.random): Paso[] {
   return [{ pose: "festeja", dur: 2.2 }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+}
+
+
+/** Cuánto mide un recorrido que parte de `inicio` y pasa por los puntos de `ruta`, en px. */
+export function longitudRuta(inicio: Punto, ruta: Punto[]): number {
+  let t = 0, a = inicio;
+  for (const b of ruta) { t += Math.hypot(b.x - a.x, b.y - a.y); a = b; }
+  return t;
+}
+
+/**
+ * El punto a `s` px del inicio del recorrido, y hacia dónde mira ahí (ángulo como el de caminar:
+ * `atan2(dx, dy)`). Más allá del final se queda en el último punto.
+ */
+export function puntoEnRuta(inicio: Punto, ruta: Punto[], s: number): { p: Punto; rumbo: number } {
+  let a = inicio, resto = Math.max(0, s), rumbo = 0;
+  for (const b of ruta) {
+    const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+    if (d > 1e-6) rumbo = Math.atan2(dx, dy);
+    if (resto <= d && d > 1e-6) return { p: { x: a.x + (dx / d) * resto, y: a.y + (dy / d) * resto }, rumbo };
+    resto -= d; a = b;
+  }
+  return { p: { ...a }, rumbo };
+}
+
+/**
+ * El recorrido de una persecución (entrenador, 2026-12-14: "que se mueva por la pantalla"): de esquina
+ * en esquina, siempre por las orillas (con `camino`), hasta medir al menos `largo` px. El juguete,
+ * el ratón o la mariposa lo recorren y la mascota los persigue.
+ */
+export function rutaDePersecucion(inicio: Punto, w: number, h: number, abajo: number, largo: number, azar: () => number = Math.random): Punto[] {
+  const esq = esquinas(w, h, abajo);
+  const ruta: Punto[] = [];
+  let actual = inicio, previa = -1;
+  for (let i = 0; i < 14 && longitudRuta(inicio, ruta) < largo; i++) {
+    let k = Math.min(esq.length - 1, Math.floor(azar() * esq.length));
+    if (k === previa) k = (k + 1) % esq.length;
+    const destino = esq[k]!;
+    // No se va a la esquina en la que ya está.
+    if (Math.hypot(destino.x - actual.x, destino.y - actual.y) < 40) { previa = k; continue; }
+    ruta.push(...camino(actual, destino, w, abajo));
+    actual = destino; previa = k;
+  }
+  return ruta.length ? ruta : [esq[0]!];
 }

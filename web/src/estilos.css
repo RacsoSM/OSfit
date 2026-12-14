@@ -4533,6 +4533,9 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; will-change: transform;
 }
 .acompanante[hidden] { display: none; }
+/* Lo que persiguen las mascotas por la pantalla (`mascotas3d/acompanante.ts`): imágenes chicas que se mueven con un transform. */
+.acompanante-objetivo { position: fixed; left: 0; top: 0; z-index: 9; width: 44px; height: 44px; pointer-events: none; will-change: transform, opacity; }
+.acompanante-objetivo[hidden] { display: none; }
 .acompanante canvas { display: block; }
 /* Su nombre, un momento al tocarla (con varias en la manada, para saber quién es quién). */
 .acompanante-nombre {
