@@ -1647,7 +1647,7 @@ button.registro-serie-num.abierto { border-style: solid; border-color: var(--pri
   display: flex; color: var(--texto-tenue); pointer-events: none;
 }
 .registro-sin-resultados { text-align: center; margin: 14px 2px; }
-.registro-modo { display: flex; gap: 4px; margin: 4px 0 8px; padding: 4px; border-radius: 999px; background: var(--superficie-alta); }
+.registro-modo { display: flex; gap: 4px; margin: 18px 0 8px; padding: 4px; border-radius: 999px; background: var(--superficie-alta); }
 .registro-modo button {
   flex: 1; padding: 8px; border: 0; border-radius: 999px; background: none;
   color: var(--texto-tenue); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer;
