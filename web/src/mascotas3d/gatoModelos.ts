@@ -1,4 +1,5 @@
 import type { Postura } from "./gatoAnim";
+import { posarGolden } from "./goldenAnim";
 
 /**
  * Las razas que ya tienen modelo de Blender: un archivo con la mascota sentada (con sus
@@ -12,4 +13,5 @@ export interface Modelo { sentado: string; pie: string; posar?: (pose: string, t
 
 export const MODELOS: Record<string, Modelo> = {
   naranja: { sentado: "/mascotas/gato-naranja-sentado-v1.glb.gz", pie: "/mascotas/gato-naranja-pie-v1.glb.gz" },
+  golden: { sentado: "/mascotas/gato-golden-sentado-v1.glb.gz", pie: "/mascotas/gato-golden-pie-v1.glb.gz", posar: posarGolden },
 };

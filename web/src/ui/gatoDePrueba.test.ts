@@ -17,9 +17,13 @@ describe("gato nuevo a prueba", () => {
 
   it("cambia solo a la líder y, sin mascotas, sale el gato solo", () => {
     const a = { id: "a", raza: "pug", nombre: "A", lider: false };
-    const b = { id: "b", raza: "golden", nombre: "B", lider: true };
+    const b = { id: "b", raza: "inventada", nombre: "B", lider: true };
     expect(conGatoNuevo([a, b])).toEqual([a, { ...b, raza: "naranja", nuevo: true }]);
     expect(conGatoNuevo([])).toMatchObject([{ raza: "naranja", lider: true, nuevo: true }]);
+  });
+
+  it("la líder conserva su raza si ya tiene modelo", () => {
+    expect(conGatoNuevo([{ id: "b", raza: "golden", nombre: "B", lider: true }])).toMatchObject([{ raza: "golden", nuevo: true }]);
   });
 
   it("quieto va sentado y para moverse se pone de pie", () => {
