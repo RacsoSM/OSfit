@@ -1,3 +1,5 @@
+import { unidadElegida } from "./unidadElegida";
+
 /**
  * Las "barras" de las máquinas de placas: la pila de placas con su perno. En el gimnasio a
  * muchas se les despintó el número, así que en estas máquinas la clienta anota cuántas barras
@@ -82,7 +84,8 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
 
 /** En qué unidad abre el ejercicio en Registro: barras en las de placas, si no la que prefiere. */
 export function unidadPorDefecto(ejercicioId: string, libre: UnidadLibre = "kg"): Unidad {
-  return MAQUINAS_DE_BARRAS.has(ejercicioId) ? "barras" : libre;
+  // Lo que la clienta eligió en la rueda para este ejercicio manda sobre lo del entrenador.
+  return unidadElegida(ejercicioId) ?? (MAQUINAS_DE_BARRAS.has(ejercicioId) ? "barras" : libre);
 }
 
 /**
