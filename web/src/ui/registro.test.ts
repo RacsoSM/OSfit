@@ -163,7 +163,8 @@ describe("elegir", () => {
   it("agrupa por los grupos del día, con el GIF de cada ejercicio, y luego los demás", () => {
     ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
     const html = ventanaRegistro(datos());
-    expect(html).toContain("Hoy te toca Pecho");
+    expect(html).not.toContain("Hoy te toca");
+    expect(html).not.toContain("¿Qué ejercicio hiciste?");
     expect(html.indexOf(">Pecho<")).toBeLessThan(html.indexOf(">Abdomen<"));
     expect(html).toContain("ejercicios%2Fpress-banca.webp");
     expect(html).toContain('data-agregar="plancha"');
@@ -213,7 +214,6 @@ describe("elegir", () => {
     expect(html).toContain('value="PLANCH"');
     expect(html).toMatch(/data-agregar="plancha"[^>]*data-buscar="plancha[^"]*">/);
     expect(html).toMatch(/data-agregar="press-banca"[^>]*data-buscar="[^"]*" hidden>/);
-    expect(html).toMatch(/registro-hoy"[^>]*hidden>Hoy te toca/);
     expect(html).toMatch(/id="registro-sin-resultados" hidden/);
   });
 

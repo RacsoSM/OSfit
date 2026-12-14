@@ -418,7 +418,7 @@ function aplicarBusqueda(raiz: HTMLElement): void {
   const sin = raiz.querySelector<HTMLElement>("#registro-sin-resultados");
   if (sin) sin.hidden = algo;
   // Mientras busca, "Más ejercicios" y "Hoy te toca…" ya no dicen nada: los grupos están revueltos.
-  for (const rotulo of raiz.querySelectorAll<HTMLElement>(".registro-separador, .registro-hoy")) {
+  for (const rotulo of raiz.querySelectorAll<HTMLElement>(".registro-separador")) {
     rotulo.hidden = busqueda.trim() !== "";
   }
 }
@@ -942,9 +942,6 @@ function vistaElegir(d: DatosRegistro): string {
     <p class="accion-nota registro-sin-resultados" id="registro-sin-resultados"${algo ? " hidden" : ""}>
       No encontramos ese ejercicio. Prueba con otra palabra.
     </p>`;
-  const hoy = d.dia && hayDelDia
-    ? `<p class="accion-nota registro-hoy" style="margin:2px 2px 0"${busqueda.trim() ? " hidden" : ""}>Hoy te toca ${escapar(d.dia.nombreDia.trim())}</p>`
-    : "";
   const biserie = estado.modoElegir === "biserie";
   const modo = `
     <div class="registro-modo" role="group" aria-label="Qué vas a agregar">
@@ -953,10 +950,10 @@ function vistaElegir(d: DatosRegistro): string {
     </div>`;
   return `
     ${botonAtras(`data-accion="volver"`)}
-    <p class="confirmar-titulo">¿Qué ejercicio hiciste?</p>
+    <div class="registro-elegir-tope" aria-hidden="true"></div>
     ${buscador}
     ${modo}
-    ${biserie ? `<p class="accion-nota registro-modo-nota">Elige los dos ejercicios, en el orden en que los haces.</p>` : hoy}
+    ${biserie ? `<p class="accion-nota registro-modo-nota">Elige los dos ejercicios, en el orden en que los haces.</p>` : ""}
     ${cuerpo}
     ${biserie ? barraBiserie(d.banco) : ""}`;
 }
