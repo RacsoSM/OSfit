@@ -658,10 +658,27 @@ describe("biseries y dropsets", () => {
     expect(html).toContain("<span>lb</span>");
   });
 
-  it("sin libras, solo Barras y Kg", () => {
+  it("Barras, Kg y Lb salen para todas, sin prender nada en Ajustes (entrenador, 2026-12-14)", () => {
     const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.now()), press, null, 1);
     ponerEstadoRegistro({ vista: "capturar", borrador: b });
-    expect(ventanaRegistro(datos())).not.toContain('data-unidad="0:lb"');
+    const html = ventanaRegistro(datos());
+    for (const u of ["barras", "kg", "lb"]) expect(html).toContain(`data-unidad="0:${u}"`);
+  });
+
+  it("peso y reps se eligen en la rueda: los campos son de solo lectura", () => {
+    const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.now()), press, null, 1);
+    ponerEstadoRegistro({ vista: "capturar", borrador: b });
+    const html = ventanaRegistro(datos());
+    expect(html).toMatch(/<label class="registro-campo selector">\s*<input inputmode="none" readonly[^>]*data-campo="peso"/);
+    expect(html).toMatch(/<label class="registro-campo selector">\s*<input inputmode="none" readonly[^>]*data-campo="reps"/);
+  });
+
+  it("un corporal no lleva kg hasta agregar peso extra", () => {
+    const b = agregarEjercicio(nuevoBorrador("b1234567", "2026-10-12", Date.now()), { ...plancha, tipo: "corporal", nombre: "Lagartijas" }, null, 1);
+    ponerEstadoRegistro({ vista: "capturar", borrador: b });
+    const html = ventanaRegistro(datos());
+    expect(html).not.toContain('data-campo="peso"');
+    expect(html).toContain('data-peso-extra="0"');
   });
 
   it("tocar el número de la serie ofrece agregar una bajada", () => {
