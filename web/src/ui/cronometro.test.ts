@@ -20,6 +20,19 @@ describe("cronometro", () => {
   });
 });
 
+describe("cronometro escondido en el menu", () => {
+  it("la etiqueta abre un cuadrito con el total", () => {
+    const html = cronometro(0, 61_000);
+    expect(html).toContain('class="cronometro-chip"');
+    expect(html).toMatch(/cronometro-popover" hidden/);
+    expect(html).toContain("Entrenando");
+    expect(html).not.toContain("Descanso");
+  });
+  it("con descanso, el cuadrito lo suma", () => {
+    expect(cronometro(0, 61_000, null)).toContain("Descanso");
+  });
+});
+
 describe("cronometro con descanso", () => {
   it("sin el ajuste, solo el tiempo entrenando", () => {
     expect(cronometro(0, 1_000)).not.toContain("cronometro-descanso");

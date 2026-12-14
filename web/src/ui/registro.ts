@@ -1406,9 +1406,9 @@ function tiraEjercicios(b: Borrador, us: readonly number[][], ua: number, marcab
     if (u.length === 1) return miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable);
     return `<span class="registro-tira-bis">${miniatura(b.ejercicios[u[0]], u[0], u[0], actual, marcable)}${miniatura(b.ejercicios[u[1]], u[1], u[0], actual, marcable)}</span>`;
   }).join("");
-  // En uno en curso la cabecera va vacía (`cabeceraRegistro`): el reloj sube al renglón del ☰ y
-  // la tira va debajo; sin reloj (sin hora de inicio), sube la tira.
-  const subir = !b.edicion && typeof b.iniciado !== "number";
+  // En uno en curso la cabecera va vacía (`cabeceraRegistro`): la tira sube al renglón del ☰, en
+  // su propio espacio que se desliza sin pasar por debajo del ☰; el reloj va escondido en el ☰.
+  const subir = !b.edicion;
   return `
     <div class="registro-tira${subir ? " arriba" : ""}" id="registro-tira">
       ${fichas}
@@ -1569,7 +1569,7 @@ function vistaCapturar(d: DatosRegistro): string {
     <p class="accion-nota registro-sin-ligar">${faltan.length === 1 ? "Este ejercicio de tu rutina no está" : "Estos ejercicios de tu rutina no están"} en la lista: ${escapar(faltan.join(", "))}. Si los haces, agrega el más parecido con "+ Agregar ejercicio".</p>`;
   const off = estado.enVuelo ? "disabled" : "";
   return `
-    ${cronometroDelBorrador("arriba")}
+    ${cronometroDelBorrador()}
     ${hay ? ejerciciosDelEntrenamiento(b, d.banco) : ""}
     ${vacio}
     ${sinLigar}

@@ -22,17 +22,26 @@ export function tiempoTranscurrido(ms: number): string {
  * `descanso`: con el cronómetro de descanso prendido (Ajustes), desde cuándo cuenta (ms), o null
  * si todavía no completa ninguna serie: va escondido y `mostrarDescanso` lo destapa sin repintar.
  * Sin él (undefined), solo el tiempo entrenando.
+ *
+ * Va escondido en el menú (diseño B del entrenador, 2026-12-14): una etiqueta chica pegada al ☰
+ * con la cifra que se mira entre series (el descanso, o el total si no hay descanso) y, al tocarla,
+ * un cuadrito con las dos. El ☰ sigue abriendo el menú.
  */
 export function cronometro(desde: number, ahora = Date.now(), descanso?: number | null, clase = ""): string {
-  const extra = descanso === undefined ? "" : `
-      <span class="cronometro-descanso"${descanso === null ? " hidden" : ""} role="timer" aria-label="Tiempo descansando">
-        <span class="cronometro-descanso-rotulo" aria-hidden="true">Descanso</span>
-        <span class="cronometro-tiempo" data-desde="${descanso ?? ahora}">${tiempoTranscurrido(ahora - (descanso ?? ahora))}</span>
-      </span>`;
+  const hay = descanso !== undefined;
+  const dd = descanso ?? ahora;
+  const texto = tiempoTranscurrido(ahora - dd);
+  const oculto = descanso === null ? " hidden" : "";
   return `
-    <div class="cronometro${clase ? ` ${clase}` : ""}" role="timer" aria-label="Tiempo entrenando">
-      <span aria-hidden="true">⏱</span>
-      <span class="cronometro-tiempo" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>${extra}
+    <div class="cronometro-menu${clase ? ` ${clase}` : ""}">
+      <button type="button" class="cronometro-chip" aria-expanded="false" aria-label="Ver el tiempo del entrenamiento">
+        <span class="cronometro-tiempo cronometro-chip-total" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>${hay ? `
+        <span class="cronometro-descanso"${oculto}><span class="cronometro-tiempo" data-desde="${dd}">${texto}</span></span>` : ""}
+      </button>
+      <div class="cronometro-popover" hidden>
+        <div class="cronometro-fila" role="timer" aria-label="Tiempo entrenando"><span>Entrenando</span><b class="cronometro-tiempo" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</b></div>${hay ? `
+        <div class="cronometro-fila cronometro-descanso"${oculto} role="timer" aria-label="Tiempo descansando"><span>Descanso</span><b class="cronometro-tiempo" data-desde="${dd}">${texto}</b></div>` : ""}
+      </div>
     </div>`;
 }
 
@@ -55,6 +64,18 @@ let intervalo: ReturnType<typeof setInterval> | null = null;
 /** Una sola vez al armar la página. */
 export function iniciarCronometros(): void {
   if (intervalo !== null) return;
+  // Tocar la etiqueta abre o cierra el cuadrito; tocar en cualquier otro lado lo cierra.
+  document.addEventListener("click", (e) => {
+    const chip = (e.target as Element | null)?.closest<HTMLElement>(".cronometro-chip");
+    document.querySelectorAll<HTMLElement>(".cronometro-menu").forEach((caja) => {
+      const pop = caja.querySelector<HTMLElement>(".cronometro-popover");
+      const boton = caja.querySelector<HTMLElement>(".cronometro-chip");
+      if (!pop || !boton) return;
+      const abrir = chip === boton && pop.hidden;
+      pop.hidden = !abrir;
+      boton.setAttribute("aria-expanded", String(abrir));
+    });
+  });
   intervalo = setInterval(() => {
     const ahora = Date.now();
     document.querySelectorAll<HTMLElement>("[data-desde]").forEach((el) => {
