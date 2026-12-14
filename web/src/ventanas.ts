@@ -245,6 +245,7 @@ export function datosRegistro(d: DatosCliente): DatosRegistro {
     estadosDia: d.estadosDia ?? {},
     esfuerzos: d.esfuerzos ?? {},
     cuida: molestiasQueCuida(d.cliente.rutinaAsignada),
+    sede: d.cliente.sede ?? null,
   };
 }
 

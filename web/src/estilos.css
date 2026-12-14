@@ -5017,3 +5017,63 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
 @keyframes pc-brillo { from { background-position: 150% 0; } to { background-position: -50% 0; } }
 @media (prefers-reduced-motion: reduce) { .pc-fondo, .pc-grande, .pc-mini, .pc-aura, .pc-cifra, .pc-titulo, .pc-sub, .pc-muestra, .pc-muestra::after, .pc-corazon svg { animation: none !important; } }
 .pc-banner .pc-aura { top: 30px; width: 340px; height: 200px; }
+
+/* El selector de rueda de Registro (2026-12-14): una hoja abajo con kg/barras/lb y reps. Los
+   valores se eligen girando, sin teclado; el marco del centro marca el que queda. */
+.registro-campo.selector { cursor: pointer; }
+.registro-campo.selector input { pointer-events: none; cursor: pointer; }
+.sel-velo {
+  position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.55);
+  display: flex; align-items: flex-end; justify-content: center;
+  animation: sel-velo-entra 0.15s ease-out;
+}
+@keyframes sel-velo-entra { from { opacity: 0; } }
+.sel-hoja {
+  width: 100%; max-width: 480px; background: var(--superficie); border-radius: 22px 22px 0 0;
+  padding: 10px 16px calc(16px + env(safe-area-inset-bottom));
+  animation: sel-hoja-entra 0.22s ease-out;
+}
+@keyframes sel-hoja-entra { from { transform: translateY(100%); } }
+.sel-asa { width: 40px; height: 4px; border-radius: 2px; background: var(--superficie-alta); margin: 0 auto 10px; }
+.sel-titulo { margin: 0 0 6px; text-align: center; font-size: 14px; color: var(--texto-tenue); }
+.sel-ruedas { position: relative; display: flex; justify-content: center; }
+.sel-col { flex: 1; min-width: 0; text-align: center; }
+.sel-cab { min-height: 34px; display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--texto-tenue); }
+.sel-cab-texto { font-size: 13px; color: var(--texto-tenue); }
+.sel-unidad { display: inline-flex; background: var(--superficie-alta); border-radius: 99px; padding: 2px; }
+.sel-unidad button {
+  border: 0; background: none; color: var(--texto-tenue); padding: 5px 10px; border-radius: 99px;
+  font: inherit; font-size: 12px; cursor: pointer;
+}
+.sel-unidad button.activa { background: var(--primario); color: var(--sobre-primario); font-weight: 700; }
+.sel-rueda {
+  height: 192px; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; outline: none;
+  padding: 72px 0; -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+  overscroll-behavior: contain; touch-action: pan-y;
+}
+.sel-rueda::-webkit-scrollbar { display: none; }
+.sel-valor { height: 48px; line-height: 48px; font-size: 26px; font-weight: 600; color: var(--texto-tenue); scroll-snap-align: center; }
+.sel-marco {
+  position: absolute; left: 0; right: 0; top: 34px; margin-top: 72px; height: 48px; pointer-events: none;
+  border-radius: 12px; background: color-mix(in srgb, var(--primario) 12%, transparent);
+  border: 1.5px solid var(--primario);
+}
+.sel-por { align-self: center; padding-top: 34px; font-size: 22px; color: var(--texto-tenue); }
+.sel-nota { margin: 4px 0 0; text-align: center; font-size: 12px; color: var(--texto-tenue); }
+.sel-otros { display: flex; justify-content: center; gap: 22px; margin-top: 6px; }
+.sel-enlace { border: 0; background: none; color: var(--primario); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; padding: 6px; }
+.sel-escribir { display: flex; gap: 8px; justify-content: center; margin-top: 6px; }
+.sel-escribir[hidden] { display: none; }
+.sel-escribir input {
+  width: 110px; background: var(--fondo); border: 1px solid var(--primario); color: var(--texto);
+  border-radius: 10px; padding: 8px; font: inherit; font-size: 18px; text-align: center;
+}
+.sel-listo {
+  margin-top: 10px; width: 100%; border: 0; border-radius: 14px; padding: 13px; background: var(--primario);
+  color: var(--sobre-primario); font: inherit; font-size: 16px; font-weight: 700; cursor: pointer;
+}
+.registro-peso-extra {
+  margin-top: 4px; border: 1px solid var(--primario); background: none; color: var(--primario);
+  border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
+}

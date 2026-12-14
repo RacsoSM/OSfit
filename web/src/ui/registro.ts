@@ -8,6 +8,8 @@ import { lunesDe, type SemanaCiclo } from "../ciclo";
 import { COACHES, DURACIONES, INDOOR } from "../indoor";
 import { escalonesDe, marcaRecord, mejorSerie, metaRecord, recomendacion, serieExagerada, tocaRecord, type Escalones } from "../pesoSugerido";
 import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
+import { abrirEn, cargaDe, pasoKg, valoresPeso, valoresReps } from "../selectorSerie";
+import { abrirSelector } from "./selectorSerie";
 import { EN_PALABRAS, NOMBRE_FASE } from "./rpe";
 import { claveBanco, urlGif, urlVideo, type IndiceBanco } from "../banco";
 import { modoSinDatos } from "../sinDatos";
@@ -133,6 +135,8 @@ export interface DatosRegistro {
   esfuerzos?: Readonly<Record<string, number>>;
   /** Las molestias que cuida su rutina (`cuidaMolestia.ts`): los ejercicios que las cargan llevan aviso. */
   cuida?: readonly Molestia[];
+  /** Su gimnasio (`sede.ts`): de ahí sale cada cuánto saltan las mancuernas (`selectorSerie.ts`). */
+  sede?: string | null;
 }
 
 export type Vista = "inicio" | "historial" | "elegir" | "capturar" | "resumen" | "cardio" | "indoor";
@@ -909,6 +913,20 @@ function vistaElegir(d: DatosRegistro): string {
 /** Con qué se sugiere, puesto en cada pintado de Registro. */
 let paraSugerir: { semana: SemanaCiclo; sesiones: readonly Sesion[]; banco: readonly EjercicioBanco[]; hoy: string; cansado: boolean } | null = null;
 
+/** El banco y la sede de la clienta, puestos en cada pintado de Registro, para los pesos de la rueda. */
+let bancoRegistro: readonly EjercicioBanco[] = [];
+let sedeRegistro: string | null = null;
+/** Los ejercicios corporales o de tiempo a los que ya les agregó peso extra (por id de ejercicio). */
+const conPesoExtra = new Set<string>();
+
+const delBancoDe = (id: string): EjercicioBanco | undefined => bancoRegistro.find((b) => b.id === id);
+/** De cuánto en cuánto suben sus kg: mancuernas por sede, prensa de discos de 5, barra de 2.5. */
+const pasoDe = (e: EjercicioBorrador): number => pasoKg(cargaDe({ nombre: e.nombre, pesoPorMancuerna: delBancoDe(e.ejercicioId)?.pesoPorMancuerna }), sedeRegistro);
+/** Si la serie lleva columna de peso: los de peso siempre; los corporales y de tiempo solo con peso extra. */
+const llevaPeso = (e: EjercicioBorrador): boolean =>
+  e.tipo === "peso" || ((e.tipo === "corporal" || e.tipo === "tiempo") &&
+    (conPesoExtra.has(e.ejercicioId) || e.series.some((s) => s.peso.trim() !== "" || (s.caidas ?? []).some((c) => c.peso.trim() !== ""))));
+
 /** Las molestias que cuida su rutina, puestas en cada pintado de Registro (`cuidaMolestia.ts`). */
 let molestiasCuidadas: readonly Molestia[] = [];
 
@@ -932,7 +950,7 @@ export function pesoSugerido(e: EjercicioBorrador): { valor: string; repsMin: nu
   const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
   if (!mejor) return null;
   const u = e.unidad ?? "kg";
-  const r = recomendacion(mejor, paraSugerir.semana, escalonesPara(e.ejercicioId, u));
+  const r = recomendacion(mejor, paraSugerir.semana, escalonesPara(e.ejercicioId, u, pasoDe(e)));
   const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
   return valor > 0 ? { valor: String(valor), repsMin: r.repsMin, repsMax: r.repsMax } : null;
 }
@@ -952,7 +970,7 @@ export function recordSugerido(e: EjercicioBorrador): { valor: string; reps: num
   const marca = marcaRecord(paraSugerir.sesiones, e.ejercicioId);
   if (!marca) return null;
   const u = e.unidad ?? "kg";
-  const r = metaRecord(marca, escalonesPara(e.ejercicioId, u));
+  const r = metaRecord(marca, escalonesPara(e.ejercicioId, u, pasoDe(e)));
   const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
   return valor > 0 ? { valor: String(valor), reps: r.reps } : null;
 }
@@ -964,7 +982,7 @@ const esSerieRecord = (e: EjercicioBorrador, j: number): boolean => j >= 1 && j 
  * Los pesos que hay para ese ejercicio, en kg: barras de su pila, libras de 5 en 5, mancuernas y
  * discos de 2.5 en 2.5 kg.
  */
-function escalonesPara(id: string, u: Unidad): Escalones {
+function escalonesPara(id: string, u: Unidad, paso = 2.5): Escalones {
   if (u === "barras") {
     const kgDe = (n: number) => aKg(n, "barras", id);
     return {
@@ -981,7 +999,7 @@ function escalonesPara(id: string, u: Unidad): Escalones {
       abajo: (kg) => (lb(kg) > 5 ? lbAKg(lb(kg) - 5) : null),
     };
   }
-  return escalonesDe(2.5);
+  return escalonesDe(paso);
 }
 
 /**
@@ -1020,8 +1038,8 @@ function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrado
   // última, el del intento de récord (y sus reps).
   const record = k === undefined && esSerieRecord(e, j) ? recordSugerido(e) : null;
   const reps = `
-    <label class="registro-campo">
-      <input inputmode="numeric" data-ej="${i}" data-serie="${j}"${caida} data-campo="reps"
+    <label class="registro-campo selector">
+      <input inputmode="none" readonly tabindex="-1" data-ej="${i}" data-serie="${j}"${caida} data-campo="reps"
              value="${escapar(s.reps)}" placeholder="${record ? record.reps : 0}" aria-label="${escapar(donde)}, ${e.tipo === "tiempo" ? "segundos" : "repeticiones"}">
       <span>${e.tipo === "tiempo" ? "seg" : "reps"}</span>
     </label>`;
@@ -1029,9 +1047,9 @@ function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrado
   const nombre = u === "barras" ? "barras" : u === "lb" ? "libras" : "kilos";
   const sug = record ? { valor: record.valor } : k === undefined ? pesoSugerido(e) : null;
   const marcador = sug ? sug.valor : e.tipo === "corporal" ? "+0" : "0";
-  const peso = e.tipo === "tiempo" ? "" : `
-    <label class="registro-campo">
-      <input inputmode="decimal" data-ej="${i}" data-serie="${j}"${caida} data-campo="peso"
+  const peso = !llevaPeso(e) ? "" : `
+    <label class="registro-campo selector">
+      <input inputmode="none" readonly tabindex="-1" data-ej="${i}" data-serie="${j}"${caida} data-campo="peso"
              value="${escapar(s.peso)}" placeholder="${escapar(marcador)}" aria-label="${escapar(donde)}, ${nombre}">
       <span>${u}</span>
     </label>
@@ -1144,7 +1162,7 @@ function selectorUnidad(e: EjercicioBorrador, i: number): string {
   if (e.tipo !== "peso") return "";
   const actual = e.unidad ?? "kg";
   const opciones: [Unidad, string][] = [["barras", "Barras"], ["kg", "Kg"]];
-  if (unidadLibre() === "lb" || actual === "lb") opciones.push(["lb", "Lb"]);
+  opciones.push(["lb", "Lb"]);
   const botones = opciones.map(([u, texto]) =>
     `<button data-unidad="${i}:${u}" aria-pressed="${actual === u}" class="${actual === u ? "activa" : ""}">${texto}</button>`).join("");
   return `
@@ -1262,6 +1280,7 @@ function tarjetaActiva(e: EjercicioBorrador, i: number, nav: string, delBanco?: 
       ${notaMolestia(delBanco)}
       ${e.tipo === "peso" ? pistaDrop() : ""}
       ${e.series.map((s, j) => filaSerie(e, i, s, j)).join("")}
+      ${(e.tipo === "corporal" || e.tipo === "tiempo") && !llevaPeso(e) ? `<button class="registro-peso-extra" data-peso-extra="${i}">+ Peso extra</button>` : ""}
       <button class="registro-mas-serie" data-agregar-serie="${i}">+ Serie</button>
       ${nav}
     </div>`;
@@ -1676,6 +1695,8 @@ export const MS_ESPERA_RESUMEN = 3500;
 export function ventanaRegistro(d: DatosRegistro): string {
   paraSugerir = d.semana && d.sesiones ? { semana: d.semana, sesiones: d.sesiones, banco: d.banco, hoy: d.hoy, cansado: d.estadoHoy === "cansado" } : null;
   molestiasCuidadas = d.cuida ?? [];
+  bancoRegistro = d.banco;
+  sedeRegistro = d.sede ?? null;
   // Con un entrenamiento abierto, Registro se abre en él; sin uno, no hay qué capturar ni elegir.
   if (estado.vista === "inicio" && estado.borrador) estado.vista = "capturar";
   if ((estado.vista === "capturar" || estado.vista === "elegir" || estado.vista === "cardio" || estado.vista === "indoor") && !estado.borrador) estado.vista = "inicio";
@@ -2187,6 +2208,13 @@ export function conectarRegistro(
       if (marcar) mensajito("Ejercicio marcado como completado");
       return;
     }
+    if (el.dataset.pesoExtra !== undefined) {
+      const e = b.ejercicios[Number(el.dataset.pesoExtra)];
+      if (!e) return;
+      conPesoExtra.add(e.ejercicioId);
+      repintar();
+      return;
+    }
     if (el.dataset.agregarSerie !== undefined) {
       const i = Number(el.dataset.agregarSerie);
       const nuevo = agregarSerie(b, i);
@@ -2243,9 +2271,10 @@ export function conectarRegistro(
       repintar();
       // Directo a escribir el peso de la bajada nueva.
       const k = (nuevo.ejercicios[i]?.series[j]?.caidas?.length ?? 1) - 1;
-      document.querySelector<HTMLInputElement>(
-        `#registro input[data-ej="${i}"][data-serie="${j}"][data-caida="${k}"][data-campo="${nuevo.ejercicios[i]?.tipo === "tiempo" ? "reps" : "peso"}"]`
-      )?.focus();
+      const campoNuevo = document.querySelector<HTMLInputElement>(
+        `#registro input[data-ej="${i}"][data-serie="${j}"][data-caida="${k}"][data-campo="${nuevo.ejercicios[i] && llevaPeso(nuevo.ejercicios[i]) ? "peso" : "reps"}"]`
+      );
+      if (campoNuevo) abrirSelectorDe(campoNuevo);
       return;
     }
     if (el.dataset.quitarCaida !== undefined) {
@@ -2267,6 +2296,99 @@ export function conectarRegistro(
     estado.indoor.otro = (ev.target as HTMLInputElement).value;
     const etiqueta = raiz.querySelector<HTMLElement>('[data-indoor-duracion="otro"] small');
     if (etiqueta) etiqueta.textContent = estado.indoor.otro.trim() ? `${estado.indoor.otro.trim()} min` : "escribe";
+  });
+
+  /**
+   * El selector de rueda (entrenador, 2026-12-14): tocar el peso o las reps de una serie abre dos
+   * ruedas, ya paradas en lo que recomienda la app (`selectorSerie.ts`). Los campos son de solo
+   * lectura: ya no se teclea, salvo con "Otro valor".
+   */
+  function abrirSelectorDe(input: HTMLInputElement): void {
+    const b = estado.borrador;
+    const { ej, serie, caida } = input.dataset;
+    if (!b || ej === undefined || serie === undefined) return;
+    const i = Number(ej), j = Number(serie), k = caida === undefined ? undefined : Number(caida);
+    const e = b.ejercicios[i];
+    const s = e?.series[j];
+    const fila = k === undefined ? s : s?.caidas?.[k];
+    if (!e || !s || !fila) return;
+    const tiempo = e.tipo === "tiempo";
+    const carga = cargaDe({ nombre: e.nombre, pesoPorMancuerna: delBancoDe(e.ejercicioId)?.pesoPorMancuerna });
+    const conPeso = llevaPeso(e);
+    const extra = e.tipo !== "peso";
+    const unidadActual = (): Unidad => estado.borrador?.ejercicios[i]?.unidad ?? "kg";
+    const construirPeso = (u: Unidad, escrito: string, preferido: number | null) =>
+      abrirEn(valoresPeso({ unidad: u, ejercicioId: e.ejercicioId, carga, sede: sedeRegistro, extra }), escrito, preferido, 0);
+
+    // De dónde parten: lo recomendado (en la última serie, el intento de récord), si no la serie
+    // de antes; en una bajada, un 20 % menos que su serie.
+    const record = k === undefined && esSerieRecord(e, j) ? recordSugerido(e) : null;
+    const sug = record ? null : k === undefined ? pesoSugerido(e) : null;
+    const anterior = k === undefined && j > 0 ? e.series[j - 1] : undefined;
+    const numero = (t: string | undefined): number | null => {
+      const n = Number((t ?? "").trim().replace(",", "."));
+      return Number.isFinite(n) && n > 0 ? n : null;
+    };
+    const pesoPref = record ? numero(record.valor) : sug ? numero(sug.valor)
+      : k !== undefined ? (numero(s.peso) ? numero(s.peso)! * 0.8 : null) : numero(anterior?.peso);
+    const repsPref = record ? record.reps : sug ? Math.round((sug.repsMin + sug.repsMax) / 2)
+      : numero(anterior?.reps) ?? (tiempo ? 30 : 10);
+
+    const u0 = unidadActual();
+    abrirSelector({
+      titulo: `${e.nombre} · ${k === undefined ? `Serie ${j + 1}` : `Serie ${j + 1}, bajada ${k + 1}`}`,
+      peso: conPeso
+        ? {
+          unidad: u0,
+          unidades: e.tipo === "peso" ? ["barras", "kg", "lb"] : ["kg", "lb"],
+          rueda: construirPeso(u0, fila.peso, pesoPref),
+          nota: e.tipo === "corporal" ? "Peso extra, además de tu cuerpo" : delBancoDe(e.ejercicioId)?.pesoPorMancuerna ? "Por mancuerna" : undefined,
+        }
+        : null,
+      reps: { rueda: abrirEn(valoresReps(tiempo), fila.reps, repsPref, tiempo ? 30 : 10), etiqueta: tiempo ? "segundos" : "reps" },
+      cambiarUnidad: (u, valorActual) => {
+        const antes = unidadActual();
+        const kg = aKg(valorActual, antes, e.ejercicioId);
+        if (estado.borrador) guardarBorrador(cambiarUnidad(estado.borrador, i, u));
+        return construirPeso(u, "", deKg(kg, u, e.ejercicioId));
+      },
+      agregarExtra: !conPeso ? () => {
+        conPesoExtra.add(e.ejercicioId);
+        repintar();
+        setTimeout(() => {
+          const nuevo = document.querySelector<HTMLInputElement>(
+            `#registro input[data-ej="${i}"][data-serie="${j}"]${k === undefined ? ":not([data-caida])" : `[data-caida="${k}"]`}[data-campo="peso"]`);
+          if (nuevo) abrirSelectorDe(nuevo);
+        }, 0);
+      } : undefined,
+      alCerrar: () => repintar(),
+      alListo: ({ peso, reps }) => {
+        let nuevo = estado.borrador;
+        if (!nuevo) return;
+        const poner = (campo: "peso" | "reps", valor: string) => {
+          nuevo = k === undefined ? cambiarSerie(nuevo!, i, j, campo, valor) : cambiarCaida(nuevo!, i, j, k, campo, valor);
+        };
+        if (peso !== null) poner("peso", peso);
+        poner("reps", reps);
+        const marcado = k === undefined ? conDescanso(nuevo!, i, j) : nuevo!;
+        guardarBorrador({ ...marcado, anotado: Date.now() });
+        repintar();
+        if (marcado !== nuevo && descansoActivo() && marcado.ultimaSerie !== undefined) mostrarDescanso(marcado.ultimaSerie);
+        // Las preguntas de "¿de verdad fueron tantas?" corren como al soltar un campo escrito.
+        setTimeout(() => {
+          document.querySelector<HTMLInputElement>(
+            `#registro input[data-ej="${i}"][data-serie="${j}"]${k === undefined ? ":not([data-caida])" : `[data-caida="${k}"]`}[data-campo="reps"]`)
+            ?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+        }, 0);
+      },
+    });
+  }
+  raiz.addEventListener("click", (ev) => {
+    const campo = (ev.target as HTMLElement).closest<HTMLElement>(".registro-campo.selector");
+    const input = campo?.querySelector<HTMLInputElement>("input[data-campo]");
+    if (!input) return;
+    ev.preventDefault();
+    abrirSelectorDe(input);
   });
 
   raiz.addEventListener("input", (ev) => {
@@ -2333,11 +2455,10 @@ export function conectarRegistro(
         repsConfirmadas.add(clave);
         return;
       }
-      document
-        .querySelector<HTMLInputElement>(
-          `#registro input[data-ej="${ej}"][data-serie="${serie}"]${caida === undefined ? ":not([data-caida])" : `[data-caida="${caida}"]`}[data-campo="reps"]`
-        )
-        ?.focus();
+      const campoReps = document.querySelector<HTMLInputElement>(
+        `#registro input[data-ej="${ej}"][data-serie="${serie}"]${caida === undefined ? ":not([data-caida])" : `[data-caida="${caida}"]`}[data-campo="reps"]`
+      );
+      if (campoReps) abrirSelectorDe(campoReps);
     });
   });
 
@@ -2368,7 +2489,8 @@ export function conectarRegistro(
       if (!boton) return;
       velo.remove();
       if (boton.dataset.reps === "seguir") { repsConfirmadas.add(clave); return; }
-      document.querySelector<HTMLInputElement>(`#registro input[data-ej="${i}"][data-serie="${j}"]:not([data-caida])[data-campo="peso"]`)?.focus();
+      const campoPeso = document.querySelector<HTMLInputElement>(`#registro input[data-ej="${i}"][data-serie="${j}"]:not([data-caida])[data-campo="peso"]`);
+      if (campoPeso) abrirSelectorDe(campoPeso);
     });
   });
 
