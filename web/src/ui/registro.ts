@@ -217,6 +217,9 @@ let buscando = false;
  */
 let grupoAbierto: string | null = null;
 
+/** Si "Mostrar más grupos" está abierto en "elegir" (los grupos que no tocan hoy). */
+let masGrupos = false;
+
 /** Solo para tests: el grupo desplegado en "elegir". */
 export function ponerGrupoAbierto(titulo: string | null): void {
   grupoAbierto = titulo;
@@ -401,6 +404,15 @@ function aplicarBusqueda(raiz: HTMLElement): void {
     const grid = seccion.querySelector<HTMLElement>(".registro-grid");
     if (grid) grid.hidden = !abierto;
     seccion.querySelector(".registro-grupo")?.setAttribute("aria-expanded", String(abierto));
+  }
+  const mas = raiz.querySelector<HTMLElement>(".registro-mas");
+  if (mas) mas.hidden = busqueda.trim() === "" && !masGrupos;
+  const botonMas = raiz.querySelector<HTMLElement>("#registro-mas-boton");
+  if (botonMas) {
+    botonMas.hidden = busqueda.trim() !== "";
+    botonMas.setAttribute("aria-expanded", String(masGrupos));
+    const t = botonMas.querySelector(".registro-mas-titulo");
+    if (t) t.textContent = masGrupos ? "Mostrar menos grupos" : "Mostrar más grupos";
   }
   const sin = raiz.querySelector<HTMLElement>("#registro-sin-resultados");
   if (sin) sin.hidden = algo;
@@ -851,21 +863,36 @@ function vistaElegir(d: DatosRegistro): string {
   const texto = (e: EjercicioBanco) => textoBusqueda(e, porEjercicio.get(e.id));
   const hayDelDia = secciones.some((x) => x.delDia);
   const favoritos = favoritosPorSeccion(secciones, d.sesiones);
-  let separado = false;
-  const cuerpo = secciones.map((x) => {
-    // Un rótulo entre lo de hoy y lo demás, para que se note dónde termina su día.
-    let antes = "";
-    if (hayDelDia && !x.delDia && !separado) {
-      separado = true;
-      antes = `<p class="registro-separador"${busqueda.trim() ? " hidden" : ""}>Más ejercicios</p>`;
-    }
+  // Con día de hoy, solo se ven sus grupos (en tarjetas grandes), Abdomen y Cardio; el resto
+  // queda tras "Mostrar más grupos" (entrenador, 2026-12-14). Sin día de hoy, todos como antes.
+  const colapsar = hayDelDia;
+  const fijo = (x: { grupo?: string | null; delDia: boolean }) => x.delDia || x.grupo === "abdomen" || x.grupo === "cardio-maquinas";
+  const buscandoAhora = busqueda.trim() !== "";
+  const pintar = (x: (typeof secciones)[number]) => {
     // Cada grupo es un menú plegable: su banda es un botón y el grid se muestra solo si está
     // abierto (o si la búsqueda lo abre). La barra con el cronómetro va antes y fuera de las
     // secciones: un sticky solo se pega dentro de su padre.
-    const buscandoAhora = busqueda.trim() !== "";
     const abierto = buscandoAhora || grupoAbierto === x.titulo;
     const color = COLOR_GRUPO[x.grupo ?? ""] ?? "#8A8A8A";
-    const banda = `<button type="button" class="registro-grupo${x.delDia ? " del-dia" : ""}"
+    // Sus favoritos del grupo van hasta arriba (los demás conservan su orden).
+    const favs = favoritos.get(x.titulo) ?? [];
+    const ordenados = [...favs.map((id) => x.ejercicios.find((e) => e.id === id)!), ...x.ejercicios.filter((e) => !favs.includes(e.id))];
+    const tarjeta = colapsar && x.delDia;
+    const miniaturas = tarjeta
+      ? `<span class="registro-hoy-minis">${ordenados.slice(0, 4).map((e) => `<span class="registro-hoy-mini${favs.includes(e.id) ? " favorito" : ""}">${gif(e.gifRuta, "registro-hoy-mini-gif", 56)}</span>`).join("")}</span>`
+      : "";
+    const banda = tarjeta
+      ? `<button type="button" class="registro-grupo registro-grupo-hoy-tarjeta del-dia"
+        style="--gc:${color}" data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
+        <span class="registro-hoy-fila">
+          <span class="registro-grupo-nombre">${escapar(x.titulo)}</span>
+          <span class="registro-grupo-hoy">Hoy</span>
+          <span class="registro-grupo-flecha" aria-hidden="true"></span>
+        </span>
+        <span class="registro-hoy-cuenta">${x.ejercicios.length === 1 ? "1 ejercicio" : `${x.ejercicios.length} ejercicios`}</span>
+        ${miniaturas}
+      </button>`
+      : `<button type="button" class="registro-grupo${x.delDia ? " del-dia" : ""}"
         style="--gc:${color}" data-grupo-abrir="${escapar(x.titulo)}" aria-expanded="${abierto}">
         <span class="registro-grupo-nombre">${escapar(x.titulo)}</span>
         ${x.delDia ? `<span class="registro-grupo-hoy">Hoy</span>` : ""}
@@ -873,15 +900,37 @@ function vistaElegir(d: DatosRegistro): string {
       </button>`;
     // Cada grupo va envuelto para esconderlo entero cuando la búsqueda no deja nada en él.
     const hay = x.ejercicios.some((e) => coincide(texto(e), busqueda));
-    // Sus favoritos del grupo van hasta arriba (los demás conservan su orden).
-    const favs = favoritos.get(x.titulo) ?? [];
-    const ordenados = [...favs.map((id) => x.ejercicios.find((e) => e.id === id)!), ...x.ejercicios.filter((e) => !favs.includes(e.id))];
-    return `${antes}
+    return `
       <div class="registro-seccion" data-grupo="${escapar(x.titulo)}"${hay ? "" : " hidden"}>
         ${banda}
         <div class="registro-grid"${abierto ? "" : " hidden"}>${ordenados.map((e) => opcion(e, porEjercicio.get(e.id), favs.includes(e.id))).join("")}</div>
       </div>`;
-  }).join("");
+  };
+  let cuerpo: string;
+  if (!colapsar) {
+    let separado = false;
+    cuerpo = secciones.map((x) => {
+      let antes = "";
+      if (hayDelDia && !x.delDia && !separado) {
+        separado = true;
+        antes = `<p class="registro-separador"${buscandoAhora ? " hidden" : ""}>Más ejercicios</p>`;
+      }
+      return antes + pintar(x);
+    }).join("");
+  } else {
+    const resto = secciones.filter((x) => !fijo(x));
+    const botonMas = resto.length === 0 ? "" : `
+      <button type="button" class="registro-mas-boton" id="registro-mas-boton" data-mas-grupos aria-expanded="${masGrupos}"${buscandoAhora ? " hidden" : ""}>
+        <span class="registro-mas-texto">
+          <span class="registro-mas-titulo">${masGrupos ? "Mostrar menos grupos" : "Mostrar más grupos"}</span>
+          <span class="registro-mas-nombres">${escapar(resto.slice(0, 4).map((x) => x.titulo).join(", "))}${resto.length > 4 ? ` y ${resto.length - 4} más` : ""}</span>
+        </span>
+        <span class="registro-mas-puntos" aria-hidden="true">${resto.slice(0, 5).map((x) => `<span style="background:${COLOR_GRUPO[x.grupo ?? ""] ?? "#8A8A8A"}"></span>`).join("")}</span>
+        <span class="registro-grupo-flecha" aria-hidden="true"></span>
+      </button>`;
+    cuerpo = secciones.filter(fijo).map(pintar).join("") + botonMas
+      + `<div class="registro-mas"${buscandoAhora || masGrupos ? "" : " hidden"}>${resto.map(pintar).join("")}</div>`;
+  }
   const algo = secciones.some((x) => x.ejercicios.some((e) => coincide(texto(e), busqueda)));
   const buscador = `
     <label class="registro-buscar">
@@ -1776,6 +1825,11 @@ export function conectarRegistro(
     });
   }
 
+  raiz.querySelector<HTMLElement>("[data-mas-grupos]")?.addEventListener("click", () => {
+    masGrupos = !masGrupos;
+    aplicarBusqueda(raiz);
+  });
+
   const buscar = raiz.querySelector<HTMLInputElement>("#registro-buscar");
   if (buscar) {
     buscar.addEventListener("input", () => {
@@ -1920,6 +1974,7 @@ export function conectarRegistro(
       estado.menuSerie = null;
       busqueda = "";
       grupoAbierto = null;
+      masGrupos = false;
       buscando = false;
       ir("elegir", "adelante");
       return;

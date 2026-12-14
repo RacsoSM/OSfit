@@ -1695,6 +1695,38 @@ button.registro-grupo.del-dia { color: var(--texto); }
 }
 .registro-grupo[aria-expanded="true"] .registro-grupo-flecha { transform: rotate(-135deg); }
 .registro-seccion .registro-grid { margin-top: 10px; }
+/* Los grupos de hoy en "elegir" (entrenador, 2026-12-14): tarjeta grande de color con sus favoritos
+   en miniatura; al abrirla, las miniaturas se esconden porque el grid ya las muestra. */
+button.registro-grupo.registro-grupo-hoy-tarjeta {
+  flex-direction: column; align-items: stretch; justify-content: flex-start; gap: 4px;
+  margin: 12px 0 0; padding: 14px 16px; border-radius: 18px; color: #111;
+  background: linear-gradient(135deg, var(--gc), color-mix(in srgb, var(--gc) 40%, var(--superficie)));
+}
+.registro-hoy-fila { display: flex; align-items: center; gap: 10px; }
+.registro-grupo-hoy-tarjeta .registro-grupo-nombre { font-size: 26px; font-weight: 900; }
+.registro-grupo-hoy-tarjeta .registro-grupo-hoy { background: #fff; color: #111; }
+.registro-hoy-cuenta { font-size: 13px; font-weight: 700; opacity: 0.8; }
+.registro-hoy-minis { display: flex; gap: 8px; margin-top: 8px; }
+.registro-hoy-mini { position: relative; width: 56px; height: 56px; border-radius: 10px; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,0.35); }
+.registro-hoy-mini-gif { width: 56px; height: 56px; border-radius: 10px; object-fit: cover; display: block; }
+.registro-hoy-mini.favorito::after {
+  content: ""; position: absolute; top: -5px; left: -5px; width: 16px; height: 16px; background: #FFC53D;
+  clip-path: polygon(50% 0%, 61% 35%, 98% 35%, 68% 57%, 79% 91%, 50% 70%, 21% 91%, 32% 57%, 2% 35%, 39% 35%);
+}
+.registro-grupo-hoy-tarjeta[aria-expanded="true"] .registro-hoy-minis { display: none; }
+/* "Mostrar más grupos": un botón con los colores de lo que esconde. */
+.registro-mas-boton {
+  display: flex; align-items: center; gap: 10px; width: 100%; box-sizing: border-box; margin: 16px 0 4px;
+  padding: 12px 14px; border: 2px dashed var(--texto-tenue); border-radius: 14px;
+  background: transparent; color: var(--texto); font: inherit; text-align: left; cursor: pointer;
+}
+.registro-mas-boton[hidden], .registro-mas[hidden] { display: none; }
+.registro-mas-texto { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.registro-mas-titulo { font-size: 15px; font-weight: 800; }
+.registro-mas-nombres { font-size: 12px; color: var(--texto-tenue); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.registro-mas-puntos { display: flex; flex: none; }
+.registro-mas-puntos span { width: 16px; height: 16px; border-radius: 50%; margin-left: -4px; border: 2px solid var(--superficie); }
+.registro-mas-boton[aria-expanded="true"] .registro-grupo-flecha { transform: rotate(-135deg); }
 .registro-grid[hidden] { display: none; }
 .registro-grupo.del-dia, .registro-barra.del-dia { border-left-color: var(--primario); color: var(--primario-claro); }
 /* La barra de "¿Qué ejercicio hiciste?" (`barraElegir`): ocupa el lugar de la banda del primer
