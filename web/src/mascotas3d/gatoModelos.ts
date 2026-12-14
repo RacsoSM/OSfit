@@ -17,6 +17,7 @@ export interface Modelo { sentado: string; pie: string; posar?: (pose: string, t
 export const MODELOS: Record<string, Modelo> = {
   naranja: { sentado: "/mascotas/gato-naranja-sentado-v1.glb.gz", pie: "/mascotas/gato-naranja-pie-v1.glb.gz" },
   siames: { sentado: "/mascotas/gato-siames-sentado-v1.glb.gz", pie: "/mascotas/gato-siames-pie-v1.glb.gz" },
+  negro: { sentado: "/mascotas/gato-negro-sentado-v1.glb.gz", pie: "/mascotas/gato-negro-pie-v1.glb.gz" },
   golden: { sentado: "/mascotas/gato-golden-sentado-v1.glb.gz", pie: "/mascotas/gato-golden-pie-v1.glb.gz", posar: posarGolden },
   reno: {
     sentado: "/mascotas/gato-reno-sentado-v1.glb.gz", pie: "/mascotas/gato-reno-pie-v1.glb.gz",
