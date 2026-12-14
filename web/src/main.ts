@@ -53,7 +53,8 @@ import { avisarMisiones } from "./ui/avisoMisiones";
 import { ponerCuentaMonedas } from "./monedasGuardadas";
 import type { AvanceMision } from "./acciones";
 import { conectarAdministrador, pedirAdministrador } from "./ui/administrador";
-import { companeroTriste, manadaGuardada, ponerManada } from "./ui/companero";
+import { companeroTriste, manadaGuardada, ponerManada, usarGatoNuevo } from "./ui/companero";
+import { esPerfilDePrueba } from "./ui/gatoDePrueba";
 import { manadaDe, poderActivo, siestaDisponible } from "./poderesMascota";
 import { avisarGloton } from "./ui/avisoGloton";
 import { conectarRanking, type EstadoRanking } from "./ui/tarjetaRanking";
@@ -1572,6 +1573,7 @@ async function arrancar(): Promise<void> {
     // las que quedaron en el teléfono y luego se confirman con el servidor.
     if (c && !mascotaRevisada) {
       mascotaRevisada = true;
+      usarGatoNuevo(esPerfilDePrueba(c.nombre));
       ponerManada(manadaGuardada());
       miTiendaArcade({}).then((r) => {
         ponerManada(manadaDe(r.data));

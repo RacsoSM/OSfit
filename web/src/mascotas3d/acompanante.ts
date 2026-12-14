@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, nuevoEstado, ponerPose } from "./animales";
+import { crearGatoGlb, type GatoGlb } from "./gatoGlb";
 import { juguetesDe, spriteDe, type TipoObjetivo } from "./juguetes";
 import { RAZAS } from "./razas";
 import { ORILLA, camino, longitudRuta, puntoEnRuta, rutaDePersecucion, esquinaLibre, esquinas, puntosDeCarrera, type Especie, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
@@ -35,7 +36,7 @@ type Rig = ReturnType<(typeof RAZAS)[keyof typeof RAZAS]["hacer"]>;
 
 export interface Acompanante {
   /** Cambia de raza (o la misma, si se vuelve a poner) y de nombre. */
-  poner: (raza: string, nombre?: string) => void;
+  poner: (raza: string, nombre?: string, nuevo?: boolean) => void;
   /** Gris y cabizbaja (poder apagado). */
   triste: (si: boolean) => void;
   /** Se pone a festejar un momento (por ejemplo al terminar una serie). */
@@ -76,7 +77,7 @@ function girar(a: number, b: number, dt: number, k = 7): number {
 const apartadas = new Map<number, Punto>();
 let siguienteId = 0;
 
-export function crearAcompanante(raza: string, alTocar: () => void = () => {}, nombreInicial = ""): Acompanante {
+export function crearAcompanante(raza: string, alTocar: () => void = () => {}, nombreInicial = "", nuevoInicial = false): Acompanante {
   const yo = siguienteId++;
   const caja = document.createElement("div");
   caja.className = "acompanante";
@@ -122,7 +123,10 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }
   };
 
-  let rig: Rig | null = null;
+  let rig: Rig | GatoGlb | null = null;
+  /** Si toca el modelo de Blender; mientras baja (o si falla) se ve el peluche de siempre. */
+  let conModelo = false;
+  const luces = { tono: ren.toneMapping, entorno: 0.55, sol: 2.4, rim: 1.4 };
   /**
    * Una persecución por la pantalla (entrenador, 2026-12-14): el juguete, el ratón o la mariposa recorren
    * las orillas de la pantalla y la mascota los persigue (`vuela`: solo cruza volando mientras ella los mira).
@@ -263,10 +267,33 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   /** A dónde van (o dónde están) las demás. */
   function otras(): Punto[] { return [...apartadas].filter(([k]) => k !== yo).map(([, v]) => v); }
 
-  function poner(r: string, n?: string): void {
+  /** El modelo de Blender trae el color pintado: con las luces del peluche se ve deslavado. */
+  function iluminar(modelo: boolean): void {
+    ren.toneMapping = modelo ? THREE.NoToneMapping : luces.tono;
+    escena.environmentIntensity = modelo ? 0.42 : luces.entorno;
+    sol.intensity = modelo ? 1.0 : luces.sol;
+    rim.intensity = modelo ? 0.7 : luces.rim;
+  }
+
+  function ponerModelo(): void {
+    crearGatoGlb().then((gato) => {
+      // Mientras bajaba pudieron quitarla o cambiarla.
+      if (!conModelo || !caja.isConnected) { liberar(gato.raiz); return; }
+      if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
+      rig = gato;
+      escena.add(rig.raiz);
+      iluminar(true);
+    }, (e) => console.warn("No se pudo cargar el gato nuevo", e));
+  }
+
+  function poner(r: string, n?: string, nuevo = false): void {
     if (n !== undefined) nombre = n;
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
+    // El modelo ya está puesto: no se vuelve a armar (solo cambia el nombre).
+    if (nuevo && conModelo && rig && "avanzar" in rig) return;
+    conModelo = nuevo;
+    iluminar(false);
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
     // Un poco menos de capas de pelo que en la vista grande: a este tamaño se ve igual.
     AJUSTES.tope = 12;
@@ -275,6 +302,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     escena.add(rig.raiz);
     especie = def.especie === "gato" ? "gato" : "perro"; razaActual = r;
     estado = nuevoEstado();
+    if (nuevo) ponerModelo();
     if (pos.y === 0) {
       // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
       const { w, h, abajo } = pantalla();
@@ -373,7 +401,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     // Persiguiéndose la cola da vueltas sobre sí misma.
     if (modo === "persigue") raiz.rotation.y += dt * 5.2;
     else raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
-    animar(rig, estado, dt);
+    if ("avanzar" in rig) rig.avanzar(estado.pose ?? "reposo", dt);
+    else animar(rig, estado, dt);
     caja.style.transform = `translate3d(${(pos.x - ANCHO / 2).toFixed(1)}px, ${(pos.y - ALTO + PIE).toFixed(1)}px, 0)`;
 
     zz -= dt;
@@ -393,7 +422,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }
     ren.render(escena, camara);
   }
-  poner(raza);
+  poner(raza, undefined, nuevoInicial);
   pedido = requestAnimationFrame(ciclo);
 
   return {
