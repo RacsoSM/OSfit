@@ -366,13 +366,17 @@ export const ANIMALES = {
 };
 
 // ── Poses y animación ────────────────────────────────────────────────────────
-const BASE = { bajar: 0, inclinar: 0, cabezaX: 0, cabezaY: 0, cabezaZ: 0, camina: 0, dobla: 0, colaRapida: 0.3, colaAmp: 0.25, colaEnrosca: 0, ojos: 1, felices: 0, boca: 0, orejasAtras: 0, salta: 0, respira: 1, alas: 0, mira: 0 };
+const BASE = { bajar: 0, inclinar: 0, cabezaX: 0, cabezaY: 0, cabezaZ: 0, camina: 0, dobla: 0, colaRapida: 0.3, colaAmp: 0.25, colaEnrosca: 0, ojos: 1, felices: 0, boca: 0, orejasAtras: 0, salta: 0, respira: 1, alas: 0, mira: 0, juega: 0, veloz: 0 };
 export const POSES = {
   reposo: { mira: 1 },
   camina: { camina: 1, colaRapida: 0.5, colaAmp: 0.3 },
   duerme: { bajar: 1, dobla: 1, cabezaX: 0.35, cabezaY: 0.55, cabezaZ: 0.25, colaEnrosca: 1, colaAmp: 0.04, colaRapida: 0.1, ojos: 0, respira: 1.8 },
   festeja: { salta: 1, colaRapida: 2.2, colaAmp: 0.45, felices: 1, boca: 0.8, alas: 1, cabezaX: -0.15 },
   caricia: { cabezaZ: 0.32, cabezaX: -0.1, felices: 1, colaRapida: 1.6, colaAmp: 0.4, boca: 0.3, orejasAtras: 0.5 },
+  // Raras (entrenador, 2026-12-14): juega con su juguete (reverencia de juego y brincos) y corre
+  // como loca de un lado a otro de la pantalla.
+  juega: { juega: 1, colaRapida: 2.4, colaAmp: 0.5, felices: 0.9, boca: 0.6, orejasAtras: 0.2, mira: 0 },
+  corre: { camina: 1, veloz: 1, inclinar: 0.08, orejasAtras: 0.9, boca: 0.7, felices: 0.7, colaRapida: 1.8, colaAmp: 0.4, mira: 0 },
   grune: { bajar: 0.35, inclinar: 0.18, cabezaX: 0.22, boca: 1, orejasAtras: 1, colaRapida: 0.7, colaAmp: 0.5, mira: 0 },
 };
 
@@ -386,19 +390,19 @@ export function animar(rig, e, dt) {
   e.t += dt; const t = e.t, p = e.p, m = e.meta;
   for (const k in p) p[k] = acercar(p[k], m[k], dt, k === "felices" || k === "ojos" ? 10 : 5);
   const amenaza = rig.amenaza;
-  e.fase += dt * 9 * p.camina;
+  e.fase += dt * 9 * p.camina * (1 + p.veloz * 1.1);
   const f = e.fase;
   const ciclo = (t * 1.6) % 1, brinco = Math.max(0, Math.sin(ciclo * Math.PI * 2)) * p.salta;
   const altura = Math.sin(Math.min(1, ciclo * 2) * Math.PI) * 0.32 * p.salta * (ciclo < 0.5 ? 1 : 0);
   const aterriza = ciclo >= 0.5 ? Math.sin((ciclo - 0.5) * 2 * Math.PI) * p.salta : 0;
   const resp = Math.sin(t * (2.2 / p.respira)) * 0.02 * p.respira;
-  rig.raiz.position.y = altura + Math.abs(Math.sin(f)) * 0.035 * p.camina;
+  rig.raiz.position.y = altura + Math.abs(Math.sin(f)) * 0.035 * p.camina * (1 + p.veloz) + Math.max(0, Math.sin(t * 3.2)) * 0.07 * p.juega;
   const estira = 1 + (ciclo < 0.5 ? brinco * 0.08 : -aterriza * 0.12);
   rig.raiz.scale.set(1 / Math.sqrt(estira), estira, 1 / Math.sqrt(estira));
   rig.torso.scale.set(1 + resp * 0.5, 1 + resp, 1 + resp * 0.5);
   if (rig.tipo === "cuadrupedo") {
     rig.cadera.position.y = (rig.alturaCadera ?? 0.32) - p.bajar * (rig.alturaCadera ?? 0.32) * 0.55;
-    rig.cadera.rotation.x = p.inclinar;
+    rig.cadera.rotation.x = p.inclinar + p.juega * (0.22 + Math.sin(t * 3.2) * 0.1);
     for (const { g, atras } of rig.patas) {
       const lado = g.position.x > 0 ? 1 : 0;
       const ph = f + ((lado + atras) % 2) * Math.PI;
@@ -415,7 +419,7 @@ export function animar(rig, e, dt) {
   if (t > e.mirada.hasta) e.mirada = { x: (Math.random() - 0.5) * 0.5, y: (Math.random() - 0.5) * 0.25, hasta: t + 1.5 + Math.random() * 3 };
   e.mx = acercar(e.mx ?? 0, e.mirada.x * p.mira, dt, 3); e.my = acercar(e.my ?? 0, e.mirada.y * p.mira, dt, 3);
   const cabeceo = Math.sin(f) * 0.05 * p.camina;
-  rig.cuello.rotation.set(p.cabezaX + e.my + cabeceo + (rig.tipo === "ave" ? Math.sin(t * 1.3) * 0.03 : 0), p.cabezaY + e.mx, p.cabezaZ);
+  rig.cuello.rotation.set(p.cabezaX + e.my + cabeceo + p.juega * (0.3 + Math.sin(t * 3.2 + 1) * 0.15) + (rig.tipo === "ave" ? Math.sin(t * 1.3) * 0.03 : 0), p.cabezaY + e.mx, p.cabezaZ);
   rig.cabeza.position.x = m.boca === 1 && amenaza ? Math.sin(t * 40) * 0.006 : 0;
   if (rig.tipo === "cuadrupedo") {
     rig.quijada.rotation.x = p.boca * 0.45;

@@ -42,8 +42,8 @@ export function camino(a: Punto, b: Punto, w: number, abajo: number): Punto[] {
  * (la pantalla puede cambiar de tamaño).
  */
 export type Paso =
-  | { pose: "duerme" | "reposo" | "festeja" | "caricia"; dur: number }
-  | { ir: "otraEsquina" | "orilla" };
+  | { pose: "duerme" | "reposo" | "festeja" | "caricia" | "juega"; dur: number }
+  | { ir: "otraEsquina" | "orilla" | "corre" };
 
 /** Cuánto duerme de un jalón, en segundos: la mayor parte del tiempo. */
 export const sueno = (azar: () => number = Math.random): number => 70 + azar() * 90;
@@ -72,6 +72,23 @@ export function esquinaLibre(p: Punto, esq: Punto[], ocupadas: Punto[], azar: ()
   return libres.length ? libres[Math.min(libres.length - 1, Math.floor(azar() * libres.length))]! : otraEsquina(p, esq, azar);
 }
 
+/** Cada vez que despierta sola: la probabilidad de que juegue con su juguete y la de que salga corriendo. */
+export const PROB_JUEGA = 0.12;
+export const PROB_CORRE = 0.08;
+
+/** Los puntos por los que pasa al correr: tres de las orillas (en la franja de abajo o en las esquinas). */
+export function puntosDeCarrera(w: number, h: number, abajo: number, azar: () => number = Math.random): Punto[] {
+  const esq = esquinas(w, h, abajo);
+  const r: Punto[] = [];
+  let previo = -1;
+  while (r.length < 3) {
+    let i = Math.min(esq.length - 1, Math.floor(azar() * esq.length));
+    if (i === previo) i = (i + 1) % esq.length;
+    r.push(esq[i]!); previo = i;
+  }
+  return r;
+}
+
 /** Al despertar sola: se despereza, hace una a tres cosas, se va a otra esquina y se duerme. */
 export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
   const opciones: Paso[] = [{ pose: "reposo", dur: 4 }, { pose: "festeja", dur: 2.2 }, { ir: "orilla" }, { pose: "caricia", dur: 2 }];
@@ -82,6 +99,10 @@ export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
     if (extra.length && JSON.stringify(extra[extra.length - 1]) === JSON.stringify(p)) continue;
     extra.push(p);
   }
+  // Muy de vez en cuando (entrenador, 2026-12-14): juega con su juguete o sale corriendo.
+  const rara = azar();
+  if (rara < PROB_JUEGA) extra.push({ pose: "juega", dur: 7 + azar() * 3 });
+  else if (rara < PROB_JUEGA + PROB_CORRE) extra.push({ ir: "corre" });
   return [{ pose: "reposo", dur: 2.5 }, ...extra, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
 }
 

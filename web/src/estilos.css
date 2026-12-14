@@ -4519,6 +4519,8 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   background: rgba(0, 0, 0, 0.35); color: #fff; font: 700 18px system-ui, sans-serif; text-align: center; }
 .ar-leyenda-nombre:focus { outline: none; box-shadow: 0 0 0 3px rgba(255, 212, 92, 0.35); }
 .ar-leyenda-error { color: #ff8a9b; font-weight: 700; }
+/* El "Ahora no" de la pregunta de acompañarte: un botón discreto, sin relleno. */
+.ar-leyenda-no { display: block; width: 100%; margin: 0 0 8px; padding: 10px; border: 0; background: none; color: rgba(255, 255, 255, 0.72); font: 700 14px system-ui, sans-serif; text-decoration: underline; cursor: pointer; }
 .ar-mascota .ar-mascota-raza { margin-top: -4px; }
 @media (prefers-reduced-motion: reduce) { .ar-caja-dibujo svg, .ar-mascota-revela, .ar-leyenda { animation: none; } }
 /* En el renglón propio con banner sobra la flechita del estilo neón: el banner ya lo distingue. */

@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, htmlLeyenda, htmlTiendaArcade, tarjetaAspecto, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
+import { _cargarHistorial, _ponerCompra, _ponerHistorial, _ponerHojaMonedas, _ponerPedidos, _ponerPedir, _ponerTienda, conGraciasA, restarMonedasTienda, nombreDeBanner, _ponerLeyenda, htmlLeyenda, htmlTiendaArcade, tarjetaAspecto, renglonesCofre, siguienteLeyenda } from "./tiendaArcade";
 import { ASPECTOS } from "../aspectosArcade";
 import { htmlLista } from "./juegoDiscos";
 import { ponerCuentaMonedas } from "../monedasGuardadas";
@@ -107,6 +107,18 @@ describe("tienda del Arcade", () => {
     expect(html).toContain("<b>Pancho</b>");
     expect(html).toContain("<b>Gilberto</b>");
     expect(html).toContain("Tienes 1 de 3");
+    _ponerTienda(null);
+  });
+
+  it("al adoptar, después del nombre pregunta si quiere que la acompañe y luego siguen las leyendas", () => {
+    _ponerTienda({ monedas: 5, banners: [], banner: null, mascotas: [{ id: "p1", raza: "pug", nombre: "Gilberto" }], mascota: null, nueva: "p1", rachaPoderes: 1 }, true, "mascotas");
+    _ponerLeyenda(3);
+    const html = htmlLeyenda();
+    expect(html).toContain("<b>Gilberto</b> te acompañe en tus entrenamientos");
+    expect(html).toContain('data-tienda-ar="acompanar-si" data-mascota="p1"');
+    expect(html).toContain('data-tienda-ar="acompanar-no"');
+    siguienteLeyenda();
+    expect(htmlLeyenda()).toContain("<b>Gilberto</b> ya es tuyo");
     _ponerTienda(null);
   });
 

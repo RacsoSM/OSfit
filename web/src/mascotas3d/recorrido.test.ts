@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, PROB_CORRE, PROB_JUEGA, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
   const W = 390, ABAJO = 760;
@@ -56,6 +56,39 @@ describe("por dónde anda la mascota", () => {
     const r = rutinaAlDespertar(azar);
     for (let i = 1; i < r.length; i++) expect(JSON.stringify(r[i])).not.toBe(JSON.stringify(r[i - 1]));
     expect(r).toContainEqual({ ir: "otraEsquina" });
+  });
+});
+
+describe("animaciones raras", () => {
+  it("jugar y correr ocurren de vez en cuando, no siempre", () => {
+    let juega = 0, corre = 0;
+    const N = 4000;
+    // Un azar con semilla fija (mulberry32), para contar las veces sin depender de la suerte.
+    let sem = 12345;
+    const azar = () => { sem = (sem + 0x6d2b79f5) | 0; let t = Math.imul(sem ^ (sem >>> 15), 1 | sem); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    for (let i = 0; i < N; i++) {
+      const r = rutinaAlDespertar(azar);
+      if (r.some((p) => "pose" in p && p.pose === "juega")) juega++;
+      if (r.some((p) => "ir" in p && p.ir === "corre")) corre++;
+    }
+    expect(juega / N).toBeGreaterThan(PROB_JUEGA * 0.6);
+    expect(juega / N).toBeLessThan(PROB_JUEGA * 1.5);
+    expect(corre / N).toBeGreaterThan(PROB_CORRE * 0.6);
+    expect(corre / N).toBeLessThan(PROB_CORRE * 1.5);
+  });
+  it("con la suerte en contra no juega ni corre", () => {
+    // Las primeras tiradas varían (para no repetir cosas); la de "algo raro" sale alta.
+    let k = 0;
+    const r = rutinaAlDespertar(() => [0.99, 0.1, 0.1, 0.6, 0.6, 0.3, 0.99, 0.99, 0.99][k++ % 9]!);
+    expect(r.some((p) => ("pose" in p && p.pose === "juega") || ("ir" in p && p.ir === "corre"))).toBe(false);
+  });
+  it("al correr pasa por tres esquinas distintas seguidas", () => {
+    for (const azar of [() => 0, () => 0.99, Math.random]) {
+      const p = puntosDeCarrera(390, 844, 760, azar);
+      expect(p).toHaveLength(3);
+      expect(p[0]).not.toEqual(p[1]);
+      expect(p[1]).not.toEqual(p[2]);
+    }
   });
 });
 
