@@ -2,7 +2,7 @@ import * as THREE from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { AJUSTES, animar, lienzo, nuevoEstado, ponerPose } from "./animales";
 import { RAZAS } from "./razas";
-import { ORILLA, camino, esquinaLibre, esquinas, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
+import { ORILLA, camino, esquinaLibre, esquinas, puntosDeCarrera, type Especie, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -69,35 +69,86 @@ function girar(a: number, b: number, dt: number, k = 7): number {
 }
 
 /**
- * El juguete con el que juega de vez en cuando (entrenador, 2026-12-14): una pelota para los perros
- * y un ovillo de estambre para los gatos. Aparece delante de ella mientras juega y rebota.
+ * Los juguetes (entrenador, 2026-12-14): los perros juegan con una pelota o un hueso, los gatos con un
+ * ovillo de estambre o un ratoncito, y el reno con una bola de Navidad o la pelota. Aparece delante de
+ * ella mientras juega y rueda y rebota por ahí; también la mariposa que cazan los gatos.
  */
-export function crearJuguete(especie: string): { g: THREE.Mesh; actualizar: (t: number, jugando: boolean, dt: number) => void } {
-  const gato = especie === "gato";
-  const tex = lienzo(128, 64, (x: CanvasRenderingContext2D, W: number, H: number) => {
-    if (gato) {
-      x.fillStyle = "#e86a8c"; x.fillRect(0, 0, W, H);
-      x.strokeStyle = "#f6a3b9"; x.lineWidth = 5;
-      for (let i = -H; i < W + H; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + H, H); x.stroke(); x.beginPath(); x.moveTo(i + H, 0); x.lineTo(i, H); x.stroke(); }
-    } else {
-      x.fillStyle = "#e23b3b"; x.fillRect(0, 0, W, H);
-      x.fillStyle = "#ffd84a"; x.fillRect(0, H * 0.38, W, H * 0.24);
-      x.fillStyle = "#ffffff"; x.fillRect(0, H * 0.3, W, 4); x.fillRect(0, H * 0.66, W, 4);
-    }
-  });
+export type TipoJuguete = "pelota" | "hueso" | "ovillo" | "raton" | "navidad";
+export const juguetesDe = (raza: string, especie: string): TipoJuguete[] =>
+  raza === "reno" ? ["navidad", "pelota"] : especie === "gato" ? ["ovillo", "raton"] : ["pelota", "hueso"];
+
+export function crearJuguete(raza: string, especie: string): { g: THREE.Group; mariposa: THREE.Group; elegir: (t: TipoJuguete) => void; actualizar: (t: number, modo: "juega" | "caza" | null, dt: number) => number } {
+  const std = (color: number, rough = 0.6) => new THREE.MeshStandardMaterial({ color, roughness: rough });
   const R = 0.11;
-  const g = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), new THREE.MeshStandardMaterial({ map: tex, roughness: gato ? 0.95 : 0.45 }));
-  g.visible = false; g.scale.setScalar(0.001);
-  let tam = 0;
+  const g = new THREE.Group(); g.visible = false; g.scale.setScalar(0.001);
+  const piezas = {} as Record<TipoJuguete, THREE.Object3D>;
+  // Pelota: roja con franja amarilla.
+  const texP = lienzo(128, 64, (x: CanvasRenderingContext2D, W: number, H: number) => {
+    x.fillStyle = "#e23b3b"; x.fillRect(0, 0, W, H); x.fillStyle = "#ffd84a"; x.fillRect(0, H * 0.38, W, H * 0.24);
+    x.fillStyle = "#ffffff"; x.fillRect(0, H * 0.3, W, 4); x.fillRect(0, H * 0.66, W, 4);
+  });
+  piezas.pelota = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), new THREE.MeshStandardMaterial({ map: texP, roughness: 0.45 }));
+  // Ovillo: rosa con hebras cruzadas.
+  const texO = lienzo(128, 64, (x: CanvasRenderingContext2D, W: number, H: number) => {
+    x.fillStyle = "#e86a8c"; x.fillRect(0, 0, W, H); x.strokeStyle = "#f6a3b9"; x.lineWidth = 5;
+    for (let i = -H; i < W + H; i += 16) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i + H, H); x.stroke(); x.beginPath(); x.moveTo(i + H, 0); x.lineTo(i, H); x.stroke(); }
+  });
+  piezas.ovillo = new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), new THREE.MeshStandardMaterial({ map: texO, roughness: 0.95 }));
+  // Bola de Navidad: roja con tapita dorada y cenefa blanca.
+  const bola = new THREE.Group();
+  const texN = lienzo(128, 64, (x: CanvasRenderingContext2D, W: number, H: number) => {
+    x.fillStyle = "#c8283a"; x.fillRect(0, 0, W, H); x.fillStyle = "#f7f1e6";
+    for (let i = 0; i < 8; i++) { x.beginPath(); x.moveTo(i * 16, H * 0.5); x.lineTo(i * 16 + 8, H * 0.3); x.lineTo(i * 16 + 16, H * 0.5); x.lineTo(i * 16 + 8, H * 0.7); x.fill(); }
+  });
+  bola.add(new THREE.Mesh(new THREE.SphereGeometry(R, 24, 16), new THREE.MeshStandardMaterial({ map: texN, roughness: 0.25, metalness: 0.2 })));
+  const tapa = new THREE.Mesh(new THREE.CylinderGeometry(R * 0.28, R * 0.28, R * 0.28, 12), new THREE.MeshStandardMaterial({ color: 0xffd45c, metalness: 0.8, roughness: 0.3 }));
+  tapa.position.y = R * 1.05; bola.add(tapa);
+  piezas.navidad = bola;
+  // Hueso: un cilindro con una bolita doble en cada punta.
+  const hueso = new THREE.Group(), mh = std(0xf4ead2, 0.7);
+  const barra = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.2, 10), mh); barra.rotation.z = Math.PI / 2; hueso.add(barra);
+  for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.05, 12, 10), mh); b.position.set(sx * 0.105, 0, sz * 0.032); hueso.add(b); }
+  piezas.hueso = hueso;
+  // Ratoncito de peluche: gris, con orejas rosas, nariz y cola.
+  const raton = new THREE.Group(), mg = std(0x9aa0ad, 0.9);
+  const cuerpo = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), mg); cuerpo.scale.set(1, 0.8, 1.5); raton.add(cuerpo);
+  for (const sx of [-1, 1]) { const o = new THREE.Mesh(new THREE.SphereGeometry(0.035, 10, 8), std(0xf0a7b5, 0.8)); o.position.set(sx * 0.045, 0.05, 0.07); o.scale.set(1, 1, 0.4); raton.add(o); }
+  const nariz = new THREE.Mesh(new THREE.SphereGeometry(0.014, 8, 8), std(0xe86a8c)); nariz.position.set(0, 0.0, 0.118); raton.add(nariz);
+  const cola = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(new THREE.Vector3(0, 0, -0.1), new THREE.Vector3(0.05, 0.03, -0.17), new THREE.Vector3(0, 0.02, -0.25)), 8, 0.008, 6), std(0xe86a8c)); raton.add(cola);
+  piezas.raton = raton;
+  for (const k of Object.keys(piezas) as TipoJuguete[]) { piezas[k].visible = false; g.add(piezas[k]); }
+  let actual: TipoJuguete = juguetesDe(raza, especie)[0]!;
+  piezas[actual].visible = true;
+  // La mariposa de los gatos.
+  const mariposa = new THREE.Group(); mariposa.visible = false;
+  const alas: THREE.Mesh[] = [];
+  for (const s of [-1, 1]) {
+    const f = new THREE.Shape(); f.moveTo(0, 0); f.quadraticCurveTo(s * 0.14, 0.12, s * 0.2, 0.02); f.quadraticCurveTo(s * 0.12, -0.1, 0, 0);
+    const ala = new THREE.Mesh(new THREE.ShapeGeometry(f), new THREE.MeshBasicMaterial({ color: 0xffa94d, side: THREE.DoubleSide }));
+    mariposa.add(ala); alas.push(ala);
+  }
+  mariposa.add(new THREE.Mesh(new THREE.CapsuleGeometry(0.012, 0.07, 3, 6), std(0x4a2f1e)));
+  let tam = 0, tamM = 0;
   return {
-    g,
-    actualizar(t, jugando, dt) {
-      tam += ((jugando ? 1 : 0) - tam) * (1 - Math.exp(-dt * 8));
-      g.visible = tam > 0.02;
-      g.scale.setScalar(Math.max(0.001, tam));
-      // Rebota por delante de ella y gira.
-      g.position.set(Math.sin(t * 1.6) * 0.09, R + Math.abs(Math.sin(t * 3.2)) * 0.2, 0.95);
-      g.rotation.x = t * 4; g.rotation.z = t * 2.5;
+    g, mariposa,
+    elegir(t) { piezas[actual].visible = false; actual = t; piezas[t].visible = true; },
+    /** Devuelve a qué lado (ángulo en la cabeza) queda lo que mira, para que voltee hacia allá. */
+    actualizar(t, modo, dt) {
+      tam += ((modo === "juega" ? 1 : 0) - tam) * (1 - Math.exp(-dt * 8));
+      tamM += ((modo === "caza" ? 1 : 0) - tamM) * (1 - Math.exp(-dt * 6));
+      g.visible = tam > 0.02; g.scale.setScalar(Math.max(0.001, tam));
+      mariposa.visible = tamM > 0.02; mariposa.scale.setScalar(Math.max(0.001, tamM));
+      // El juguete rueda y rebota por delante de ella, yendo de un lado al otro.
+      const x = Math.sin(t * 0.9) * 0.3, z = 0.85 + Math.cos(t * 0.6) * 0.14;
+      const bota = actual === "pelota" || actual === "navidad" ? 0.2 : actual === "ovillo" ? 0.08 : 0.04;
+      g.position.set(x, (actual === "hueso" || actual === "raton" ? 0.05 : R) + Math.abs(Math.sin(t * 3.2)) * bota, z);
+      g.rotation.set(actual === "pelota" || actual === "ovillo" || actual === "navidad" ? t * 4 : 0, actual === "raton" || actual === "hueso" ? Math.sin(t * 0.9) * 1.2 : 0, actual === "pelota" || actual === "ovillo" ? t * 2.5 : 0);
+      // La mariposa da vueltas por encima de ella; el gato brinca para atraparla.
+      const mx = Math.sin(t * 1.3) * 0.45, mz = 0.35 + Math.cos(t * 1.3) * 0.3;
+      mariposa.position.set(mx, 0.85 + Math.sin(t * 2.1) * 0.25, mz);
+      mariposa.rotation.y = Math.cos(t * 1.3) * 0.8;
+      alas.forEach((a, i) => { a.rotation.y = (i ? -1 : 1) * (0.2 + Math.abs(Math.sin(t * 16)) * 1.1); });
+      return modo === "juega" ? Math.max(-0.9, Math.min(0.9, Math.atan2(x, z))) * tam : modo === "caza" ? Math.max(-0.9, Math.min(0.9, Math.atan2(mx, mz))) * tamM : 0;
     },
   };
 }
@@ -157,6 +208,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
 
   let rig: Rig | null = null;
   let juguete: ReturnType<typeof crearJuguete> | null = null;
+  let especie: Especie = "perro";
+  let razaActual = raza;
   let estado = nuevoEstado();
   let reloj = 0;
   /** Dónde están sus patas, en px de la pantalla. */
@@ -185,7 +238,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
 
   /** Pasa al siguiente paso de la rutina. */
   function decidir(): void {
-    if (!pasos.length) pasos = rutinaAlDespertar();
+    if (!pasos.length) pasos = rutinaAlDespertar(Math.random, especie);
     const p = pasos.shift()!;
     if ("ir" in p && p.ir === "corre") {
       // Sale corriendo por las orillas, pasando por tres esquinas.
@@ -195,6 +248,15 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
       for (const q of puntosDeCarrera(w, h, abajo)) { ruta.push(...camino(desde, q, w, abajo)); desde = q; }
       apartadas.delete(yo);
       modo = "corre";
+    } else if ("ir" in p && p.ir === "olfatea") {
+      // Camina despacio con la nariz al piso por un tramito de su orilla, hacia arriba o hacia abajo.
+      const { w, h, abajo } = pantalla();
+      const z = zonas(w, h, abajo);
+      const dy = (Math.random() < 0.5 ? -1 : 1) * (70 + Math.random() * 90);
+      const y = Math.max(z.arriba, Math.min(abajo, pos.y + dy));
+      ruta = [{ x: pos.x, y: Math.abs(y - pos.y) < 30 ? Math.max(z.arriba, Math.min(abajo, pos.y - dy)) : y }];
+      apartadas.delete(yo);
+      modo = "olfatea";
     } else if ("ir" in p) {
       const { w, h, abajo } = pantalla();
       const destino = p.ir === "otraEsquina" ? esquinaLibre(pos, esquinas(w, h, abajo), otras()) : puntoDeOrilla();
@@ -204,6 +266,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     } else {
       ruta = [];
       modo = p.pose; hasta = reloj + p.dur;
+      if (p.pose === "juega" && juguete) { const t = juguetesDe(razaActual, especie); juguete.elegir(t[Math.floor(Math.random() * t.length)]!); }
     }
     ponerPose(estado, modo);
   }
@@ -224,8 +287,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     rig = def.hacer();
     AJUSTES.tope = undefined;
     escena.add(rig.raiz);
-    juguete = crearJuguete(def.especie);
-    rig.raiz.add(juguete.g);
+    juguete = crearJuguete(r, def.especie);
+    especie = def.especie === "gato" ? "gato" : "perro"; razaActual = r;
+    rig.raiz.add(juguete.g, juguete.mariposa);
     estado = nuevoEstado();
     if (pos.y === 0) {
       // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
@@ -253,7 +317,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     if (!rig || !visible) return;
     const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
     if (Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto) return;
-    empezar(rutinaAlTocar());
+    empezar(rutinaAlTocar(Math.random, especie));
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
     soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
     if (nombre) {
@@ -277,12 +341,12 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     const raiz = rig.raiz;
     // Caminar: el recuadro avanza hacia el siguiente punto y la mascota voltea hacia allá.
     let rumbo: number | null = null;
-    if (modo === "camina" || modo === "corre") {
+    if (modo === "camina" || modo === "corre" || modo === "olfatea") {
       const meta = ruta[0];
       if (!meta) decidir();
       else {
         const dx = meta.x - pos.x, dy = meta.y - pos.y, d = Math.hypot(dx, dy);
-        const v = PASO * (modo === "corre" ? 3.2 : 1) * (0.75 + 0.25 * Math.abs(dx) / Math.max(d, 1e-6)) * dt;
+        const v = PASO * (modo === "corre" ? 3.2 : modo === "olfatea" ? 0.45 : 1) * (0.75 + 0.25 * Math.abs(dx) / Math.max(d, 1e-6)) * dt;
         if (d <= v) { pos.x = meta.x; pos.y = meta.y; ruta.shift(); if (!ruta.length) decidir(); }
         else { pos.x += (dx / d) * v; pos.y += (dy / d) * v; }
         // Hacia abajo de la pantalla viene de frente (+z); hacia arriba se va de espaldas.
@@ -291,9 +355,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     } else if (reloj > hasta) decidir();
     // Quieta, mira un poco hacia el centro de la pantalla (hacia quien la ve).
     const { w } = pantalla();
-    raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
+    // Persiguiéndose la cola da vueltas sobre sí misma.
+    if (modo === "persigue") raiz.rotation.y += dt * 5.2;
+    else raiz.rotation.y = girar(raiz.rotation.y, rumbo ?? (pos.x < w / 2 ? 0.35 : -0.35) * (modo === "duerme" ? 1.4 : 1), dt);
     animar(rig, estado, dt);
-    juguete?.actualizar(reloj, estado.pose === "juega", dt);
+    estado.mirarA = juguete?.actualizar(reloj, estado.pose === "juega" ? "juega" : estado.pose === "caza" ? "caza" : null, dt) ?? 0;
     caja.style.transform = `translate3d(${(pos.x - ANCHO / 2).toFixed(1)}px, ${(pos.y - ALTO + PIE).toFixed(1)}px, 0)`;
 
     zz -= dt;

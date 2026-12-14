@@ -42,11 +42,11 @@ export function camino(a: Punto, b: Punto, w: number, abajo: number): Punto[] {
  * (la pantalla puede cambiar de tamaño).
  */
 export type Paso =
-  | { pose: "duerme" | "reposo" | "festeja" | "caricia" | "juega" | "grune"; dur: number }
-  | { ir: "otraEsquina" | "orilla" | "corre" };
+  | { pose: "duerme" | "reposo" | "festeja" | "caricia" | "juega" | "grune" | "persigue" | "rasca" | "estira" | "sienta" | "sacude" | "caza" | "panza" | "rueda"; dur: number }
+  | { ir: "otraEsquina" | "orilla" | "corre" | "olfatea" };
 
 /** Cuánto duerme de un jalón, en segundos: la mayor parte del tiempo. */
-export const sueno = (azar: () => number = Math.random): number => 70 + azar() * 90;
+export const sueno = (azar: () => number = Math.random): number => 90 + azar() * 90;
 
 /** Las cuatro esquinas de su recorrido: las dos de abajo (sobre la barra) y lo alto de cada orilla. */
 export function esquinas(w: number, h: number, abajo: number): Punto[] {
@@ -73,34 +73,49 @@ export function esquinaLibre(p: Punto, esq: Punto[], ocupadas: Punto[], azar: ()
 }
 
 /**
- * Las cosas que hace una mascota despierta (entrenador, 2026-12-14: "todas en porcentajes iguales"):
- * festejar, recibir caricias, jugar con su juguete, correr, gruñir y pasear por la orilla. Todas
- * con la misma probabilidad, tanto al despertar sola como al tocarla.
+ * Las cosas que hace una mascota despierta (entrenador, 2026-12-14: "todas en porcentajes iguales"),
+ * cada una con su duración. Todas con la misma probabilidad, tanto al despertar sola como al
+ * tocarla. Algunas son de una especie: cazar mariposas y tirarse panza arriba, de los gatos;
+ * rodar por el piso, de los perros.
  */
-export const ACTIVIDADES = 6;
-export function actividad(i: number, azar: () => number = Math.random): Paso {
-  switch (i) {
-    case 0: return { pose: "festeja", dur: 2.2 };
-    case 1: return { pose: "caricia", dur: 2 };
-    case 2: return { pose: "juega", dur: 6 + azar() * 2 };
-    case 3: return { ir: "corre" };
-    case 4: return { pose: "grune", dur: 3 };
+export type Especie = "perro" | "gato";
+export const ACTIVIDADES_COMUNES = ["festeja", "caricia", "juega", "corre", "grune", "orilla", "persigue", "rasca", "estira", "olfatea", "sienta", "sacude"] as const;
+export const actividadesDe = (especie: Especie): readonly string[] => [...ACTIVIDADES_COMUNES, ...(especie === "gato" ? ["caza", "panza"] : ["rueda"])];
+export function actividad(id: string, azar: () => number = Math.random): Paso {
+  const dur = (min: number, max: number): number => min + azar() * (max - min);
+  switch (id) {
+    case "festeja": return { pose: "festeja", dur: dur(3, 5) };
+    case "caricia": return { pose: "caricia", dur: dur(2.5, 4) };
+    case "juega": return { pose: "juega", dur: dur(20, 40) };
+    case "corre": return { ir: "corre" };
+    case "grune": return { pose: "grune", dur: dur(3, 4) };
+    case "persigue": return { pose: "persigue", dur: dur(6, 10) };
+    case "rasca": return { pose: "rasca", dur: dur(4, 6) };
+    case "estira": return { pose: "estira", dur: dur(4, 5) };
+    case "olfatea": return { ir: "olfatea" };
+    case "sienta": return { pose: "sienta", dur: dur(8, 14) };
+    case "sacude": return { pose: "sacude", dur: dur(2.5, 3.5) };
+    case "caza": return { pose: "caza", dur: dur(15, 25) };
+    case "panza": return { pose: "panza", dur: dur(10, 15) };
+    case "rueda": return { pose: "rueda", dur: dur(8, 12) };
     default: return { ir: "orilla" };
   }
 }
-/** Una actividad al azar (índice parejo entre las seis), distinta de la anterior `previa` si se da. */
-export function actividadAlAzar(azar: () => number = Math.random, previa = -1): { paso: Paso; indice: number } {
-  let i = Math.min(ACTIVIDADES - 1, Math.floor(azar() * ACTIVIDADES));
-  if (i === previa) i = (i + 1) % ACTIVIDADES;
-  return { paso: actividad(i, azar), indice: i };
+/** Una actividad al azar (probabilidad pareja entre las de su especie), distinta de la anterior `previa` si se da. */
+export function actividadAlAzar(azar: () => number = Math.random, previa = -1, especie: Especie = "perro"): { paso: Paso; indice: number } {
+  const lista = actividadesDe(especie);
+  let i = Math.min(lista.length - 1, Math.floor(azar() * lista.length));
+  if (i === previa) i = (i + 1) % lista.length;
+  return { paso: actividad(lista[i]!, azar), indice: i };
 }
 
-/** Los puntos por los que pasa al correr: tres de las orillas (en la franja de abajo o en las esquinas). */
+/** Los puntos por los que pasa al correr: cuatro o cinco de las esquinas (en la franja de abajo o en las esquinas). */
 export function puntosDeCarrera(w: number, h: number, abajo: number, azar: () => number = Math.random): Punto[] {
   const esq = esquinas(w, h, abajo);
   const r: Punto[] = [];
   let previo = -1;
-  while (r.length < 3) {
+  const n = 4 + Math.floor(azar() * 2);
+  while (r.length < n) {
     let i = Math.min(esq.length - 1, Math.floor(azar() * esq.length));
     if (i === previo) i = (i + 1) % esq.length;
     r.push(esq[i]!); previo = i;
@@ -109,20 +124,20 @@ export function puntosDeCarrera(w: number, h: number, abajo: number, azar: () =>
 }
 
 /** Al despertar sola: se despereza, hace una o dos cosas al azar, se va a otra esquina y se duerme. */
-export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
+export function rutinaAlDespertar(azar: () => number = Math.random, especie: Especie = "perro"): Paso[] {
   const extra: Paso[] = [];
   let previa = -1;
   const n = 1 + Math.floor(azar() * 2);
   while (extra.length < n) {
-    const { paso, indice } = actividadAlAzar(azar, previa);
+    const { paso, indice } = actividadAlAzar(azar, previa, especie);
     extra.push(paso); previa = indice;
   }
   return [{ pose: "reposo", dur: 2.5 }, ...extra, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
 }
 
 /** Al tocarla: hace una cosa al azar (con la misma probabilidad que al despertar), camina a otra esquina y se vuelve a dormir. */
-export function rutinaAlTocar(azar: () => number = Math.random): Paso[] {
-  return [actividadAlAzar(azar).paso, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+export function rutinaAlTocar(azar: () => number = Math.random, especie: Especie = "perro"): Paso[] {
+  return [actividadAlAzar(azar, -1, especie).paso, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
 }
 
 /** Al festejar algo (una serie, por ejemplo): festeja ahí mismo y se vuelve a dormir. */
