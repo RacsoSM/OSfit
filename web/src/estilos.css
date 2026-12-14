@@ -1454,7 +1454,8 @@ body.sin-barra main:has(#barra) { padding-bottom: env(safe-area-inset-bottom); }
 .cronometro-menu + .registro-tira.arriba { margin-top: 0; }
 /* Sin ejercicios la tira no está: la tarjeta de "Agrega tu primer ejercicio" baja a media pantalla
    para no quedar debajo del reloj y de la basura de su esquina. */
-.registro-vacio { margin-top: 30vh; }
+/* Con padding y no con margen: un margen se fundiría con el de la caja sin alto del reloj y lo arrastraría. */
+.registro-vacio { padding-top: 30vh; }
 .registro-tira-ej {
   flex: none; display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 58px;
   padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer;
@@ -1991,8 +1992,8 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
 .registro-sin-ligar { margin: 0 2px 12px; }
 
 /* El cronómetro del entrenamiento en curso, escondido en el ☰ (diseño B, 2026-12-14): una
-   etiqueta chica pegada a la esquina de abajo del ☰ con la cifra que se mira entre series (el
-   descanso; sin descanso, el total). Al tocarla se abre el cuadrito con las dos. Va en una caja
+   etiqueta chica pegada a la esquina de abajo del ☰ con el tiempo total del entrenamiento (el
+   descanso va en el cuadrito). Al tocarla se abre el cuadrito con las dos. Va en una caja
    sin alto, pegada arriba al hacer scroll, para no empujar nada. */
 .cronometro-menu {
   position: sticky; top: 8px; z-index: 5; height: 0; margin: -44px 0 0;
@@ -2005,8 +2006,6 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
   font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
 }
 .cronometro-chip:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
-/* Con el descanso a la vista, la etiqueta enseña el descanso y no el total. */
-.cronometro-chip:has(.cronometro-descanso:not([hidden])) .cronometro-chip-total { display: none; }
 .cronometro-tiempo { font-variant-numeric: tabular-nums; }
 .cronometro-popover {
   position: absolute; right: -6px; top: 50px; width: 200px; padding: 12px 14px;

@@ -24,8 +24,7 @@ export function tiempoTranscurrido(ms: number): string {
  * Sin él (undefined), solo el tiempo entrenando.
  *
  * Va escondido en el menú (diseño B del entrenador, 2026-12-14): una etiqueta chica pegada al ☰
- * con la cifra que se mira entre series (el descanso, o el total si no hay descanso) y, al tocarla,
- * un cuadrito con las dos. El ☰ sigue abriendo el menú.
+ * con el tiempo total del entrenamiento y, al tocarla, un cuadrito con el total y el descanso. El ☰ sigue abriendo el menú.
  */
 export function cronometro(desde: number, ahora = Date.now(), descanso?: number | null, clase = ""): string {
   const hay = descanso !== undefined;
@@ -35,8 +34,7 @@ export function cronometro(desde: number, ahora = Date.now(), descanso?: number 
   return `
     <div class="cronometro-menu${clase ? ` ${clase}` : ""}">
       <button type="button" class="cronometro-chip" aria-expanded="false" aria-label="Ver el tiempo del entrenamiento">
-        <span class="cronometro-tiempo cronometro-chip-total" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>${hay ? `
-        <span class="cronometro-descanso"${oculto}><span class="cronometro-tiempo" data-desde="${dd}">${texto}</span></span>` : ""}
+        <span class="cronometro-tiempo cronometro-chip-total" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>
       </button>
       <div class="cronometro-popover" hidden>
         <div class="cronometro-fila" role="timer" aria-label="Tiempo entrenando"><span>Entrenando</span><b class="cronometro-tiempo" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</b></div>${hay ? `
