@@ -8,6 +8,7 @@ import {
   type Borrador,
   agregarBiserie,
   agregarCaida,
+  marcarCalentamiento,
   agregarEjercicio,
   agregarRonda,
   agregarSerie,
@@ -717,5 +718,34 @@ describe("Indoor", () => {
     const b = borradorDeSesion({ id: "x", fecha: "2026-12-02", origen: "manual", ejercicios: [{ ejercicioId: "indoor", nombre: "Indoor", series: [{ reps: 45, peso: null, coach: "alma", cansancio: 6 }] }] }, [indoor]);
     const r = paraEnviar(b);
     expect(r.ok && r.datos.ejercicios[0]!.series[0]).toEqual({ reps: 45, peso: null, coach: "alma", cansancio: 6 });
+  });
+});
+
+describe("calentamiento", () => {
+  const conPress = () =>
+    cambiarSerie(cambiarSerie(agregarEjercicio(vacio(), ej(), null, 1), 0, 0, "reps", "10"), 0, 0, "peso", "40");
+
+  it("se marca y se desmarca; marcarla quita sus bajadas y no admite nuevas", () => {
+    let b = marcarCalentamiento(agregarCaida(conPress(), 0, 0), 0, 0, true);
+    expect(b.ejercicios[0].series[0]).toEqual({ reps: "10", peso: "40", calentamiento: true });
+    expect(agregarCaida(b, 0, 0).ejercicios[0].series[0].caidas).toBeUndefined();
+    b = marcarCalentamiento(b, 0, 0, false);
+    expect(b.ejercicios[0].series[0]).toEqual({ reps: "10", peso: "40" });
+  });
+
+  it("la serie nueva copia la última de trabajo, no el calentamiento", () => {
+    let b = agregarSerie(conPress(), 0);
+    b = cambiarSerie(cambiarSerie(b, 0, 1, "peso", "60"), 0, 1, "reps", "8");
+    b = marcarCalentamiento(b, 0, 1, false);
+    b = marcarCalentamiento(b, 0, 0, true);
+    expect(agregarSerie(b, 0).ejercicios[0].series[2]).toEqual({ reps: "8", peso: "60" });
+    // Si la última es el calentamiento, copia la de trabajo anterior, no el calentamiento.
+    const c = marcarCalentamiento(agregarSerie(b, 0), 0, 2, true);
+    expect(agregarSerie(c, 0).ejercicios[0].series[3]).toEqual({ reps: "8", peso: "60" });
+  });
+
+  it("se envía marcada", () => {
+    const r = paraEnviar(marcarCalentamiento(conPress(), 0, 0, true));
+    expect(r.ok && r.datos.ejercicios[0].series[0]).toEqual({ reps: 10, peso: 40, calentamiento: true });
   });
 });

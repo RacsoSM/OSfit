@@ -22,6 +22,8 @@ export interface Serie {
   reps: number;
   peso: number | null;
   caidas?: { reps: number; peso: number | null }[];
+  /** Serie de calentamiento (2026-12-14): se guarda y se ve, pero no cuenta para la fuerza ni las estadísticas. */
+  calentamiento?: true;
   /** Solo en cardio (`reps` son los minutos): lo que marcó la máquina, si lo anotó. */
   inclinacion?: number;
   velocidad?: number;
@@ -103,7 +105,13 @@ function serieValida(s: unknown, tipo: DelBanco["tipo"], indoor = false): Serie 
     if (Array.isArray(caidas) && caidas.length > 0) return null;
     return { ...serie, ...(i !== undefined ? { inclinacion: i } : {}), ...(v !== undefined ? { velocidad: v } : {}) };
   }
-  const caidas = (s as { caidas?: unknown }).caidas;
+  const { caidas, calentamiento } = s as { caidas?: unknown; calentamiento?: unknown };
+  if (calentamiento !== undefined && calentamiento !== null && calentamiento !== false) {
+    // Solo `true`, solo en peso o corporal, y un calentamiento no lleva dropset.
+    if (calentamiento !== true || tipo === "tiempo") return null;
+    if (Array.isArray(caidas) && caidas.length > 0) return null;
+    return { ...serie, calentamiento: true };
+  }
   if (caidas === undefined || caidas === null) return serie;
   if (!Array.isArray(caidas) || caidas.length > MAX_CAIDAS || tipo === "tiempo") return null;
   if (caidas.length === 0) return serie;

@@ -28,7 +28,7 @@ export interface EjercicioBatallaBanco {
 }
 
 export interface SesionBatalla {
-  ejercicios: { ejercicioId: string; series: { reps: number; peso: number | null }[] }[];
+  ejercicios: { ejercicioId: string; series: { reps: number; peso: number | null; calentamiento?: boolean }[] }[];
 }
 
 /** La mejor serie de alguien en un ejercicio. GEMELO: `MarcaBatalla` de `web/src/batalla.ts`. */
@@ -137,6 +137,7 @@ export function mejoresPorEjercicio(
       // Sus kilos de máquina, en kilos de Focus: así se mide contra quien entrena en otra sede.
       const f = factorEn(factores, e);
       for (const serie of x.series ?? []) {
+        if (serie.calentamiento) continue;
         const puntaje = puntajeDe(e, f === 1 ? serie : { ...serie, peso: (serie.peso ?? 0) * f }, p);
         if (!(puntaje > 0) || puntaje <= (mejor.get(e.id)?.puntaje ?? 0)) continue;
         const rm = e.tipo === "peso" ? unoRm(serie.peso as number, serie.reps) : null;

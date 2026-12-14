@@ -24,7 +24,7 @@ export interface EjercicioFuerza {
 
 export interface SesionFuerza {
   fecha: string;
-  ejercicios: { ejercicioId: string; series: { reps: number; peso: number | null }[] }[];
+  ejercicios: { ejercicioId: string; series: { reps: number; peso: number | null; calentamiento?: boolean }[] }[];
 }
 
 export const SEMANAS_VENTANA = 20;
@@ -133,6 +133,7 @@ export function nivelesPorMusculo(
       const b = porId.get(e.ejercicioId);
       if (!b || !b.estandares || b.tipo === "tiempo" || b.tipo === "cardio") continue;
       for (const serie of e.series) {
+        if (serie.calentamiento) continue;
         const marca = factor * (b.tipo === "peso"
           ? (serie.peso ?? 0) > 0 ? (unoRm(serie.peso as number, serie.reps) / pesoCorporal) * porPeso : 0
           : serie.reps);

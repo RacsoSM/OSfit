@@ -156,7 +156,7 @@ export interface SesionMision {
   creada: number;
   /** Cuándo lo empezó (ms); 0 si no se sabe (entonces no suma minutos). */
   iniciada: number;
-  ejercicios: readonly { ejercicioId: string; series: readonly { reps: number; peso: number | null; caidas?: readonly { reps: number; peso: number | null }[] }[] }[];
+  ejercicios: readonly { ejercicioId: string; series: readonly { reps: number; peso: number | null; calentamiento?: boolean; caidas?: readonly { reps: number; peso: number | null }[] }[] }[];
 }
 
 /**
@@ -179,6 +179,7 @@ export function ejercicioDeLaSemana(sesiones: readonly SesionMision[], tipos: Re
       const tipo = tipos.get(e.ejercicioId);
       if (tipo !== "peso" && tipo !== "corporal") continue;
       for (const serie of e.series) {
+        if (serie.calentamiento) continue;
         const valor = tipo === "corporal" ? serie.reps : (serie.peso ?? 0) > 0 ? unoRm(serie.peso as number, serie.reps) : 0;
         if (valor > (enEsta.get(e.ejercicioId) ?? 0)) enEsta.set(e.ejercicioId, valor);
       }

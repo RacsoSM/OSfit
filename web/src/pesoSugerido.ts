@@ -46,6 +46,7 @@ export function mejorSerie(sesiones: readonly Sesion[], ejercicioId: string): Me
     const e = s.ejercicios.find((x) => x.ejercicioId === ejercicioId);
     if (!e) continue;
     for (const serie of e.series) {
+      if (serie.calentamiento) continue;
       const peso = serie.peso ?? 0;
       if (!(peso > 0) || !(serie.reps >= 1) || serie.reps > REPS_MAX_ESTIMACION) continue;
       const unoRm = peso * (1 + serie.reps / 30);
@@ -147,6 +148,7 @@ export function marcaRecord(sesiones: readonly Sesion[], ejercicioId: string): {
     for (const e of s.ejercicios) {
       if (e.ejercicioId !== ejercicioId) continue;
       for (const serie of e.series) {
+        if (serie.calentamiento) continue;
         const peso = serie.peso ?? 0;
         if (!(peso > 0) || !(serie.reps >= 1)) continue;
         const valor = unoRm(peso, serie.reps);
@@ -179,7 +181,7 @@ export function tocaRecord(sesiones: readonly Sesion[], ejercicioId: string, sem
   let veces = 0;
   for (const s of sesiones) {
     const e = s.ejercicios.find((x) => x.ejercicioId === ejercicioId);
-    if (!e || !e.series.some((x) => (x.peso ?? 0) > 0)) continue;
+    if (!e || !e.series.some((x) => !x.calentamiento && (x.peso ?? 0) > 0)) continue;
     if (s.fecha >= lunes && s.fecha <= hoy) return false;
     veces += 1;
   }

@@ -1575,6 +1575,9 @@ button.registro-serie-num {
 }
 button.registro-serie-num.abierto { border-style: solid; border-color: var(--primario); color: var(--primario); }
 .registro-serie-num.letra { background: var(--primario); color: var(--sobre-primario); border-color: transparent; }
+/* Calentamiento: C verde. Dropset: D azul. Reemplazan al número de la serie (2026-12-14). */
+.registro-serie-num.calentamiento, button.registro-serie-num.calentamiento { background: var(--verde); color: #fff; border: 0; }
+.registro-serie-num.dropset, button.registro-serie-num.dropset { background: #2F7DE1; color: #fff; border: 0; }
 .registro-serie-num.caida { background: none; color: var(--primario); font-size: 15px; }
 /* Las bajadas, con sangría y una raya del color del estilo: se leen como parte de su serie. */
 .registro-caida { margin-left: 12px; padding-left: 8px; border-left: 3px solid var(--primario); }

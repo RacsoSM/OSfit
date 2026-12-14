@@ -27,7 +27,7 @@ function porFecha(sesiones: readonly Sesion[], ejercicioId: string): { fecha: st
   for (const s of sesiones) {
     for (const e of s.ejercicios) {
       if (e.ejercicioId !== ejercicioId) continue;
-      const hechas = seriesDe(e.series).filter((x) => x.reps > 0);
+      const hechas = seriesDe(e.series.filter((x) => !x.calentamiento)).filter((x) => x.reps > 0);
       if (hechas.length === 0) continue;
       dias.set(s.fecha, [...(dias.get(s.fecha) ?? []), ...hechas]);
     }
@@ -55,7 +55,7 @@ export function ejerciciosHechos(sesiones: readonly Sesion[], banco: readonly Ej
   const vistos = new Map<string, { nombre: string; fechas: Set<string> }>();
   for (const s of sesiones) {
     for (const e of s.ejercicios) {
-      if (!e.series.some((x) => x.reps > 0)) continue;
+      if (!e.series.some((x) => !x.calentamiento && x.reps > 0)) continue;
       const v = vistos.get(e.ejercicioId) ?? { nombre: e.nombre, fechas: new Set<string>() };
       v.fechas.add(s.fecha);
       vistos.set(e.ejercicioId, v);

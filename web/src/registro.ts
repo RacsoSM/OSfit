@@ -27,6 +27,11 @@ export interface SerieBorrador {
   reps: string;
   peso: string;
   caidas?: CaidaBorrador[];
+  /**
+   * Serie de calentamiento (entrenador, 2026-12-14): se marca tocando el número de la serie y
+   * se ve con una C verde. No cuenta para la fuerza ni las estadísticas, y no lleva dropset.
+   */
+  calentamiento?: boolean;
   /** Solo en cardio, donde `reps` son los minutos (ver la spec de cardio). */
   inclinacion?: string;
   velocidad?: string;
@@ -288,6 +293,7 @@ export function borradorDeSesion(s: Sesion, banco: readonly EjercicioBanco[]): B
           ...(x.caidas?.length
             ? { caidas: x.caidas.map((c) => ({ reps: String(c.reps), peso: c.peso === null ? "" : String(c.peso) })) }
             : {}),
+          ...(x.calentamiento ? { calentamiento: true } : {}),
           // El cardio conserva lo que marcó la máquina; Indoor, su coach y su cansancio.
           ...(x.inclinacion !== undefined ? { inclinacion: String(x.inclinacion) } : {}),
           ...(x.velocidad !== undefined ? { velocidad: String(x.velocidad) } : {}),
@@ -326,7 +332,8 @@ export function cambiarSerie(
 export function agregarSerie(b: Borrador, iEj: number): Borrador {
   return conSeries(b, iEj, (series) => {
     if (series.length >= MAX_SERIES) return series;
-    const { reps, peso } = series[series.length - 1] ?? SERIE_VACIA;
+    // Copia la última de trabajo: tras un calentamiento la serie nueva ya es de las de verdad.
+    const { reps, peso } = [...series].reverse().find((s) => !s.calentamiento) ?? series[series.length - 1] ?? SERIE_VACIA;
     return [...series, { reps, peso }];
   });
 }
@@ -339,10 +346,19 @@ export function quitarSerie(b: Borrador, iEj: number, iSerie: number): Borrador 
   });
 }
 
-/** Una bajada más al final del dropset de esa serie, en blanco. */
-export function agregarCaida(b: Borrador, iEj: number, iSerie: number): Borrador {
+/** Marca o desmarca una serie como calentamiento. Un calentamiento no lleva bajadas: se quitan. */
+export function marcarCalentamiento(b: Borrador, iEj: number, iSerie: number, calentamiento: boolean): Borrador {
   return conSeries(b, iEj, (series) => series.map((s, i) => {
     if (i !== iSerie) return s;
+    const { caidas: _caidas, calentamiento: _c, ...resto } = s;
+    return calentamiento ? { ...resto, calentamiento: true } : resto;
+  }));
+}
+
+/** Una bajada más al final del dropset de esa serie, en blanco (no en un calentamiento). */
+export function agregarCaida(b: Borrador, iEj: number, iSerie: number): Borrador {
+  return conSeries(b, iEj, (series) => series.map((s, i) => {
+    if (i !== iSerie || s.calentamiento) return s;
     const caidas = s.caidas ?? [];
     return caidas.length >= MAX_CAIDAS ? s : { ...s, caidas: [...caidas, { reps: "", peso: "" }] };
   }));
@@ -581,7 +597,7 @@ export function paraEnviar(b: Borrador): { ok: true; datos: Envio } | { ok: fals
         if (typeof caida === "string") return { ok: false, error: caida };
         caidas.push(caida);
       }
-      series.push(caidas.length > 0 ? { ...serie, caidas } : serie);
+      series.push(s.calentamiento && e.tipo !== "tiempo" ? { ...serie, calentamiento: true } : caidas.length > 0 ? { ...serie, caidas } : serie);
     }
     if (series.length > 0) {
       ejercicios.push({ ejercicioId: e.ejercicioId, series, ...(e.biserie ? { biserie: e.biserie } : {}) });
@@ -676,7 +692,7 @@ export function resumenSeries(e: EjercicioBorrador): string {
 export function ultimasSeries(sesiones: readonly Sesion[], ejercicioId: string): SerieSesion[] | null {
   for (const s of sesiones) {
     const e = s.ejercicios.find((x) => x.ejercicioId === ejercicioId);
-    if (e) return e.series;
+    if (e) return e.series.filter((x) => !x.calentamiento);
   }
   return null;
 }
@@ -759,7 +775,7 @@ export function resumenSemana(
     })),
     entrenamientos: deLaSemana.length,
     minutos,
-    series: deLaSemana.reduce((total, s) => total + s.ejercicios.reduce((n, e) => n + e.series.length, 0), 0),
+    series: deLaSemana.reduce((total, s) => total + s.ejercicios.reduce((n, e) => n + e.series.filter((x) => !x.calentamiento).length, 0), 0),
     minutosCardio: deLaSemana.reduce((total, s) => total + s.ejercicios
       .filter((e) => cardio.has(e.ejercicioId))
       .reduce((n, e) => n + e.series.reduce((m, x) => m + x.reps, 0), 0), 0),

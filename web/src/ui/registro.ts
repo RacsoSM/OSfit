@@ -20,6 +20,7 @@ import {
   MAX_CAIDAS,
   agregarBiserie,
   agregarCaida,
+  marcarCalentamiento,
   agregarEjercicio,
   agregarIndoor,
   agregarRonda,
@@ -497,7 +498,7 @@ function textoSerie(s: SerieSesion, tipo: "tiempo" | "cardio" | "otro", ejercici
     ? `${x.reps} s`
     : x.peso === null ? `× ${x.reps}` : x.peso === 0 && tipo === "otro" ? `Tu peso × ${x.reps}` : `${x.peso} kg × ${x.reps}`;
   // Las bajadas del dropset, pegadas a su serie: "40 kg × 10 ↓ 30 kg × 8".
-  return [s, ...(s.caidas ?? [])].map(una).join(" ↓ ");
+  return (s.calentamiento ? "C · " : "") + [s, ...(s.caidas ?? [])].map(una).join(" ↓ ");
 }
 
 /** "10:32 a. m. – 11:20 a. m. · 48 min", o solo la hora de fin si no se sabe cuándo empezó. */
@@ -1118,13 +1119,18 @@ function camposSerie(e: EjercicioBorrador, i: number, j: number, s: CaidaBorrado
  * lleva ✕: se quita la ronda entera.
  */
 function filaSerie(e: EjercicioBorrador, i: number, s: SerieBorrador, j: number, letra?: "A" | "B"): string {
-  const donde = letra ? `${e.nombre}, ronda ${j + 1}` : `Serie ${j + 1}`;
-  const rotulo = letra ?? String(j + 1);
+  const donde = letra ? `${e.nombre}, ronda ${j + 1}` : s.calentamiento ? `Calentamiento` : `Serie ${j + 1}`;
+  // C verde en un calentamiento, D azul en un dropset; las demás se numeran sin contar los
+  // calentamientos (C, 1, 2, 3).
+  const calienta = !letra && !!s.calentamiento;
+  const esDrop = !letra && !calienta && (s.caidas?.length ?? 0) > 0;
+  const nTrabajo = e.series.slice(0, j + 1).filter((x) => !x.calentamiento).length;
+  const rotulo = letra ?? (calienta ? "C" : esDrop ? "D" : String(nTrabajo));
   const abierto = estado.menuSerie === `${i}:${j}`;
-  const clase = `registro-serie-num${letra ? " letra" : ""}`;
+  const clase = `registro-serie-num${letra ? " letra" : ""}${calienta ? " calentamiento" : ""}${esDrop ? " dropset" : ""}`;
   const num = e.tipo === "peso"
     ? `<button class="${clase} tocable${abierto ? " abierto" : ""}" data-menu-serie="${i}:${j}" aria-expanded="${abierto}"
-              aria-label="${escapar(donde)}: agregar un drop">${rotulo}</button>`
+              aria-label="${escapar(donde)}: ${calienta ? "calentamiento" : esDrop ? "dropset" : "calentamiento o drop"}">${rotulo}</button>`
     : `<span class="${clase}">${rotulo}</span>`;
   const quitar = letra ? "" : `<button class="registro-quitar" data-quitar-serie="${i}:${j}" aria-label="Quitar serie ${j + 1}">✕</button>`;
   const caidas = (s.caidas ?? []).map((c, k) => `
@@ -1136,8 +1142,9 @@ function filaSerie(e: EjercicioBorrador, i: number, s: SerieBorrador, j: number,
   const lleno = (s.caidas?.length ?? 0) >= MAX_CAIDAS;
   const menu = !abierto ? "" : `
     <div class="registro-menu-serie">
-      ${lleno ? `<span class="accion-nota">Ya tiene ${MAX_CAIDAS} bajadas.</span>`
+      ${s.calentamiento ? "" : lleno ? `<span class="accion-nota">Ya tiene ${MAX_CAIDAS} bajadas.</span>`
         : `<button class="registro-menu-opcion" data-agregar-caida="${i}:${j}">↓ Agregar bajada (drop)</button>`}
+      ${letra || (s.caidas?.length ?? 0) > 0 ? "" : `<button class="registro-menu-opcion" data-calentamiento="${i}:${j}:${s.calentamiento ? "0" : "1"}">${s.calentamiento ? "Quitar calentamiento" : "Marcar como calentamiento"}</button>`}
       <button class="registro-menu-opcion tenue" data-menu-serie="">Cancelar</button>
     </div>`;
   const descanso = s.descanso !== undefined && descansoActivo() ? etiquetaDescanso(s.descanso) : "";
@@ -1157,7 +1164,7 @@ const LLAVE_PISTA_DROP = "osfit:pista-drop";
  */
 function pistaDrop(): string {
   try { if (localStorage.getItem(LLAVE_PISTA_DROP)) return ""; } catch { /* sin almacenamiento, se muestra */ }
-  return `<p class="accion-nota registro-pista-drop">Toca el número de una serie para agregarle un drop.</p>`;
+  return `<p class="accion-nota registro-pista-drop">Toca el número de una serie para marcarla como calentamiento o agregarle un drop.</p>`;
 }
 
 /** El índice del ejercicio abierto en grande, dentro de rango. */
@@ -2291,6 +2298,13 @@ export function conectarRegistro(
     if (el.dataset.menuSerie !== undefined) {
       const serie = el.dataset.menuSerie;
       estado.menuSerie = serie === "" || serie === estado.menuSerie ? null : serie;
+      repintar();
+      return;
+    }
+    if (el.dataset.calentamiento !== undefined) {
+      const [i, j, v] = el.dataset.calentamiento.split(":").map(Number);
+      guardarBorrador(marcarCalentamiento(b, i, j, v === 1));
+      estado.menuSerie = null;
       repintar();
       return;
     }

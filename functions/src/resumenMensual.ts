@@ -54,7 +54,7 @@ interface Parte { reps: number; peso: number | null }
 
 export interface SesionResumen {
   fecha: string;
-  ejercicios: { ejercicioId: string; nombre: string; series: (Parte & { caidas?: Parte[] })[] }[];
+  ejercicios: { ejercicioId: string; nombre: string; series: (Parte & { caidas?: Parte[]; calentamiento?: boolean })[] }[];
 }
 
 export type EjercicioResumen = EjercicioFuerza & { nombre: string };
@@ -161,6 +161,7 @@ function entrenamientoDelMes(e: EntradaResumen, sesiones: readonly SesionResumen
       const v = veces.get(ej.ejercicioId) ?? { nombre: b?.nombre ?? ej.nombre, veces: 0, series: 0 };
       if (!vistos.has(ej.ejercicioId)) { v.veces++; vistos.add(ej.ejercicioId); }
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         series++;
         v.series++;
         for (const parte of [serie, ...(serie.caidas ?? [])]) {
@@ -225,6 +226,7 @@ function marcasDelMes(e: EntradaResumen, sesiones: readonly SesionResumen[]): Re
       const b = porId.get(ej.ejercicioId);
       if (!b || !b.estandares || (b.tipo !== "peso" && b.tipo !== "corporal")) continue;
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         const marca = b.tipo === "peso"
           ? (serie.peso ?? 0) > 0 ? (unoRm(serie.peso as number, serie.reps) / m.pesoFuerza) * m.porPeso * m.porEdad : 0
           : serie.reps * m.porEdad;

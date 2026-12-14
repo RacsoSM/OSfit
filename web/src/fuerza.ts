@@ -314,6 +314,7 @@ export function fuerzaPorMusculo(
       const b = porId.get(e.ejercicioId);
       if (!b || !b.estandares || b.tipo === "tiempo") continue;
       for (const serie of e.series) {
+        if (serie.calentamiento) continue;
         const marca = factor * (b.tipo === "peso"
           ? (serie.peso ?? 0) > 0 ? (unoRm(serie.peso as number, serie.reps) / pesoCorporal) * porPeso : 0
           : serie.reps);

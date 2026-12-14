@@ -159,6 +159,7 @@ function entrenamientoDelMes(e: EntradaResumen, sesiones: readonly Sesion[]): Re
       const v = veces.get(ej.ejercicioId) ?? { nombre: b?.nombre ?? ej.nombre, veces: 0, series: 0 };
       if (!vistos.has(ej.ejercicioId)) { v.veces++; vistos.add(ej.ejercicioId); }
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         series++;
         v.series++;
         // Las bajadas de un dropset son parte de la misma serie: suman reps y kg, no series.
@@ -231,6 +232,7 @@ function marcasDelMes(e: EntradaResumen, sesiones: readonly Sesion[]): ResumenMe
       if (!b || !b.estandares || (b.tipo !== "peso" && b.tipo !== "corporal")) continue;
       // Sin las bajadas, como el mapa: una bajada nunca es la mejor serie.
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         const marca = b.tipo === "peso"
           ? (serie.peso ?? 0) > 0 ? (unoRm(serie.peso as number, serie.reps) / m.pesoFuerza) * m.porPeso * m.porEdad : 0
           : serie.reps * m.porEdad;
@@ -311,6 +313,7 @@ export function kgPorSemana(
       const b = porId.get(ej.ejercicioId);
       if (b && (b.tipo === "tiempo" || b.tipo === "cardio" || b.tipo === "corporal")) continue;
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         for (const parte of [serie, ...(serie.caidas ?? [])]) semana.kg += (parte.peso ?? 0) * parte.reps;
       }
     }
@@ -347,6 +350,7 @@ export function mejoresDe(
       if (!buscados.has(ej.ejercicioId)) continue;
       const corporal = tipos.get(ej.ejercicioId) === "corporal";
       for (const serie of ej.series) {
+        if (serie.calentamiento) continue;
         const valor = corporal ? serie.reps : (serie.peso ?? 0) > 0 ? unoRm(serie.peso as number, serie.reps) : 0;
         if (valor > 0 && valor > (mejor[ej.ejercicioId]?.valor ?? 0)) {
           mejor[ej.ejercicioId] = { peso: corporal ? null : serie.peso, reps: serie.reps, valor };

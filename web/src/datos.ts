@@ -445,6 +445,8 @@ export interface SerieSesion {
   reps: number;
   peso: number | null;
   caidas?: { reps: number; peso: number | null }[];
+  /** Serie de calentamiento: se guarda y se ve, pero no cuenta para la fuerza ni las estadísticas. */
+  calentamiento?: true;
   /** Solo en cardio (`reps` son los minutos): lo que marcó la máquina. Opcionales. */
   inclinacion?: number;
   velocidad?: number;

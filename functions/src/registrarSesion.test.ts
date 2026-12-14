@@ -87,6 +87,14 @@ describe("sesionValida: dropsets y biseries", () => {
       .toEqual({ reps: 10, peso: 40, caidas: [{ reps: 8, peso: 30 }, { reps: 6, peso: 20 }] });
   });
 
+  it("guarda una serie de calentamiento, sin bajadas y solo con true", () => {
+    const una = (serie: unknown) => sesion([{ ejercicioId: "press-banca", series: [serie] }]);
+    const ok = una({ reps: 10, peso: 20, calentamiento: true });
+    expect((ok as { ejercicios: { series: unknown[] }[] }).ejercicios[0].series[0]).toEqual({ reps: 10, peso: 20, calentamiento: true });
+    expect(una({ reps: 10, peso: 20, calentamiento: "si" })).toBeTypeOf("string");
+    expect(una({ reps: 10, peso: 20, calentamiento: true, caidas: [{ reps: 8, peso: 15 }] })).toBeTypeOf("string");
+  });
+
   it("una lista de bajadas vacía es una serie normal", () => {
     const r = sesion([{ ejercicioId: "press-banca", series: [{ reps: 10, peso: 40, caidas: [] }] }]);
     expect((r as { ejercicios: { series: unknown[] }[] }).ejercicios[0].series[0]).toEqual({ reps: 10, peso: 40 });
