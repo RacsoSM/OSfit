@@ -253,7 +253,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     if (!rig || !visible) return;
     const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
     if (Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto) return;
-    if (modo !== "caricia") empezar(rutinaAlTocar());
+    empezar(rutinaAlTocar());
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
     soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
     if (nombre) {

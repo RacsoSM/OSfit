@@ -42,7 +42,7 @@ export function camino(a: Punto, b: Punto, w: number, abajo: number): Punto[] {
  * (la pantalla puede cambiar de tamaño).
  */
 export type Paso =
-  | { pose: "duerme" | "reposo" | "festeja" | "caricia" | "juega"; dur: number }
+  | { pose: "duerme" | "reposo" | "festeja" | "caricia" | "juega" | "grune"; dur: number }
   | { ir: "otraEsquina" | "orilla" | "corre" };
 
 /** Cuánto duerme de un jalón, en segundos: la mayor parte del tiempo. */
@@ -72,9 +72,28 @@ export function esquinaLibre(p: Punto, esq: Punto[], ocupadas: Punto[], azar: ()
   return libres.length ? libres[Math.min(libres.length - 1, Math.floor(azar() * libres.length))]! : otraEsquina(p, esq, azar);
 }
 
-/** Cada vez que despierta sola: la probabilidad de que juegue con su juguete y la de que salga corriendo. */
-export const PROB_JUEGA = 0.12;
-export const PROB_CORRE = 0.08;
+/**
+ * Las cosas que hace una mascota despierta (entrenador, 2026-12-14: "todas en porcentajes iguales"):
+ * festejar, recibir caricias, jugar con su juguete, correr, gruñir y pasear por la orilla. Todas
+ * con la misma probabilidad, tanto al despertar sola como al tocarla.
+ */
+export const ACTIVIDADES = 6;
+export function actividad(i: number, azar: () => number = Math.random): Paso {
+  switch (i) {
+    case 0: return { pose: "festeja", dur: 2.2 };
+    case 1: return { pose: "caricia", dur: 2 };
+    case 2: return { pose: "juega", dur: 6 + azar() * 2 };
+    case 3: return { ir: "corre" };
+    case 4: return { pose: "grune", dur: 3 };
+    default: return { ir: "orilla" };
+  }
+}
+/** Una actividad al azar (índice parejo entre las seis), distinta de la anterior `previa` si se da. */
+export function actividadAlAzar(azar: () => number = Math.random, previa = -1): { paso: Paso; indice: number } {
+  let i = Math.min(ACTIVIDADES - 1, Math.floor(azar() * ACTIVIDADES));
+  if (i === previa) i = (i + 1) % ACTIVIDADES;
+  return { paso: actividad(i, azar), indice: i };
+}
 
 /** Los puntos por los que pasa al correr: tres de las orillas (en la franja de abajo o en las esquinas). */
 export function puntosDeCarrera(w: number, h: number, abajo: number, azar: () => number = Math.random): Punto[] {
@@ -89,26 +108,21 @@ export function puntosDeCarrera(w: number, h: number, abajo: number, azar: () =>
   return r;
 }
 
-/** Al despertar sola: se despereza, hace una a tres cosas, se va a otra esquina y se duerme. */
+/** Al despertar sola: se despereza, hace una o dos cosas al azar, se va a otra esquina y se duerme. */
 export function rutinaAlDespertar(azar: () => number = Math.random): Paso[] {
-  const opciones: Paso[] = [{ pose: "reposo", dur: 4 }, { pose: "festeja", dur: 2.2 }, { ir: "orilla" }, { pose: "caricia", dur: 2 }];
   const extra: Paso[] = [];
-  const n = 1 + Math.floor(azar() * 3);
+  let previa = -1;
+  const n = 1 + Math.floor(azar() * 2);
   while (extra.length < n) {
-    const p = opciones[Math.min(opciones.length - 1, Math.floor(azar() * opciones.length))]!;
-    if (extra.length && JSON.stringify(extra[extra.length - 1]) === JSON.stringify(p)) continue;
-    extra.push(p);
+    const { paso, indice } = actividadAlAzar(azar, previa);
+    extra.push(paso); previa = indice;
   }
-  // Muy de vez en cuando (entrenador, 2026-12-14): juega con su juguete o sale corriendo.
-  const rara = azar();
-  if (rara < PROB_JUEGA) extra.push({ pose: "juega", dur: 7 + azar() * 3 });
-  else if (rara < PROB_JUEGA + PROB_CORRE) extra.push({ ir: "corre" });
   return [{ pose: "reposo", dur: 2.5 }, ...extra, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
 }
 
-/** Al tocarla: se pone contenta, camina a otra esquina y se vuelve a dormir. */
+/** Al tocarla: hace una cosa al azar (con la misma probabilidad que al despertar), camina a otra esquina y se vuelve a dormir. */
 export function rutinaAlTocar(azar: () => number = Math.random): Paso[] {
-  return [{ pose: "caricia", dur: 2 }, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
+  return [actividadAlAzar(azar).paso, { ir: "otraEsquina" }, { pose: "reposo", dur: 1.5 }, { pose: "duerme", dur: sueno(azar) }];
 }
 
 /** Al festejar algo (una serie, por ejemplo): festeja ahí mismo y se vuelve a dormir. */
