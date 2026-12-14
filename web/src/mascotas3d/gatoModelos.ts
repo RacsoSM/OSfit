@@ -1,5 +1,6 @@
 import type { Postura } from "./gatoAnim";
 import { posarGolden } from "./goldenAnim";
+import { posarPerro } from "./perroAnim";
 import { posar as posarReno } from "./renoAnim";
 
 /**
@@ -18,5 +19,9 @@ export const MODELOS: Record<string, Modelo> = {
   reno: {
     sentado: "/mascotas/gato-reno-sentado-v1.glb.gz", pie: "/mascotas/gato-reno-pie-v1.glb.gz",
     posar: posarReno, centro: 0.8, echado: 0.45,
+  },
+  doberman: {
+    sentado: "/mascotas/gato-doberman-sentado-v1.glb.gz", pie: "/mascotas/gato-doberman-pie-v1.glb.gz",
+    posar: posarPerro, centro: 0.92, echado: 0.56,
   },
 };
