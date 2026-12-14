@@ -945,7 +945,7 @@ function vistaElegir(d: DatosRegistro): string {
   const biserie = estado.modoElegir === "biserie";
   const modo = `
     <div class="registro-modo" role="group" aria-label="Qué vas a agregar">
-      <button data-modo="uno" aria-pressed="${!biserie}" class="${biserie ? "" : "activa"}">Un ejercicio</button>
+      <button data-modo="uno" aria-pressed="${!biserie}" class="${biserie ? "" : "activa"}">Ejercicio</button>
       <button data-modo="biserie" aria-pressed="${biserie}" class="${biserie ? "activa" : ""}">Biserie</button>
     </div>`;
   // El reloj también va en el ☰ al elegir ejercicio (entrenador, 2026-12-14).
@@ -1973,7 +1973,7 @@ export function conectarRegistro(
     // Desde Indoor se regresa a la lista de ejercicios, donde ahora está el cardio (2026-12-10).
     if (accion === "a-elegir" && b) { ir("elegir", "volver"); return; }
     if (accion === "agregar" && b) {
-      // Siempre abre en "Un ejercicio": la biserie es la excepción.
+      // Siempre abre en "Ejercicio": la biserie es la excepción.
       estado.modoElegir = "uno";
       estado.seleccion = [];
       estado.menuSerie = null;
