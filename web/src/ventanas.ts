@@ -18,10 +18,9 @@ import { inicioDelCiclo, semanaDelCiclo, sugerencia } from "./ciclo";
 import { esfuerzoCorregido, semanaDelDia, type EstadoDia } from "./estadoDia";
 import { ajusteVigente, barraCiclo, modalRpe, notaRpe, pastillaRpe } from "./ui/rpe";
 import { accionHoyNoPuedo, tarjetaRevivir } from "./ui/accionFalta";
-import { tarjetaAutollenado, tarjetaDescanso, tarjetaUnidadPeso } from "./ui/tarjetaUnidadPeso";
+import { tarjetaAutollenado, tarjetaDescanso } from "./ui/tarjetaUnidadPeso";
 import { descansoActivo } from "./descanso";
 import { autollenarActivo } from "./autollenado";
-import { registroEnLibras } from "./unidadPeso";
 import { seccionVacia, tarjetaLogrosPersonales, tarjetaMedallas } from "./ui/tarjetaInsignias";
 import { tarjetaRanking, type EstadoRanking } from "./ui/tarjetaRanking";
 import { tarjetaAjustes } from "./ui/tarjetaAjustes";
@@ -434,7 +433,7 @@ export const VENTANAS: readonly Ventana[] = [
   { id: "videos", titulo: "Videos", icono: "🎬", grupo: "principal", contenedorPropio: "videos", oculta: true },
   {
     id: "ajustes", titulo: "Ajustes", icono: "⚙️", grupo: "pie",
-    pintar: (d) => tarjetaAjustes(d.estilo) + tarjetaUnidadPeso(registroEnLibras()) + tarjetaAutollenado(autollenarActivo()) + tarjetaDescanso(descansoActivo()) + tarjetaSinDatos(d.sinDatos ?? false, d.avisaWifi ?? false, d.guardandoGifs ?? null, d.avisoGifs ?? null) + seccionNotificaciones(d.notificaciones, d.activandoNotificaciones),
+    pintar: (d) => tarjetaAjustes(d.estilo) + tarjetaAutollenado(autollenarActivo()) + tarjetaDescanso(descansoActivo()) + tarjetaSinDatos(d.sinDatos ?? false, d.avisaWifi ?? false, d.guardandoGifs ?? null, d.avisoGifs ?? null) + seccionNotificaciones(d.notificaciones, d.activandoNotificaciones),
   },
 ];
 

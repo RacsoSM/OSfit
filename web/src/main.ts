@@ -75,7 +75,7 @@ import {
   alBloquear, almacenDelNavegador, conexionDelNavegador, esWifi, guardarFaltantes, guardarModoSinDatos, modoSinDatos,
   sugerirApagar,
 } from "./sinDatos";
-import { conectarAutollenado, conectarDescanso, conectarUnidadPeso } from "./ui/tarjetaUnidadPeso";
+import { conectarAutollenado, conectarDescanso } from "./ui/tarjetaUnidadPeso";
 import { conectarSinDatos } from "./ui/tarjetaSinDatos";
 import { avisoResumenActivo } from "./lanzamiento";
 import { abrirDelMensaje, abrirDeLaDireccion, direccionSinAbrir, type Abrir } from "./abrirDesdeAviso";
@@ -1273,7 +1273,6 @@ async function arrancar(): Promise<void> {
         pintar();
       });
       conectarSinDatos((activo) => { cambiarSinDatos(activo); });
-      conectarUnidadPeso(pintar);
       conectarAutollenado(pintar);
       conectarDescanso(pintar);
       conectarNotificaciones(alActivarNotificaciones, alDescartarInvitacion);
