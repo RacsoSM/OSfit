@@ -164,8 +164,7 @@ describe("elegir", () => {
     ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
     const html = ventanaRegistro(datos());
     expect(html).toContain("Hoy te toca Pecho");
-    expect(html.indexOf(">Pecho<")).toBeLessThan(html.indexOf("Más ejercicios"));
-    expect(html.indexOf("Más ejercicios")).toBeLessThan(html.indexOf(">Abdomen<"));
+    expect(html.indexOf(">Pecho<")).toBeLessThan(html.indexOf(">Abdomen<"));
     expect(html).toContain("ejercicios%2Fpress-banca.webp");
     expect(html).toContain('data-agregar="plancha"');
     expect(html).toContain("registro-sin-gif");
@@ -214,7 +213,6 @@ describe("elegir", () => {
     expect(html).toContain('value="PLANCH"');
     expect(html).toMatch(/data-agregar="plancha"[^>]*data-buscar="plancha[^"]*">/);
     expect(html).toMatch(/data-agregar="press-banca"[^>]*data-buscar="[^"]*" hidden>/);
-    expect(html).toMatch(/registro-separador" hidden/);
     expect(html).toMatch(/registro-hoy"[^>]*hidden>Hoy te toca/);
     expect(html).toMatch(/id="registro-sin-resultados" hidden/);
   });
@@ -231,9 +229,28 @@ describe("elegir", () => {
   it("respeta la lista que configuró el entrenador para cada grupo", () => {
     ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
     const html = ventanaRegistro(datos({ config: { porGrupo: { pecho: ["plancha"] } } }));
-    const pecho = html.slice(html.indexOf(">Pecho<"), html.indexOf("Más ejercicios"));
+    const pecho = html.slice(html.indexOf(">Pecho<"), html.indexOf(">Abdomen<"));
     expect(pecho).toContain('data-agregar="plancha"');
     expect(pecho).not.toContain('data-agregar="press-banca"');
+  });
+
+  it("con día de hoy: tarjeta grande de Hoy, Abdomen a la vista y el resto tras Mostrar más grupos", () => {
+    ponerEstadoRegistro({ vista: "elegir", borrador: nuevoBorrador("b1234567", "2026-10-12") });
+    const curl: EjercicioBanco = { id: "curl", nombre: "Curl", tipo: "peso", grupo: "biceps", musculos: { biceps: 1 }, gifRuta: null };
+    const b = [press, plancha, curl];
+    const html = ventanaRegistro(datos({ banco: b, indice: indiceBanco(b) }));
+    expect(html).toContain("registro-grupo-hoy-tarjeta");
+    expect(html).toContain("registro-hoy-minis");
+    const boton = html.indexOf("Mostrar más grupos");
+    expect(boton).toBeGreaterThan(html.indexOf(">Abdomen<"));
+    expect(html.indexOf('data-grupo="Bíceps"')).toBeGreaterThan(boton);
+    expect(html).toMatch(/class="registro-mas" hidden/);
+    // Buscando, se muestran todos y el botón se esconde.
+    ponerBusquedaRegistro("curl");
+    const buscando = ventanaRegistro(datos({ banco: b, indice: indiceBanco(b) }));
+    ponerBusquedaRegistro("");
+    expect(buscando).toMatch(/class="registro-mas">/);
+    expect(buscando).toMatch(/id="registro-mas-boton"[^>]* hidden>/);
   });
 
   it("lo que ya está en el entrenamiento sale deshabilitado", () => {
