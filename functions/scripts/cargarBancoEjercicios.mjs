@@ -108,7 +108,7 @@ async function main() {
       if (prueba) {
         writeFileSync(new URL(`./salida/${e.id}.webp`, import.meta.url), webp);
       } else {
-        await bucket.file(rutaGif(e.id)).save(webp, {
+        await bucket.file(rutaGif(e.id, e.gifVersion)).save(webp, {
           contentType: "image/webp",
           // El archivo de un id no cambia salvo que se vuelva a cargar a propósito, así que
           // el navegador lo puede guardar mucho tiempo y no lo vuelve a bajar en cada visita.

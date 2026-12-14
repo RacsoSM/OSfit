@@ -8,6 +8,7 @@ describe("barras", () => {
     expect(unidadPorDefecto("press-banca")).toBe("kg");
     expect(unidadPorDefecto("prensa")).toBe("kg");
     expect(unidadPorDefecto("prensa-maquina")).toBe("barras");
+    expect(unidadPorDefecto("encogimientos-polea")).toBe("barras");
   });
 
   it("convierte de ida y vuelta sin decimales basura", () => {

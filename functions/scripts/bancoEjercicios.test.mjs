@@ -90,6 +90,14 @@ describe("documentoDe", () => {
     expect(doc.grupo).toBe("pecho");
   });
 
+  it("un GIF reemplazado va en una ruta nueva, para que el teléfono no muestre el guardado", () => {
+    const e = ejercicio({ gifOrigen: undefined, gifArchivo: "x.gif", dibujado: true, gifVersion: 2 });
+    expect(documentoDe(e, true).gifRuta).toBe("ejercicios/press-banca-v2.webp");
+    expect(validarSemilla([e], new Set(["0001"]))).toEqual([]);
+    expect(validarSemilla([{ ...e, gifVersion: 1.5 }], new Set(["0001"])))
+      .toEqual(["press-banca: gifVersion tiene que ser un entero de 2 en adelante"]);
+  });
+
   it("no pisa el nombre ni los alias que el entrenador cambió desde la app", () => {
     const doc = documentoDe(ejercicio(), true, { editadoEnApp: true });
     expect(doc).not.toHaveProperty("nombre");

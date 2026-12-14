@@ -69,6 +69,23 @@ maniquí y una máquina hechas de formas simples, dibujadas por código con
 - **Script por ejercicio:** una función `cuadro(t)` (t de 0 a 1) que arma el `Lienzo`; ver
   `hip_thrust_maquina.py` como plantilla. `--revision` deja las dos poses ampliadas.
 
+### Muñeco en Blender (2026-12-14)
+
+Para lo que no está en el dataset se puede renderizar en Blender un muñeco propio con el mismo
+aspecto (gris, músculos en rojo, fondo blanco) y el movimiento continuo en vez de fundido.
+El entrenador aprobó los tres primeros: `lagartijas-rodillas`, `press-pecho-maquina-prono` y
+`encogimientos-polea`. La entrada lleva `gifArchivo` + `"dibujado": true` (no usa nada de Gym
+visual). Los scripts están en `scripts/gifsPropios/blender/`: `muneco.py` (anatomía y escena),
+`ejercicios.py` y `mas.py` (poses y máquinas), `armar.py` y `generar.py`. Después se sumaron
+`elevacion-rodillas-maquina` y reemplazaron su pictograma `posterior-polea-unilateral` y
+`hip-thrust-maquina`: al reemplazar un GIF ya publicado se pone `"gifVersion": 2` (o la
+siguiente) en la semilla, para que los teléfonos no sigan mostrando el guardado. Las dos patadas
+de glúteo de `mas.py` no se usan:
+
+```bash
+python3 -I scripts/gifsPropios/blender/generar.py
+```
+
 ### Ejemplos
 
 | Ejercicio | Resultado | Cómo |

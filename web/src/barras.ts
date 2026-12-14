@@ -77,6 +77,7 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
   "giro-polea",
   "crunch-maquina",
   "fondos-maquina",
+  "encogimientos-polea",
 ]);
 
 /** En qué unidad abre el ejercicio en Registro: barras en las de placas, si no la que prefiere. */

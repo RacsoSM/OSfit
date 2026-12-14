@@ -116,6 +116,10 @@ export function validarSemilla(semilla, idsDelDataset) {
       errores.push(`${donde}: el GIF ${e.gifOrigen} no está en el dataset`);
     }
 
+    if (e.gifVersion !== undefined && !(Number.isInteger(e.gifVersion) && e.gifVersion >= 2)) {
+      errores.push(`${donde}: gifVersion tiene que ser un entero de 2 en adelante`);
+    }
+
     for (const texto of [e.nombre ?? "", ...(e.alias ?? [])]) {
       const clave = claveBanco(texto);
       const dueno = duenoDeClave.get(clave);
@@ -137,9 +141,13 @@ export function rutaVideo(id) {
   return `ejercicios/${id}.mp4`;
 }
 
-/** Donde vive el GIF de un ejercicio en Storage. */
-export function rutaGif(id) {
-  return `ejercicios/${id}.webp`;
+/**
+ * Donde vive el GIF de un ejercicio en Storage. Al reemplazar una animación ya publicada se sube
+ * `gifVersion` en la semilla: los teléfonos guardan cada ruta hasta 30 días (`cacheControl` y
+ * `sw.js`), y con la misma ruta seguirían mostrando la anterior.
+ */
+export function rutaGif(id, version) {
+  return `ejercicios/${id}${version ? `-v${version}` : ""}.webp`;
 }
 
 /**
@@ -158,7 +166,7 @@ export function documentoDe(e, conGif, existente = null) {
     tipo: e.tipo,
     grupo: e.grupo,
     musculos: e.musculos,
-    gifRuta: conGif ? rutaGif(e.id) : null,
+    gifRuta: conGif ? rutaGif(e.id, e.gifVersion) : null,
     atribucion: conGif && e.dibujado !== true ? ATRIBUCION : null,
     // Cómo se anota el peso cuando no es lo de siempre ("Ingresa el peso del disco.").
     ...(e.notaPeso ? { notaPeso: e.notaPeso } : {}),
