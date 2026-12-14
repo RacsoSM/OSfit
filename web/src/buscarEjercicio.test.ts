@@ -95,6 +95,14 @@ describe("favoritos por grupo", () => {
     expect(f.has("Cardio")).toBe(false);
   });
 
+  it("máximo cinco por grupo", () => {
+    const todos = ses("a", "b", "c", "d", "e");
+    expect(favoritosPorSeccion(secciones, [todos, todos]).get("Pecho")).toHaveLength(5);
+    const seis = { ...secciones[0], ejercicios: ["a", "b", "c", "d", "e", "f"].map(ej) };
+    const s6 = ses("a", "b", "c", "d", "e", "f");
+    expect(favoritosPorSeccion([seis], [s6, s6]).get("Pecho")).toEqual(["a", "b", "c", "d", "e"]);
+  });
+
   it("una vez sola no basta", () => {
     expect(favoritosPorSeccion(secciones, [ses("a"), ses("b")]).size).toBe(0);
   });

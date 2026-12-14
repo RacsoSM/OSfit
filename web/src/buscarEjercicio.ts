@@ -46,7 +46,7 @@ export function coincide(texto: string, consulta: string): boolean {
 }
 
 /** Cuántos favoritos como máximo por grupo, y cuántas veces lo tiene que haber hecho para serlo. */
-export const MAX_FAVORITOS = 3;
+export const MAX_FAVORITOS = 5;
 export const MIN_VECES_FAVORITO = 2;
 
 /**
