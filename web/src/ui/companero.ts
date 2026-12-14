@@ -1,5 +1,4 @@
 import { esMascotaArcade } from "../mascotasArcade";
-import { conGatoNuevo } from "./gatoDePrueba";
 import type { Acompanante } from "../mascotas3d/acompanante";
 
 /**
@@ -14,8 +13,6 @@ import type { Acompanante } from "../mascotas3d/acompanante";
 /** Una de la manada, como la pinta la app. */
 export interface Companera {
   id: string; raza: string; nombre: string; lider: boolean;
-  /** Se dibuja con el modelo nuevo de Blender (solo el perfil de prueba, `gatoDePrueba.ts`). */
-  nuevo?: boolean;
 }
 
 const CLAVE = "osfit.manada";
@@ -28,10 +25,6 @@ let cargando = false;
 let vigia: number | null = null;
 /** Poder apagado (racha de poderes debajo de 3): la líder se ve triste. */
 let tristeza = false;
-let gatoNuevo = false;
-
-/** Se avisa antes de `ponerManada` cuando el perfil es el que prueba el gato nuevo. */
-export function usarGatoNuevo(si: boolean): void { gatoNuevo = si; }
 
 const OCUPADO = "#juego:not([hidden]), #kettlebell:not([hidden]), #boxjump:not([hidden]), #pesarun:not([hidden]), #turboshake:not([hidden]), #hitit:not([hidden]), #videos:not([hidden])";
 
@@ -59,7 +52,6 @@ function guardado(): Storage | null {
 export function ponerManada(lista: Companera[]): void {
   querida = limpiarManada(lista);
   try { if (querida.length) guardado()?.setItem(CLAVE, JSON.stringify(querida)); else guardado()?.removeItem(CLAVE); } catch { /* sin almacenamiento */ }
-  if (gatoNuevo) querida = conGatoNuevo(querida);
   if (!querida.length) {
     for (const a of vivas.values()) a.destruir();
     vivas.clear();
@@ -81,8 +73,8 @@ function acomodar(m: typeof import("../mascotas3d/acompanante")): void {
   for (const [id, a] of vivas) if (!querida.some((q) => q.id === id)) { a.destruir(); vivas.delete(id); }
   for (const q of querida) {
     const a = vivas.get(q.id);
-    if (a) a.poner(q.raza, q.nombre, q.nuevo);
-    else vivas.set(q.id, m.crearAcompanante(q.raza, () => {}, q.nombre, q.nuevo));
+    if (a) a.poner(q.raza, q.nombre);
+    else vivas.set(q.id, m.crearAcompanante(q.raza, () => {}, q.nombre));
   }
   companeroTriste(tristeza);
   if (querida.length) vigia ??= window.setInterval(() => {

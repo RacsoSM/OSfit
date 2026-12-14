@@ -37,7 +37,7 @@ type Rig = ReturnType<(typeof RAZAS)[keyof typeof RAZAS]["hacer"]>;
 
 export interface Acompanante {
   /** Cambia de raza (o la misma, si se vuelve a poner) y de nombre. */
-  poner: (raza: string, nombre?: string, nuevo?: boolean) => void;
+  poner: (raza: string, nombre?: string) => void;
   /** Gris y cabizbaja (poder apagado). */
   triste: (si: boolean) => void;
   /** Se pone a festejar un momento (por ejemplo al terminar una serie). */
@@ -78,7 +78,7 @@ function girar(a: number, b: number, dt: number, k = 7): number {
 const apartadas = new Map<number, Punto>();
 let siguienteId = 0;
 
-export function crearAcompanante(raza: string, alTocar: () => void = () => {}, nombreInicial = "", nuevoInicial = false): Acompanante {
+export function crearAcompanante(raza: string, alTocar: () => void = () => {}, nombreInicial = ""): Acompanante {
   const yo = siguienteId++;
   const caja = document.createElement("div");
   caja.className = "acompanante";
@@ -125,8 +125,6 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   };
 
   let rig: Rig | GatoGlb | null = null;
-  /** Si toca el modelo de Blender; mientras baja (o si falla) se ve el peluche de siempre. */
-  let conModelo = false;
   const luces = { tono: ren.toneMapping, entorno: 0.55, sol: 2.4, rim: 1.4 };
   /**
    * Una persecución por la pantalla (entrenador, 2026-12-14): el juguete, el ratón o la mariposa recorren
@@ -276,12 +274,13 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     rim.intensity = modelo ? 0.7 : luces.rim;
   }
 
+  /** Pone el modelo de Blender de su raza; mientras baja (o si falla) se ve el peluche. */
   function ponerModelo(): void {
-    const archivos = MODELOS[razaActual];
+    const raza = razaActual, archivos = MODELOS[raza];
     if (!archivos) return;
     crearGatoGlb(archivos).then((gato) => {
       // Mientras bajaba pudieron quitarla o cambiarla.
-      if (!conModelo || !caja.isConnected) { liberar(gato.raiz); return; }
+      if (raza !== razaActual || !caja.isConnected) { liberar(gato.raiz); return; }
       if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
       rig = gato;
       escena.add(rig.raiz);
@@ -289,13 +288,12 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }, (e) => console.warn("No se pudo cargar el gato nuevo", e));
   }
 
-  function poner(r: string, n?: string, nuevo = false): void {
+  function poner(r: string, n?: string): void {
     if (n !== undefined) nombre = n;
     const def = RAZAS[r as keyof typeof RAZAS];
     if (!def) return;
-    // El modelo ya está puesto: no se vuelve a armar (solo cambia el nombre).
-    if (nuevo && conModelo && r === razaActual && rig && "avanzar" in rig) return;
-    conModelo = nuevo;
+    // Ya está puesta: no se vuelve a armar (solo cambia el nombre).
+    if (rig && r === razaActual) return;
     iluminar(false);
     if (rig) { escena.remove(rig.raiz); liberar(rig.raiz); }
     // Un poco menos de capas de pelo que en la vista grande: a este tamaño se ve igual.
@@ -305,7 +303,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     escena.add(rig.raiz);
     especie = def.especie === "gato" ? "gato" : "perro"; razaActual = r;
     estado = nuevoEstado();
-    if (nuevo) ponerModelo();
+    ponerModelo();
     if (pos.y === 0) {
       // Empieza dormida en una esquina; la primera siesta es más corta para que se le vea despertar.
       const { w, h, abajo } = pantalla();
@@ -430,7 +428,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }
     ren.render(escena, camara);
   }
-  poner(raza, undefined, nuevoInicial);
+  poner(raza);
   pedido = requestAnimationFrame(ciclo);
 
   return {

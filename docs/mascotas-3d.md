@@ -107,8 +107,11 @@ siames: { sentado: "/mascotas/gato-siames-sentado-v1.glb.gz", pie: "/mascotas/ga
    Si se mueve distinto (un perro, el reno), la entrada lleva además `posar` (su archivo de
    animaciones, con los mismos canales que `gatoAnim.ts`) y, si su cuerpo es de otro tamaño,
    `centro` y `echado` (altura del lomo de pie y echado).
-3. Mientras está a prueba, el modelo nuevo solo se ve en el perfil de prueba
-   (`web/src/ui/gatoDePrueba.ts`). Para abrirlo a todas las clientas hay que quitar ese filtro.
+3. En cuanto está en la tabla, la ven todas las clientas que tengan esa mascota. Por eso se prueba
+   con una vista previa y se sube ya aprobada.
+4. Agregar su miniatura y su silueta (`web/public/mascotas/<raza>.webp` y
+   `web/public/mascotas/silueta/<raza>.webp`, 320x320). `gatos\miniatura.py` hace las del naranja y
+   el golden y sirve de ejemplo.
 
 ## Pruebas y publicación
 
@@ -116,7 +119,7 @@ siames: { sentado: "/mascotas/gato-siames-sentado-v1.glb.gz", pie: "/mascotas/ga
 cd web; npm test; npm run build
 ```
 
-Una prueba revisa que cada raza de la tabla tenga sus dos archivos, y otra que toda actividad tenga
+Una prueba revisa que cada mascota de la tienda tenga sus modelos y sus miniaturas, y otra que toda actividad tenga
 animación. En Windows la prueba `hitItCuchillos` falla por los saltos de línea; en una copia limpia
 del repo con `core.autocrlf=false` pasa.
 

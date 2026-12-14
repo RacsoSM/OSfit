@@ -1,7 +1,7 @@
 /**
  * El modelo tiene dos cuerpos. Quieto se ve sentado, con las animaciones hechas en Blender; para
- * moverse por la pantalla y lo que necesita las cuatro patas se pone de pie, y ahí lo mueve la
- * misma función que a los peluches (`animar`), así que tiene las mismas animaciones que ellos.
+ * moverse por la pantalla y lo que necesita las cuatro patas se pone de pie, y ahí lo mueven las
+ * posturas de su especie (`gatoAnim.ts`, `perroAnim.ts`...).
  */
 export type Clip = "reposo" | "festeja" | "caricia" | "duerme";
 
