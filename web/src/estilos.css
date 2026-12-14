@@ -2006,6 +2006,11 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
 .cronometro-menu {
   position: sticky; top: 8px; z-index: 5; height: 0; margin: -44px 0 0;
 }
+/* En "elegir" la caja arranca debajo del renglón del ☰ (el contenido ya está en su lugar): sin el
+   margen que sube el renglón, y la etiqueta sube sola a la esquina del ☰. */
+.cronometro-menu.en-elegir { margin-top: 0; top: 44px; }
+.cronometro-menu.en-elegir .cronometro-chip { top: -20px; }
+.cronometro-menu.en-elegir .cronometro-popover { top: 6px; }
 .cronometro-chip {
   position: absolute; right: -6px; top: 24px; min-width: 40px; padding: 1px 6px;
   border: 2px solid var(--fondo); border-radius: 999px; cursor: pointer;
