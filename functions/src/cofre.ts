@@ -3,7 +3,7 @@ import { logger } from "firebase-functions";
 import { HttpsError, onCall } from "firebase-functions/v2/https";
 import { onSchedule } from "firebase-functions/v2/scheduler";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
-import { BOX_JUMP, KETTLEBELL_BIRD, PESA_RUN, TORRE_DISCOS, registroDesdeDoc, type Juego } from "./juegoDiscos";
+import { BOX_JUMP, HIT_IT, KETTLEBELL_BIRD, PESA_RUN, TORRE_DISCOS, registroDesdeDoc, type Juego } from "./juegoDiscos";
 import { rachaPoderesDe } from "./poderesMascota";
 import { clasificar, type AsistenciaParaPoderes } from "./rachaPoderes";
 import { mesAnterior } from "./reglasRuleta";
@@ -39,7 +39,7 @@ const COBRADOS_GUARDADOS = 600;
 /** Cuántos días atrás revisa cada noche (cubre el mes anterior completo). */
 const DIAS_REVISADOS = 45;
 
-export const JUEGOS_SEMANA: readonly Juego[] = [TORRE_DISCOS, KETTLEBELL_BIRD, BOX_JUMP, PESA_RUN];
+export const JUEGOS_SEMANA: readonly Juego[] = [TORRE_DISCOS, KETTLEBELL_BIRD, BOX_JUMP, PESA_RUN, HIT_IT];
 
 function moverDias(fecha: string, dias: number): string {
   const d = new Date(`${fecha}T12:00:00Z`);

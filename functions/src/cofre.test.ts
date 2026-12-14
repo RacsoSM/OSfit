@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { abrirCofreEn, agregarAlCofre, avisoCofre, mesSinFaltas, premiosArcade, premiosGym, semanaSinFaltas } from "./cofre";
-import { PESA_RUN } from "./juegoDiscos";
+import { JUEGOS_SEMANA, abrirCofreEn, agregarAlCofre, avisoCofre, mesSinFaltas, premiosArcade, premiosGym, semanaSinFaltas } from "./cofre";
+import { HIT_IT, PESA_RUN } from "./juegoDiscos";
 import type { AsistenciaParaPoderes } from "./rachaPoderes";
 import { BANNERS, carteraDesdeDoc, type PremioCofre } from "./tiendaArcade";
 
@@ -9,6 +9,9 @@ const falto = (fecha: string): AsistenciaParaPoderes => ({ fecha, asistio: false
 const semanaCompleta = (lunes: string): AsistenciaParaPoderes[] => [0, 1, 2, 3, 4].map((i) => vino(`${lunes.slice(0, 8)}${String(Number(lunes.slice(8)) + i).padStart(2, "0")}`));
 
 describe("premios de la tabla semanal", () => {
+  it("Hit It entra al reparto semanal", () => {
+    expect(JUEGOS_SEMANA).toContain(HIT_IT);
+  });
   it("el id es por semana y juego; el empate se dice", () => {
     const p = premiosArcade(PESA_RUN, "2026-12-07", [{ clienteId: "a", puntos: 9 }, { clienteId: "b", puntos: 9 }, { clienteId: "c", puntos: 3 }]);
     expect(p).toEqual([
