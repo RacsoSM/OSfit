@@ -537,7 +537,7 @@ function dibujar(): void {
   if (W === 0 || H === 0) return;
   // Un poco menos que los otros juegos (1.25): la escena llena la pantalla de detalle y en
   // teléfonos lentos costaba cuadros; a esta densidad casi no se nota.
-  const dpr = Math.min(1.25, densidadJuego());
+  const dpr = densidadJuego();
   if (canvas.width !== Math.round(W * dpr) || canvas.height !== Math.round(H * dpr)) {
     canvas.width = Math.round(W * dpr);
     canvas.height = Math.round(H * dpr);

@@ -96,15 +96,17 @@ export function pintarSeguro(pintar: () => void): void {
  * (`registrarCuadro`): 1.5 → 1.25 → 1 → 0.8. El nivel se guarda en el teléfono, así la siguiente
  * partida ya arranca a la densidad que ese teléfono aguanta.
  */
-const TOPES = [1.5, 1.25, 1, 0.8] as const;
+const TOPES = [1.5, 1.25, 1] as const;
 
 /**
+ * `-4` (2026-12-15): en todos los juegos se veía menos nítido en iPhone (la densidad había bajado sola
+ * y se quedó guardada); se vuelve a 1.5 para todos, ya no baja de 1 y el bajón pide más tirones.
  * `-3` (2026-12-10): con el tope de 1.25 en iPhone y la prueba de 30 parejos, los juegos se veían
  * "demasiado pixelados" (entrenador); se quitó el tope y todos arrancan otra vez en 1.5.
  * `-2` (2026-12-06): las mascotas 3D que acompañan cargaban el teléfono al entrar a los juegos y
  * a varios les bajó la calidad para siempre; con la llave nueva todos arrancan otra vez arriba.
  */
-const LLAVE_CALIDAD = "osfit:calidad-juegos-3";
+const LLAVE_CALIDAD = "osfit:calidad-juegos-4";
 /** Ventanas fluidas seguidas (unos 20 s jugando) para volver a subir un nivel. */
 const VENTANAS_PARA_SUBIR = 10;
 
@@ -134,7 +136,7 @@ export function densidadJuego(): number {
 const CUADROS_VENTANA = 120;
 /** Los primeros cuadros al abrir un juego traen la carga (imágenes, fuentes): no cuentan. */
 const CUADROS_IGNORADOS = 45;
-const PROPORCION_TIRONES = 0.08;
+const PROPORCION_TIRONES = 0.15;
 
 let intervalos: number[] = [];
 let fluidas = 0;
