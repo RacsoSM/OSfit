@@ -268,13 +268,21 @@ function seriesDe(palabras: string[], dudas: string[], nombre: string): SerieDic
   if (seriesDichas !== null && seriesDichas !== series.length) {
     dudas.push(`${nombre}: dijo ${seriesDichas} series y se entendieron ${series.length}`);
   }
+  revisarSeries(series, nombre, dudas);
+  return series;
+}
+
+/**
+ * Anota en `dudas` las series que casi seguro se entendieron mal. La usan también las
+ * respuestas de Haiku: que venga de una IA no la hace más creíble.
+ */
+export function revisarSeries(series: SerieDictada[], nombre: string, dudas: string[]): void {
   for (const s of series) {
-    if (s.peso <= 0 || s.peso > MAXIMO[s.unidad] || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > MAX_REPS) {
+    if (!(s.peso > 0) || s.peso > MAXIMO[s.unidad] || !Number.isInteger(s.reps) || s.reps < 1 || s.reps > MAX_REPS) {
       dudas.push(`${nombre}: ${s.peso} ${s.unidad} por ${s.reps} no parece una serie real`);
     }
   }
   if (series.length === 0) dudas.push(`${nombre}: no se entendió ninguna serie`);
-  return series;
 }
 
 // ---------------------------------------------------------------------------------------------
