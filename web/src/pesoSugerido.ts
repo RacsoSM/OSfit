@@ -166,30 +166,12 @@ export function metaRecord(marca: { peso: number; valor: number }, esc: Escalone
   const meta = marca.valor + 0.01;
   let kg = esc.cerca(marca.peso);
   for (let k = 0; k < 60; k++) {
-    if (kg > meta) return conMinimoReps(meta, esc, { kg, reps: 1 });
+    if (kg > meta) return { kg, reps: 1 };
     const reps = Math.max(2, Math.floor(30 * (meta / kg - 1)) + 1);
-    if (reps <= REPS_TOPE && unoRm(kg, reps) > meta) return conMinimoReps(meta, esc, { kg, reps });
+    if (reps <= REPS_TOPE && unoRm(kg, reps) > meta) return { kg, reps };
     kg = esc.arriba(kg);
   }
   return { kg, reps: 1 };
-}
-
-/**
- * Nunca menos de `REPS_MINIMO` repeticiones, tampoco en el récord (entrenador, 2026-12-15: "si no,
- * baja el peso y sube las reps"): con menos, baja al peso más alto en que con 3 reps supera la meta.
- */
-function conMinimoReps(meta: number, esc: Escalones, r: { kg: number; reps: number }): { kg: number; reps: number } {
-  if (r.reps >= REPS_MINIMO) return r;
-  let kg = esc.cerca(meta / (1 + REPS_MINIMO / 30));
-  for (let k = 0; k < 60 && unoRm(kg, REPS_MINIMO) <= meta; k++) kg = esc.arriba(kg);
-  for (let k = 0; k < 60; k++) {
-    const menos = esc.abajo(kg);
-    if (menos === null || unoRm(menos, REPS_MINIMO) <= meta) break;
-    kg = menos;
-  }
-  let reps = REPS_MINIMO;
-  while (reps > 1 && unoRm(kg, reps - 1) > meta && reps - 1 >= REPS_MINIMO) reps -= 1;
-  return { kg, reps };
 }
 
 /**
