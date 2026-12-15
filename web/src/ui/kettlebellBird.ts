@@ -11,7 +11,7 @@ import { marcasDe, pintarEtiqueta } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
 import { aspectoActual } from "./aspectosJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { rendimientoPausa, ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 
 /**
  * La pantalla de Kettlebell Bird (lógica en `../kettlebellBird.ts`), del Arcade. Como Torre de
@@ -104,7 +104,8 @@ export function htmlCapaKettlebell(e: Estado, puntos: number, g: Guardado, nuevo
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-kb="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-kb="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-kb="salir">Salir al Arcade</button>
+      ${rendimientoPausa()}</div>`;
   }
   if (e === "inicio") {
     return `

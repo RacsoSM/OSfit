@@ -8,7 +8,7 @@ import { fuerzaPropulsores, htmlPoderes, monedaPerdidaVolando, pintarAccesorios,
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type TablaDiscos } from "./juegoDiscos";
 import { escapar } from "./tarjetaDia";
 import { crearVidas } from "./vidasJuego";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { rendimientoPausa, ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -128,7 +128,8 @@ export function htmlCapaPesaRun(e: Estado, total: number, m: number, batidos: nu
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-pr="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-pr="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-pr="salir">Salir al Arcade</button>
+      ${rendimientoPausa()}</div>`;
   }
   if (e === "inicio") {
     return `

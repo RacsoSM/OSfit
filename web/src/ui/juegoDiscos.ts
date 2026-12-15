@@ -9,7 +9,7 @@ import type { ApiVidas } from "./vidasJuego";
 import type { AvanceMision, PremioCofre } from "../acciones";
 import { claseBanner, selloBanner, zonaBanner } from "./bannersArcade";
 import { MONEDA, CORAZON, etiquetaPremio, faltaPara, semanaConPartida, tuLugarSemana, type TablaSemana } from "../semanaArcade";
-import { ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
+import { rendimientoPausa, ajustarMarcoJuego, pintarSeguro, prepararMarcoJuego, vigilarMarcoJuego, densidadJuego, medidaLienzo, registrarCuadro, pasoParejo, reiniciarMedicion, botonesEsquinaJuego, salirDelJuego } from "./marcoJuego";
 import { marcasDe, pintarEtiqueta, pintarLinea } from "./marcasRecords";
 import { metaPremio, sortearPremioPartida, type TipoPremioPartida } from "../monedaPartida";
 import { DURACION_ANIM_MONEDA, DURACION_AVISO_MONEDA, cobrarPremioPartida, pintarAnimacionPremio, pintarAvisoPremio, pintarPremioBrillante } from "./monedaPartida";
@@ -208,7 +208,8 @@ export function htmlCapa(e: Estado, puntos: number, apilados: number, g: Guardad
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-jd="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-jd="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-jd="salir">Salir al Arcade</button>
+      ${rendimientoPausa()}</div>`;
   }
   if (e === "inicio") {
     return `

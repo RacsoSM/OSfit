@@ -24,6 +24,7 @@ import {
   pintarSeguro,
   prepararMarcoJuego,
   registrarCuadro,
+  rendimientoPausa,
   pasoParejo,
   reiniciarMedicion,
   salirDelJuego,
@@ -118,7 +119,8 @@ export function htmlCapaTurboShake(
   if (e === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-ts="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-ts="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-ts="salir">Salir al Arcade</button>
+      ${rendimientoPausa()}</div>`;
   }
   if (e === "inicio") {
     return `

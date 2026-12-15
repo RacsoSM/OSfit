@@ -14,7 +14,7 @@ import { mostrarPremiosCofre } from "./hitItPremios";
 import { dibujoCofre, renglonesCofre, totalCofre } from "./tiendaArcade";
 import type { PremioCofre } from "../acciones";
 import { conPartida, htmlLista, type ApiJuego, type EnvioPartida, type RespuestaPartida, type TablaDiscos } from "./juegoDiscos";
-import { ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
+import { rendimientoPausa, ajustarMarcoJuego, botonesEsquinaJuego, densidadJuego, medidaLienzo, pasoParejo, pintarSeguro, prepararMarcoJuego, registrarCuadro, reiniciarMedicion, salirDelJuego, vigilarMarcoJuego } from "./marcoJuego";
 
 /**
  * La pantalla de Hit It (lógica en `../hitIt.ts`, dibujo en `hitItEscena.ts`), del Arcade. Como
@@ -168,7 +168,8 @@ export function htmlCapaHitIt(f: Fase, nivel: number, cuchillos: number, mejor: 
   if (f === "pausa") {
     return `<div class="jd-capa-caja"><p class="jd-capa-titulo">Pausa</p>
       <button type="button" class="jd-boton" data-hi="seguir">Reanudar</button>
-      <button type="button" class="jd-boton secundario" data-hi="salir">Salir al Arcade</button></div>`;
+      <button type="button" class="jd-boton secundario" data-hi="salir">Salir al Arcade</button>
+      ${rendimientoPausa()}</div>`;
   }
   if (f === "inicio") {
     return `

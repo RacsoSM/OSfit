@@ -254,7 +254,14 @@ export function registrarTrabajo(ms: number): void {
 export function textoRendimiento(): string {
   if (!ultimaVentana || ultimaVentana.mediana <= 0) return "";
   const fps = Math.round(1000 / ultimaVentana.mediana);
-  return `${fps} cuadros/s · ${Math.round(ultimaVentana.tirones * 100)} % con tirón · ${trabajoMs.toFixed(1)} ms por cuadro · resolución ${densidadJuego()}×`;
+  const trabajo = trabajoMs > 0 ? ` · ${trabajoMs.toFixed(1)} ms por cuadro` : "";
+  return `${fps} cuadros/s · ${Math.round(ultimaVentana.tirones * 100)} % con tirón${trabajo} · resolución ${densidadJuego()}×`;
+}
+
+/** El renglón de rendimiento de la pausa (entrenador, 2026-12-14: en todos los juegos). */
+export function rendimientoPausa(): string {
+  const t = textoRendimiento();
+  return t ? `<p class="jd-rendimiento">${t}</p>` : "";
 }
 
 /** Cada juego la llama en cada cuadro con el tiempo de `requestAnimationFrame`. */
