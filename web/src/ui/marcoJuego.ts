@@ -147,6 +147,7 @@ let anterior = 0;
 export function reiniciarMedicion(): void {
   intervalos = [];
   fluidas = 0;
+  lentasSeguidas = 0;
   ignorar = CUADROS_IGNORADOS;
   anterior = 0;
   if (prueba) { cambiarNivel(prueba.nivelAntes); prueba = null; }
@@ -242,6 +243,7 @@ let topado = false;
 /** El nivel más alto que se ha visto ir a todo ritmo tras una prueba: no se sube de ahí. */
 let mejorProbado = -1;
 let trabajoMs = 0;
+let lentasSeguidas = 0;
 
 /** Cada juego, al terminar su cuadro: cuánto tardó en calcularlo y pintarlo (ms). */
 export function registrarTrabajo(ms: number): void {
@@ -266,6 +268,7 @@ export function registrarCuadro(ahora: number): void {
   if (intervalos.length < CUADROS_VENTANA) return;
   ultimaVentana = medirVentana(intervalos);
   const lento = ultimaVentana.tirones > PROPORCION_TIRONES;
+  if (!lento) lentasSeguidas = 0;
   intervalos = [];
   if (prueba) {
     const antes = prueba;
@@ -292,6 +295,10 @@ export function registrarCuadro(ahora: number): void {
     return;
   }
   fluidas = 0;
+  // Un bache pasajero (se cortó el internet, cargó algo) no baja la calidad: hacen falta dos
+  // ventanas lentas seguidas (entrenador, 2026-12-14: al quitar el internet bajó a 1×).
+  if (++lentasSeguidas < 2) return;
+  lentasSeguidas = 0;
   if (nivelActual() >= TOPES.length - 1) return;
   cambiarNivel(nivelActual() + 1);
 }
