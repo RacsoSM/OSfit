@@ -375,7 +375,10 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   }
 
   const alApuntar = (ev: PointerEvent): void => {
-    if (!rig || !visible || agarrada) return;
+    if (!rig || !visible) return;
+    // Si se perdió el aviso de soltar (el teléfono a veces no lo manda), un toque nuevo la suelta.
+    if (agarrada) soltarCarga();
+    clearTimeout(relojPresion); toque = null;
     if (!encima(ev)) return;
     // Si va caminando o corriendo se agarra más pronto: se aleja del dedo mientras se espera.
     const limite = modo === "camina" || modo === "corre" || modo === "olfatea" || modo === "persecucion" ? PRESION_MOVIENDO_MS : PRESION_MS;
@@ -425,6 +428,9 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   document.addEventListener("touchmove", noDesplazar, { capture: true, passive: false });
   document.addEventListener("contextmenu", noMenu, { capture: true });
   document.addEventListener("click", noClic, { capture: true });
+  const alPerderFoco = (): void => { if (agarrada) soltarCarga(); clearTimeout(relojPresion); toque = null; };
+  document.addEventListener("visibilitychange", alPerderFoco);
+  addEventListener("blur", alPerderFoco);
 
   let antes = performance.now(), zz = 0, cuadro = 0, pedido = 0;
   function ciclo(ahora: number): void {
@@ -539,6 +545,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
       apartadas.delete(yo);
       removeEventListener("resize", acomodar);
       clearTimeout(relojPresion);
+      document.removeEventListener("visibilitychange", alPerderFoco);
+      removeEventListener("blur", alPerderFoco);
       for (const [t, f] of [["pointerdown", alApuntar], ["pointermove", alMover], ["pointerup", alSoltar], ["pointercancel", alSoltar], ["touchmove", noDesplazar], ["contextmenu", noMenu], ["click", noClic]] as const) {
         document.removeEventListener(t, f as EventListener, { capture: true });
       }
