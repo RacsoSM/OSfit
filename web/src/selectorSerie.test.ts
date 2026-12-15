@@ -69,3 +69,20 @@ describe("abrirEn", () => {
     expect(abrirEn(v, "7,5").valores[abrirEn(v, "7,5").indice]).toBe(7.5);
   });
 });
+
+describe("pilas conocidas en kg y lb", () => {
+  it("el jalón al pecho en lb: de 10 en 10 hasta 120 y desde la barra 13 de 20 en 20", () => {
+    const v = valoresPeso({ unidad: "lb", ejercicioId: "jalon-al-pecho", carga: "barra", sede: null });
+    expect(v.slice(0, 3)).toEqual([10, 20, 30]);
+    expect(v[11]).toBe(120);
+    expect(v.slice(12, 15)).toEqual([140, 160, 180]);
+    expect(v.at(-1)).toBe(220);
+    expect(v).toHaveLength(17);
+  });
+  it("en kg trae el peso de cada barra de la pila, no un salto parejo", () => {
+    const v = valoresPeso({ unidad: "kg", ejercicioId: "jalon-al-pecho", carga: "barra", sede: null });
+    expect(v).toHaveLength(17);
+    expect(v[0]).toBe(4.5);
+    expect(v[12] - v[11]).toBeCloseTo(9.1, 0);
+  });
+});

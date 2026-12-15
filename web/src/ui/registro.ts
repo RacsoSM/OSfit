@@ -7,7 +7,7 @@ import { insigniaRango } from "./insigniaRango";
 import { lunesDe, type SemanaCiclo } from "../ciclo";
 import { COACHES, DURACIONES, INDOOR } from "../indoor";
 import { escalonesDe, marcaRecord, mejorSerie, metaRecord, recomendacion, serieExagerada, tocaRecord, type Escalones } from "../pesoSugerido";
-import { aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
+import { PILAS, aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { abrirEn, cargaDe, pasoKg, valoresPeso, valoresReps } from "../selectorSerie";
 import { abrirSelector } from "./selectorSerie";
 import { recordarUnidad } from "../unidadElegida";
@@ -1036,7 +1036,8 @@ const esSerieRecord = (e: EjercicioBorrador, j: number): boolean => j >= 1 && j 
  * discos de 2.5 en 2.5 kg.
  */
 function escalonesPara(id: string, u: Unidad, paso = 2.5): Escalones {
-  if (u === "barras") {
+  // Una máquina con pila conocida solo tiene los pesos de sus barras, se anote en la unidad que se anote.
+  if (u === "barras" || PILAS[id]) {
     const kgDe = (n: number) => aKg(n, "barras", id);
     return {
       cerca: (kg) => kgDe(Math.max(1, deKg(kg, "barras", id))),
