@@ -1,12 +1,13 @@
 # Registrar series por audio de WhatsApp
 
-Estado: en diseño. Rama aparte, sin merge ni deploy hasta que el entrenador lo apruebe.
+Estado: servidor armado y probado con audios simulados; falta el número de WhatsApp. Rama aparte, sin merge ni deploy hasta que el entrenador lo apruebe.
 
 ## Qué
 
 La clienta manda un audio a un número de WhatsApp de OSfit ("hice press banca, 60 kilos por 10,
 65 por 8 y 70 por 6"). OSfit lo pasa a texto, lo convierte en series y le contesta con un resumen
-y botones Guardar / Corregir / Cancelar. Nada se guarda sin que toque Guardar.
+y botones Guardar / Corregir. Nada se guarda sin que toque Guardar. Los botones no contestan
+(una sola respuesta por audio): Corregir descarta el resumen y la clienta manda otro audio.
 
 ## Decisiones (15 dic 2026)
 
@@ -37,11 +38,44 @@ y botones Guardar / Corregir / Cancelar. Nada se guarda sin que toque Guardar.
 La rutina del día desempata nombres recortados o ambiguos, pero no le gana a un nombre distinto
 dicho completo.
 
+## La pista de cada día
+
+Las listas están en `functions/src/pistaVoz.ts`, una por cada día común del gimnasio (nombres del
+entrenador): Pecho, hombro y tríceps; Espalda y bíceps; Pecho y espalda; Hombro, bíceps y
+tríceps; Pierna (Cuádriceps); Pierna (Glúteo); Pierna completa; Superior completo. Salen del
+historial real de las clientas (338 sesiones, oct-dic 2026), no de las rutinas prehechas, y las
+revisó el entrenador.
+
+El día sale del que la clienta tiene asignado hoy en OSfit (decisión del entrenador): se
+calcula como la tarjeta del día de la web, se buscan sus ejercicios en el banco y el tipo se
+deduce de sus grupos musculares (`tipoDeDia`). La pista lleva primero los ejercicios de su
+rutina de hoy y llena el resto con la lista del tipo; el servicio de Whisper recorta por tokens
+desde el final. Sin rutina va lo más común de cada lista.
+
+## Cómo está armado
+
+- `whisper/`: servicio de Cloud Run (Python, faster-whisper large-v3-turbo int8, modelo dentro
+  de la imagen). `POST /transcribir` con `{audio (base64), cabecera, terminos, cierre}`. Tarda
+  unos 4 s por audio en 4 CPU.
+- `functions/src/registroVozFunciones.ts`:
+  - `whatsappWebhook` (HTTP): verificación de Meta, firma `X-Hub-Signature-256`, guarda cada
+    mensaje en `whatsappEntrantes/{id}` con `create` (los reintentos de Meta no duplican).
+  - `procesarWhatsapp` (trigger de `whatsappEntrantes`): audio, pista, Whisper, reglas y Haiku,
+    resumen con botones. Lo entendido queda en `whatsappPendientes/{id}` 24 horas.
+  - "Guardar" suma los ejercicios a la sesión `clientes/{cid}/sesiones/whatsapp-AAAA-MM-DD`
+    (una por día, `via: "whatsapp"`), validada con `sesionValida`, y marca la asistencia.
+  - `codigoWhatsapp` (callable de la web): código de 6 números, 15 minutos. La clienta lo manda
+    por WhatsApp y su número queda en `whatsappNumeros/{numero}`. Un número por clienta.
+- Lógica pura y probada en `registroVoz.ts` y `pistaVoz.ts`. Barras y libras a kg con
+  `barrasKg.ts` (gemelo de `web/src/barras.ts`).
+- Secretos: `WHATSAPP_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+  `ANTHROPIC_API_KEY`. Parámetros: `WHATSAPP_PHONE_ID`, `WHATSAPP_NUMERO_BOT`, `WHISPER_URL`.
+  Ojo: con estas funciones en `index.ts`, desplegar functions pide los secretos.
+
 ## Falta
 
-- Webhook de WhatsApp (Cloud Function), ligar número y clienta con un código desde la web,
-  borrador temporal y guardado al confirmar.
-- Servicio de Whisper en Cloud Run.
-- Lista de ejercicios comunes por grupo para la pista.
-- Ejercicios corporales y por tiempo (hoy las reglas esperan peso y repeticiones).
-- Llave de la API de Claude como secreto de Functions.
+- Lo del entrenador: chip, cuenta de Meta Business y número dado de alta; llave de Claude.
+- Desplegar Whisper en Cloud Run y darle permiso de invocarlo a la cuenta de las functions.
+- La pantalla de la web para sacar el código (dónde va, por decidir con el entrenador).
+- Ejercicios por tiempo y cardio (hoy quedan como duda).
+- Prueba real con el número.

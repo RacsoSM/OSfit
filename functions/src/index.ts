@@ -34,3 +34,4 @@ export { historialMonedas } from "./movimientosMonedas";
 export { misMisiones, reclamarMision } from "./misionesFunciones";
 export { graciasPedido, jugadoresArcade, misPedidos, pedirMonedas, responderPedido } from "./pedidosMonedas";
 export { abrirCofre, repartirPremios } from "./cofre";
+export { codigoWhatsapp, procesarWhatsapp, whatsappWebhook } from "./registroVozFunciones";
