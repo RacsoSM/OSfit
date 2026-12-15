@@ -60,6 +60,8 @@ export function mejorSerie(sesiones: readonly Sesion[], ejercicioId: string): Me
 export const REPS_TOPE = 12;
 export const REPS_PISO = 6;
 export const ANCHO_RANGO = 3;
+/** Nunca se sugieren menos de 3 repeticiones, ni en el piso del rango (entrenador, 2026-12-15). */
+export const REPS_MINIMO = 3;
 
 function rirDe(rpe: number): number {
   return Math.min(5, Math.max(0, 10 - rpe));
@@ -101,8 +103,8 @@ export function recomendacion(mejor: MejorSerie, semana: Pick<SemanaCiclo, "obje
     if (r > REPS_TOPE) break;
     kg = menos; reps = r;
   }
-  const repsMax = Math.min(REPS_TOPE, Math.max(1, reps));
-  return { kg, repsMin: Math.max(1, repsMax - ANCHO_RANGO), repsMax };
+  const repsMax = Math.min(REPS_TOPE, Math.max(REPS_MINIMO + 1, reps));
+  return { kg, repsMin: Math.max(REPS_MINIMO, repsMax - ANCHO_RANGO), repsMax };
 }
 
 /**

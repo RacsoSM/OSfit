@@ -52,6 +52,13 @@ describe("lo que le toca con el RPE de la semana: un peso y un rango de repetici
     expect(deKg(r.kg, "barras")).toBe(11);
     expect([r.repsMin, r.repsMax]).toEqual([7, 10]);
   });
+  it("nunca menos de 3 repeticiones: con un peso en el piso que sale en 1, sugiere 3 a 4", () => {
+    const chica = mejorSerie([sesion("a", [{ reps: 1, peso: 3 }], "elevacion")], "elevacion")!;
+    const unEscalon = { cerca: (kg: number) => Math.max(3, kg), arriba: (kg: number) => kg + 1, abajo: () => null };
+    const r = recomendacion(chica, SEMANAS.carga, unEscalon);
+    expect(r.repsMin).toBeGreaterThanOrEqual(3);
+    expect(r).toMatchObject({ repsMin: 3, repsMax: 4 });
+  });
   it("nunca más de 12 repeticiones y el rango abarca 3", () => {
     for (const s of Object.values(SEMANAS)) for (const m of [curl, triceps]) {
       const r = recomendacion(m, s, escalonesDe(2.5));
