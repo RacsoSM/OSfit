@@ -1,4 +1,4 @@
-import { KG_POR_LB, PILAS, type Unidad } from "./barras";
+import { KG_POR_LB, PILAS, barrasAKg, lbDeBarras, type Unidad } from "./barras";
 
 /**
  * Lo que ofrece el selector de rueda de Registro para peso y repeticiones (entrenador,
@@ -61,6 +61,13 @@ const lista = (desde: number, hasta: number, paso: number): number[] => {
  */
 export function valoresPeso(o: { unidad: Unidad; ejercicioId: string; carga: Carga; sede?: string | null; extra?: boolean }): number[] {
   if (o.unidad === "barras") return lista(1, PILAS[o.ejercicioId]?.barras ?? BARRAS_MAX, 1);
+  // Las máquinas con pila conocida (prensa de Focus, jalones y remos) solo tienen los pesos de
+  // sus barras: en kg o lb la rueda trae justo esos, con su salto (de 20 en 20 lb desde la 13 en
+  // los jalones), no uno parejo (entrenador, 2026-12-14).
+  const pila = PILAS[o.ejercicioId];
+  if (pila && !o.extra) {
+    return lista(1, pila.barras, 1).map((n) => (o.unidad === "lb" ? lbDeBarras(pila, n) : barrasAKg(n, o.ejercicioId)));
+  }
   const topeKg = o.extra ? EXTRA_MAX_KG : TOPE_KG[o.carga];
   if (o.unidad === "lb") return lista(5, Math.ceil(topeKg / KG_POR_LB / 5) * 5, 5);
   return lista(o.extra ? 2.5 : pasoKg(o.carga, o.sede), topeKg, o.extra ? 2.5 : pasoKg(o.carga, o.sede));
