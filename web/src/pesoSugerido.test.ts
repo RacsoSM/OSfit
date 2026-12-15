@@ -109,6 +109,16 @@ describe("intento de récord en la semana de fuerza", () => {
     expect(unoRmTope(r.kg, r.reps - 1)).toBeLessThanOrEqual(marca.valor + 0.01);
   });
 
+  it("nunca menos de 3 reps: baja el peso y sube las reps", () => {
+    // 100 kg × 1 rep (1RM 100): superarlo con 3 reps pide más de 90.9 kg, o sea 92.5 en escalones de 2.5.
+    const marca = marcaRecord([sesion("a", [{ reps: 1, peso: 100 }])], "sentadilla")!;
+    const r = metaRecord(marca, esc);
+    expect(r).toEqual({ kg: 92.5, reps: 3 });
+    expect(unoRmTope(r.kg, r.reps)).toBeGreaterThan(marca.valor + 0.01);
+    // Un escalón menos ya no lo supera.
+    expect(unoRmTope(r.kg - 2.5, r.reps)).toBeLessThanOrEqual(marca.valor + 0.01);
+  });
+
   it("en barras: el siguiente escalón de la pila", () => {
     const pila = { cerca: (kg: number) => Math.max(5, Math.round(kg / 5) * 5), arriba: (kg: number) => kg + 5, abajo: () => null };
     const r = metaRecord({ peso: 50, valor: unoRmTope(50, 12) }, pila);
