@@ -331,8 +331,8 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   // sobre ella (entrenador, 2026-12-15) la agarra: se mueve con el dedo a cualquier punto de la
   // pantalla y al soltarla corre a una esquina a seguir con sus animaciones. Los toques siguen de
   // largo a la app mientras no la agarre.
-  const PRESION_MS = 450, HOLGURA = 10;
-  let toque: { id: number; x: number; y: number; t: number } | null = null;
+  const PRESION_MS = 450, PRESION_MOVIENDO_MS = 220, HOLGURA = 24;
+  let toque: { id: number; x: number; y: number; t: number; limite: number } | null = null;
   let agarrada: { id: number; dx: number; dy: number } | null = null;
   let relojPresion = 0, ultimoAgarre = 0;
 
@@ -352,7 +352,10 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     quitarObjetivo();
     apartadas.delete(yo);
     ruta = []; pasos = [];
-    agarrada = { id, dx: pos.x - x, dy: pos.y - y };
+    // Se pega al dedo (con las patas un poco abajo) aunque ya se haya alejado corriendo.
+    agarrada = { id, dx: 0, dy: 28 };
+    const { w, h } = pantalla();
+    pos.x = Math.max(20, Math.min(w - 20, x)); pos.y = Math.max(40, Math.min(h, y + 28));
     modo = "carga"; hasta = Infinity; ponerPose(estado, "festeja");
     ultimoAgarre = performance.now();
     navigator.vibrate?.(25);
@@ -374,9 +377,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   const alApuntar = (ev: PointerEvent): void => {
     if (!rig || !visible || agarrada) return;
     if (!encima(ev)) return;
-    toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now() };
+    // Si va caminando o corriendo se agarra más pronto: se aleja del dedo mientras se espera.
+    const limite = modo === "camina" || modo === "corre" || modo === "olfatea" || modo === "persecucion" ? PRESION_MOVIENDO_MS : PRESION_MS;
+    toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now(), limite };
     clearTimeout(relojPresion);
-    relojPresion = window.setTimeout(agarrar, PRESION_MS);
+    relojPresion = window.setTimeout(agarrar, limite);
   };
   const alMover = (ev: PointerEvent): void => {
     if (agarrada && ev.pointerId === agarrada.id) {
@@ -386,15 +391,16 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
       return;
     }
     // Si el dedo se mueve antes de tiempo es que va a desplazar la pantalla, no a agarrarla.
-    if (toque && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > HOLGURA) {
+    // Con ella corriendo, seguirla con el dedo no cuenta como desplazar.
+    if (toque && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > HOLGURA && !encima(ev)) {
       clearTimeout(relojPresion); toque = null;
-    }
+    } else if (toque && ev.pointerId === toque.id) { toque.x = ev.clientX; toque.y = ev.clientY; }
   };
   const alSoltar = (ev: PointerEvent): void => {
     if (agarrada && ev.pointerId === agarrada.id) { soltarCarga(); return; }
     if (!toque || ev.pointerId !== toque.id) return;
     clearTimeout(relojPresion);
-    const corto = ev.type === "pointerup" && performance.now() - toque.t < PRESION_MS;
+    const corto = ev.type === "pointerup" && performance.now() - toque.t < toque.limite;
     toque = null;
     if (!corto || !rig) return;
     empezar(rutinaAlTocar(Math.random, especie));
