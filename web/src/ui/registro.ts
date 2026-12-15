@@ -2363,8 +2363,11 @@ export function conectarRegistro(
     const conPeso = llevaPeso(e);
     const extra = e.tipo !== "peso";
     const unidadActual = (): Unidad => estado.borrador?.ejercicios[i]?.unidad ?? "kg";
-    const construirPeso = (u: Unidad, escrito: string, preferido: number | null) =>
-      abrirEn(valoresPeso({ unidad: u, ejercicioId: e.ejercicioId, carga, sede: sedeRegistro, extra }), escrito, preferido, 0);
+    const construirPeso = (u: Unidad, escrito: string, preferido: number | null) => {
+      const vals = valoresPeso({ unidad: u, ejercicioId: e.ejercicioId, carga, sede: sedeRegistro, extra });
+      // Sin nada escrito ni recomendado, abre en el primer peso real y no en el 0.
+      return abrirEn(vals, escrito, preferido, vals[1] ?? 0);
+    };
 
     // De dónde parten: lo recomendado (en la última serie, el intento de récord), si no la serie
     // de antes; en una bajada, un 20 % menos que su serie.

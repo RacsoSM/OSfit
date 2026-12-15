@@ -59,7 +59,7 @@ const lista = (desde: number, hasta: number, paso: number): number[] => {
  * Los pesos de la rueda, en la unidad en que anota. `extra` es el peso extra de un corporal o de
  * un ejercicio de tiempo: discos o chaleco, de 2.5 en 2.5 hasta `EXTRA_MAX_KG`.
  */
-export function valoresPeso(o: { unidad: Unidad; ejercicioId: string; carga: Carga; sede?: string | null; extra?: boolean }): number[] {
+function valoresSinCero(o: { unidad: Unidad; ejercicioId: string; carga: Carga; sede?: string | null; extra?: boolean }): number[] {
   if (o.unidad === "barras") return lista(1, PILAS[o.ejercicioId]?.barras ?? BARRAS_MAX, 1);
   // Las máquinas con pila conocida (prensa de Focus, jalones y remos) solo tienen los pesos de
   // sus barras: en kg o lb la rueda trae justo esos, con su salto (de 20 en 20 lb desde la 13 en
@@ -71,6 +71,11 @@ export function valoresPeso(o: { unidad: Unidad; ejercicioId: string; carga: Car
   const topeKg = o.extra ? EXTRA_MAX_KG : TOPE_KG[o.carga];
   if (o.unidad === "lb") return lista(5, Math.ceil(topeKg / KG_POR_LB / 5) * 5, 5);
   return lista(o.extra ? 2.5 : pasoKg(o.carga, o.sede), topeKg, o.extra ? 2.5 : pasoKg(o.carga, o.sede));
+}
+
+/** La rueda de peso empieza en 0: cualquier ejercicio se puede anotar sin peso (entrenador, 2026-12-14). */
+export function valoresPeso(o: { unidad: Unidad; ejercicioId: string; carga: Carga; sede?: string | null; extra?: boolean }): number[] {
+  return [0, ...valoresSinCero(o)];
 }
 
 /** Las repeticiones (1 a 50) o, en los de tiempo, los segundos (de 5 en 5 hasta 5 minutos). */
@@ -85,9 +90,10 @@ export function valoresReps(tiempo: boolean): number[] {
  */
 export function abrirEn(valores: readonly number[], actual: string, preferido?: number | null, respaldo = 0): { valores: number[]; indice: number } {
   const escrito = actual.trim() === "" ? NaN : Number(actual.trim().replace(",", "."));
-  const meta = Number.isFinite(escrito) && escrito > 0 ? escrito : preferido != null && preferido > 0 ? preferido : respaldo;
+  // Un 0 escrito vale (peso en cero) si la rueda lo trae.
+  const exacto = Number.isFinite(escrito) && (escrito > 0 || (escrito === 0 && valores.includes(0)));
+  const meta = exacto ? escrito : preferido != null && preferido > 0 ? preferido : respaldo;
   let v = [...valores];
-  const exacto = Number.isFinite(escrito) && escrito > 0;
   if (exacto && !v.includes(escrito)) {
     v.push(escrito);
     v = v.sort((a, b) => a - b);

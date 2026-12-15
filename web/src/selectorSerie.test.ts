@@ -23,14 +23,14 @@ describe("valoresPeso", () => {
   const base = { ejercicioId: "x", sede: null };
   it("mancuernas: de 2.5 en 2.5 hasta 70, o de 2 en 2 en Smart Fit", () => {
     const f = valoresPeso({ ...base, unidad: "kg", carga: "mancuerna" });
-    expect(f[0]).toBe(2.5); expect(f[1]).toBe(5); expect(f.at(-1)).toBe(70);
+    expect(f.slice(0, 3)).toEqual([0, 2.5, 5]); expect(f.at(-1)).toBe(70);
     const s = valoresPeso({ ...base, unidad: "kg", carga: "mancuerna", sede: "smart-fit-barrancos" });
-    expect(s.slice(0, 3)).toEqual([2, 4, 6]); expect(s.at(-1)).toBe(70);
+    expect(s.slice(0, 4)).toEqual([0, 2, 4, 6]); expect(s.at(-1)).toBe(70);
   });
   it("barra hasta 250 de 2.5 y prensa hasta 400 de 5", () => {
     expect(valoresPeso({ ...base, unidad: "kg", carga: "barra" }).at(-1)).toBe(250);
     const p = valoresPeso({ ...base, unidad: "kg", carga: "prensa" });
-    expect(p.slice(0, 2)).toEqual([5, 10]); expect(p.at(-1)).toBe(400);
+    expect(p.slice(0, 3)).toEqual([0, 5, 10]); expect(p.at(-1)).toBe(400);
   });
   it("barras: la pila de la máquina o 20", () => {
     expect(valoresPeso({ ...base, ejercicioId: "prensa-maquina", unidad: "barras", carga: "prensa" }).at(-1)).toBe(17);
@@ -38,9 +38,9 @@ describe("valoresPeso", () => {
   });
   it("libras de 5 en 5 y el peso extra de 2.5 hasta 100 kg", () => {
     const lb = valoresPeso({ ...base, unidad: "lb", carga: "mancuerna" });
-    expect(lb[0]).toBe(5); expect(lb[1]).toBe(10); expect(lb.at(-1)).toBeGreaterThanOrEqual(154);
+    expect(lb.slice(0, 3)).toEqual([0, 5, 10]); expect(lb.at(-1)).toBeGreaterThanOrEqual(154);
     const ex = valoresPeso({ ...base, unidad: "kg", carga: "barra", extra: true });
-    expect(ex[0]).toBe(2.5); expect(ex.at(-1)).toBe(100);
+    expect(ex.slice(0, 2)).toEqual([0, 2.5]); expect(ex.at(-1)).toBe(100);
   });
 });
 
@@ -73,16 +73,27 @@ describe("abrirEn", () => {
 describe("pilas conocidas en kg y lb", () => {
   it("el jalón al pecho en lb: de 10 en 10 hasta 120 y desde la barra 13 de 20 en 20", () => {
     const v = valoresPeso({ unidad: "lb", ejercicioId: "jalon-al-pecho", carga: "barra", sede: null });
-    expect(v.slice(0, 3)).toEqual([10, 20, 30]);
-    expect(v[11]).toBe(120);
-    expect(v.slice(12, 15)).toEqual([140, 160, 180]);
+    expect(v.slice(0, 4)).toEqual([0, 10, 20, 30]);
+    expect(v[12]).toBe(120);
+    expect(v.slice(13, 16)).toEqual([140, 160, 180]);
     expect(v.at(-1)).toBe(220);
-    expect(v).toHaveLength(17);
+    expect(v).toHaveLength(18);
   });
   it("en kg trae el peso de cada barra de la pila, no un salto parejo", () => {
     const v = valoresPeso({ unidad: "kg", ejercicioId: "jalon-al-pecho", carga: "barra", sede: null });
-    expect(v).toHaveLength(17);
-    expect(v[0]).toBe(4.5);
-    expect(v[12] - v[11]).toBeCloseTo(9.1, 0);
+    expect(v).toHaveLength(18);
+    expect(v.slice(0, 2)).toEqual([0, 4.5]);
+    expect(v[13] - v[12]).toBeCloseTo(9.1, 0);
+  });
+});
+
+describe("peso en cero", () => {
+  it("todas las ruedas de peso traen el 0 y un 0 escrito se respeta", () => {
+    for (const unidad of ["kg", "lb", "barras"] as const) {
+      expect(valoresPeso({ unidad, ejercicioId: "x", carga: "barra" })[0]).toBe(0);
+    }
+    const v = valoresPeso({ unidad: "kg", ejercicioId: "x", carga: "barra" });
+    const r = abrirEn(v, "0", 20);
+    expect(r.valores[r.indice]).toBe(0);
   });
 });
