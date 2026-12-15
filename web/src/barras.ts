@@ -44,6 +44,7 @@ const MAQUINAS_DE_BARRAS: ReadonlySet<string> = new Set([
   "prensa-horizontal-una-pierna",
   "prensa-maquina",
   "extension-cuadriceps",
+  "extension-cuadriceps-unilateral",
   "curl-femoral-acostado",
   "curl-femoral-sentado",
   "abductores-maquina",

@@ -5,6 +5,7 @@ describe("barras", () => {
   it("las máquinas de placas abren en barras; lo demás en kg", () => {
     expect(unidadPorDefecto("jalon-al-pecho")).toBe("barras");
     expect(unidadPorDefecto("extension-cuadriceps")).toBe("barras");
+    expect(unidadPorDefecto("extension-cuadriceps-unilateral")).toBe("barras");
     expect(unidadPorDefecto("press-banca")).toBe("kg");
     expect(unidadPorDefecto("prensa")).toBe("kg");
     expect(unidadPorDefecto("prensa-maquina")).toBe("barras");

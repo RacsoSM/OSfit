@@ -25,6 +25,7 @@ IDS = {
     "posterior": "posterior-polea-unilateral",
     "hipthrust": "hip-thrust-maquina",
     "rodillas": "elevacion-rodillas-maquina",
+    "extension": "extension-cuadriceps-unilateral",
 }
 # 10 cuadros con arranque y frenado suaves; armar.py hace el regreso
 RECORRIDO = ",".join("%.4f" % ((1 - math.cos(math.pi * i / 9)) / 2) for i in range(10))

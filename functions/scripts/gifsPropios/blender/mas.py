@@ -303,11 +303,78 @@ def rodillas(t):
     m.tubo([(-0.28, -0.36, 0.04), (-0.28, 0.36, 0.04)], 0.037)
 
 
+# ---------------------------------------------------------------- extension de pierna unilateral
+
+def extension(t):
+    """Sentado en la maquina de cuadriceps; trabaja la pierna izquierda (+Y), la derecha descansa."""
+    c = m.Cuerpo({"cuadriceps_t": 1.0, "vasto_fuera_t": 1.0, "vasto_medial_t": 1.0})
+    inc = math.radians(9)
+    U = V(-math.sin(inc), 0, math.cos(inc))
+    F = V(math.cos(inc), 0, math.sin(inc))
+    pelvis = V(0.0, 0, 0.495)
+    pecho = pelvis + U * 0.25
+    cuello = pecho + U * 0.25
+    hombros = [cuello - U * 0.055 + V(0, s * 0.19, 0) - F * 0.008 for s in (1, -1)]
+    m.torso(c, pelvis, pecho, cuello, F, hombros)
+    m.cabeza(c, cuello, uni(U + V(0.12, 0, 0)), V(1, 0, 0.02))
+    for s, h in zip((1, -1), hombros):
+        muneca = V(0.215, s * 0.275, 0.70)
+        cd = codo(h, muneca, UA, FA, V(-0.7, s * 0.7, -0.8))
+        m.brazo(c, h, cd, muneca, V(0.5, -s * 0.2, 0.5), V(0, s, 0))
+        m.mano(c, muneca, V(0.05, 0, -1), V(1, 0, 0), V(0, -s, 0), True)
+    # pierna que descansa (derecha): rodilla a 90 grados, pie en el piso
+    cadera = pelvis + V(0, -0.095, 0)
+    rod = cadera + dirn(182) * TH
+    tob = rod + dirn(88) * SH
+    m.pierna(c, cadera, rod, tob, dirn(272), V(0, -1, 0))
+    m.pie(c, tob, dirn(178), -dirn(88))
+    # pierna que trabaja (izquierda)
+    cadera = pelvis + V(0, 0.095, 0)
+    rod = cadera + dirn(182) * TH
+    ap = mezcla(94.0, 176.0, t)
+    tob = rod + dirn(ap) * SH
+    m.pierna(c, cadera, rod, tob, dirn(272), V(0, 1, 0), "_t")
+    m.pie(c, tob, dirn(ap + 90), -dirn(ap))
+    cuerpo_listo(c)
+
+    # --- maquina
+    m.caja((0.15, 0, 0.368), (0.50, 0.40, 0.075))
+    esp = pelvis + U * 0.30 - F * 0.158
+    m.caja(tuple(esp), (0.075, 0.34, 0.60), ejes=(F, U))
+    m.tubo([(0.10, 0, 0.33), (0.10, 0, 0.04)], 0.038)
+    m.tubo([tuple(esp - F * 0.07 - U * 0.28), tuple(esp - F * 0.07 + U * 0.33)], 0.030)
+    for s in (1, -1):
+        m.tubo([(-0.58, s * 0.30, 0.04), (0.72, s * 0.30, 0.04)], 0.036)
+        # agarres a los lados del asiento
+        m.tubo([(-0.16, s * 0.27, 0.46), (0.22, s * 0.27, 0.62), (0.22, s * 0.27, 0.76)], 0.022)
+        m.barra((0.22, s * 0.27, 0.64), (0.22, s * 0.27, 0.77), 0.026, m.NEGRO)
+        m.tubo([(-0.16, s * 0.27, 0.46), (-0.16, s * 0.27, 0.04)], 0.030)
+    for x in (-0.58, 0.10, 0.72):
+        m.tubo([(x, -0.30, 0.04), (x, 0.30, 0.04)], 0.034)
+    for x in (-0.58, 0.72):
+        for s in (1, -1):
+            m.caja((x, s * 0.30, 0.022), (0.09, 0.08, 0.044))
+    # palanca del lado de la pierna que trabaja: pivote junto a la rodilla, corre a lo largo de la espinilla
+    y = 0.218
+    piv = V(rod[0], y, rod[2])
+    d = dirn(ap)
+    frente = dirn(ap + 90)
+    pad = piv + d * 0.35 + frente * 0.085
+    m.barra(piv + V(0, -0.045, 0), piv + V(0, 0.04, 0), 0.040, m.NEGRO)
+    m.tubo([tuple(piv), tuple(pad)], 0.021)
+    m.barra(tuple(pad + V(0, -0.215, 0)), tuple(pad), 0.049, m.NEGRO)
+    cola = piv - d * 0.19 + V(0, 0, 0.0)
+    m.tubo([tuple(piv), tuple(cola)], 0.021)
+    m.tubo([(0.10 + 0.0, y, 0.04), (rod[0], y, rod[2] - 0.04)], 0.028)
+    torre(-0.58, 0, pila_sube=0.17 * t, alto=1.45)
+
+
 EJERCICIOS = {
-    "hipthrust": hipthrust, "agachado": patada_agachado, "alta": patada_alta,
+    "extension": extension, "hipthrust": hipthrust, "agachado": patada_agachado, "alta": patada_alta,
     "posterior": posterior, "rodillas": rodillas,
 }
 CAM = {
+    "extension": dict(mira=(0.10, 0, 0.72), azimut=62, elevacion=11, ancho=1.95),
     "hipthrust": dict(mira=(0.36, -0.05, 0.62), azimut=68, elevacion=13, ancho=2.20),
     "agachado": dict(mira=(0.24, 0, 0.74), azimut=104, elevacion=9, ancho=2.34),
     "alta": dict(mira=(0.55, 0, 1.03), azimut=101, elevacion=8, ancho=2.45),
