@@ -72,10 +72,17 @@ desde el final. Sin rutina va lo más común de cada lista.
   `ANTHROPIC_API_KEY`. Parámetros: `WHATSAPP_PHONE_ID`, `WHATSAPP_NUMERO_BOT`, `WHISPER_URL`.
   Ojo: con estas funciones en `index.ts`, desplegar functions pide los secretos.
 
+## La sección de la web
+
+"Bot WhatsApp" en el menú lateral (grupo Tu progreso), pedida por el entrenador:
+`web/src/ui/botWhatsapp.ts`. Dice si ya ligó su número (`miWhatsapp`), saca el código
+(`codigoWhatsapp`) con un botón que abre WhatsApp con el código escrito, y explica cómo
+funciona. Mientras el bot no tenga número solo la ve el administrador (`soloCon` en
+`ventanas.ts`); al lanzarlo se quita.
+
 ## Falta
 
 - Lo del entrenador: chip, cuenta de Meta Business y número dado de alta; llave de Claude.
 - Desplegar Whisper en Cloud Run y darle permiso de invocarlo a la cuenta de las functions.
-- La pantalla de la web para sacar el código (dónde va, por decidir con el entrenador).
 - Ejercicios por tiempo y cardio (hoy quedan como duda).
 - Prueba real con el número.

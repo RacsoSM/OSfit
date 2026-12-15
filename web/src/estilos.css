@@ -5135,3 +5135,17 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   margin-top: 4px; border: 1px solid var(--primario); background: none; color: var(--primario);
   border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
 }
+
+/* Bot WhatsApp (entrenador, 2026-12-15). */
+.bot-whatsapp + .bot-whatsapp { margin-top: 12px; }
+.bw-intro { margin: 0 0 12px; font-size: 15px; line-height: 1.45; }
+.bw-titulo { margin: 0 0 8px; font-size: 17px; }
+.bw-estado { margin: 0 0 12px; font-size: 14px; color: var(--texto-tenue); }
+.bw-ligado { color: inherit; }
+.bw-nota { margin: 6px 0; font-size: 13px; color: var(--texto-tenue); }
+.bw-codigo-caja { text-align: center; margin: 4px 0 8px; }
+.bw-codigo { margin: 6px 0; font-size: 34px; font-weight: 800; letter-spacing: 6px; font-variant-numeric: tabular-nums; }
+.bw-codigo-caja .boton { display: inline-block; margin-top: 8px; text-decoration: none; }
+.bw-pasos, .bw-consejos { margin: 0; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.bw-pasos li + li, .bw-consejos li + li { margin-top: 6px; }
+.bw-ejemplo { margin: 10px 0 0; font-size: 14px; font-style: italic; color: var(--texto-tenue); }

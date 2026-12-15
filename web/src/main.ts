@@ -39,7 +39,7 @@ import { horaEnMazatlan, hoyEnMazatlan } from "./fecha";
 import { mesAnterior, type Tirada } from "./tirada";
 import { guardarAspectosLocal } from "./ui/aspectosJuego";
 import {
-  batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, guardarEsfuerzo, guardarEstadoDia,
+  batallaAmigos, borrarSesion, cambiarDia, cambiarSemana, enviarSugerencia, codigoWhatsapp, miWhatsapp, guardarEsfuerzo, guardarEstadoDia,
   guardarEstilo as guardarEstiloEnLaCuenta, guardarPartidaBoxJump, guardarPartidaDiscos,
   guardarPartidaHitIt, jefeVencidoHitIt, guardarPartidaKettlebell, guardarPartidaPesaRun, guardarPartidaTurboShake, tablaBoxJump, tablaHitIt, tablaPesaRun, tablaTurboShake, tablaDiscos,
   tablaKettlebell, compararMusculos, editarSesion, elegirMostrarEnAmigos, guardarPeso,
@@ -130,6 +130,7 @@ import {
 import type { VideoConUrl } from "./ui/tarjetaVideos";
 import { iniciarCronometros } from "./ui/cronometro";
 import { conectarSugerencias, reiniciarSugerencias } from "./ui/sugerencias";
+import { conectarBotWhatsapp, reiniciarBotWhatsapp } from "./ui/botWhatsapp";
 import { conectarMiRutina, empezarTestRutina, reiniciarMiRutina } from "./ui/miRutina";
 import { conectarAvisoCambioRutina, cambioRutinaPorAvisar } from "./ui/avisoCambioRutina";
 import { cancelarEspera, empezarEspera } from "./ui/orbita";
@@ -983,6 +984,8 @@ async function arrancar(): Promise<void> {
     }
     // Al salir de Quejas y sugerencias después de enviar, la próxima vez abre con el campo vacío.
     if (ventanaPintada === "sugerencias" && activa.id !== "sugerencias") reiniciarSugerencias();
+    // Al volver a Bot WhatsApp se pregunta otra vez si ya ligó (lo pudo ligar mientras tanto).
+    if (ventanaPintada === "botWhatsapp" && activa.id !== "botWhatsapp") reiniciarBotWhatsapp();
     // Al salir de Mi rutina, la próxima vez abre en su rutina y no a media pregunta.
     if (ventanaPintada === "miRutina" && activa.id !== "miRutina") reiniciarMiRutina();
     // Estadísticas abre con unos segundos de órbita (entrenador, 2026-12-03); al salir se olvida.
@@ -1201,6 +1204,10 @@ async function arrancar(): Promise<void> {
     }
     if (activa.id === "sugerencias") {
       conectarSugerencias(pintar, (texto) => enviarSugerencia({ texto }));
+      return;
+    }
+    if (activa.id === "botWhatsapp") {
+      conectarBotWhatsapp(pintar, async () => (await miWhatsapp({})).data, async () => (await codigoWhatsapp({})).data);
       return;
     }
     if (activa.id === "arcade") {

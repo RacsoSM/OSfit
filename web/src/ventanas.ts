@@ -27,6 +27,7 @@ import { tarjetaAjustes } from "./ui/tarjetaAjustes";
 import { tarjetaSinDatos } from "./ui/tarjetaSinDatos";
 import type { DatosEstadisticas } from "./ui/estadisticas";
 import { ventanaSugerencias } from "./ui/sugerencias";
+import { ventanaBotWhatsapp } from "./ui/botWhatsapp";
 import { ventanaMiRutina } from "./ui/miRutina";
 import { ventanaAdministrador } from "./ui/administrador";
 import type { PlantillaVisible } from "./recomendarRutina";
@@ -56,7 +57,7 @@ import { edadEn, fuerzaPorMusculo, pesoParaFuerza, type FuerzaMusculo } from "./
 
 export type IdVentana =
   | "inicio" | "musculos" | "registro" | "comparar" | "miRutina" | "estadisticas"
-  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake" | "hitit" | "espacio" | "administrador";
+  | "ranking" | "medallas" | "logros" | "videos" | "ajustes" | "resumenMensual" | "notificaciones" | "sugerencias" | "botWhatsapp" | "facturacion" | "arcade" | "juego" | "kettlebell" | "boxjump" | "pesarun" | "turboshake" | "hitit" | "espacio" | "administrador";
 
 /** Todo lo que los listeners de Firestore tienen a mano en cada repintado. */
 export interface DatosCliente {
@@ -404,6 +405,9 @@ export const VENTANAS: readonly Ventana[] = [
   // Quejas y sugerencias (entrenador, 2026-11-24): un campo de texto que le llega como notificación.
   { id: "facturacion", titulo: "Pagos", icono: "💳", grupo: "principal", pintar: (d) => ventanaFacturacion(d.cliente, d.hoy, d.configFacturacion ?? null) },
   { id: "sugerencias", titulo: "Quejas y sugerencias", icono: "💬", grupo: "principal", pintar: () => ventanaSugerencias() },
+  // Bot WhatsApp (entrenador, 2026-12-15): ligar su número y cómo registrar series por audio.
+  // Solo el administrador mientras el bot no tenga número; para abrirlo a todas, quitar `soloCon`.
+  { id: "botWhatsapp", titulo: "Bot WhatsApp", icono: "", grupo: "principal", soloCon: "esAdministrador", pintar: () => ventanaBotWhatsapp() },
   // Solo para el administrador (entrenador, 2026-12-03): uso del Arcade y de Mi rutina.
   { id: "administrador", titulo: "Administrador", icono: "🛡️", grupo: "principal", soloCon: "esAdministrador", pintar: () => ventanaAdministrador() },
   // El Arcade (entrenador, 2026-11-24), debajo de Quejas y sugerencias: reúne los minijuegos.

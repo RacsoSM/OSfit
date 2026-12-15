@@ -242,6 +242,21 @@ export const codigoWhatsapp = onCall({ region: REGION }, async (request) => {
   throw new HttpsError("unavailable", "sin_codigo");
 });
 
+/**
+ * Callable de la web: si ya ligó su WhatsApp (con los últimos 4 números, para que lo reconozca)
+ * y el número del bot, para la sección "Bot WhatsApp".
+ */
+export const miWhatsapp = onCall({ region: REGION }, async (request) => {
+  const clienteId = await clienteDeLaSesion(request);
+  const numeros = await db().collection("whatsappNumeros").where("clienteId", "==", clienteId).limit(1).get();
+  const numero = numeros.docs[0]?.id ?? null;
+  return {
+    ligado: numero !== null,
+    terminaEn: numero && /^\d+$/.test(numero) ? numero.slice(-4) : null,
+    numeroBot: WHATSAPP_NUMERO_BOT.value() || null,
+  };
+});
+
 /** Liga el número con la clienta del código. Un número es de una sola clienta y una clienta tiene un solo número. */
 async function ligarNumero(waId: string, codigo: string): Promise<boolean> {
   const refCodigo = db().collection("whatsappCodigos").doc(codigo);

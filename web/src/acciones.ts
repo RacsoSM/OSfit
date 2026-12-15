@@ -9,6 +9,7 @@ import type { DatosBatalla } from "./batalla";
 import type { Envio } from "./registro";
 import type { EnvioRutinaPropia } from "./ui/armarRutina";
 import { avisarBloqueo, errorSinDatos, modoSinDatos } from "./sinDatos";
+import type { CodigoWhatsapp, EstadoWhatsapp } from "./ui/botWhatsapp";
 
 /**
  * Las llamadas a funciones que puede hacer el cliente: las escrituras y la lectura del
@@ -146,6 +147,10 @@ export const guardarPeso = llamable<{ peso: number }, { ok: true; peso: number }
 
 /** Quejas y sugerencias: le llega al entrenador como notificación (`functions/src/sugerencias.ts`). */
 export const enviarSugerencia = llamable<{ texto: string }, { ok: true }>("enviarSugerencia");
+
+/** Bot WhatsApp: si ya ligó su número, y el código para ligarlo (`registroVozFunciones.ts`). */
+export const miWhatsapp = llamable<Record<string, never>, EstadoWhatsapp>("miWhatsapp", true);
+export const codigoWhatsapp = llamable<Record<string, never>, CodigoWhatsapp>("codigoWhatsapp");
 
 /** "¿Qué tan pesado estuvo tu entrenamiento?" (1 a 10) de una sesión (`functions/src/esfuerzo.ts`). */
 export const guardarEsfuerzo = llamable<{ sesionId: string; esfuerzo: number }, { ok: true }>("guardarEsfuerzo");

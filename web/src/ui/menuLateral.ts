@@ -154,6 +154,8 @@ const TRAZOS: Partial<Record<IdVentana, string>> = {
   facturacion: `<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/>`,
   // Administrador: un escudo.
   administrador: `<path d="M12 3l8 3v6c0 4.5-3.4 8.2-8 9-4.6-.8-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/>`,
+  // Bot WhatsApp: un globo de chat con un micrófono adentro (registra por audio).
+  botWhatsapp: `<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/><rect x="11" y="7.5" width="2.6" height="5" rx="1.3"/><path d="M9.6 11.2a2.7 2.7 0 0 0 5.4 0M12.3 13.9v1.6"/>`,
   sugerencias: `<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>`,
   espacio: `<path d="M12 3l2.3 5.4L20 9l-4.3 3.9L17 19l-5-3-5 3 1.3-6.1L4 9l5.7-.6z"/>`,
   // El engranaje clásico, con sus dientes.
@@ -173,7 +175,7 @@ function icono(id: IdVentana): string {
  */
 const GRUPOS_MENU: readonly { titulo: string | null; ids: readonly IdVentana[] }[] = [
   { titulo: null, ids: ["inicio"] },
-  { titulo: "Tu progreso", ids: ["miRutina", "estadisticas", "resumenMensual", "ranking"] },
+  { titulo: "Tu progreso", ids: ["miRutina", "estadisticas", "resumenMensual", "ranking", "botWhatsapp"] },
   { titulo: "Tu cuenta", ids: ["facturacion", "sugerencias"] },
   { titulo: "Diversión", ids: ["arcade", "espacio"] },
   { titulo: "Administración", ids: ["administrador"] },

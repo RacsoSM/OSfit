@@ -37,7 +37,7 @@ describe("el registro de ventanas", () => {
 
   it("va Inicio, Notificaciones, Músculos, Registro, Amigos, Mi rutina, Estadísticas, Resumen mensual, Ranking, Medallas, Logros, Videos y Ajustes al final", () => {
     expect(VENTANAS.map((v) => v.id)).toEqual(
-      ["inicio", "notificaciones", "musculos", "registro", "comparar", "miRutina", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "administrador", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "turboshake", "hitit", "medallas", "logros", "videos", "ajustes"]
+      ["inicio", "notificaciones", "musculos", "registro", "comparar", "miRutina", "estadisticas", "resumenMensual", "ranking", "facturacion", "sugerencias", "botWhatsapp", "administrador", "arcade", "espacio", "juego", "kettlebell", "boxjump", "pesarun", "turboshake", "hitit", "medallas", "logros", "videos", "ajustes"]
     );
   });
 
@@ -255,7 +255,10 @@ describe("Mi espacio, solo para pruebas", () => {
     expect(puedeVer(espacio, { pruebasEspacio: false })).toBe(false);
     expect(puedeVer(espacio, { pruebasEspacio: true })).toBe(true);
     // Las demás ventanas no piden nada.
-    expect(VENTANAS.filter((v) => !["espacio", "administrador"].includes(v.id)).every((v) => puedeVer(v, {}))).toBe(true);
+    expect(VENTANAS.filter((v) => !["espacio", "administrador", "botWhatsapp"].includes(v.id)).every((v) => puedeVer(v, {}))).toBe(true);
+    // Bot WhatsApp: solo el administrador hasta que el bot tenga número.
+    expect(puedeVer(ventana("botWhatsapp"), {})).toBe(false);
+    expect(puedeVer(ventana("botWhatsapp"), { esAdministrador: true })).toBe(true);
     expect(puedeVer(ventana("turboshake"), {})).toBe(true);
     // Turbo Shake ahora es visible para todos
     // Hit It ya es para todas (2026-12-11).
