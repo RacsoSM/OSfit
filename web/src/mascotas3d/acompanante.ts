@@ -336,10 +336,14 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   let agarrada: { id: number; dx: number; dy: number } | null = null;
   let relojPresion = 0, ultimoAgarre = 0;
 
+  /**
+   * Dónde se la agarra (entrenador, 2026-12-15: "si la atrapó a media animación no lo detecta"): casi
+   * todo su recuadro, no solo el cuerpo quieto, porque saltando, rodando o corriendo se sale de ahí.
+   */
   const encima = (ev: PointerEvent): boolean => {
     if (!rig) return false;
-    const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
-    return !(Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto);
+    const medio = ANCHO * 0.36, margen = 14;
+    return Math.abs(ev.clientX - pos.x) <= medio + margen && ev.clientY <= pos.y + PIE + margen && ev.clientY >= pos.y - (ALTO - PIE) - margen;
   };
 
   function agarrar(): void {
