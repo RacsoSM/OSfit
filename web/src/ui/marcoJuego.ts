@@ -136,7 +136,7 @@ export function densidadJuego(): number {
 const CUADROS_VENTANA = 120;
 /** Los primeros cuadros al abrir un juego traen la carga (imágenes, fuentes): no cuentan. */
 const CUADROS_IGNORADOS = 45;
-const PROPORCION_TIRONES = 0.15;
+const PROPORCION_TIRONES = 0.10;
 
 let intervalos: number[] = [];
 let fluidas = 0;
