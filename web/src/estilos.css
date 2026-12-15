@@ -4589,6 +4589,8 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   position: fixed; left: 0; top: 0; z-index: 9; pointer-events: none; will-change: transform;
 }
 .acompanante[hidden] { display: none; }
+/* Zona de agarre de la mascota: grande, para que sea fácil tocarla aunque esté en movimiento. */
+.acompanante-agarre { position: absolute; left: -6px; top: -6px; width: calc(100% + 12px); height: calc(100% + 22px); pointer-events: auto; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
 /* Lo que persiguen las mascotas por la pantalla (`mascotas3d/acompanante.ts`): imágenes chicas que se mueven con un transform. */
 .acompanante-objetivo { position: fixed; left: 0; top: 0; z-index: 9; width: 44px; height: 44px; pointer-events: none; will-change: transform, opacity; }
 .acompanante-objetivo[hidden] { display: none; }

@@ -88,7 +88,11 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   const letrero = document.createElement("span");
   letrero.className = "acompanante-nombre";
   let nombre = nombreInicial, quitarLetrero = 0;
-  caja.append(letrero, lienzo);
+  // La zona de agarre (entrenador, 2026-12-15): un cuadro grande y transparente sobre ella, que sí
+  // recibe el toque y no deja que el teléfono desplace la pantalla ni abra su menú de pulsación larga.
+  const agarre = document.createElement("div");
+  agarre.className = "acompanante-agarre";
+  caja.append(letrero, lienzo, agarre);
   document.body.append(caja);
 
   const ren = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true, alpha: true, powerPreference: "low-power" });
@@ -341,9 +345,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
    * todo su recuadro, no solo el cuerpo quieto, porque saltando, rodando o corriendo se sale de ahí.
    */
   const encima = (ev: PointerEvent): boolean => {
-    if (!rig) return false;
-    const medio = ANCHO * 0.36, margen = 14;
-    return Math.abs(ev.clientX - pos.x) <= medio + margen && ev.clientY <= pos.y + PIE + margen && ev.clientY >= pos.y - (ALTO - PIE) - margen;
+    return !!rig && ev.target === agarre;
   };
 
   function agarrar(): void {
@@ -376,6 +378,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
 
   const alApuntar = (ev: PointerEvent): void => {
     if (!rig || !visible) return;
+    if (ev.target === agarre) { try { agarre.setPointerCapture(ev.pointerId); } catch { /* sin captura */ } }
     // Si se perdió el aviso de soltar (el teléfono a veces no lo manda), un toque nuevo la suelta.
     if (agarrada) soltarCarga();
     clearTimeout(relojPresion); toque = null;
@@ -395,7 +398,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }
     // Si el dedo se mueve antes de tiempo es que va a desplazar la pantalla, no a agarrarla.
     // Con ella corriendo, seguirla con el dedo no cuenta como desplazar.
-    if (toque && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > HOLGURA && !encima(ev)) {
+    if (toque && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > HOLGURA && ev.target !== agarre && !agarre.hasPointerCapture(ev.pointerId)) {
       clearTimeout(relojPresion); toque = null;
     } else if (toque && ev.pointerId === toque.id) { toque.x = ev.clientX; toque.y = ev.clientY; }
   };
