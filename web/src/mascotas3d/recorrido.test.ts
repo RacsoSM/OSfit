@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ORILLA, camino, esquinaLibre, esquinas, otraEsquina, actividadAlAzar, actividadesDe, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
+import { ORILLA, camino, esquinaCercana, esquinaLibre, esquinas, otraEsquina, actividadAlAzar, actividadesDe, puntosDeCarrera, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso } from "./recorrido";
 import { longitudRuta, puntoEnRuta, rutaDePersecucion } from "./recorrido";
 
 describe("por dónde anda la mascota", () => {
@@ -163,5 +163,19 @@ describe("varias mascotas a la vez", () => {
   it("si todas están apartadas, va a cualquier otra", () => {
     const d = esquinaLibre({ x: 34, y: 700 }, esq, esq.slice(1), () => 0);
     expect(d).not.toEqual({ x: 34, y: 700 });
+  });
+});
+
+describe("esquinaCercana", () => {
+  const esq = esquinas(390, 800, 700);
+  it("va a la esquina más cercana de donde se suelta", () => {
+    expect(esquinaCercana({ x: 300, y: 650 }, esq, [])).toEqual({ x: 390 - ORILLA, y: 700 });
+    expect(esquinaCercana({ x: 100, y: 200 }, esq, [])).toEqual(esq[2]);
+  });
+  it("salta las apartadas por otra mascota", () => {
+    expect(esquinaCercana({ x: 300, y: 650 }, esq, [esq[1]!])).not.toEqual(esq[1]);
+  });
+  it("si todas están apartadas, usa la más cercana", () => {
+    expect(esquinaCercana({ x: 300, y: 650 }, esq, esq)).toEqual(esq[1]);
   });
 });

@@ -61,6 +61,13 @@ export function otraEsquina(p: Punto, esq: Punto[], azar: () => number = Math.ra
   return otras[Math.min(otras.length - 1, Math.floor(azar() * otras.length))]!;
 }
 
+/** La esquina libre más cercana a `p` (a donde corre al soltarla). Si todas están apartadas, la más cercana. */
+export function esquinaCercana(p: Punto, esq: Punto[], ocupadas: Punto[]): Punto {
+  const d = (e: Punto): number => Math.hypot(e.x - p.x, e.y - p.y);
+  const libres = esq.filter((e) => !ocupadas.some((o) => Math.hypot(o.x - e.x, o.y - e.y) < 12));
+  return (libres.length ? libres : esq).reduce((m, e) => (d(e) < d(m) ? e : m));
+}
+
 /**
  * Con varias mascotas (la manada, entrenador 2026-12-06): una esquina distinta de la más cercana
  * y que no haya apartado otra mascota (`ocupadas`, a dónde van o donde duermen las demás). Si no

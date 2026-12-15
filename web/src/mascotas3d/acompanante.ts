@@ -5,7 +5,7 @@ import { crearGatoGlb, type GatoGlb } from "./gatoGlb";
 import { MODELOS } from "./gatoModelos";
 import { juguetesDe, spriteDe, type TipoObjetivo } from "./juguetes";
 import { RAZAS } from "./razas";
-import { ORILLA, camino, longitudRuta, puntoEnRuta, rutaDePersecucion, esquinaLibre, esquinas, puntosDeCarrera, type Especie, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
+import { ORILLA, camino, longitudRuta, puntoEnRuta, rutaDePersecucion, esquinaLibre, esquinaCercana, esquinas, puntosDeCarrera, type Especie, rutinaAlDespertar, rutinaAlFestejar, rutinaAlTocar, zonas, type Paso, type Punto } from "./recorrido";
 
 /**
  * La mascota que acompaña mientras se usa la app (entrenador, 2026-12-06).
@@ -319,17 +319,80 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
   /** Ajusta la posición si cambió la pantalla (girar el teléfono, la barra que se oculta). */
   function acomodar(): void {
     const { w, abajo } = pantalla();
-    pos.x = Math.max(ORILLA, Math.min(w - ORILLA, pos.x));
-    pos.y = Math.min(abajo, pos.y);
+    if (!agarrada) {
+      pos.x = Math.max(ORILLA, Math.min(w - ORILLA, pos.x));
+      pos.y = Math.min(abajo, pos.y);
+    }
     ruta = ruta.map((p) => ({ x: Math.max(ORILLA, Math.min(w - ORILLA, p.x)), y: Math.min(abajo, p.y) }));
   }
   addEventListener("resize", acomodar);
 
-  // El toque: se mira dónde fue, sin taparle nada a la app (el toque sigue de largo).
-  const alApuntar = (ev: PointerEvent): void => {
-    if (!rig || !visible) return;
+  // El toque y la carga. Un toque corto la despierta (se decide al soltar); si se deja presionado
+  // sobre ella (entrenador, 2026-12-15) la agarra: se mueve con el dedo a cualquier punto de la
+  // pantalla y al soltarla corre a una esquina a seguir con sus animaciones. Los toques siguen de
+  // largo a la app mientras no la agarre.
+  const PRESION_MS = 450, HOLGURA = 10;
+  let toque: { id: number; x: number; y: number; t: number } | null = null;
+  let agarrada: { id: number; dx: number; dy: number } | null = null;
+  let relojPresion = 0, ultimoAgarre = 0;
+
+  const encima = (ev: PointerEvent): boolean => {
+    if (!rig) return false;
     const alto = 1.0 * rig.raiz.scale.x * PX, anchoM = 0.8 * rig.raiz.scale.x * PX;
-    if (Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto) return;
+    return !(Math.abs(ev.clientX - pos.x) > anchoM / 2 || ev.clientY > pos.y + 4 || ev.clientY < pos.y - alto);
+  };
+
+  function agarrar(): void {
+    if (!toque || !rig || !visible) return;
+    const { id, x, y } = toque;
+    quitarObjetivo();
+    apartadas.delete(yo);
+    ruta = []; pasos = [];
+    agarrada = { id, dx: pos.x - x, dy: pos.y - y };
+    modo = "carga"; hasta = Infinity; ponerPose(estado, "festeja");
+    ultimoAgarre = performance.now();
+    navigator.vibrate?.(25);
+    const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
+    soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 2);
+  }
+
+  /** La suelta: corre a la esquina libre más cercana y sigue con su rutina de siempre. */
+  function soltarCarga(): void {
+    agarrada = null; toque = null;
+    const { w, h, abajo } = pantalla();
+    const destino = esquinaCercana(pos, esquinas(w, h, abajo), otras());
+    apartadas.set(yo, destino);
+    ruta = [destino];
+    pasos = [{ pose: "reposo", dur: 1.5 }, ...rutinaAlDespertar(Math.random, especie)];
+    modo = "corre"; ponerPose(estado, "corre");
+  }
+
+  const alApuntar = (ev: PointerEvent): void => {
+    if (!rig || !visible || agarrada) return;
+    if (!encima(ev)) return;
+    toque = { id: ev.pointerId, x: ev.clientX, y: ev.clientY, t: performance.now() };
+    clearTimeout(relojPresion);
+    relojPresion = window.setTimeout(agarrar, PRESION_MS);
+  };
+  const alMover = (ev: PointerEvent): void => {
+    if (agarrada && ev.pointerId === agarrada.id) {
+      const { w, h } = pantalla();
+      pos.x = Math.max(20, Math.min(w - 20, ev.clientX + agarrada.dx));
+      pos.y = Math.max(40, Math.min(h, ev.clientY + agarrada.dy));
+      return;
+    }
+    // Si el dedo se mueve antes de tiempo es que va a desplazar la pantalla, no a agarrarla.
+    if (toque && ev.pointerId === toque.id && Math.hypot(ev.clientX - toque.x, ev.clientY - toque.y) > HOLGURA) {
+      clearTimeout(relojPresion); toque = null;
+    }
+  };
+  const alSoltar = (ev: PointerEvent): void => {
+    if (agarrada && ev.pointerId === agarrada.id) { soltarCarga(); return; }
+    if (!toque || ev.pointerId !== toque.id) return;
+    clearTimeout(relojPresion);
+    const corto = ev.type === "pointerup" && performance.now() - toque.t < PRESION_MS;
+    toque = null;
+    if (!corto || !rig) return;
     empezar(rutinaAlTocar(Math.random, especie));
     const c = new THREE.Vector3(); rig.cabeza.getWorldPosition(c);
     soltar("corazon", c.add(new THREE.Vector3(0, 0.3, 0)), 3);
@@ -340,7 +403,18 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     }
     alTocar();
   };
+  // Agarrada, el dedo no debe desplazar la pantalla ni abrir el menú de pulsación larga.
+  const noDesplazar = (ev: TouchEvent): void => { if (agarrada && ev.cancelable) ev.preventDefault(); };
+  const noMenu = (ev: Event): void => { if (agarrada || toque) ev.preventDefault(); };
+  // Al soltar tras agarrarla, el "clic" no debe llegar a lo que haya debajo.
+  const noClic = (ev: Event): void => { if (agarrada || performance.now() - ultimoAgarre < 400) { ev.stopPropagation(); ev.preventDefault(); } };
   document.addEventListener("pointerdown", alApuntar, { capture: true, passive: true });
+  document.addEventListener("pointermove", alMover, { capture: true, passive: true });
+  document.addEventListener("pointerup", alSoltar, { capture: true, passive: true });
+  document.addEventListener("pointercancel", alSoltar, { capture: true, passive: true });
+  document.addEventListener("touchmove", noDesplazar, { capture: true, passive: false });
+  document.addEventListener("contextmenu", noMenu, { capture: true });
+  document.addEventListener("click", noClic, { capture: true });
 
   let antes = performance.now(), zz = 0, cuadro = 0, pedido = 0;
   function ciclo(ahora: number): void {
@@ -441,6 +515,7 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
     mostrar(si: boolean): void {
       if (si === visible) return;
       visible = si; caja.hidden = !si;
+      if (!si && agarrada) soltarCarga();
       if (per) per.el.hidden = !si;
       if (si) {
         antes = performance.now(); acomodar();
@@ -453,7 +528,10 @@ export function crearAcompanante(raza: string, alTocar: () => void = () => {}, n
       clearTimeout(quitarLetrero);
       apartadas.delete(yo);
       removeEventListener("resize", acomodar);
-      document.removeEventListener("pointerdown", alApuntar, { capture: true });
+      clearTimeout(relojPresion);
+      for (const [t, f] of [["pointerdown", alApuntar], ["pointermove", alMover], ["pointerup", alSoltar], ["pointercancel", alSoltar], ["touchmove", noDesplazar], ["contextmenu", noMenu], ["click", noClic]] as const) {
+        document.removeEventListener(t, f as EventListener, { capture: true });
+      }
       if (rig) liberar(rig.raiz);
       ren.dispose();
       caja.remove();
