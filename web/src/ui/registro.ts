@@ -6,6 +6,7 @@ import { armarResumen, filasDelResumen, sesionDeEnvio, type FilaEjercicio, type 
 import { insigniaRango } from "./insigniaRango";
 import { lunesDe, type SemanaCiclo } from "../ciclo";
 import { COACHES, DURACIONES, INDOOR } from "../indoor";
+import { factorPorOrden, type Previo } from "../fatigaOrden";
 import { escalonesDe, marcaRecord, mejorSerie, metaRecord, recomendacion, serieExagerada, tocaRecord, type Escalones } from "../pesoSugerido";
 import { PILAS, aKg, deKg, etiquetaUnidad, lbAKg } from "../barras";
 import { abrirEn, cargaDe, pasoKg, valoresPeso, valoresReps } from "../selectorSerie";
@@ -993,6 +994,24 @@ function notaMolestia(delBanco: EjercicioBanco | undefined, letra?: "A" | "B"): 
 }
 
 /**
+ * Cuánto baja el peso sugerido por el lugar del ejercicio en la rutina (entrenador, 2026-12-15;
+ * la cuenta en `fatigaOrden.ts`): 1 si va primero o no cansa su músculo.
+ */
+function factorOrden(e: EjercicioBorrador): number {
+  if (!paraSugerir) return 1;
+  const lista = estado.borrador?.ejercicios ?? [];
+  const pos = lista.indexOf(e);
+  if (pos <= 0) return 1;
+  const musculosDe = (id: string) => paraSugerir?.banco.find((b) => b.id === id)?.musculos;
+  const previos: Previo[] = [];
+  for (const x of lista.slice(0, pos)) {
+    const musculos = musculosDe(x.ejercicioId);
+    if (musculos && x.series.length > 0) previos.push({ musculos, series: x.series.length });
+  }
+  return factorPorOrden(paraSugerir.sesiones, e.ejercicioId, previos, musculosDe(e.ejercicioId), musculosDe);
+}
+
+/**
  * El peso sugerido del ejercicio, ya en la unidad en que anota ("32.5", "6" barras): uno solo
  * para todas sus series, sacado del historial (ver `repsObjetivo`), así no cambia mientras
  * anota. Null si no aplica: no es de peso, se corrige un entrenamiento viejo o nunca lo ha hecho
@@ -1000,8 +1019,10 @@ function notaMolestia(delBanco: EjercicioBanco | undefined, letra?: "A" | "B"): 
  */
 export function pesoSugerido(e: EjercicioBorrador): { valor: string; repsMin: number; repsMax: number } | null {
   if (!paraSugerir || e.tipo !== "peso" || estado.borrador?.edicion) return null;
-  const mejor = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
-  if (!mejor) return null;
+  const mejorBruta = mejorSerie(paraSugerir.sesiones, e.ejercicioId);
+  if (!mejorBruta) return null;
+  const f = factorOrden(e);
+  const mejor = f === 1 ? mejorBruta : { ...mejorBruta, peso: mejorBruta.peso * f, unoRm: mejorBruta.unoRm * f };
   const u = e.unidad ?? "kg";
   const r = recomendacion(mejor, paraSugerir.semana, escalonesPara(e.ejercicioId, u, pasoDe(e)));
   const valor = u === "kg" ? r.kg : deKg(r.kg, u, e.ejercicioId);
