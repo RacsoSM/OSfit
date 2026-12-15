@@ -261,8 +261,13 @@ function seriesDe(palabras: string[], dudas: string[], nombre: string): SerieDic
     dudas.push(`${nombre}: no se pudo emparejar cada peso con sus repeticiones`);
     return series;
   }
+  // Si una serie dice "barras" (o libras), las que no dicen unidad usan la misma: nadie repite
+  // la unidad en cada serie ("9 barras por 12, luego 10 por 10").
+  let ultimaUnidad: Unidad | null = null;
   for (let k = 0; k < numeros.length; k += 2) {
-    series.push({ peso: numeros[k].valor, reps: numeros[k + 1].valor, unidad: numeros[k].unidad ?? "kg" });
+    const unidad = numeros[k].unidad ?? ultimaUnidad ?? "kg";
+    if (numeros[k].unidad) ultimaUnidad = numeros[k].unidad;
+    series.push({ peso: numeros[k].valor, reps: numeros[k + 1].valor, unidad });
   }
 
   if (seriesDichas !== null && seriesDichas !== series.length) {

@@ -57,6 +57,10 @@ describe("interpretarDictado con los audios de prueba", () => {
   it("7: pec deck con barras y numeros con letra", () => {
     expect(resumen("Hice el pec deck con siete barras por seis repeticiones.").ejercicios).toEqual(["pec-deck: 7 barrasx6"]);
   });
+  it("las series sin unidad heredan la de la primera serie del mismo ejercicio", () => {
+    expect(resumen("hice jalon al pecho con 9 barras por 12, luego 10 por 10 y 11 por 8").ejercicios)
+      .toEqual(["jalon-pecho: 9 barrasx12, 10 barrasx10, 11 barrasx8"]);
+  });
   it("8 y 9: una correccion a media frase se queda con el ultimo peso", () => {
     expect(resumen("Ejemplo, hice hip thrust con 60 kilos, no. 75 kilos por 8.").ejercicios).toEqual(["hip-thrust: 75x8"]);
     expect(resumen("Press banca, 70 kilos, no, 75 kilos por 8.").ejercicios).toEqual(["press-banca: 75x8"]);

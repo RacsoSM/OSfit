@@ -162,7 +162,7 @@ export function textoResumen(interpretado: Interpretacion, guardables: readonly 
   const lineas = interpretado.ejercicios.filter((e) => ids.has(e.ejercicioId)).map(lineaDeSeries);
   const partes = ["Anoté esto:", ...lineas];
   const todas = [...interpretado.dudas, ...dudas];
-  if (todas.length > 0) partes.push("", `No estoy seguro de: ${todas.join("; ")}.`);
+  if (todas.length > 0) partes.push("", `No estoy seguro de: ${todas.map((d) => d.replace(/[.\s]+$/, "")).join("; ")}.`);
   partes.push("", "Si algo está mal, toca Corregir y mándame otro audio.");
   const texto = partes.join("\n");
   return texto.length <= 1024 ? texto : texto.slice(0, 1020) + "...";
