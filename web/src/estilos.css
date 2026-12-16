@@ -2018,6 +2018,10 @@ button.registro-grupo.registro-grupo-hoy-tarjeta {
   font: inherit; font-size: 10px; font-weight: 800; line-height: 1.4; text-align: center;
   font-variant-numeric: tabular-nums; -webkit-tap-highlight-color: transparent;
 }
+/* El descanso, justo debajo del tiempo entrenando, en la misma etiqueta. */
+.cronometro-chip-descanso { display: block; margin-top: -1px; opacity: 0.85; }
+.cronometro-chip-descanso[hidden] { display: none; }
+.cronometro-chip:has(.cronometro-chip-descanso:not([hidden])) { border-radius: 12px; }
 .cronometro-chip:focus-visible { outline: 2px solid var(--primario); outline-offset: 2px; }
 .cronometro-tiempo { font-variant-numeric: tabular-nums; }
 .cronometro-popover {

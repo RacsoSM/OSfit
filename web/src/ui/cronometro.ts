@@ -34,7 +34,8 @@ export function cronometro(desde: number, ahora = Date.now(), descanso?: number 
   return `
     <div class="cronometro-menu${clase ? ` ${clase}` : ""}">
       <button type="button" class="cronometro-chip" aria-expanded="false" aria-label="Ver el tiempo del entrenamiento">
-        <span class="cronometro-tiempo cronometro-chip-total" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>
+        <span class="cronometro-tiempo cronometro-chip-total" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</span>${hay ? `
+        <span class="cronometro-chip-descanso"${oculto}><span class="cronometro-tiempo" data-desde="${dd}">${texto}</span></span>` : ""}
       </button>
       <div class="cronometro-popover" hidden>
         <div class="cronometro-fila" role="timer" aria-label="Tiempo entrenando"><span>Entrenando</span><b class="cronometro-tiempo" data-desde="${desde}">${tiempoTranscurrido(ahora - desde)}</b></div>${hay ? `
@@ -48,7 +49,7 @@ export function cronometro(desde: number, ahora = Date.now(), descanso?: number 
  * escribe su serie). Si va escondido porque no había ninguna serie completa, se destapa.
  */
 export function mostrarDescanso(desde: number): void {
-  document.querySelectorAll<HTMLElement>(".cronometro-descanso").forEach((caja) => {
+  document.querySelectorAll<HTMLElement>(".cronometro-descanso, .cronometro-chip-descanso").forEach((caja) => {
     caja.hidden = false;
     const tiempo = caja.querySelector<HTMLElement>("[data-desde]");
     if (!tiempo) return;
