@@ -1089,6 +1089,10 @@ body.menu-abierto { overflow: hidden; }
            max(4px, calc(env(safe-area-inset-bottom) - 12px)) calc(8px + env(safe-area-inset-left));
   background: var(--superficie);
   border-top: 1px solid var(--superficie-alta);
+  /* Capa propia: en iPhone, al desplegar un grupo de "Elegir ejercicio" la página crece de golpe
+     mientras Safari mueve su barra, y lo fijo sin capa propia se quedaba a media pantalla
+     (clienta, 2026-12-16). Con capa propia lo pinta la GPU y sigue pegado al fondo. */
+  transform: translateZ(0); -webkit-backface-visibility: hidden; backface-visibility: hidden;
 }
 /* Con el teclado abierto (`ui/teclado.ts`, solo en pantallas táctiles) la barra se esconde: en
    iPhone se quedaba flotando a media pantalla al escribir (entrenador, 2026-12-10). */
