@@ -318,6 +318,24 @@ export function empezarGuiado(d: DatosRegistro, ahora = Date.now()): boolean {
 }
 
 /**
+ * Lo mismo que "▶ Iniciar entrenamiento" dentro de Registro, para quien no entrena a distancia
+ * y toca el botón o la carta de Inicio (entrenador, 2026-12-18): entrenamiento en blanco, sin
+ * ejercicios cargados. Con uno abierto lo deja en el que lleva. Devuelve si empezó uno nuevo,
+ * para que quien la llama marque la asistencia.
+ */
+export function empezarEnBlanco(d: Pick<DatosRegistro, "hoy">, ahora = Date.now()): boolean {
+  estado.guardado = false;
+  estado.cierreAuto = null;
+  estado.error = null;
+  estado.aviso = null;
+  estado.vista = "capturar";
+  if (estado.borrador) return false;
+  guardarBorrador(nuevoBorrador(idNuevo(), d.hoy, ahora));
+  posicionElegir = 0;
+  return true;
+}
+
+/**
  * Cierra el entrenamiento abierto si lleva más de `HORAS_CIERRE` (entrenador, 2026-10-20): lo
  * manda por la cola con lo completo, o lo descarta si no tiene nada completo. El entrenamiento
  * vive solo en el teléfono, así que esto lo revisa la página (`main.ts`: al abrir, al volver y

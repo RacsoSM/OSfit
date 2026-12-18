@@ -100,7 +100,7 @@ import {
   BARRA, MS_ESPERA_ESTADISTICAS, VENTANAS, contenidoDe, datosRegistro, fuerzaDelCliente, puedeVer, tituloCabecera, ventana, type IdVentana,
 } from "./ventanas";
 import {
-  avisarCambiosDelBorrador, borradorAbierto, cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
+  avisarCambiosDelBorrador, borradorAbierto, cabeceraRegistro, cerrarSiVencido, conectarRegistro, empezarEnBlanco, empezarGuiado, entrenamientoAbierto, vistaDesdeHistorial,
 } from "./ui/registro";
 import type { DatosRegistro } from "./ui/registro";
 import { alSalirDelJuego, soltarMarcoJuego } from "./ui/marcoJuego";
@@ -1282,12 +1282,24 @@ async function arrancar(): Promise<void> {
     // El entrenamiento guiado vive en Registro: se arma ahí y se abre esa ventana, así
     // "atrás" regresa a Inicio y lo anotado queda en el mismo borrador que Registro.
     const empezarDesdeInicio = async () => {
-      // Sin entrenar a distancia no hay guiado: Registro, vacío o con lo que ya tenga abierto.
+      let r = datosRegistro(datos);
+      // Sin entrenar a distancia no hay guiado: abre el entrenamiento en blanco, como "Iniciar
+      // entrenamiento" de Registro (con su check-in y su asistencia), o el que ya lleve abierto.
       if (datos.cliente.entrenaADistancia !== true) {
+        if (entrenamientoAbierto() === "edicion") {
+          alert("Estás editando un entrenamiento pasado. Guarda o cancela esos cambios en Registro primero.");
+          abrirVentana("registro");
+          return;
+        }
+        if (!entrenamientoAbierto()) {
+          if (!(await antesDeEntrenar(r, datos.cliente.sexo))) return;
+          if (empezarEnBlanco(r)) marcarAsistencia({}).catch(() => {});
+        } else {
+          empezarEnBlanco(r);
+        }
         abrirVentana("registro");
         return;
       }
-      let r = datosRegistro(datos);
       // Sin el banco no se puede ligar ningún ejercicio y saldría un entrenamiento vacío.
       if (!entrenamientoAbierto() && r.banco.length === 0) {
         alert("Todavía estamos cargando tus ejercicios. Intenta otra vez en un momento.");
