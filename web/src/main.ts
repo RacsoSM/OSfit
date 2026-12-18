@@ -1281,7 +1281,12 @@ async function arrancar(): Promise<void> {
     if (activa.id !== "inicio") return;
     // El entrenamiento guiado vive en Registro: se arma ahí y se abre esa ventana, así
     // "atrás" regresa a Inicio y lo anotado queda en el mismo borrador que Registro.
-    document.querySelector("#empezar-entrenamiento")?.addEventListener("click", async () => {
+    const empezarDesdeInicio = async () => {
+      // Sin entrenar a distancia no hay guiado: Registro, vacío o con lo que ya tenga abierto.
+      if (datos.cliente.entrenaADistancia !== true) {
+        abrirVentana("registro");
+        return;
+      }
       let r = datosRegistro(datos);
       // Sin el banco no se puede ligar ningún ejercicio y saldría un entrenamiento vacío.
       if (!entrenamientoAbierto() && r.banco.length === 0) {
@@ -1300,6 +1305,19 @@ async function arrancar(): Promise<void> {
       }
       if (empezarGuiado(r)) marcarAsistencia({}).catch(() => {});
       abrirVentana("registro");
+    };
+    const botonEmpezar = document.querySelector("#empezar-entrenamiento");
+    botonEmpezar?.addEventListener("click", empezarDesdeInicio);
+    // Tocar la carta de hoy (entrenador, 2026-12-18): a distancia es como pulsar "Empezar
+    // entrenamiento guiado"; los demás abren Registro vacío. Los botones y enlaces de la carta
+    // (ver más, RPE, cambiar el día, hoy no voy) siguen con lo suyo.
+    const cartaHoy = document.querySelector<HTMLElement>(".dia-hoy");
+    cartaHoy?.classList.add("dh-tocable");
+    cartaHoy?.addEventListener("click", (e) => {
+      const t = e.target as HTMLElement;
+      if (t.closest("button, a, input, select, textarea, label, [role='button']")) return;
+      if (botonEmpezar) void empezarDesdeInicio();
+      else abrirVentana("registro");
     });
     conectarRpe(pintar, async (semana, desde) => (await conPlazo(cambiarSemana({ semana, desde }), 15_000)).data);
     conectarAccionDia(pintar, (diaIndex) => {

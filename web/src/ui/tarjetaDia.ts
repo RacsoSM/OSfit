@@ -153,10 +153,14 @@ export function diaDeHoy(
  */
 export function botonEntrenar(
   dia: { ejercicios: readonly Ejercicio[] } | null,
-  abierto: "nuevo" | "edicion" | null
+  abierto: "nuevo" | "edicion" | null,
+  /** Quien no entrena a distancia no tiene guiado: su botón abre Registro vacío (2026-12-18). */
+  aDistancia = true
 ): string {
-  if (!dia || dia.ejercicios.length === 0) return "";
-  const texto = abierto === "nuevo" ? "Continuar entrenamiento" : "Empezar entrenamiento guiado";
+  if (aDistancia && (!dia || dia.ejercicios.length === 0)) return "";
+  const texto = abierto === "nuevo"
+    ? "Continuar entrenamiento"
+    : aDistancia ? "Empezar entrenamiento guiado" : "Iniciar entrenamiento";
   // Triángulo dibujado y no el carácter ▶: el carácter se sienta en la línea base de la fuente
   // y se ve más alto que el texto; el SVG se centra exacto con `align-items: center`.
   const play = `<svg class="dh-empezar-play" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 2.5v15l13-7.5z" fill="currentColor"/></svg>`;
