@@ -136,6 +136,7 @@ main {
    pastilla, y abajo el botón de empezar con las dos acciones en un renglón partido. Sin fondo de
    color: es una tarjeta como las demás, y la paleta solo marca el RPE y el botón. Cada estilo
    ajusta letras y colores con `--dh-acento` y `--dh-linea` (los separadores). */
+.dia-hoy.dh-tocable { cursor: pointer; }
 .dia-hoy { --dh-acento: var(--primario); --dh-linea: rgba(255, 255, 255, 0.08); }
 .dh-cabecera { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .dh-textos { min-width: 0; }

@@ -309,8 +309,9 @@ function inicio(d: DatosCliente): string {
       ${tarjetaRecordatorioPago(recordatorioPago(d.cliente, d.hoy))}
       ${tarjetaDia(d.cliente, d.hoy, acciones, d.asistencias,
         // El modo guiado, solo para quien entrena a distancia (entrenador, 2026-10-21): en el
-        // gimnasio lo guía él. Los demás siguen con Registro, que también continúa uno abierto.
-        d.cliente.entrenaADistancia === true ? botonEntrenar(diaDeHoy(d.cliente, d.hoy, d.asistencias), entrenamientoAbierto()) : "",
+        // gimnasio lo guía él. Los demás tienen el mismo botón, que abre Registro vacío
+        // (entrenador, 2026-12-18).
+        botonEntrenar(diaDeHoy(d.cliente, d.hoy, d.asistencias), entrenamientoAbierto(), d.cliente.entrenaADistancia === true),
         d.indiceBanco,
         { pastilla: pastillaRpe(rpe.semana), barra: barraCiclo(rpe.semana), nota: notaRpe(rpe.sugerencia, rpe.semana) },
         d.ejerciciosAbiertos === true)}

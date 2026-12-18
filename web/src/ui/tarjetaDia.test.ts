@@ -271,4 +271,9 @@ describe("botonEntrenar", () => {
     expect(botonEntrenar(null, null)).toBe("");
     expect(botonEntrenar({ ejercicios: [] }, null)).toBe("");
   });
+  it("sin entrenar a distancia sale siempre como Iniciar entrenamiento", () => {
+    expect(botonEntrenar(dia, null, false)).toContain("Iniciar entrenamiento");
+    expect(botonEntrenar(null, null, false)).toContain("Iniciar entrenamiento");
+    expect(botonEntrenar(dia, "nuevo", false)).toContain("Continuar entrenamiento");
+  });
 });

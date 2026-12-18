@@ -81,11 +81,14 @@ describe("la ventana Inicio", () => {
     expect(lejos).not.toContain('id="falta-hoy"');
   });
 
-  it("el botón del entrenamiento guiado solo le sale a quien entrena a distancia", () => {
+  it("el botón de entrenar sale a todas: guiado a distancia, Registro vacío si no", () => {
     const conRutina = { ...cliente, ultimoDia: 0, ultimoDiaFecha: "2026-09-14", ultimoDiaEsAncla: true, rutinaAsignada: { id: "r1", nombre: "R", dias: [{ nombreDia: "Pierna", ejercicios: [{ nombre: "Sentadilla", series: 4, repeticiones: "10", pesoONota: "" }] }] } } as Cliente;
-    expect(contenidoDe(ventana("inicio"), datos({ cliente: conRutina }))).not.toContain('id="empezar-entrenamiento"');
-    expect(contenidoDe(ventana("inicio"), datos({ cliente: { ...conRutina, entrenaADistancia: true } })))
-      .toContain('id="empezar-entrenamiento"');
+    const presencial = contenidoDe(ventana("inicio"), datos({ cliente: conRutina }));
+    expect(presencial).toContain('id="empezar-entrenamiento"');
+    expect(presencial).toContain("Iniciar entrenamiento");
+    const adistancia = contenidoDe(ventana("inicio"), datos({ cliente: { ...conRutina, entrenaADistancia: true } }));
+    expect(adistancia).toContain('id="empezar-entrenamiento"');
+    expect(adistancia).toContain("Empezar entrenamiento guiado");
   });
 
   it("el recordatorio de pago va arriba de todo, antes de la tarjeta del día", () => {
