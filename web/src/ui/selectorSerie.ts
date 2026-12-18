@@ -35,6 +35,21 @@ function pintarRueda(el: HTMLElement, r: Rueda): void {
   requestAnimationFrame(() => { el.scrollTop = r.indice * ALTO; });
 }
 
+/** Cada vez que la rueda cae en otro valor: "toc" en el número y una vibración corta (si el teléfono la tiene). */
+function sentirCambios(el: HTMLElement, rueda: () => Rueda): void {
+  let ultimo = -1;
+  el.addEventListener("scroll", () => {
+    const n = rueda().valores.length;
+    const i = Math.min(n - 1, Math.max(0, Math.round(el.scrollTop / ALTO)));
+    if (ultimo === -1) { ultimo = i; return; }
+    if (i === ultimo) return;
+    ultimo = i;
+    const v = el.children[i] as HTMLElement | undefined;
+    if (v) { v.classList.remove("toc"); void v.offsetWidth; v.classList.add("toc"); }
+    navigator.vibrate?.(6);
+  }, { passive: true });
+}
+
 const valorDe = (el: HTMLElement, r: Rueda): number => r.valores[Math.min(r.valores.length - 1, Math.max(0, Math.round(el.scrollTop / ALTO)))];
 
 export function abrirSelector(p: PedidoSelector): void {
@@ -73,6 +88,11 @@ export function abrirSelector(p: PedidoSelector): void {
   const wReps = velo.querySelector<HTMLElement>("#sel-reps")!;
   if (wPeso && ruedaPeso) pintarRueda(wPeso, ruedaPeso);
   pintarRueda(wReps, p.reps.rueda);
+  // Primero se deja que las ruedas se coloquen en su valor inicial, luego se empieza a sentir.
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    if (wPeso) sentirCambios(wPeso, () => ruedaPeso!);
+    sentirCambios(wReps, () => p.reps.rueda);
+  }));
 
   const cerrar = () => { velo.remove(); p.alCerrar(); };
   velo.addEventListener("click", (ev) => {

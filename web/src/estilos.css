@@ -5120,7 +5120,10 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   overscroll-behavior: contain; touch-action: pan-y;
 }
 .sel-rueda::-webkit-scrollbar { display: none; }
-.sel-valor { height: 48px; line-height: 48px; font-size: 26px; font-weight: 600; color: var(--texto-tenue); scroll-snap-align: center; }
+.sel-valor { height: 48px; line-height: 48px; font-size: 26px; font-weight: 600; color: var(--texto-tenue); scroll-snap-align: center; scroll-snap-stop: always; }
+.sel-valor.toc { animation: sel-toc 0.16s ease-out; color: var(--texto); }
+@keyframes sel-toc { 0% { transform: scale(1); } 40% { transform: scale(1.18) rotate(-1.5deg); } 70% { transform: scale(0.97) rotate(1deg); } 100% { transform: scale(1); } }
+@media (prefers-reduced-motion: reduce) { .sel-valor.toc { animation: none; } }
 .sel-marco {
   position: absolute; left: 0; right: 0; top: 34px; margin-top: 72px; height: 48px; pointer-events: none;
   border-radius: 12px; background: color-mix(in srgb, var(--primario) 12%, transparent);
