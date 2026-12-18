@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import type { EjercicioBanco, Sesion } from "../datos";
 import { indiceBanco } from "../banco";
 import { agregarBiserie, agregarCaida, agregarEjercicio, borradorDeSesion, marcarCompleto, nuevoBorrador, paraEnviar, type Borrador } from "../registro";
-import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, ponerGrupoAbierto, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
+import { avisoReps, avisoTerminadoSinDatos, cerrarSiVencido, cabeceraRegistro, empezarEnBlanco, empezarGuiado, entrenamientoAbierto, ponerBusquedaRegistro, ponerGrupoAbierto, marcarPremioResumen, ponerEstadoRegistro, ventanaRegistro, type DatosRegistro } from "./registro";
 
 const press: EjercicioBanco = {
   id: "press-banca", nombre: "Press de banca", alias: ["press banca"], tipo: "peso", grupo: "pecho",
@@ -473,6 +473,13 @@ describe("entrenamiento guiado", () => {
     ponerEstadoRegistro({ vista: "inicio", borrador: b });
     expect(empezarGuiado(datos())).toBe(false);
     expect(ventanaRegistro(datos())).toContain("Agrega tu primer ejercicio");
+  });
+
+  it("en blanco abre la captura sin ejercicios cargados, y con uno abierto no arma otro", () => {
+    expect(empezarEnBlanco(datos())).toBe(true);
+    expect(entrenamientoAbierto()).toBe("nuevo");
+    expect(ventanaRegistro(datos())).toContain("Agrega tu primer ejercicio");
+    expect(empezarEnBlanco(datos())).toBe(false);
   });
 
   it("avisa de los ejercicios de la rutina que no están en el banco", () => {
