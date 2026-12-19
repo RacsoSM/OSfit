@@ -38,7 +38,7 @@ const CARGAN_ESPALDA = new Set([
   "peso-muerto-piernas-rigidas", "peso-muerto-piernas-rigidas-mancuernas", "peso-muerto-sumo", "buenos-dias",
   "hiperextensiones", "sentadilla", "sentadilla-frontal", "sentadilla-smith", "sentadilla-goblet", "zancadas",
   "zancadas-caminando", "zancadas-atras", "remo-con-barra", "remo-en-t", "swing-kettlebell", "press-militar",
-  "caminata-granjero", "encogimientos-barra", "hip-thrust", "elevacion-piernas", "elevacion-piernas-colgado",
+  "caminata-granjero", "encogimientos-barra", "hip-thrust", "elevacion-piernas", "elevacion-piernas-colgado", "elevacion-piernas-silla-romana",
   "giros-rusos", "abdominales-completos", "burpees",
 ]);
 

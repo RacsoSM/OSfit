@@ -675,7 +675,7 @@ peso muerto) con pocas repeticiones y 2–3 min de descanso; accesorios con 90 s
 | Press militar | 4 | 5-6 |
 | Dominadas | 4 | 6-8 |
 | Sentadilla en Smith | 3 | 6 |
-| Elevación de piernas colgado | 3 | 10 |
+| Elevación de piernas en silla romana | 3 | 10 |
 
 **Día 3 · Banca**
 
@@ -712,7 +712,7 @@ Fuerza, músculo · Parejo · 75 min · Evita: rodilla, hombro, espalda. Días d
 | Prensa de piernas | 3 | 10 |
 | Curl femoral sentado | 3 | 10 |
 | Elevación de talones de pie | 4 | 10 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 3 · Superior volumen**
 
@@ -819,7 +819,7 @@ pierna, hombro, brazos). Descanso 2 min en compuestos y 60–90 s en accesorios.
 | Prensa de piernas | 3 | 10-12 |
 | Curl femoral acostado | 3 | 12 |
 | Elevación de talones de pie | 4 | 12 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 4 · Hombro**
 
@@ -934,7 +934,7 @@ semana: días A pesados (4–8 reps, 2–3 min) y días B de volumen (8–15 rep
 | Prensa de piernas | 3 | 10-12 |
 | Curl femoral sentado | 3 | 10-12 |
 | Elevación de talones de pie | 4 | 10-12 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 4 · Empuje B**
 
@@ -1522,7 +1522,7 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. El original 
 | Remo con barra | 4 | 8 |
 | Aperturas con mancuernas | 3 | 12 |
 | Pullover en polea | 3 | 12 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 2 · Hombro y brazos A**
 
@@ -1621,7 +1621,7 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. Empuje, jal�
 | Curl femoral sentado | 3 | 10-12 |
 | Extensión de cuádriceps | 3 | 12-15 |
 | Elevación de talones de pie | 4 | 10-12 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 4 · Superior**
 
@@ -1673,7 +1673,7 @@ Principal · Avanzado · 90 min · Evita: rodilla, hombro, espalda. Compuestos p
 | Prensa de piernas | 3 | 10 |
 | Curl femoral sentado | 3 | 10-12 |
 | Elevación de talones de pie | 4 | 10-12 |
-| Elevación de piernas colgado | 3 | 12 |
+| Elevación de piernas en silla romana | 3 | 12 |
 
 **Día 3 · Superior B**
 
