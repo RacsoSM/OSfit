@@ -1821,21 +1821,22 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Patada de glúteo en máquina | 3 | 12 ×lado |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15 |
-| Plancha | 3 | 30-45 s |
+| Crunch en máquina | 3 | 15 |
+| Elevación de piernas colgado | 3 | 10-12 |
 
-**Día 2 · Empuje**
+**Día 2 · Pecho, Hombro y Tríceps**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de banca | 4 | 6-8 |
+| Press de pecho en máquina | 4 | 8-10 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Press militar en máquina | 3 | 8-10 |
 | Pec deck | 3 | 12-15 |
 | Elevaciones laterales | 4 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
-| Press francés | 3 | 10-12 |
+| Copa trasnuca a 2 manos | 3 | 10 |
 
-**Día 3 · Femoral**
+**Día 3 · Femoral, Glúteo y Abdomen**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
@@ -1844,13 +1845,14 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Curl femoral parado en polea | 3 | 12 ×lado |
 | Patada de glúteo en polea | 3 | 15 ×lado |
 | Aductores en máquina | 3 | 15 |
-| Plancha | 3 | 45 s |
+| Plancha | 3 | 45 s | b1 |
+| Abdominales completos | 3 | 15 | b1 |
 
-**Día 4 · Jalón**
+**Día 4 · Espalda y Bíceps**
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Dominadas asistidas | 4 | 8-10 |
+| Jalón con agarre abierto | 4 | 8-10 |
 | Remo en máquina | 4 | 8-10 |
 | Remo sentado en polea | 3 | 10-12 |
 | Pullover en polea | 3 | 12 |
@@ -1863,12 +1865,13 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 12-15 |
-| Hip thrust libre | 4 | 10-12 |
-| Curl femoral sentado | 3 | 12-15 |
+| Hip thrust en máquina de barras | 4 | 10-12 |
+| Curl femoral acostado | 3 | 12-15 |
 | Extensión de cuádriceps | 3 | 15 |
 | Abductores en máquina | 3 | 15 |
 | Elevación de talones sentado | 4 | 15-20 |
-| Crunch en polea | 3 | 12 |
+| Crunch en máquina | 3 | 15 |
+| Elevación de piernas colgado | 3 | 10-12 |
 
 ### B17 · Arnold Split R (6 días)
 Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro con brazos y pierna, dos veces por semana. Días A pesados, días B de volumen. Pierna sin los ejercicios más lesivos para la rodilla. Cuádriceps con extensión, prensa ligera con rango corto (sin bajar de 90°) y búlgara ligera; si molesta, se baja el peso o se quita.

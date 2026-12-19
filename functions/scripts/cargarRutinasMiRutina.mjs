@@ -77,8 +77,9 @@ export function leerRutinas(md) {
       actual.dias.push(dia);
       continue;
     }
-    const e = l.match(/^\| (.+?) \| (\d+) \| (.+?) \|$/);
-    if (e && dia) dia.ejercicios.push({ nombre: e[1], series: Number(e[2]), repeticiones: reps(e[3]), pesoONota: "" });
+    // Cuarta columna opcional: la marca de biserie ("b1"); los dos ejercicios van seguidos.
+    const e = l.match(/^\| (.+?) \| (\d+) \| ([^|]+?)(?: \| (b\d{1,2}))? \|$/);
+    if (e && dia) dia.ejercicios.push({ nombre: e[1], series: Number(e[2]), repeticiones: reps(e[3]), pesoONota: "", ...(e[4] ? { biserie: e[4] } : {}) });
   }
   return rutinas.map((r) => {
     const s = resumen.get(r.codigo);
