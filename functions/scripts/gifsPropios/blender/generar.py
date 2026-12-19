@@ -26,6 +26,8 @@ IDS = {
     "hipthrust": "hip-thrust-maquina",
     "rodillas": "elevacion-rodillas-maquina",
     "extension": "extension-cuadriceps-unilateral",
+    "silla-piernas": "elevacion-piernas-silla-romana",
+    "silla-rodillas": "elevacion-rodillas-silla-romana",
 }
 # 10 cuadros con arranque y frenado suaves; armar.py hace el regreso
 RECORRIDO = ",".join("%.4f" % ((1 - math.cos(math.pi * i / 9)) / 2) for i in range(10))

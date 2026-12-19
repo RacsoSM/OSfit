@@ -303,6 +303,88 @@ def rodillas(t):
     m.tubo([(-0.28, -0.36, 0.04), (-0.28, 0.36, 0.04)], 0.037)
 
 
+# ---------------------------------------------------------------- silla romana (torre de fondos y dominadas)
+
+CAFE = ("cafe", (0.27, 0.10, 0.045), 0.55, 0.0)
+AMARILLO = ("amarillo", (0.80, 0.62, 0.02), 0.5, 0.0)
+
+
+def silla_maquina(dz=0.12):
+    """Torre de fondos/dominadas con silla romana, como la foto del entrenador: dos postes unidos arriba,
+    respaldo cafe, dos cojines para los antebrazos con agarres de punta amarilla, agarres de dominada arriba
+    y dos escalones redondos para subir."""
+    m.caja((-0.140, 0, 1.28 + dz), (0.075, 0.27, 0.40), CAFE)
+    m.tubo([(-0.18, 0, 1.00 + dz), (-0.28, 0, 1.00 + dz)], 0.026)
+    for s in (1, -1):
+        y = s * 0.248
+        # cojin del antebrazo y su agarre
+        m.caja((0.085, y, 1.122 + dz), (0.27, 0.115, 0.058), CAFE)
+        m.barra((0.29, y - s * 0.015, 1.11 + dz), (0.29, y - s * 0.015, 1.285 + dz), 0.019, m.NEGRO)
+        m.barra((0.29, y - s * 0.015, 1.285 + dz), (0.29, y - s * 0.015, 1.318 + dz), 0.020, AMARILLO)
+        m.barra((0.29, y - s * 0.015, 1.077 + dz), (0.29, y - s * 0.015, 1.11 + dz), 0.020, AMARILLO)
+        m.tubo([(-0.28, y, 1.075 + dz), (0.20, y, 1.075 + dz), (0.29, y - s * 0.015, 1.11 + dz)], 0.028)
+        # poste, riostra al respaldo y diagonal delantera hasta la base
+        m.tubo([(-0.28, y, 0.04), (-0.28, y, 2.02)], 0.038)
+        m.tubo([(-0.28, y, 0.72 + dz), (-0.05, y, 1.06 + dz)], 0.026)
+        m.tubo([(0.20, y, 1.075 + dz), (0.42, s * 0.36, 0.04)], 0.030)
+        m.tubo([(-0.45, s * 0.36, 0.04), (0.42, s * 0.36, 0.04)], 0.037)
+        for x in (-0.45, 0.42):
+            m.caja((x, s * 0.36, 0.022), (0.09, 0.08, 0.044))
+        # agarres de dominada arriba, con puntas amarillas
+        m.tubo([(-0.28, y, 1.96), (-0.20, y, 2.02)], 0.030)
+        m.barra((-0.22, y, 2.02), (0.10, y * 1.30, 2.06), 0.021, m.NEGRO)
+        m.barra((0.10, y * 1.30, 2.06), (0.14, y * 1.32, 2.065), 0.022, AMARILLO)
+        # escalon redondo para subir
+        m.tubo([(-0.28, y, 0.30), (0.0, y, 0.30)], 0.024)
+        m.barra((0.04, y, 0.30), (0.04, y, 0.33), 0.085, m.NEGRO)
+    for z in (2.02, 1.50 + dz, 0.42):
+        m.tubo([(-0.28, -0.248, z), (-0.28, 0.248, z)], 0.030)
+    m.tubo([(-0.28, -0.36, 0.04), (-0.28, 0.36, 0.04)], 0.037)
+
+
+def silla(t, modo, dz=0.12):
+    c = m.Cuerpo(dict(ABS, recto=0.9, oblicuo=0.7))
+    inc = math.radians(mezcla(1.0, 8.0, t))
+    pelvis = V(mezcla(-0.005, 0.035, t), 0, 1.02 + dz)
+    S = V(-0.02, 0, 1.475 + dz)
+    U = uni(S + V(0, 0, 0.05) - pelvis)
+    F = perp(V(1, 0, 0), U)
+    pecho = pelvis + U * 0.25
+    cuello = pecho + U * 0.25
+    hombros = [S + V(0, s * 0.19, 0) for s in (1, -1)]
+    m.torso(c, pelvis, pecho, cuello, F, hombros)
+    for y in (0.036, -0.036):
+        base = pelvis + (pecho - pelvis) * 0.50 + F * 0.064 + V(0, y, 0)
+        c.elipse(base, pecho - pelvis, V(0, 1, 0), (0.160, 0.046, 0.030), "recto")
+    m.cabeza(c, cuello, V(0.05, 0, 1), V(1, 0, -0.08))
+    for s, h in zip((1, -1), hombros):
+        cd = V(-0.035, s * 0.245, 1.19 + dz)
+        muneca = V(0.23, s * 0.235, 1.195 + dz)
+        m.brazo(c, h, cd, muneca, V(0.4, -s * 0.2, 1), V(0, s, 0))
+        m.mano(c, muneca, V(1, 0, -0.05), V(0, -s, 0), V(0, 0, 1), True)
+        cadera = pelvis + V(0, s * 0.095, -0.03)
+        if modo == "piernas":
+            am = mezcla(94.0, 176.0, t)
+            ap = am
+        else:
+            am = mezcla(94.0, 190.0, t)
+            ap = am - mezcla(14.0, 100.0, t)
+        rod = cadera + dirn(am) * TH
+        tob = rod + dirn(ap) * SH
+        m.pierna(c, cadera, rod, tob, dirn(am + 90), V(0, s, 0))
+        m.pie(c, tob, dirn(ap + 70), -dirn(ap))
+    cuerpo_listo(c)
+    silla_maquina(dz)
+
+
+def silla_piernas(t):
+    silla(t, "piernas")
+
+
+def silla_rodillas(t):
+    silla(t, "rodillas")
+
+
 # ---------------------------------------------------------------- extension de pierna unilateral
 
 def extension(t):
@@ -371,7 +453,7 @@ def extension(t):
 
 EJERCICIOS = {
     "extension": extension, "hipthrust": hipthrust, "agachado": patada_agachado, "alta": patada_alta,
-    "posterior": posterior, "rodillas": rodillas,
+    "posterior": posterior, "rodillas": rodillas, "silla-piernas": silla_piernas, "silla-rodillas": silla_rodillas,
 }
 CAM = {
     "extension": dict(mira=(0.10, 0, 0.72), azimut=62, elevacion=11, ancho=1.95),
@@ -380,4 +462,6 @@ CAM = {
     "alta": dict(mira=(0.55, 0, 1.03), azimut=101, elevacion=8, ancho=2.45),
     "posterior": dict(mira=(0.0, 0.25, 0.99), azimut=166, elevacion=9, ancho=2.30),
     "rodillas": dict(mira=(0.08, 0, 0.92), azimut=46, elevacion=11, ancho=2.12),
+    "silla-piernas": dict(mira=(0.22, 0, 1.04), azimut=46, elevacion=11, ancho=2.50),
+    "silla-rodillas": dict(mira=(0.10, 0, 1.04), azimut=46, elevacion=11, ancho=2.45),
 }
