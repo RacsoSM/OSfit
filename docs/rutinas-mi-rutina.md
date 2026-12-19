@@ -122,7 +122,7 @@ Todo en máquina y polea, para aprender la técnica con seguridad.
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 3 | 10-12 |
+| Press de pecho en máquina neutro | 3 | 10-12 |
 | Jalón al pecho | 3 | 10-12 |
 | Hip thrust en máquina de discos | 3 | 10-12 |
 | Curl femoral sentado | 3 | 10-12 |
@@ -152,7 +152,7 @@ circuito (uno tras otro, 30–45 s de descanso; 3 rondas), entre dos bloques de 
 | Elíptica | 1 | 8 min |
 | Hip thrust en máquina de discos | 3 | 15 |
 | Jalón al pecho | 3 | 15 |
-| Press de pecho en máquina | 3 | 15 |
+| Press de pecho en máquina neutro | 3 | 15 |
 | Curl femoral sentado | 3 | 15 |
 | Plancha | 3 | 30 s |
 | Bicicleta | 1 | 10 min |
@@ -178,7 +178,7 @@ primer ejercicio y 60–90 s en los demás. Cada día empieza con un ejercicio d
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 10 |
-| Press de pecho en máquina | 3 | 10 |
+| Press de pecho en máquina neutro | 3 | 10 |
 | Jalón al pecho | 3 | 10 |
 | Curl femoral sentado | 3 | 12 |
 | Elevaciones laterales | 2 | 15 |
@@ -225,7 +225,7 @@ cuádriceps) y uno de tren superior para no descuidarlo. Descanso 60–90 s.
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Jalón al pecho | 3 | 10-12 |
-| Press de pecho en máquina | 3 | 10-12 |
+| Press de pecho en máquina neutro | 3 | 10-12 |
 | Remo sentado en polea | 3 | 12 |
 | Elevaciones laterales | 3 | 12-15 |
 | Plancha | 3 | 30 s |
@@ -262,7 +262,7 @@ ejercicios, 3 rondas) entre cardio al inicio y al final.
 | Caminadora | 1 | 8 min |
 | Remo en máquina | 3 | 15 |
 | Abductores en máquina | 3 | 20 |
-| Press de pecho en máquina | 3 | 15 |
+| Press de pecho en máquina neutro | 3 | 15 |
 | Plancha | 3 | 30-45 s |
 | Bicicleta | 1 | 12 min |
 
@@ -285,7 +285,7 @@ volumen de tren superior y dos de pierna. Descanso 60–90 s.
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 3 | 10 |
+| Press de pecho en máquina neutro | 3 | 10 |
 | Jalón al pecho | 3 | 10 |
 | Press militar en máquina | 3 | 10 |
 | Remo en máquina | 3 | 10 |
@@ -337,7 +337,7 @@ de empuje y jalón, 45 s entre pares) y cardio por intervalos al final: 1 min fu
 |---|---|---|
 | Hip thrust en máquina de barras | 4 | 12 |
 | Jalón al pecho | 4 | 12 |
-| Press de pecho en máquina | 3 | 12 |
+| Press de pecho en máquina neutro | 3 | 12 |
 | Curl femoral acostado | 3 | 12 |
 | Face pull | 3 | 15 |
 | Plancha lateral | 3 | 30 s ×lado |
@@ -1053,7 +1053,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Todo en máquina 
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Prensa de piernas | 3 | 10-12 |
-| Press de pecho en máquina | 3 | 10-12 |
+| Press de pecho en máquina neutro | 3 | 10-12 |
 | Jalón al pecho | 3 | 10-12 |
 | Curl femoral sentado | 3 | 12 |
 | Press militar en máquina | 3 | 10-12 |
@@ -1093,7 +1093,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Dos días de tren
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 3 | 10 |
+| Press de pecho en máquina neutro | 3 | 10 |
 | Jalón al pecho | 3 | 10 |
 | Press militar en máquina | 3 | 10 |
 | Remo en máquina | 3 | 10 |
@@ -1146,7 +1146,7 @@ Principal · Principiante · 90 min · Evita: rodilla, hombro. Empuje, jalón y 
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 3 | 10 |
+| Press de pecho en máquina neutro | 3 | 10 |
 | Press militar en máquina | 3 | 10 |
 | Press inclinado con mancuernas | 3 | 10-12 |
 | Pec deck | 3 | 12 |
@@ -1418,7 +1418,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Empuje, ja
 | Ejercicio | Series | Reps |
 |---|---|---|
 | Press inclinado con barra | 4 | 8-10 |
-| Press de pecho en máquina | 3 | 10-12 |
+| Press de pecho en máquina neutro | 3 | 10-12 |
 | Press Arnold | 3 | 10 |
 | Cruce de poleas | 3 | 12-15 |
 | Elevaciones laterales en polea | 3 | 15 ×lado |
@@ -1467,7 +1467,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro, espalda. Tres días
 |---|---|---|
 | Press inclinado con mancuernas | 4 | 8-10 |
 | Press militar con mancuernas | 3 | 8-10 |
-| Press de pecho en máquina | 3 | 10-12 |
+| Press de pecho en máquina neutro | 3 | 10-12 |
 | Elevaciones laterales | 4 | 12-15 |
 | Pec deck | 3 | 12-15 |
 | Extensión de tríceps con cuerda | 3 | 12 |
@@ -1828,7 +1828,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pierna, empuje, pierna, jal�
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 8-10 |
+| Press de pecho en máquina neutro | 4 | 8-10 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Press militar en máquina | 3 | 8-10 |
 | Pec deck | 3 | 12-15 |
@@ -1915,7 +1915,7 @@ Principal · Intermedio · 90 min · Evita: hombro. Pecho con espalda, hombro co
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 10-12 |
+| Press de pecho en máquina neutro | 4 | 10-12 |
 | Jalón al pecho | 4 | 10-12 |
 | Aperturas en polea media | 3 | 12-15 |
 | Remo en máquina | 3 | 12 |
@@ -1953,7 +1953,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, espalda. Empuje, jalón y p
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 8-10 |
+| Press de pecho en máquina neutro | 4 | 8-10 |
 | Press con mancuernas | 3 | 8-10 |
 | Aperturas en polea media | 3 | 12-15 |
 | Elevaciones laterales en polea | 3 | 15 ×lado |
@@ -1993,7 +1993,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, espalda. Superior e inferio
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Remo en máquina | 4 | 6-8 |
 | Press con mancuernas | 3 | 8-10 |
 | Jalón con triángulo | 3 | 8-10 |
@@ -2055,7 +2055,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, espalda. Pierna, empuje, pi
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Aperturas en polea media | 3 | 12-15 |
 | Elevaciones laterales en polea | 4 | 15 ×lado |
@@ -2105,7 +2105,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, espalda. Pecho con espalda,
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Remo en máquina | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Jalón con triángulo | 3 | 8-10 |
@@ -2178,7 +2178,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro. Empuje, jalón y pi
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Press militar en máquina | 3 | 8-10 |
 | Pec deck | 3 | 12-15 |
@@ -2218,7 +2218,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro. Superior e inferior
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Remo en máquina | 4 | 6-8 |
 | Press militar en máquina | 3 | 8-10 |
 | Jalón al pecho | 3 | 8-10 |
@@ -2281,7 +2281,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro. Pierna, empuje, pie
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Press militar en máquina | 3 | 8-10 |
 | Pec deck | 3 | 12-15 |
@@ -2331,7 +2331,7 @@ Principal · Intermedio · 90 min · Evita: rodilla, hombro. Pecho con espalda, 
 
 | Ejercicio | Series | Reps |
 |---|---|---|
-| Press de pecho en máquina | 4 | 6-8 |
+| Press de pecho en máquina neutro | 4 | 6-8 |
 | Remo en máquina | 4 | 6-8 |
 | Press inclinado con mancuernas | 3 | 8-10 |
 | Jalón al pecho | 3 | 8-10 |
