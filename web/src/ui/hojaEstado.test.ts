@@ -15,8 +15,8 @@ describe("htmlHojaEstado", () => {
 
 describe("htmlAvisoEstado", () => {
   it("lleva la carita y el texto escapado", () => {
-    const h = htmlAvisoEstado("normal", "Tu rutina permanecerá como estaba planeada");
+    const h = htmlAvisoEstado("normal", "Tu rutina se ha ajustado a tu estado actual");
     expect(h).toContain("carita-normal");
-    expect(h).toContain("Tu rutina permanecerá como estaba planeada");
+    expect(h).toContain("Tu rutina se ha ajustado a tu estado actual");
   });
 });

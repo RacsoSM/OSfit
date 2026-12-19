@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from "vitest";
 import {
   anotarEstado, esfuerzoCorregido, estadosPendientes, etiquetaEstado, objetivoDelDia, reenviarEstados,
-  semanaDelDia, TEXTO_AJUSTADO, TEXTO_SIN_CAMBIO, textoAvisoEstado,
+  semanaDelDia, TEXTO_AJUSTADO, textoAvisoEstado,
 } from "./estadoDia";
 import type { SemanaCiclo } from "./ciclo";
 
@@ -42,8 +42,8 @@ describe("textoAvisoEstado", () => {
   it("ajustado si el RPE se movió; si no, el de sin cambio", () => {
     expect(textoAvisoEstado(carga, "cansado")).toBe(TEXTO_AJUSTADO);
     expect(textoAvisoEstado(carga, "energia")).toBe(TEXTO_AJUSTADO);
-    expect(textoAvisoEstado(carga, "normal")).toBe(TEXTO_SIN_CAMBIO);
-    expect(textoAvisoEstado(descarga, "energia")).toBe(TEXTO_SIN_CAMBIO);
+    expect(textoAvisoEstado(carga, "normal")).toBe(TEXTO_AJUSTADO);
+    expect(textoAvisoEstado(descarga, "energia")).toBe(TEXTO_AJUSTADO);
   });
 });
 

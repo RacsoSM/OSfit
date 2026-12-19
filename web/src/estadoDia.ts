@@ -34,15 +34,11 @@ export function semanaDelDia(semana: SemanaCiclo, estado: EstadoDia | null | und
   return objetivo === semana.objetivo ? semana : { ...semana, objetivo };
 }
 
-export const TEXTO_AJUSTADO = "Se ha ajustado tu entrenamiento a tu estado actual";
-export const TEXTO_SIN_CAMBIO = "Tu rutina permanecerá como estaba planeada";
+export const TEXTO_AJUSTADO = "Tu rutina se ha ajustado a tu estado actual";
 
-/**
- * El aviso de la esquina. Con "Normal" también sale (entrenador): así sabe que se tomó en cuenta.
- * Si la carita no movió el RPE ("Con energía" en descarga) va el de "sin cambio", que es lo cierto.
- */
-export function textoAvisoEstado(semana: Pick<SemanaCiclo, "objetivo" | "fase">, estado: EstadoDia): string {
-  return objetivoDelDia(semana, estado) === semana.objetivo ? TEXTO_SIN_CAMBIO : TEXTO_AJUSTADO;
+/** El aviso de la esquina: el mismo texto para las tres caritas (Oscar, 2026-12-19). */
+export function textoAvisoEstado(_semana: Pick<SemanaCiclo, "objetivo" | "fase">, _estado: EstadoDia): string {
+  return TEXTO_AJUSTADO;
 }
 
 /** Los textos bajo las caritas (entrenador: "Cansado / Normal / Con energía"), en femenino para ellas. */
