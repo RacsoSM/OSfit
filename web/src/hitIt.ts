@@ -280,6 +280,18 @@ export function cuchillosHasta(nivel: number): number {
   return t;
 }
 
+/**
+ * Si un intento vale la pena mandarlo: si supera lo que el servidor tiene en el récord de siempre,
+ * en el nivel más alto o en la mejor marca de esta semana (la tabla semanal guarda esa última aunque
+ * el récord sea más alto).
+ */
+export function mejoraAlgo(
+  intento: { cuchillos: number; nivel: number },
+  confirmado: { mejor: number; nivel: number; semana: number }
+): boolean {
+  return intento.cuchillos > confirmado.mejor || intento.nivel > confirmado.nivel || intento.cuchillos > confirmado.semana;
+}
+
 /** El nivel en el que iba (y se quedó) quien clavó `cuchillos`: el primero que aún no completaba. */
 export function nivelDeCuchillos(cuchillos: number): number {
   for (let n = 1; n <= NIVEL_MAXIMO; n++) if (cuchillos < cuchillosHasta(n)) return n;
