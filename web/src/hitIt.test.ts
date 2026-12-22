@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BANCOS_JEFES, CADA_JEFE, ENFRIAMIENTO, ENTRADA, NIVEL_MAXIMO, SEP_CUCHILLO, SEP_OBSTACULO, TAU, VUELO,
-  avanzar, ponerPremio, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, cuchillosDeNivel, cuchillosHasta, nivelDeCuchillos, velocidad,
+  avanzar, ponerPremio, bancoDeNivel, choca, distanciaAngular, esJefe, lanzar, revivir, nivelDe, nivelDeInicio, nuevaPartida, cuchillosDeNivel, cuchillosHasta, nivelDeCuchillos, mejoraAlgo, velocidad,
 } from "./hitIt";
 
 describe("la tabla de niveles", () => {
@@ -279,5 +279,19 @@ describe("el premio pegado al borde del blanco", () => {
     for (let i = 0; i < 40; i++) avanzar(q, 0.05);
     expect(q.premio!.recogido).toBe(false);
     expect(q.clavados.length).toBe(1);
+  });
+});
+
+describe("mejoraAlgo", () => {
+  const confirmado = { mejor: 301, nivel: 40, semana: 0 };
+  it("manda un intento por debajo del récord si supera la mejor de la semana", () => {
+    expect(mejoraAlgo({ cuchillos: 12, nivel: 3 }, confirmado)).toBe(true);
+  });
+  it("no manda lo que no supera ni el récord, ni el nivel, ni la semana", () => {
+    expect(mejoraAlgo({ cuchillos: 12, nivel: 3 }, { ...confirmado, semana: 20 })).toBe(false);
+  });
+  it("manda si supera el récord o el nivel", () => {
+    expect(mejoraAlgo({ cuchillos: 302, nivel: 3 }, { ...confirmado, semana: 400 })).toBe(true);
+    expect(mejoraAlgo({ cuchillos: 12, nivel: 41 }, { ...confirmado, semana: 400 })).toBe(true);
   });
 });

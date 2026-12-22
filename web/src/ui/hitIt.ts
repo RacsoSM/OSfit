@@ -1,7 +1,7 @@
 import { alEmpezarPartida, alPuntos } from "./misionesEnJuego";
 import { estaEnCola } from "../colaArcade";
 import { aspectoDe } from "../aspectosArcade";
-import { NIVEL_MAXIMO, VUELO, ponerPremio, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
+import { mejoraAlgo, NIVEL_MAXIMO, VUELO, ponerPremio, avanzar, nivelDeCuchillos, revivir, esJefe, lanzar, nuevaPartida, avisoCambio, type Partida } from "../hitIt";
 import { BANCOS_JEFES, bancoDeNivel, jefeDe } from "../hitItJefes";
 import { svgCuchillo } from "../hitItCuchillos";
 import { TINTE_CHISPA, familiaDeBlanco, ponerSonido, prepararAudio, sonarChoque, sonarImpacto, sonarLanzamiento, sonarAparicion, sonarMundoNuevo, sonarRotura, sonidoActivo } from "../hitItSonido";
@@ -116,6 +116,8 @@ let errorTabla = false;
 let mejorConfirmado = 0;
 /** El nivel más alto que el servidor ya confirmó (los jefes se reclaman con él). */
 let nivelConfirmado = 0;
+/** La mejor marca de esta semana que el servidor ya confirmó: la tabla semanal cuenta aunque no supere el récord. */
+let semanaConfirmada = 0;
 let guardado: Guardado = "nada";
 let hoja = false;
 let nota = "";
@@ -301,6 +303,7 @@ async function cargarTabla(): Promise<void> {
     tabla = t;
     mejorConfirmado = Math.max(mejorConfirmado, t.tuMejor);
     nivelConfirmado = Math.max(nivelConfirmado, t.tuNivel ?? 0);
+    semanaConfirmada = Math.max(semanaConfirmada, t.semana?.tuMejor ?? 0);
     recordarTabla(tabla);
     errorTabla = false;
     if (fase === "inicio") nivelActual = 1;
@@ -335,6 +338,7 @@ function procesar(): void {
         pendientes.shift();
         mejorConfirmado = Math.max(mejorConfirmado, r.tabla.tuMejor);
         nivelConfirmado = Math.max(nivelConfirmado, r.tabla.tuNivel ?? 0);
+        semanaConfirmada = Math.max(semanaConfirmada, r.tabla.semana?.tuMejor ?? 0);
         tabla = r.tabla;
         recordarTabla(tabla);
         errorTabla = false;
@@ -454,7 +458,7 @@ async function equipar(id: string): Promise<void> {
  */
 function guardarIntento(): void {
   if (!api) return;
-  const mejora = aciertos > mejorConfirmado || nivelesPasados > nivelConfirmado;
+  const mejora = mejoraAlgo({ cuchillos: aciertos, nivel: nivelesPasados }, { mejor: mejorConfirmado, nivel: nivelConfirmado, semana: semanaConfirmada });
   if (!mejora || (aciertos === enviado.cuchillos && nivelesPasados === enviado.nivel)) return;
   enviado = { cuchillos: aciertos, nivel: nivelesPasados };
   if (tabla) {
