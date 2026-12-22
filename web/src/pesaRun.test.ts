@@ -131,6 +131,17 @@ describe("Correle pa", () => {
     expect(c.y).toBe(0);
   });
 
+  it("subir la cuña a toda velocidad con cuadros largos (30 o 25 por segundo) no la tumba", () => {
+    for (const dt of [1 / 60, 1 / 45, 1 / 30, 0.04, 0.06]) for (const z0 of [1300, 2000, 4000]) {
+      const c = vacia();
+      c.z = z0; c.vel = velocidad(z0);
+      c.obstaculos = [{ carril: 0, z: z0 + 10, tipo: "colchoneta", largo: 30, rampa: true }];
+      for (let i = 0; i < 90 && !c.terminada && c.z < z0 + 36; i++) avanzar(c, dt);
+      expect(c.terminada, `dt ${dt}, z ${z0}`).toBe(false);
+      expect(c.y).toBeCloseTo(ALTO_COLCHONETA, 5);
+    }
+  });
+
   it("arriba se puede saltar", () => {
     const c = vacia();
     c.obstaculos = [{ carril: 0, z: 0, tipo: "colchoneta", largo: 60, rampa: false }];
@@ -900,7 +911,7 @@ describe("revisión final de los poderes", () => {
       c.poderes = [];
       const previos = new Set(c.batidos);
       tomar(c, "resorte");
-      const arriba = c.batidos.filter((b) => !previos.has(b));
+      const arriba = c.batidos.filter((b) => !previos.has(b) && b.alto > 1);
       const poder = c.poderes.find((x) => !x.tomado && x.alto > 3)!;
       poder.tipo = "x2";
       let antes = c.y, subiendo = true, quieto = 0;

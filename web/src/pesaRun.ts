@@ -954,8 +954,28 @@ export function choca(o: Obstaculo, x: number, y: number, barriendo: boolean): b
   return !barriendo && y < ALTO_BARRA + 0.1;
 }
 
-/** Avanza `dt` segundos. Devuelve si tomó un batido o si chocó. */
+/** El cuadro más largo que se simula de una vez; si el teléfono tarda más, se parte en varios. */
+export const PASO_MAXIMO = 1 / 60;
+
+/**
+ * Avanza `dt` segundos. Devuelve si tomó un batido o si chocó. Un cuadro largo (el teléfono va a
+ * 30 cuadros por segundo o se trabó un instante) se parte en pasos de `PASO_MAXIMO`: con un paso
+ * grande, a toda velocidad, la altura de la mancuerna se queda atrás de la cuña y el choque contra
+ * la tapa de las colchonetas la tumbaba a medio subir, sin nada enfrente.
+ */
 export function avanzar(c: Carrera, dt: number): Evento {
+  if (dt <= PASO_MAXIMO * 1.0001) return pasar(c, dt);
+  const pasos = Math.ceil(dt / PASO_MAXIMO - 1e-9);
+  let evento: Evento = null;
+  for (let k = 0; k < pasos; k++) {
+    const e = pasar(c, dt / pasos);
+    if (e === "choque") return e;
+    if (e) evento = e;
+  }
+  return evento;
+}
+
+function pasar(c: Carrera, dt: number): Evento {
   if (c.terminada) return null;
   c.vel = velocidad(c.z);
   const antes = c.z, metrosAntes = metros(c);
