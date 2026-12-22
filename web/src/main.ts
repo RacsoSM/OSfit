@@ -1682,6 +1682,11 @@ async function arrancar(): Promise<void> {
   });
 }
 
+// Siempre vertical. Turbo Shake no necesita girar la pantalla: ya se dibuja rotado 90° por dentro.
+// `lock` solo existe en Android (iPhone no lo permite; ahí el aviso de CSS tapa la pantalla).
+(screen.orientation as { lock?: (o: string) => Promise<void> } | undefined)?.lock?.("portrait")?.catch(() => {});
+document.body.insertAdjacentHTML("beforeend", '<div id="aviso-vertical" aria-hidden="true">Gira el teléfono a vertical</div>');
+
 /**
  * El service worker guarda la página en el teléfono para que abra sin internet (`sw.js`).
  * Antes solo se registraba al activar los avisos; ahora siempre, y después de cargar para no

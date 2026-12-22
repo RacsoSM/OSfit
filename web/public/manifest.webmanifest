@@ -3,6 +3,7 @@
   "short_name": "OSfit",
   "description": "Tu rutina, tu racha y los avisos de tus coaches.",
   "display": "standalone",
+  "orientation": "portrait",
   "scope": "/",
   "background_color": "#121212",
   "theme_color": "#121212",

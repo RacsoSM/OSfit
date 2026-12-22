@@ -5149,3 +5149,13 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
   margin-top: 4px; border: 1px solid var(--primario); background: none; color: var(--primario);
   border-radius: 99px; padding: 6px 14px; font: inherit; font-size: 13px; cursor: pointer;
 }
+
+/* Aviso en iPhone, donde la página no se puede bloquear en vertical: teléfono de lado = aviso.
+   No sale con Turbo Shake abierto (ese juego se juega de lado y se dibuja solo). */
+#aviso-vertical { display: none; }
+@media (orientation: landscape) and (max-height: 500px) and (pointer: coarse) {
+  body:not(:has(#turboshake:not([hidden]))) #aviso-vertical {
+    display: flex; position: fixed; inset: 0; z-index: 99999; align-items: center; justify-content: center;
+    background: var(--fondo); color: var(--texto); font-size: 18px; text-align: center; padding: 24px;
+  }
+}
