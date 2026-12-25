@@ -40,6 +40,7 @@ import { bloquePeso } from "./ui/pesoCorporal";
 import type { EstadoComparar } from "./ui/comparar";
 import { promedioMinutos } from "./racha";
 import { avisoReviveExtra } from "./ui/avisoReviveExtra";
+import { avisoFelizNavidad } from "./ui/navidadInicio";
 import { avisoResumen } from "./ui/avisoResumen";
 import { avisoCambioRutina } from "./ui/avisoCambioRutina";
 import { resumenSemana } from "./registro";
@@ -91,6 +92,8 @@ export interface DatosCliente {
   invitacionDescartada: boolean;
   /** Si ya cerró el aviso del revive extra por racha de 30. Lo guarda el navegador. */
   reviveExtraVisto: boolean;
+  /** Si ya cerró la ventana de "¡Feliz Navidad!" de 2026. Lo guarda el navegador. */
+  navidadVisto?: boolean;
   /** El mes cuyo resumen hay que anunciar con la ventana emergente de Inicio; null si ninguno. */
   resumenPorAvisar?: string | null;
   /** La campaña de "renovar tu rutina" por anunciar con la ventana emergente de Inicio; null si ninguna. */
@@ -326,11 +329,13 @@ function inicio(d: DatosCliente): string {
 }
 
 /**
- * Una sola ventana emergente a la vez en Inicio: primero la del revive extra, que es un premio
+ * Una sola ventana emergente a la vez en Inicio: primero la de Feliz Navidad (solo en la temporada),
+ * luego la del revive extra, que es un premio
  * de una vez en la vida; la del resumen espera a que la cierre, y la de renovar la rutina va después.
  */
 function avisoEmergente(d: DatosCliente): string {
-  const revive = avisoReviveExtra(d.asistencias, d.reviveExtraVisto, d.cliente.reviveExtraOtorgado === true);
+  const navidad = avisoFelizNavidad(d.hoy, d.navidadVisto === true);
+  const revive = navidad || avisoReviveExtra(d.asistencias, d.reviveExtraVisto, d.cliente.reviveExtraOtorgado === true);
   return revive || avisoResumen(d.resumenPorAvisar ?? null) || avisoCambioRutina(d.cambioRutinaPorAvisar ?? null);
 }
 

@@ -5159,3 +5159,33 @@ body:has(.arcade.con-tienda) #abrir-menu { visibility: hidden; }
     background: var(--fondo); color: var(--texto); font-size: 18px; text-align: center; padding: 24px;
   }
 }
+
+/* Ambiente navideño de Inicio (`ui/navidadInicio.ts`, entrenador, 2026-12-25). Fondo fijo detrás
+   de todo; mientras está puesto, las tarjetas toman la paleta nocturna sin importar el estilo. */
+.nvi-ambiente {
+  position: fixed; inset: 0; z-index: -1; pointer-events: none; overflow: hidden;
+  background: linear-gradient(#050d1c 0%, #0a1a3a 40%, #17356a 78%, #244a86 100%);
+}
+.nvi-cielo { position: absolute; top: 0; left: 0; width: 100%; height: 60%; }
+.nvi-luces { position: absolute; top: 0; left: 0; width: 100%; height: 60px; }
+.nvi-suelo { position: absolute; bottom: 0; left: 0; width: 100%; height: 38%; }
+.nvi-nieve { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+body.navidad-inicio {
+  --fondo: #091428;
+  --superficie: rgba(14, 30, 60, 0.85);
+  --superficie-alta: #163264;
+  --texto: #f8fafc;
+  --texto-tenue: #b6c8e8;
+  color-scheme: dark;
+}
+body.navidad-inicio main .tarjeta:not(.logro-aviso) { position: relative; border: 1px solid rgba(255, 212, 92, 0.3); }
+body.navidad-inicio main .tarjeta:not(.logro-aviso)::before {
+  content: ""; position: absolute; left: 8px; right: 8px; top: -4px; height: 8px;
+  background: #f4f8ff; border-radius: 8px 8px 4px 4px; opacity: 0.95; pointer-events: none;
+}
+.nvi-aviso { background: linear-gradient(#143060, #0c2147); border: 2px solid #ffd45c; box-shadow: 0 0 30px rgba(255, 212, 92, 0.35); color: #f8fafc; }
+.nvi-aviso::before { display: none; }
+.nvi-arbol { display: block; margin: -48px auto 0; }
+.nvi-titulo { color: #ffd45c; font-family: Georgia, "Times New Roman", serif; font-size: 28px; text-shadow: 0 0 12px rgba(255, 212, 92, 0.55); }
+.nvi-aviso .logro-texto { color: #e6eefc; }
+.nvi-boton { background: linear-gradient(#f05252, #c81e1e); color: #fff; border: 1px solid #ffd45c; }

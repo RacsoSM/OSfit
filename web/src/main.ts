@@ -62,6 +62,7 @@ import { estadoNotificaciones, plataforma } from "./notificaciones";
 import { activarNotificaciones, entornoDelNavegador, sincronizarToken } from "./notificacionesNavegador";
 import { conectarNotificaciones } from "./ui/tarjetaNotificaciones";
 import { conectarAvisoReviveExtra } from "./ui/avisoReviveExtra";
+import { conectarAvisoNavidad, navidadActiva, ponerAmbienteNavidad } from "./ui/navidadInicio";
 import { HORA_AVISO, conectarAvisoResumen, resumenPorAvisar } from "./ui/avisoResumen";
 import { almacenDeEstilo, pausarFondoAnimado, ponerEstilo } from "./ui/cambioDeEstilo";
 import {
@@ -610,6 +611,18 @@ async function arrancar(): Promise<void> {
     pintar();
   }
 
+  /** Llave en el navegador para la ventana de Feliz Navidad 2026 (una vez por teléfono). */
+  const LLAVE_NAVIDAD = "osfit:navidad-2026-visto";
+  let navidadVisto = (() => {
+    try { return localStorage.getItem(LLAVE_NAVIDAD) === "1"; } catch { return false; }
+  })();
+
+  function alCerrarNavidad(): void {
+    navidadVisto = true;
+    try { localStorage.setItem(LLAVE_NAVIDAD, "1"); } catch { /* se pierde el recuerdo, no la página */ }
+    pintar();
+  }
+
   /**
    * El mes que pidió una notificación del resumen al tocarla: la ventana emergente sale con él
    * aunque ya la hubiera visto (entrenador, 2026-11-24: la notificación lleva al aviso, no
@@ -1018,6 +1031,7 @@ async function arrancar(): Promise<void> {
       notificaciones: estadoNotificaciones(cliente.notificacionesWeb === true, entornoDelNavegador()),
       invitacionDescartada,
       reviveExtraVisto,
+      navidadVisto,
       resumenPorAvisar: resumenDelAviso(),
       cambioRutinaPorAvisar: cambioRutinaPorAvisar(cliente.avisoCambioRutina, cambioRutinaVisto),
       activandoNotificaciones,
@@ -1085,6 +1099,8 @@ async function arrancar(): Promise<void> {
     const conJuego = activa.contenedorPropio === "juego" || activa.contenedorPropio === "kettlebell" || activa.contenedorPropio === "boxjump" || activa.contenedorPropio === "pesarun" || activa.contenedorPropio === "turboshake" || activa.contenedorPropio === "hitit";
     document.body.classList.toggle("con-juego", conJuego);
     pausarFondoAnimado(conJuego);
+    // El estilo Navidad de Ajustes ya trae su propio paisaje.
+    ponerAmbienteNavidad(activa.id === "inicio" && !conJuego && estilo !== "navidad" && navidadActiva(hoy));
     // Mi espacio también va a toda la pantalla, pero con el ☰ a la vista.
     document.body.classList.toggle("con-espacio", activa.id === "espacio");
     if (!conJuego && activa.id !== "espacio") soltarMarcoJuego();
@@ -1339,6 +1355,7 @@ async function arrancar(): Promise<void> {
     conectarAccionFalta(hoy, asistencias, pintar);
     conectarNotificaciones(alActivarNotificaciones, alDescartarInvitacion);
     conectarAvisoReviveExtra(alCerrarReviveExtra);
+    conectarAvisoNavidad(alCerrarNavidad);
     conectarAvisoResumen(
       () => {
         const mes = resumenDelAviso();
