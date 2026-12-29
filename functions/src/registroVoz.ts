@@ -169,8 +169,8 @@ export function textoResumen(interpretado: Interpretacion, guardables: readonly 
 }
 
 export const NO_ENTENDI =
-  "No entendí el audio. Mándalo otra vez diciendo el ejercicio, el peso y las repeticiones, " +
-  "por ejemplo: press de banca, 60 kilos por 10.";
+  "No entendí el audio. Mándalo otra vez, un poco más despacio, diciendo el ejercicio, el peso " +
+  "y la palabra repeticiones, por ejemplo: press de banca, 60 kilos, 10 repeticiones.";
 
 export const SIN_LIGAR =
   "Hola. Para registrar tus series por audio, primero liga tu número: en OSfit busca " +

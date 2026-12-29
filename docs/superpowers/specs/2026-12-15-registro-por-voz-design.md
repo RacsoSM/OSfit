@@ -16,7 +16,8 @@ y botones Guardar / Corregir. Nada se guarda sin que toque Guardar. Los botones 
   respuestas del bot pasadas las 1,000 gratis al mes por número (US$0.0085 en México desde el
   1 de octubre de 2026), así que una respuesta por audio deja el uso esperado (unas 7 clientas,
   un audio por ejercicio, ~840 al mes) dentro de lo gratis.
-- **Voz a texto:** Whisper large-v3-turbo propio (gratis, en Cloud Run) con una *pista*: un texto
+- **Voz a texto:** Whisper large-v3 propio (antes turbo; con audios reales del gimnasio
+  large-v3 acertó 8 de 13 contra 5 de turbo, 2026-12-29) (gratis, en Cloud Run) con una *pista*: un texto
   corto con los ejercicios esperados que se le da antes de escuchar. Sin pista confundía nombres
   ("centella búlgara"); con pista los 9 audios de prueba salieron con nombres y números bien. La
   pista admite unos 224 tokens, así que se arma con la rutina del día más los ejercicios comunes
@@ -54,9 +55,11 @@ desde el final. Sin rutina va lo más común de cada lista.
 
 ## Cómo está armado
 
-- `whisper/`: servicio de Cloud Run (Python, faster-whisper large-v3-turbo int8, modelo dentro
+- `whisper/`: servicio de Cloud Run (Python, faster-whisper large-v3 int8, modelo dentro
   de la imagen). `POST /transcribir` con `{audio (base64), cabecera, terminos, cierre}`. Tarda
-  unos 4 s por audio en 4 CPU.
+  unos 11 s por un audio de 16 s en 4 CPU. En el gimnasio fallan los audios cortos y dichos
+  rápido: a las clientas se les pide hablar despacio y decir "repeticiones" (decisión del
+  entrenador, 2026-12-29).
 - `functions/src/registroVozFunciones.ts`:
   - `whatsappWebhook` (HTTP): verificación de Meta, firma `X-Hub-Signature-256`, guarda cada
     mensaje en `whatsappEntrantes/{id}` con `create` (los reintentos de Meta no duplican).

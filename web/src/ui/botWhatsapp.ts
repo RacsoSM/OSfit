@@ -88,11 +88,12 @@ export function ventanaBotWhatsapp(): string {
         <li>El bot te contesta con lo que entendió.</li>
         <li>Toca <strong>Guardar</strong> y queda en tu historial. Si algo salió mal, toca <strong>Corregir</strong> y manda otro audio.</li>
       </ol>
-      <p class="bw-ejemplo">"Press de banca, 60 kilos por 10, 65 por 8 y 70 por 6."</p>
+      <p class="bw-ejemplo">"Press de banca, 60 kilos 10 repeticiones, 65 kilos 8 repeticiones y 70 kilos 6 repeticiones."</p>
     </div>
     <div class="tarjeta bot-whatsapp">
       <h2 class="bw-titulo">Consejos</h2>
       <ul class="bw-consejos">
+        <li>Habla despacio y di la palabra "repeticiones": los audios muy cortos y rápidos se entienden mal con el ruido del gimnasio.</li>
         <li>Puedes decir kilos, libras o barras.</li>
         <li>Si te equivocas, corrígelo en el mismo audio: "60, no, 65".</li>
         <li>Si todas las series fueron iguales: "3 series de 15 kilos por 8".</li>

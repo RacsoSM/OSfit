@@ -17,7 +17,9 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import numpy as np
 from faster_whisper import WhisperModel
 
-MODELO = os.environ.get("MODELO", "large-v3-turbo")
+# large-v3 completo y no turbo: con 13 audios grabados en el gimnasio (2026-12-29) sacó bien
+# ejercicio y números en 8 contra 5 de turbo. Tarda el doble (~11 s por 16 s de audio).
+MODELO = os.environ.get("MODELO", "large-v3")
 # Whisper acepta unos 224 tokens de pista y corta los del principio si se pasa. Se arma
 # nosotros con margen, para decidir qué ejercicios quedan fuera (los del final de la lista).
 TOKENS_PISTA = 220
