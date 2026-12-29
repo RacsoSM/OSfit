@@ -25,6 +25,7 @@ import { HttpsError, onCall, onRequest } from "firebase-functions/v2/https";
 import { GoogleAuth } from "google-auth-library";
 import { actualizarDuracionDelDia, interpretar, marcarAsistenciaDelDia, variacionQueToca, type AsistenciaLeida } from "./asistenciaWeb";
 import { REGION, clienteDeLaSesion, db, hoyEnMazatlan } from "./comun";
+import { sesionVigente } from "./corteAcceso";
 import { REGION_FIRESTORE } from "./enviarNotificacion";
 import { pistaDelDia, tipoDeDia, type PistaWhisper } from "./pistaVoz";
 import { sesionValida, type DelBanco } from "./registrarSesion";
@@ -280,10 +281,15 @@ async function ligarNumero(waId: string, codigo: string): Promise<boolean> {
 async function clienteDelNumero(waId: string): Promise<string | null> {
   const d = await db().collection("whatsappNumeros").doc(waId).get();
   const clienteId = d.get("clienteId");
-  if (typeof clienteId !== "string") return null;
-  // Si el entrenador le quitó el acceso, el número deja de servir.
+  const ligado = d.get("ligado") as Timestamp | undefined;
+  if (typeof clienteId !== "string" || !ligado) return null;
+  // Igual que una sesión: si el entrenador le quitó el acceso después de ligarlo, el número deja
+  // de servir. `accesoRevocadoEn` se queda aunque luego le den un link nuevo, así que no basta
+  // con ver si existe: cuenta solo si es posterior a cuando se ligó.
   const cliente = await db().collection("clientes").doc(clienteId).get();
-  return cliente.exists && !cliente.get("accesoRevocadoEn") ? clienteId : null;
+  if (!cliente.exists) return null;
+  const corte = cliente.get("accesoRevocadoEn") as Timestamp | undefined;
+  return sesionVigente(ligado.seconds, corte ? corte.toMillis() : null) ? clienteId : null;
 }
 
 // ---------------------------------------------------------------------------------------------
