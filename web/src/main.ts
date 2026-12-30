@@ -938,6 +938,8 @@ async function arrancar(): Promise<void> {
     prepararEstructura(cliente.nombre);
     actualizarNombre(cliente.nombre);
     marcarSexoBarra(cliente.sexo);
+    // La invitada no ve el botón de Registro (no puede guardar series).
+    if (cliente.esInvitada === true) document.querySelector<HTMLElement>('#barra [data-ventana="registro"]')?.setAttribute("hidden", "");
     marcarSinDatos(modoSinDatos());
     const contenido = document.querySelector<HTMLElement>("#contenido");
     if (!contenido) return;

@@ -264,4 +264,14 @@ describe("Mi espacio, solo para pruebas", () => {
     // Hit It ya es para todas (2026-12-11).
     expect(puedeVer(ventana("hitit"), {})).toBe(true);
   });
+
+  it("la invitada solo abre las ventanas que leen, aunque sea administradora", () => {
+    const invitada = { esInvitada: true, esAdministrador: true };
+    for (const id of ["inicio", "musculos", "estadisticas", "ajustes"] as const) {
+      expect(puedeVer(ventana(id), invitada)).toBe(true);
+    }
+    for (const id of ["registro", "arcade", "facturacion", "sugerencias", "administrador", "ranking", "hitit"] as const) {
+      expect(puedeVer(ventana(id), invitada)).toBe(false);
+    }
+  });
 });

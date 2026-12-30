@@ -239,6 +239,11 @@ export interface Cliente {
    */
   esAdministrador?: boolean;
   /**
+   * Es el perfil de demostración al que entra quien abre el link sin código: ve pocas
+   * ventanas y no puede guardar nada (las funciones se lo niegan).
+   */
+  esInvitada?: boolean;
+  /**
    * La semana del ciclo de RPE que eligió ella misma (`cambiarSemana`): esa semana (su lunes) es
    * la `semana` elegida y de ahí el ciclo sigue contando. Ausente = el ciclo de siempre.
    */
