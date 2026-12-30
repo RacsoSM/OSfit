@@ -194,6 +194,8 @@ export interface EntornoSesion {
   sesionGuardada(): Promise<string | null>;
   /** El token escondido en la dirección por una versión anterior, si sigue ahí. */
   tokenEscondido(): string | null;
+  /** Entra como la invitada de demostración (link sin código). */
+  canjearInvitada(): Promise<ResultadoSesion>;
   /** Borra el token escondido, cuando el backend ya lo rechazó. */
   olvidarEscondido(): void;
   memoria: MemoriaToken;
@@ -263,7 +265,13 @@ export async function resolverSesion(entorno: EntornoSesion): Promise<ResultadoS
   if (guardada) return { estado: "lista", clienteId: guardada };
 
   const recordado = entorno.tokenEscondido() ?? entorno.memoria.recordado();
-  if (!recordado) return { estado: "sin-acceso", motivo: "sin-rastro" };
+  // Sin sesión, sin token y sin código en la dirección: el link pelón. Entra como invitada, con
+  // el perfil de demostración. Nunca como una clienta: el único acceso a una cuenta real sigue
+  // siendo su link con código.
+  if (!recordado) {
+    const invitada = await entorno.canjearInvitada();
+    return invitada.estado === "sin-acceso" ? { estado: "sin-acceso", motivo: "sin-rastro" } : invitada;
+  }
 
   const resultado = await entorno.canjear(recordado);
   // Se olvida solo cuando el backend dijo que el token ya no vale. Si lo que falló fue la

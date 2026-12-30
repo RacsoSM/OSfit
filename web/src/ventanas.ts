@@ -461,9 +461,16 @@ export function tituloCabecera(v: Ventana): string | null {
 }
 
 /** Si esta persona puede ver la ventana (las que piden un interruptor del perfil). */
-export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio" | "pruebasMiRutina" | "esAdministrador">): boolean {
+export function puedeVer(v: Ventana, cliente: Pick<Cliente, "pruebasEspacio" | "pruebasMiRutina" | "esAdministrador" | "esInvitada">): boolean {
+  if (cliente.esInvitada === true) return VENTANAS_INVITADA.includes(v.id);
   return !v.soloCon || cliente[v.soloCon] === true;
 }
+
+/**
+ * Lo único que abre la invitada (link sin código, demo): ventanas que solo leen. Registro,
+ * Arcade, Pagos, Quejas y demás guardan algo y las funciones se lo negarían.
+ */
+export const VENTANAS_INVITADA: readonly IdVentana[] = ["inicio", "musculos", "estadisticas", "ajustes"];
 
 /** Un id que no está en el registro (un `history.state` viejo, por ejemplo) cae en Inicio. */
 export function ventana(id: IdVentana): Ventana {

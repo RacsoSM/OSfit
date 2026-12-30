@@ -33,6 +33,10 @@ export async function clienteDeLaSesion(request: CallableRequest): Promise<strin
   if (typeof clienteId !== "string" || clienteId === "") {
     throw new HttpsError("unauthenticated", "sesion_invalida");
   }
+  // La invitada (link sin codigo) solo mira: ninguna funcion que pase por aqui le sirve.
+  if (request.auth?.token?.invitada === true) {
+    throw new HttpsError("permission-denied", "modo_invitada");
+  }
   const corte = (await db().collection("clientes").doc(clienteId).get())
     .get("accesoRevocadoEn") as Timestamp | undefined;
   if (!sesionVigente(request.auth?.token?.auth_time, corte ? corte.toMillis() : null)) {

@@ -149,8 +149,10 @@ function entorno(campos: {
   canje?: (token: string) => ResultadoSesion;
   recordado?: string;
   escondido?: string;
+  invitada?: ResultadoSesion;
 }): EntornoSesion & {
   canjes: string[];
+  invitadas: number;
   memoria: MemoriaToken;
   escondido: string | null;
 } {
@@ -160,6 +162,7 @@ function entorno(campos: {
   if (campos.recordado) memoria.recordar(campos.recordado);
   const estado = {
     canjes: [] as string[],
+    invitadas: 0,
     memoria,
     escondido: campos.escondido ?? null,
     rutaActual: () => campos.ruta ?? "/mi",
@@ -167,6 +170,10 @@ function entorno(campos: {
     tokenEscondido: () => estado.escondido,
     olvidarEscondido: () => {
       estado.escondido = null;
+    },
+    canjearInvitada: async () => {
+      estado.invitadas += 1;
+      return campos.invitada ?? ({ estado: "lista", clienteId: "invitada-demo" } as ResultadoSesion);
     },
     canjear: async (token: string) => {
       estado.canjes.push(token);
@@ -286,10 +293,24 @@ describe("resolverSesion", () => {
     expect(e.escondido).toBe(null);
   });
 
-  it("sin sesión y sin token recordado sí es un callejón, y se dice", async () => {
-    const e = entorno({ ruta: "/mi", guardada: null });
-    expect(await resolverSesion(e)).toEqual({ estado: "sin-acceso", motivo: "sin-rastro" });
+  it("sin sesión ni token (link pelón) entra como invitada, sin canjear ningún token", async () => {
+    const e = entorno({ ruta: "/", guardada: null });
+    expect(await resolverSesion(e)).toEqual({ estado: "lista", clienteId: "invitada-demo" });
+    expect(e.invitadas).toBe(1);
     expect(e.canjes).toEqual([]);
+  });
+
+  it("si la invitada no está disponible, queda el candado de siempre", async () => {
+    const e = entorno({ ruta: "/mi", guardada: null, invitada: { estado: "sin-acceso" } });
+    expect(await resolverSesion(e)).toEqual({ estado: "sin-acceso", motivo: "sin-rastro" });
+  });
+
+  it("con una sesión guardada o un link con código nunca baja a invitada", async () => {
+    const a = entorno({ ruta: "/", guardada: "c1" });
+    expect(await resolverSesion(a)).toEqual({ estado: "lista", clienteId: "c1" });
+    const b = entorno({ ruta: "/c/tok1", canje: () => ({ estado: "sin-acceso" }) });
+    expect(await resolverSesion(b)).toEqual({ estado: "sin-acceso", motivo: "link-rechazado" });
+    expect(a.invitadas + b.invitadas).toBe(0);
   });
 
   it("si al recuperar falla la red, el token recordado NO se quema", async () => {

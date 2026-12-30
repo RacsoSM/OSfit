@@ -124,6 +124,7 @@ export function iniciarSesion(): Promise<ResultadoSesion> {
   return resolverSesion({
     rutaActual: () => location.pathname,
     canjear,
+    canjearInvitada: () => canjear(null),
     /**
      * La sesión guardada, pero solo si de verdad sirve.
      *
@@ -290,15 +291,15 @@ function validadaAntes(uid: string): boolean {
 }
 
 /** Canjea un token por una sesión de Firebase. No tira: cada falla vuelve como un estado. */
-async function canjear(token: string): Promise<ResultadoSesion> {
+async function canjear(token: string | null): Promise<ResultadoSesion> {
   let respuesta: Response;
   try {
     respuesta = await conPlazo(
-      canjeAdelantado(token) ??
+      (token !== null ? canjeAdelantado(token) : null) ??
         fetch(URL_SESION, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ token }),
+          body: JSON.stringify(token !== null ? { token } : { invitada: true }),
         }),
       PLAZO_CANJE_MS
     );

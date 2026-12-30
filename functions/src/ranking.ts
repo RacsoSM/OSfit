@@ -125,7 +125,7 @@ export const obtenerRanking = onCall({ region: REGION }, async (request): Promis
     firestore.collection("clientes").get(),
     firestore.collection("asistencias").get(),
   ]);
-  const clientes = clientesSnap.docs.map((d) => clienteDesdeDoc(d.id, d.data()));
+  const clientes = clientesSnap.docs.filter((d) => d.get("esInvitada") !== true).map((d) => clienteDesdeDoc(d.id, d.data()));
   const asistencias = asistenciasSnap.docs
     .map((d) => asistenciaDesdeDoc(d.data()))
     .filter((a): a is AsistenciaParaRanking => a !== null);
