@@ -19,7 +19,7 @@ from faster_whisper import WhisperModel
 
 # large-v3 completo y no turbo: con 13 audios grabados en el gimnasio (2026-12-29) sacó bien
 # ejercicio y números en 8 contra 5 de turbo. Tarda el doble (~11 s por 16 s de audio).
-MODELO = os.environ.get("MODELO", "large-v3")
+MODELO = os.environ.get("MODELO", "large-v3")  # En la imagen: /modelo, ya convertido a int8 (ver Dockerfile).
 # Whisper acepta unos 224 tokens de pista y corta los del principio si se pasa. Se arma
 # nosotros con margen, para decidir qué ejercicios quedan fuera (los del final de la lista).
 TOKENS_PISTA = 220
@@ -63,7 +63,7 @@ def transcribir(datos: dict) -> dict:
         raise ValueError("audio_invalido")
     pista = armar_pista(str(datos.get("cabecera", "")), list(datos.get("terminos", [])), str(datos.get("cierre", "")))
     inicio = time.time()
-    segmentos, info = modelo.transcribe(decodificar(audio), language="es", beam_size=5, initial_prompt=pista)
+    segmentos, info = modelo.transcribe(decodificar(audio), language="es", beam_size=int(os.environ.get("BEAM", "5")), initial_prompt=pista)
     texto = " ".join(s.text.strip() for s in segmentos).strip()
     return {"texto": texto, "pista": pista, "segundosAudio": round(info.duration, 1), "segundosProceso": round(time.time() - inicio, 1)}
 
